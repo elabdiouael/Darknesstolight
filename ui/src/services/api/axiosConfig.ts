@@ -1,7 +1,8 @@
 import axios from "axios";
 
-// L-port dyal Spring Boot (t9der tbdlo b NEXT_PUBLIC_API_URL)
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4333/api/v1";
+// L-port dyal Spring Boot (t9der tbdlo b NEXT_PUBLIC_API_URL — swa zedti /api/v1 wla la, kay-t9ad bo7do)
+const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4333/api/v1").trim().replace(/\/+$/, "");
+const API_URL = rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawApiUrl}/api/v1`;
 
 export const apiClient = axios.create({
   baseURL: API_URL,

@@ -1,0 +1,45 @@
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  border: 1px solid var(--border-gold);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--gold-300);
+}
+
+.installBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-gold);
+  background: linear-gradient(135deg, var(--gold-500), var(--gold-600));
+  color: var(--bg-0);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-lux), box-shadow 0.2s var(--ease-lux);
+}
+
+.installBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--glow-gold);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

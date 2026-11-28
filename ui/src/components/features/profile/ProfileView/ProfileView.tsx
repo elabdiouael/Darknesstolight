@@ -15,6 +15,7 @@ import { HifdReviewModal } from "../HifdReviewModal/HifdReviewModal";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import { getSurah } from "@/lib/quran";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
+import { PwaInstallCard } from "@/components/common/PwaRegister/PwaRegister";
 import { ProfileDashboard, levelOf } from "../ProfileDashboard/ProfileDashboard";
 import styles from "./ProfileView.module.css";
 
@@ -91,6 +92,7 @@ export const ProfileView = () => {
       </motion.section>
 
       <PerfSwitch />
+      <PwaInstallCard />
 
       {/* ===== Dashboard: stats + analyse ===== */}
       <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} />

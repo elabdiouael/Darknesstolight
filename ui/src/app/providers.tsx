@@ -8,12 +8,14 @@ import { CursorGlow, Splash } from "@/components/common/Ambient/Ambient";
 import { PerfRoot } from "@/components/common/Perf/Perf";
 import { FxPointer } from "@/components/common/Ambient/FxPointer";
 import { NourBackground } from "@/components/three/NourBackground";
+import { PwaRegister } from "@/components/common/PwaRegister/PwaRegister";
 
 export const Providers = ({ children }: { children: React.ReactNode }) => (
   <PerfRoot>
     <I18nProvider>
       <ToastProvider>
         <CelebrationProvider>
+          <PwaRegister />
           {/* Background 3D: mount wa7ed l-app kamla -> ma kayt3awdch yt-bna f kol navigation */}
           <NourBackground />
           {children}

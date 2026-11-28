@@ -1,0 +1,174 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Vercel URL dyal l-frontend (ex: https://darknesstolight.vercel.app)"
+        required: true
+        type: string
+      app_name:
+        description: "Smiyat l-app f téléphone"
+        required: false
+        default: "DarkToLight"
+        type: string
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Scaffold Capacitor Android wrapper
+        env:
+          RAW_APP_URL: ${{ inputs.app_url }}
+          RAW_APP_NAME: ${{ inputs.app_name }}
+        run: |
+          set -euo pipefail
+          APP_URL="$(echo "$RAW_APP_URL" | sed 's:/*$::')"
+          if [[ ! "$APP_URL" =~ ^https?:// ]]; then
+            APP_URL="https://$APP_URL"
+          fi
+          echo "Packaging APK for URL: $APP_URL"
+
+          mkdir -p /tmp/apk-build/www/icons
+          cp "$GITHUB_WORKSPACE/ui/public/icons/icon-192.png" /tmp/apk-build/www/icons/icon-192.png
+
+          printf '%s\n' "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=${APP_URL}/home\"></head><body style=\"background:#020807\"></body></html>" > /tmp/apk-build/www/index.html
+
+          sed "s|window.location.reload()|window.location.href='${APP_URL}/home'|g" \
+            "$GITHUB_WORKSPACE/ui/public/offline.html" > /tmp/apk-build/www/offline.html
+
+          cd /tmp/apk-build
+          npm init -y
+          npm install @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
+
+          APP_URL="$APP_URL" APP_NAME="$RAW_APP_NAME" node -e '
+            const fs = require("fs");
+            const cfg = {
+              appId: "com.darktolight.app",
+              appName: process.env.APP_NAME || "DarkToLight",
+              webDir: "www",
+              backgroundColor: "#020807",
+              server: {
+                url: process.env.APP_URL,
+                cleartext: process.env.APP_URL.startsWith("http://"),
+                errorPath: "offline.html"
+              },
+              android: {
+                backgroundColor: "#020807"
+              }
+            };
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+          '
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply Nour launcher icons & permissions
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'PY'
+          import os
+          from PIL import Image, ImageDraw
+
+          repo = os.environ["GITHUB_WORKSPACE"]
+          res_dir = "/tmp/apk-build/android/app/src/main/res"
+          icon_full = Image.open(os.path.join(repo, "ui/public/icons/icon-512.png")).convert("RGBA")
+          icon_mask = Image.open(os.path.join(repo, "ui/public/icons/icon-maskable-512.png")).convert("RGBA")
+
+          sizes = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
+          }
+
+          for folder, (legacy_px, fg_px) in sizes.items():
+              target = os.path.join(res_dir, folder)
+              os.makedirs(target, exist_ok=True)
+              sq = icon_full.resize((legacy_px, legacy_px), Image.Resampling.LANCZOS)
+              sq.save(os.path.join(target, "ic_launcher.png"), "PNG")
+
+              circle_mask = Image.new("L", (legacy_px, legacy_px), 0)
+              ImageDraw.Draw(circle_mask).ellipse((0, 0, legacy_px - 1, legacy_px - 1), fill=255)
+              rnd = Image.new("RGBA", (legacy_px, legacy_px), (0, 0, 0, 0))
+              rnd.paste(sq, (0, 0), circle_mask)
+              rnd.save(os.path.join(target, "ic_launcher_round.png"), "PNG")
+
+              fg = icon_mask.resize((fg_px, fg_px), Image.Resampling.LANCZOS)
+              fg.save(os.path.join(target, "ic_launcher_foreground.png"), "PNG")
+
+          bg_xml = os.path.join(res_dir, "values/ic_launcher_background.xml")
+          if os.path.exists(bg_xml):
+              with open(bg_xml, "w", encoding="utf-8") as f:
+                  f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#020807</color>\n</resources>\n')
+
+          manifest_path = "/tmp/apk-build/android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          extra_perms = """
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          </manifest>"""
+          if "RECORD_AUDIO" not in xml:
+              xml = xml.replace("</manifest>", extra_perms)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+          PY
+
+      - name: Build and Sign Release APK
+        run: |
+          set -euo pipefail
+          cd /tmp/apk-build/android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
+
+          keytool -genkeypair -v \
+            -keystore /tmp/release.keystore \
+            -alias darktolight \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass darktolight123 -keypass darktolight123 \
+            -dname "CN=DarkToLight,O=Nour,C=MA"
+
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" /tmp/aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks /tmp/release.keystore \
+            --ks-key-alias darktolight \
+            --ks-pass pass:darktolight123 \
+            --key-pass pass:darktolight123 \
+            --out /tmp/DarknessToLight.apk \
+            /tmp/aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" verify /tmp/DarknessToLight.apk
+          ls -lh /tmp/DarknessToLight.apk
+
+      - name: Upload Signed APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DarknessToLight-APK
+          path: /tmp/DarknessToLight.apk
+          if-no-files-found: error
+          retention-days: 30

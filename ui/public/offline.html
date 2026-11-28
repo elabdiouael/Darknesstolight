@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#020807" />
+  <title>From Darknesses to Light — Hors ligne</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(600px 400px at 50% 20%, rgba(23, 137, 90, 0.18), transparent 70%), #020807;
+      color: #f5eedb;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-align: center;
+    }
+    .card {
+      max-width: 380px;
+      padding: 32px 24px;
+      border-radius: 18px;
+      background: rgba(9, 30, 22, 0.75);
+      border: 1px solid rgba(236, 208, 138, 0.32);
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+    }
+    img { width: 72px; height: 72px; border-radius: 16px; margin-bottom: 16px; }
+    h1 { font-size: 1.2rem; color: #ecd08a; margin-bottom: 10px; }
+    p { font-size: 0.92rem; color: #9fb3a7; line-height: 1.55; margin-bottom: 22px; }
+    button {
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(236, 208, 138, 0.45);
+      background: linear-gradient(135deg, #d4af37, #b8922f);
+      color: #020807;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="/icons/icon-192.png" alt="DarkToLight" />
+    <h1>Connexion internet requise</h1>
+    <p>Vérifiez votre connexion réseau puis réessayez pour accéder à vos Khatmas et votre Hifd.</p>
+    <button onclick="window.location.reload()">Réessayer · إعادة المحاولة</button>
+  </div>
+</body>
+</html>
