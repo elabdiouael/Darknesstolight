@@ -1,5 +1,5 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-11-28 13:21 · 47 files · ~14,003 tokens_
+_llm_extractor v3.0 · 2026-11-28 13:45 · 47 files · ~13,997 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -11,7 +11,7 @@ _llm_extractor v3.0 · 2026-11-28 13:21 · 47 files · ~14,003 tokens_
 
 ### API endpoints
 - **AuthController**: POST /api/v1/auth/register (register) · POST /api/v1/auth/login (login)
-- **HealthController**: GET /health (health)
+- **HealthController**: GET / (health)
 - **HifdController**: GET /api/v1/hifd (summary) · POST /api/v1/hifd/start (start) · POST /api/v1/hifd/review (review) · POST /api/v1/hifd/tasmia (tasmia) · GET /api/v1/hifd/today (today) · GET /api/v1/hifd/plan (plan) · PUT /api/v1/hifd/plan (updatePlan)
 - **KhatmaController**: GET /api/v1/khatma (list) · POST /api/v1/khatma (create) · GET /api/v1/khatma/{id} (get) · PUT /api/v1/khatma/{id}/checkpoint (checkpoint) · POST /api/v1/khatma/{id}/share (share) · POST /api/v1/khatma/join (join) · GET /api/v1/khatma/{id}/activity (activity) · DELETE /api/v1/khatma/{id} (delete)
 - **KhawatirController**: GET /api/v1/khawatir (list) · POST /api/v1/khawatir (add) · DELETE /api/v1/khawatir/{id} (delete)
@@ -43,7 +43,7 @@ Darknesstolight/
             SecurityConfig.java [sig]
           controllers/
             AuthController.java [sig]
-            HealthController.java
+            HealthController.java [sig]
             HifdController.java [sig]
             KhatmaController.java [sig]
             KhawatirController.java [sig]
@@ -327,15 +327,13 @@ public class AuthController {
 }
 ```
 
-### api/src/main/java/com/darktolight/api/controllers/HealthController.java
+### api/src/main/java/com/darktolight/api/controllers/HealthController.java · signatures only
 ```java
 @RestController
 public class HealthController {
 
-    @GetMapping({"/health", "/api/v1/health"})
-    public Map<String, String> health() {
-        return Map.of("status", "UP");
-    }
+    @GetMapping({"/", "/health", "/api/v1/health"})
+    public Map<String, String> health() { … }
 }
 ```
 
