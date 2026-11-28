@@ -1,0 +1,11 @@
+ui/
+.git/
+.github/
+.context/
+api/target/
+api/.mvn/
+*.md
+*.ps1
+*.txt
+docker-compose.yml
+render.yaml
