@@ -42,7 +42,7 @@ public class SecurityConfig {
                         // Erreurs (404/500...) kaydouzo l "/error": ila ma-kanch permitAll, Spring kayredd 401
                         // -> l-frontend kaydir logout. Daba l-erreur l-7a9i9iya katwsel kima hiya.
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
-                        .requestMatchers("/error", "/health", "/api/v1/health").permitAll()
+                        .requestMatchers("/", "/error", "/health", "/api/v1/health").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/quran/**").permitAll()

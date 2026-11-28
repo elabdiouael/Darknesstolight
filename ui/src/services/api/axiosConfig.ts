@@ -17,10 +17,15 @@ export const logout = () => {
   window.location.assign(new URL("/auth", window.location.origin).href);
 };
 
-// 9bel ay request: zid token ila kayn
+// 9bel ay request: zid token ila kayn (f *.hf.space n-sifto X-Auth-Token bo7do bach proxy HF ma y-blockich Bearer)
 apiClient.interceptors.request.use((config) => {
   const token = getToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    config.headers["X-Auth-Token"] = token;
+    if (!API_URL.includes(".hf.space")) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
   return config;
 });
 

@@ -29,17 +29,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull FilterChain filterChain)
             throws ServletException, IOException {
 
+        final String xAuthToken = request.getHeader("X-Auth-Token");
         final String authHeader = request.getHeader("Authorization");
         final String jwt;
         final String userEmail;
 
-        // Ila makanch l-header wla ma-badiwch b Bearer, khellih ydouz l-filtre li morah (yt-bloca)
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        // X-Auth-Token kay-khelli JWT ydouz f Hugging Face Spaces bla ma y-tblocka mn proxy dyal HF
+        if (xAuthToken != null && !xAuthToken.isBlank()) {
+            jwt = xAuthToken.startsWith("Bearer ") ? xAuthToken.substring(7).trim() : xAuthToken.trim();
+        } else if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            jwt = authHeader.substring(7).trim();
+        } else {
+            // Ila makanch l-header wla ma-badiwch b Bearer, khellih ydouz l-filtre li morah (yt-bloca)
             filterChain.doFilter(request, response);
             return;
         }
-
-        jwt = authHeader.substring(7);
         try {
             userEmail = jwtService.extractUsername(jwt); // F JWT dyalna, username hwa l-email
 
