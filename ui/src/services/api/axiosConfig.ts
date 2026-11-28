@@ -1,8 +1,8 @@
 import axios from "axios";
 
-// L-port dyal Spring Boot (t9der tbdlo b NEXT_PUBLIC_API_URL — swa zedti /api/v1 wla la, kay-t9ad bo7do)
-const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4333/api/v1").trim().replace(/\/+$/, "");
-const API_URL = rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawApiUrl}/api/v1`;
+// F branche vercel-fullstack: /api/v1 kay-khdem nichan mn nefs domaine dyal Vercel (w t9der override b NEXT_PUBLIC_API_URL ila bghiti)
+const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+const API_URL = rawApiUrl ? (rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawApiUrl}/api/v1`) : "/api/v1";
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -17,7 +17,7 @@ export const logout = () => {
   window.location.assign(new URL("/auth", window.location.origin).href);
 };
 
-// 9bel ay request: zid token ila kayn (f *.hf.space n-sifto X-Auth-Token bo7do bach proxy HF ma y-blockich Bearer)
+// 9bel ay request: zid token ila kayn
 apiClient.interceptors.request.use((config) => {
   const token = getToken();
   if (token) {
@@ -30,7 +30,7 @@ apiClient.interceptors.request.use((config) => {
 });
 
 /** Endpoints publics (Coran): 401 hna ma-3endo 7ta 3ala9a b l-compte -> ma ndirouch logout */
-const isPublic = (url?: string) => !!url && /^\/?(quran|auth)\//.test(url.replace(/^https?:\/\/[^/]+\/api\/v1/, ""));
+const isPublic = (url?: string) => !!url && /^\/?(quran|auth)\//.test(url.replace(/^(https?:\/\/[^/]+)?\/api\/v1/, ""));
 
 // Token expira -> rje3 l /auth (ghir ila kan token w l-endpoint protégé)
 apiClient.interceptors.response.use(
