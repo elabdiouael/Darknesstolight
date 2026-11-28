@@ -1,38 +1,74 @@
+/* ==========================================================================
+   HEADER & CONTENEUR PRINCIPAL (CELESTIAL ASTROLABE NAVBAR)
+   ========================================================================== */
 .header {
   position: sticky;
   top: 0;
   z-index: 50;
-  padding: 14px 20px 18px;
-  /* Fondu bach l-text ma ybanch mn tehtha mli kan-scrolliw */
-  background: linear-gradient(to bottom, rgba(3, 10, 7, 0.95) 45%, rgba(3, 10, 7, 0));
-  transition: padding 0.35s ease;
+  padding: 16px 20px 20px;
+  background: linear-gradient(to bottom, rgba(2, 8, 12, 0.92) 40%, rgba(2, 8, 12, 0));
+  transition: padding 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  /* L-bordure li kat-dour (barBorder i) ma t-wse3ch l-page f tilifoun */
+  overflow-x: clip;
 }
-.compact { padding-top: 8px; padding-bottom: 10px; }
+
+.compact {
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
 
 .bar {
   --mx: 50%;
   --my: 50%;
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  max-width: 1280px;
+  position: relative;
+  isolation: isolate;
+  max-width: 1320px;
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 10px 14px 10px 18px;
+  gap: 16px;
+  padding: 9px 14px 9px 18px;
   border-radius: 999px;
-  background: linear-gradient(120deg, rgba(10, 36, 26, 0.72), rgba(4, 14, 10, 0.78));
-  position: relative;
-  isolation: isolate;
-  transition: padding 0.35s ease, max-width 0.45s ease, box-shadow 0.35s ease, transform 0.35s ease;
-  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 244, 214, 0.08);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  background: linear-gradient(125deg, rgba(6, 22, 30, 0.85), rgba(2, 9, 15, 0.92));
+  border: 1px solid rgba(110, 190, 255, 0.22);
+  box-shadow:
+    0 22px 55px -20px rgba(0, 0, 0, 0.95),
+    0 0 45px -18px rgba(70, 155, 255, 0.55),
+    inset 0 1px 0 rgba(255, 244, 214, 0.14),
+    inset 0 -1px 0 rgba(111, 200, 255, 0.1);
+  transition:
+    padding 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease,
+    border-color 0.4s ease;
 }
-/* Bordure dhahabiya kat-dour: l-gradient tabt w kaydour b transform (GPU, 0 repaint)
-   — 9bel kanet b @property animé = repaint dyal l-navbar kamla f kol frame */
+
+.bar:hover {
+  border-color: rgba(212, 175, 55, 0.38);
+  box-shadow:
+    0 26px 65px -18px rgba(0, 0, 0, 0.98),
+    0 0 55px -14px rgba(212, 175, 55, 0.35),
+    0 0 35px -16px rgba(111, 200, 255, 0.5),
+    inset 0 1px 0 rgba(255, 244, 214, 0.22);
+}
+
+.compact .bar {
+  max-width: 1160px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* ==========================================================================
+   EFFETS LUMINEUX & GÉOMÉTRIE ISLAMIQUE (BACKGROUND LAYERS)
+   ========================================================================== */
+
+/* 1. Bordure Conique Animée (Or & Cyan Céleste) */
 .barBorder {
   position: absolute;
   inset: 0;
-  padding: 1px;
+  padding: 1.2px;
   border-radius: inherit;
   overflow: hidden;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -41,185 +77,501 @@
   pointer-events: none;
   z-index: -1;
 }
+
 .barBorder i {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 104%;
+  width: 108%;
   aspect-ratio: 1;
-  margin: -52% 0 0 -52%;
-  background: conic-gradient(transparent 0 62%, rgba(255, 228, 160, 0.95) 72%, rgba(212, 175, 55, 0.4) 80%, transparent 90%);
-  animation: navBorder 7s linear infinite;
+  margin: -54% 0 0 -54%;
+  background: conic-gradient(
+    transparent 0 52%,
+    rgba(111, 200, 255, 0.85) 62%,
+    rgba(255, 244, 214, 1) 70%,
+    rgba(212, 175, 55, 0.85) 78%,
+    transparent 88%
+  );
+  animation: navBorder 8s linear infinite;
   will-change: transform;
 }
-@keyframes navBorder { to { transform: rotate(360deg); } }
-.bar:hover .barBorder i { animation-duration: 3.5s; }
 
-/* Spotlight kaytbe3 souris */
+.bar:hover .barBorder i {
+  animation-duration: 3.5s;
+}
+
+@keyframes navBorder {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 2. Motif Géométrique Islamique (Kay-ban ghir ta7t souris b mask radial) */
+.barPattern {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+  z-index: -1;
+  background-image: radial-gradient(rgba(212, 175, 55, 0.28) 1px, transparent 1px),
+    radial-gradient(rgba(111, 200, 255, 0.22) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+  -webkit-mask-image: radial-gradient(180px circle at var(--mx) var(--my), #000 15%, transparent 75%);
+  mask-image: radial-gradient(180px circle at var(--mx) var(--my), #000 15%, transparent 75%);
+}
+
+.bar:hover .barPattern {
+  opacity: 0.85;
+}
+
+/* 3. Spotlight Doux qui suit le curseur */
 .barSpot {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(220px circle at var(--mx) var(--my), rgba(255, 236, 180, 0.13), transparent 70%);
+  background: radial-gradient(
+    260px circle at var(--mx) var(--my),
+    rgba(255, 236, 180, 0.14),
+    rgba(111, 200, 255, 0.08) 45%,
+    transparent 72%
+  );
   opacity: 0;
   transition: opacity 0.4s ease;
   pointer-events: none;
   z-index: -1;
 }
-.bar:hover .barSpot { opacity: 1; }
 
-/* Khett dyal progress dyal scroll */
-.barProgress {
-  position: absolute;
-  left: 26px;
-  right: 26px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  transform-origin: left;
-  background: linear-gradient(90deg, var(--emerald-300), var(--gold-300), var(--gold-100));
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.7);
-  pointer-events: none;
+.bar:hover .barSpot {
+  opacity: 1;
 }
-:global(html[dir="rtl"]) .barProgress { transform-origin: right; }
 
+/* 4. Halo Inférieur */
 .barGlow {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  background: radial-gradient(60% 140% at 50% 120%, rgba(212, 175, 55, 0.16), transparent 70%);
+  background: radial-gradient(55% 130% at 50% 115%, rgba(212, 175, 55, 0.18), transparent 70%);
   pointer-events: none;
   z-index: -1;
 }
-.compact .bar {
-  max-width: 1080px;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  box-shadow: 0 22px 60px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(212, 175, 55, 0.12), inset 0 1px 0 rgba(255, 244, 214, 0.1);
+
+/* 5. Barre de Progression du Scroll */
+.barProgress {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--cyan, #6fc8ff), var(--gold-300, #ecd08a), var(--gold-100, #fff4d6));
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.85);
+  pointer-events: none;
 }
-.compact .brandText em { max-height: 0; opacity: 0; }
 
-.brand { display: flex; align-items: center; gap: 12px; }
+:global(html[dir="rtl"]) .barProgress {
+  transform-origin: right;
+}
 
-/* Logo 3D: najma kat-dour f l-3om9 (rotateY) m3a halo */
+/* ==========================================================================
+   BRAND / LOGO RUB EL HIZB (۞)
+   ========================================================================== */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
 .logo {
   position: relative;
   display: grid;
   place-items: center;
-  perspective: 300px;
+  perspective: 400px;
 }
+
 .logoSvg {
-  filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.55));
-  animation: logoSpin3d 9s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.65));
+  animation: logoSpin3d 10s cubic-bezier(0.6, 0, 0.4, 1) infinite;
   transform-style: preserve-3d;
+  transition: filter 0.35s ease;
 }
+
 .logoHalo {
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 220, 140, 0.35), transparent 65%);
+  background: radial-gradient(circle, rgba(255, 220, 140, 0.38), rgba(111, 200, 255, 0.15) 50%, transparent 70%);
   animation: logoPulse 3.2s ease-in-out infinite;
 }
-.brand:hover .logoSvg { animation-duration: 2.4s; }
-@keyframes logoSpin3d {
-  0% { transform: rotateY(0) rotateZ(0); }
-  50% { transform: rotateY(180deg) rotateZ(45deg); }
-  100% { transform: rotateY(360deg) rotateZ(90deg); }
-}
-@keyframes logoPulse { 50% { transform: scale(1.25); opacity: 0.5; } }
 
-.brandText { display: flex; flex-direction: column; line-height: 1.05; }
+.logoRing {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px dashed rgba(212, 175, 55, 0.35);
+  animation: navBorder 14s linear infinite reverse;
+}
+
+.brand:hover .logoSvg {
+  animation-duration: 2.2s;
+  filter: drop-shadow(0 0 18px rgba(255, 244, 214, 0.95));
+}
+
+@keyframes logoSpin3d {
+  0% {
+    transform: rotateY(0) rotateZ(0);
+  }
+  50% {
+    transform: rotateY(180deg) rotateZ(45deg);
+  }
+  100% {
+    transform: rotateY(360deg) rotateZ(90deg);
+  }
+}
+
+@keyframes logoPulse {
+  50% {
+    transform: scale(1.28);
+    opacity: 0.45;
+  }
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+}
+
 .brandText strong {
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.96rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--gold-100);
+  white-space: nowrap;
+  background: linear-gradient(100deg, #fff4d6 15%, #ecd08a 55%, #6fc8ff 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: letter-spacing 0.35s ease;
 }
+
+.brand:hover .brandText strong {
+  letter-spacing: 0.18em;
+}
+
 .brandText em {
   font-style: normal;
-  font-size: 0.85rem;
-  color: var(--gold-300);
-  opacity: 0.8;
-  line-height: 1.6;
+  font-size: 0.82rem;
+  color: var(--gold-300, #ecd08a);
+  opacity: 0.85;
+  line-height: 1.5;
   max-height: 2.2em;
   overflow: hidden;
   transition: max-height 0.35s ease, opacity 0.35s ease;
 }
 
-.nav { display: flex; gap: 6px; margin-inline-start: auto; }
+.compact .brandText em {
+  max-height: 0;
+  opacity: 0;
+}
+
+/* ==========================================================================
+   LIENS DE NAVIGATION & HOVER MEJNOUN (RUB EL HIZB ORBIT + SPRING EXPANSION)
+   ========================================================================== */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(2, 8, 14, 0.45);
+  border: 1px solid rgba(255, 244, 214, 0.06);
+}
 
 .link {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
+  justify-content: center;
+  padding: 9px 14px;
   border-radius: 999px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  transition: color 0.3s, transform 0.25s var(--ease-lux);
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #9fb3c7);
+  white-space: nowrap;
+  text-decoration: none;
+  overflow: hidden;
+  transition: color 0.3s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.link > *:not(.pill):not(.hoverPill) { position: relative; z-index: 1; }
-.link:active { transform: scale(0.96); }
+
+:global(html[dir="rtl"]) .link {
+  font-family: var(--font-ar-ui);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+}
+
+.link > *:not(.pill):not(.hoverPill) {
+  position: relative;
+  z-index: 2;
+}
+
+.link:active {
+  transform: scale(0.95);
+}
+
+/* Icône + Mandala Islamique (Rub el Hizb) en arrière-plan */
+.iconWrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.navIcon {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+}
+
+.iconMandala {
+  position: absolute;
+  inset: -5px;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: rgba(212, 175, 55, 0.55);
+  stroke-width: 1;
+  opacity: 0;
+  transform: scale(0.4) rotate(0deg);
+  transition: opacity 0.35s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* Effet Hover Mejnoun sur l'icône */
+.link:hover {
+  color: #fff4d6;
+}
+
+.link:hover .navIcon {
+  transform: translateY(-1.5px) scale(1.12);
+  filter: drop-shadow(0 0 8px rgba(255, 236, 180, 0.8));
+}
+
+.link:hover .iconMandala {
+  opacity: 1;
+  transform: scale(1) rotate(90deg);
+}
+
+/* Texte du lien qui s'ouvre dynamiquement */
+.linkLabel {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Capsule Hover (Glassmorphism + Étoile Polaire) */
 .hoverPill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: rgba(236, 208, 138, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(236, 208, 138, 0.2);
+  background: linear-gradient(135deg, rgba(111, 200, 255, 0.14), rgba(212, 175, 55, 0.14));
+  box-shadow:
+    inset 0 0 0 1px rgba(236, 208, 138, 0.38),
+    0 0 22px -4px rgba(111, 200, 255, 0.55);
+  z-index: 1;
 }
-.link::after {
-  content: "";
+
+.hoverStar {
   position: absolute;
+  bottom: 2px;
   left: 50%;
-  bottom: 3px;
-  width: 0;
+  width: 24px;
   height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--gold-300), transparent);
   transform: translateX(-50%);
-  transition: width 0.3s ease;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff4d6, transparent);
+  box-shadow: 0 0 8px #d4af37;
 }
-.link:hover::after { width: 60%; }
-.active::after { display: none; }
-.link:hover { color: var(--gold-100); }
-.link:hover svg { transform: translateY(-1px) rotate(-6deg); }
-.link svg { transition: transform 0.3s ease; }
-.active { color: #1b1305; }
-.active:hover { color: #1b1305; }
+
+/* Capsule Active (Mihrab Royal Dark/Gold) */
+.active {
+  color: #161004;
+  font-weight: 800;
+}
+
+.active:hover {
+  color: #161004;
+}
+
+.active .navIcon {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+
+.active .iconMandala {
+  stroke: rgba(22, 16, 4, 0.3);
+  opacity: 0.7;
+  animation: navBorder 12s linear infinite;
+}
 
 .pill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
-  box-shadow: 0 6px 22px -6px rgba(212, 175, 55, 0.8);
+  background: linear-gradient(135deg, #fff4d6 0%, #ecd08a 48%, #d4af37 100%);
+  box-shadow:
+    0 8px 25px -5px rgba(212, 175, 55, 0.85),
+    0 0 15px -2px rgba(255, 244, 214, 0.6),
+    inset 0 1px 1px rgba(255, 255, 255, 0.8);
+  z-index: 1;
 }
 
-.right { display: flex; align-items: center; gap: 10px; }
+.pillCrown {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 45%;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: #ffffff;
+  box-shadow: 0 0 10px 2px #fff4d6;
+}
 
+/* ==========================================================================
+   ZONE DROITE : PRIÈRE (HUD), STATS (NOUR/STREAK), LANGUE, LOGOUT
+   ========================================================================== */
+.right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Chip de la prochaine prière (utilisée par NextPrayerChip.tsx) */
+.hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  letter-spacing: 0.06em;
+  color: var(--ivory, #fff4d6);
+  background: rgba(70, 140, 255, 0.1);
+  border: 1px solid rgba(110, 180, 255, 0.38);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:global(html[dir="rtl"]) .hud {
+  font-family: var(--font-ar-ui);
+  font-size: 0.82rem;
+  letter-spacing: 0;
+}
+
+.hud:hover {
+  border-color: rgba(212, 175, 55, 0.75);
+  background: rgba(212, 175, 55, 0.14);
+  box-shadow: 0 0 24px -5px rgba(212, 175, 55, 0.65);
+  transform: translateY(-1px);
+}
+
+.hud:active {
+  transform: scale(0.96);
+}
+
+.hud i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan, #6fc8ff);
+  box-shadow: 0 0 10px var(--cyan, #6fc8ff);
+  animation: hudPulse 2s ease-in-out infinite;
+}
+
+/* transform + opacity ghir (box-shadow animé = repaint f kol frame f ga3 les pages) */
+@keyframes hudPulse {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.7;
+  }
+}
+
+.hud strong {
+  font-weight: 700;
+  color: var(--gold-100, #fff4d6);
+  text-transform: uppercase;
+}
+
+.hud span {
+  color: var(--cyan, #6fc8ff);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+
+/* Compteurs Gamification (Nour Points & Streak) */
 .stats {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 3px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--border-glass);
+  background: rgba(2, 8, 14, 0.6);
+  border: 1px solid rgba(130, 235, 215, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
+
 .stats span {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  font-size: 0.85rem;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--gold-100);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-100, #fff4d6);
+  transition: background 0.25s ease, transform 0.25s ease;
 }
-.stats span svg { color: var(--gold-300); }
-.stats span + span svg { color: #ffb36b; }
 
+.stats span:hover {
+  background: rgba(255, 244, 214, 0.08);
+  transform: translateY(-1px);
+}
+
+.statNour svg {
+  color: var(--gold-300, #ecd08a);
+  filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.6));
+}
+
+.statStreak svg {
+  color: #ff9d4d;
+  filter: drop-shadow(0 0 6px rgba(255, 140, 60, 0.65));
+}
+
+.logoutBtn {
+  transition: transform 0.25s ease, color 0.25s ease, border-color 0.25s ease !important;
+}
+
+.logoutBtn:hover {
+  color: #ff8080 !important;
+  border-color: rgba(255, 100, 100, 0.45) !important;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   MAIN & RESPONSIVE MOBILE DOCK
+   ========================================================================== */
 .main {
   position: relative;
   z-index: 1;
@@ -228,14 +580,43 @@
   padding: 36px 20px 120px;
 }
 
-/* ---- Dock mobile (l-ta7t) ---- */
-.dock { display: none; }
+.dock {
+  display: none;
+}
 
-@media (max-width: 760px) {
-  /* F tilifoun l-nav dyal l-fo9 dima mkhbi (7tta f les pages bla dock, b7al l-mushaf): kan kay-khrej mn l-écran w kay-sgher l-page kamla */
-  .nav { display: none; }
-  .right { margin-inline-start: auto; }
-  .withDock { padding-bottom: 130px; }
+@media (max-width: 1220px) {
+  .hud strong {
+    display: none;
+  }
+  .brandText strong {
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 980px) {
+  .brandText em,
+  .stats {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .nav {
+    display: none;
+  }
+  .right {
+    margin-inline-start: auto;
+  }
+  .header {
+    padding: 10px 12px 0;
+  }
+  .main {
+    padding: 24px 14px 120px;
+  }
+  .withDock {
+    padding-bottom: 130px;
+  }
+
   .dock {
     position: fixed;
     z-index: 60;
@@ -246,12 +627,16 @@
     justify-content: space-around;
     padding: 7px;
     border-radius: 24px;
-    background: linear-gradient(160deg, rgba(14, 42, 30, 0.86), rgba(4, 14, 10, 0.92));
-    border: 1px solid rgba(212, 175, 55, 0.22);
-    backdrop-filter: blur(18px) saturate(1.4);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    box-shadow: 0 20px 50px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 244, 214, 0.1);
+    background: linear-gradient(160deg, rgba(8, 28, 36, 0.9), rgba(2, 10, 14, 0.95));
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    backdrop-filter: blur(20px) saturate(1.5);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow:
+      0 20px 50px -14px rgba(0, 0, 0, 0.95),
+      0 0 30px -10px rgba(111, 200, 255, 0.35),
+      inset 0 1px 0 rgba(255, 244, 214, 0.14);
   }
+
   .dockLink {
     position: relative;
     flex: 1;
@@ -259,108 +644,210 @@
     flex-direction: column;
     align-items: center;
     gap: 3px;
-    padding: 8px 4px 7px;
+    padding: 8px 2px 7px;
     border-radius: 18px;
-    color: var(--text-muted);
-    font-size: 0.68rem;
+    color: var(--text-muted, #9fb3c7);
+    font-size: 0.62rem;
     font-weight: 700;
+    text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .dockLink > *:not(.dockPill) { position: relative; z-index: 1; }
-  .dockIcon { display: grid; place-items: center; }
-  .dockOn { color: #1b1305; }
+
+  .dockLink > *:not(.dockPill) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .dockIcon {
+    display: grid;
+    place-items: center;
+  }
+
+  .dockOn {
+    color: #161004;
+  }
+
   .dockPill {
     position: absolute;
     inset: 0;
     border-radius: 18px;
-    background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
-    box-shadow: 0 8px 24px -8px rgba(212, 175, 55, 0.9);
+    background: linear-gradient(135deg, #fff4d6, #d4af37);
+    box-shadow: 0 8px 24px -6px rgba(212, 175, 55, 0.9);
   }
-  .dockLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  .dockLabel {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hud {
+    display: none;
+  }
 }
 
 @media (max-width: 560px) {
-  .brandText { display: none; }
-  .bar { gap: 8px; padding: 8px 10px; }
-  .right { gap: 6px; }
-  .nav { gap: 2px; }
-  .right :global(.icon-btn) { width: 34px; height: 34px; }
-}
-
-@media (max-width: 860px) {
-  .brandText em, .stats { display: none; }
-  .link span:not(.pill):not(.hoverPill) { display: none; }
-  .link { padding: 10px 12px; }
-  .header { padding: 10px 10px 0; }
-  .main { padding: 24px 14px 120px; }
-}
-
-/* 4 liens (Khatmas, Hifd, Adhkar, Profil): icônes ghir f les écrans moyens */
-@media (max-width: 1080px) {
-  .link span:not(.pill):not(.hoverPill) { display: none; }
-  .link { padding: 10px 12px; }
+  .brandText {
+    display: none;
+  }
+  .bar {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .right {
+    gap: 6px;
+  }
+  .right :global(.icon-btn) {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barBorder i, .logoSvg, .logoHalo { animation: none; }
-}
-/* Smeya jdida twila: ma kat-tqesmch 3la jouj stour */
-.brandText strong { white-space: nowrap; font-size: 1.12rem; }
-.brandText em { font-size: 0.8rem; }
-.link { white-space: nowrap; }
-.compact .bar { max-width: 1180px; }
-@media (max-width: 1240px) { .brandText strong { font-size: 1rem; } }
-
-/* 5 liens: les labels kay-tkhebbaw bekri chwiya */
-@media (max-width: 1340px) {
-  .link span:not(.pill):not(.hoverPill) { display: none; }
-  .link { padding: 10px 12px; }
+  .barBorder i,
+  .logoSvg,
+  .logoHalo,
+  .logoRing,
+  .hud i {
+    animation: none;
+  }
 }
 
-/* 6 liens: f l-écrans l-wasta ghir les icônes, w dock mobile b labels sghar */
-@media (max-width: 1480px) {
-  .link span:not(.pill):not(.hoverPill) { display: none; }
-  .link { padding: 10px 12px; }
+
+/* =====================================================================================
+   TILIFOUN v3 — app native: titre dyal l-page, dock b l-bouton d-dawra (Launcher), haut de page
+   ===================================================================================== */
+.pageTitle { display: none; }
+.launchBtn { flex-shrink: 0; }
+.orb { display: none; }
+
+.toTop {
+  position: fixed; z-index: 58; right: 22px; bottom: 26px; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
+  cursor: pointer; color: #1b1305; border: 0;
+  background: radial-gradient(circle at 35% 28%, #fffbe9, var(--gold-300) 50%, var(--gold-600));
+  box-shadow: 0 12px 30px -10px rgba(212, 175, 55, 0.9), 0 0 0 5px rgba(212, 175, 55, 0.12);
 }
-@media (max-width: 760px) { .dockLabel { font-size: 0.6rem; } .dockLink { padding: 8px 2px 7px; } }
+:global(html[dir="rtl"]) .toTop { right: auto; left: 22px; }
+body:global(.ltd-focus) .toTop { display: none; }
 
-/* 7 liens: icônes ghir, w l-label kay-ban ghir f l-lien l-actif (f hover kayn title) */
-.link:not(.active) span:not(.pill):not(.hoverPill) { display: none; }
-.link:not(.active) { padding: 10px 12px; }
-@media (min-width: 900px) { .active span:not(.pill):not(.hoverPill) { display: inline !important; } .active { padding: 9px 16px !important; } }
+@media (max-width: 900px) {
+  /* L-fo9: logo · smiyt l-page · s-salat l-jaya */
+  .header { padding: max(8px, env(safe-area-inset-top)) 10px 0; }
+  .bar { gap: 10px; padding: 7px 8px 7px 10px; }
+  .brandText, .stats, .logoutBtn, .launchBtn, .right :global([class*="LangSwitcher"]) { display: none !important; }
+  .pageTitle {
+    display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; letter-spacing: 0.02em; color: var(--gold-100);
+  }
+  :global(html[dir="rtl"]) .pageTitle { font-family: var(--font-ar-ui); font-size: 1rem; }
+  .pageTitle svg { flex-shrink: 0; color: var(--cyan); }
+  .right { margin-inline-start: 0; }
+  .hud { display: inline-flex !important; padding: 6px 10px; font-size: 0.72rem; gap: 6px; }
+  .hud strong { display: inline !important; font-size: 0.72rem; }
+  .main { padding: 18px 14px 120px; }
+  .withDock { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 
-/* ================= Navbar HUD (sci-fi) ================= */
+  /* Dock: 4 espaces + l-bouton d-dawra f l-west */
+  .dock { align-items: center; padding: 6px 8px; border-radius: 28px; gap: 2px; }
+  .dockLink { padding: 9px 2px 7px; }
+  .dockLabel { font-size: 0.63rem; }
+  .orb {
+    position: relative; display: grid; place-items: center; flex: 0 0 auto; width: 62px; height: 62px; margin: -30px 4px 0; border-radius: 50%;
+    cursor: pointer; border: 0; color: #1b1305; -webkit-tap-highlight-color: transparent;
+    background: radial-gradient(circle at 35% 28%, #fffbe9, var(--gold-300) 46%, var(--gold-600));
+    box-shadow: 0 14px 34px -8px rgba(212, 175, 55, 0.95), 0 0 0 6px rgba(2, 10, 14, 0.95), 0 0 0 7px rgba(212, 175, 55, 0.35), 0 0 40px -6px rgba(111, 200, 255, 0.55);
+    transition: scale 0.18s var(--ease-lux);
+  }
+  .orb:active { scale: 0.92; }
+  .orbStar { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); fill: none; stroke: rgba(27, 19, 5, 0.38); stroke-width: 1.4; animation: orbSpin 24s linear infinite; }
+  .orbRing { position: absolute; inset: -11px; border-radius: 50%; border: 1px solid rgba(111, 200, 255, 0.35); animation: orbPulse 3.2s ease-out infinite; pointer-events: none; }
+  .orbIcon { position: relative; display: grid; place-items: center; }
+  .orbOn { background: radial-gradient(circle at 35% 28%, #e8fbff, var(--cyan) 50%, #2a6fd0); color: #021018; }
+  .toTop { right: 16px; bottom: 24px; width: 42px; height: 42px; }
+  :global(html[dir="rtl"]) .toTop { left: 16px; }
+  .toTopDock { bottom: calc(104px + env(safe-area-inset-bottom)); }
+}
+@keyframes orbSpin { to { rotate: 360deg; } }
+@keyframes orbPulse { 0% { scale: 0.86; opacity: 0.9; } 100% { scale: 1.25; opacity: 0; } }
+:global(html:is([data-perf="medium"], [data-perf="low"])) .orbRing { animation: none; opacity: 0.5; }
+@media (prefers-reduced-motion: reduce) { .orbStar, .orbRing { animation: none; } }
+
+
+/* =====================================================================================
+   NAVBAR v4 — "astrolabe": kolchi dakhel l-bar (bla décalage), 3 mnati9 b grid,
+   nav f capsule gha2ra, pill dyal l-user kay-7ell l-Launcher
+   ===================================================================================== */
 .bar {
-  border-color: rgba(130, 235, 215, 0.2);
-  background: linear-gradient(120deg, rgba(7, 32, 28, 0.78), rgba(2, 11, 10, 0.84));
-  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(170, 255, 238, 0.1), 0 0 40px -18px rgba(90, 225, 200, 0.5);
+  display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px !important;
+  max-width: 1360px; padding: 8px 8px 8px 14px !important;
 }
-.barBorder i { background: conic-gradient(transparent 0 58%, rgba(111, 232, 255, 0.85) 66%, rgba(255, 236, 180, 0.95) 74%, rgba(212, 175, 55, 0.4) 82%, transparent 92%); }
-.barProgress { background: linear-gradient(90deg, var(--cyan), var(--gold-300), var(--gold-100)); box-shadow: 0 0 12px rgba(111, 232, 255, 0.7); }
-.brandText strong { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.16em; font-size: 0.98rem; font-weight: 700; }
-.link { font-family: var(--font-display); font-size: 1.02rem; letter-spacing: 0.05em; }
-:global(html[dir="rtl"]) .link { font-family: var(--font-ar-ui); font-size: 0.9rem; letter-spacing: 0; }
-.hoverPill { background: rgba(111, 232, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(130, 235, 215, 0.3); }
-.stats { border-color: rgba(130, 235, 215, 0.2); }
-.stats span { font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-
-/* Chip dyal s-salat l-jaya */
-.hud {
-  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; white-space: nowrap;
-  font-family: var(--font-display); font-size: 0.98rem; letter-spacing: 0.06em; color: var(--ivory);
-  background: rgba(90, 225, 200, 0.06); border: 1px solid rgba(130, 235, 215, 0.28);
-  transition: border-color 0.3s, box-shadow 0.3s, background 0.3s, scale 0.18s var(--ease-lux);
+.compact .bar { max-width: 1360px; padding-top: 6px !important; padding-bottom: 6px !important; }
+:global(html[dir="rtl"]) .bar { padding: 8px 14px 8px 8px !important; }
+.brand { min-width: 0; }
+.brandText strong { white-space: nowrap; }
+:global(html[dir="rtl"]) .brandText { text-align: right; }
+.pageTitle { grid-column: 2; }
+/* Nav: capsule gha2ra f l-west */
+.nav {
+  justify-self: center; min-width: 0; padding: 4px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.25));
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(160, 210, 255, 0.08), 0 0 0 1px rgba(120, 190, 255, 0.12);
 }
-:global(html[dir="rtl"]) .hud { font-family: var(--font-ar-ui); font-size: 0.82rem; letter-spacing: 0; }
-.hud:hover { border-color: rgba(150, 245, 230, 0.75); background: rgba(90, 225, 200, 0.13); box-shadow: 0 0 22px -6px rgba(111, 232, 255, 0.7); }
-.hud:active { scale: 0.96; }
-.hud i { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
-.hud strong { font-weight: 700; color: var(--gold-100); text-transform: uppercase; }
-.hud span { color: var(--aqua); font-variant-numeric: tabular-nums; direction: ltr; }
-@media (max-width: 1180px) { .hud strong { display: none; } }
-@media (max-width: 640px) { .hud { display: none; } }
+.right { gap: 8px !important; margin-inline-start: 0 !important; }
+.stats, .logoutBtn, .launchBtn, .right > :global([class*="LangSwitcher"]) { display: none !important; }
 
-/* Ida2a zer9a f navbar */
-.bar { border-color: rgba(110, 180, 255, 0.28); box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(160, 210, 255, 0.13), 0 0 44px -16px rgba(60, 140, 255, 0.7); }
-.hud { background: rgba(70, 140, 255, 0.09); border-color: rgba(110, 180, 255, 0.4); }
-.hud span { color: var(--cyan); }
+/* Pill dyal l-user */
+.mePill {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 3px 3px 3px 12px; border-radius: 999px; cursor: pointer;
+  font: inherit; color: var(--ivory);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(70, 140, 255, 0.1));
+  border: 1px solid rgba(236, 208, 138, 0.32);
+  transition: border-color 0.3s, box-shadow 0.3s, translate 0.3s var(--ease-lux);
+}
+:global(html[dir="rtl"]) .mePill { padding: 3px 12px 3px 3px; }
+.mePill:hover { border-color: rgba(236, 208, 138, 0.75); box-shadow: 0 0 26px -6px rgba(212, 175, 55, 0.8); translate: 0 -1px; }
+.meStats { display: inline-flex; align-items: center; gap: 10px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meStats .statNour, .meStats .statStreak { display: inline-flex; align-items: center; gap: 4px; }
+.meStats .statNour svg { color: var(--gold-300); }
+.meStats .statStreak svg { color: #ffb36b; }
+.meKbd {
+  display: inline-flex; align-items: center; gap: 1px; padding: 2px 6px; border-radius: 6px; font-family: var(--font-ui); font-size: 0.64rem; color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(120, 190, 255, 0.25); border-bottom-width: 2px;
+}
+.meAvatar {
+  position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%;
+  font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; color: #1b1305;
+  background: radial-gradient(circle at 35% 28%, #fffbe9, var(--gold-300) 50%, var(--gold-600));
+  box-shadow: 0 0 16px -4px rgba(212, 175, 55, 0.9);
+}
+.meRing {
+  position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from var(--nour-angle, 0deg), transparent 0 60%, var(--cyan) 80%, transparent 95%);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%);
+  animation: nourSpin 6s linear infinite;
+  /* @property animé = repaint f kol frame: kaydour ghir f hover dyal l-avatar */
+  animation-play-state: paused;
+}
+:global(*:hover) > .meRing { animation-play-state: running; }
+:global(html:is([data-perf="medium"], [data-perf="low"])) .meRing { animation: none; opacity: 0.5; }
+
+/* Écrans moyens: n-sghrou b chwiya bla ma ykhrej walou */
+@media (max-width: 1360px) { .meKbd { display: none; } }
+@media (max-width: 1240px) { .brandText em { display: none; } .hud span { display: none; } }
+@media (max-width: 1100px) { .brandText { display: none !important; } .meStats .statStreak { display: none; } }
+@media (max-width: 980px) { .meStats { display: none; } .mePill { padding: 3px !important; } }
+
+/* Tilifoun / tablette: logo · smiyt l-page · s-sala · avatar */
+@media (max-width: 900px) {
+  .bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px !important; padding: 6px 6px 6px 8px !important; }
+  :global(html[dir="rtl"]) .bar { padding: 6px 8px 6px 6px !important; }
+  .nav { display: none !important; }
+  .pageTitle { justify-self: start; }
+  .mePill { height: 38px; padding: 2px !important; border: 0; background: none; }
+  .meAvatar { width: 34px; height: 34px; font-size: 0.95rem; }
+  .hud { padding: 6px 9px !important; }
+}
+@media (max-width: 360px) { .hud strong { display: none !important; } }

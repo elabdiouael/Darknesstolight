@@ -56,12 +56,36 @@ export const FxPointer = () => {
     };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      magnet(e);
       ev = e;
       if (!raf) raf = requestAnimationFrame(apply);
     };
-    // Lamsa (wla click): d-dow kay-ban nichan t7t s-sba3 — bla ma ntsennaw l-frame jaya
-    const onDown = (e: PointerEvent) => { const el = cardOf(e); if (el) place(el, e); };
-    const onLeave = () => { release(cur); cur = null; ev = null; };
+    // Boutons "magnétiques" (souris): l-bouton kay-mil chwiya l-jiht l-curseur
+    let mag: HTMLElement | null = null;
+    const magnet = (e: PointerEvent) => {
+      const b = (e.target as Element | null)?.closest?.<HTMLElement>(".btn-gold, .btn-ghost, .icon-btn");
+      if (mag && mag !== b) { mag.style.removeProperty("--mg-x"); mag.style.removeProperty("--mg-y"); }
+      mag = b ?? null;
+      if (!b || document.documentElement.dataset.perf === "low") return;
+      const r = b.getBoundingClientRect();
+      const k = Math.min(0.22, 14 / Math.max(r.width, 30));
+      b.style.setProperty("--mg-x", `${((e.clientX - (r.left + r.width / 2)) * k).toFixed(1)}px`);
+      b.style.setProperty("--mg-y", `${((e.clientY - (r.top + r.height / 2)) * k * 1.4).toFixed(1)}px`);
+    };
+    // Lamsa (wla click): d-dow kay-ban nichan t7t s-sba3 + mouja dyal nour f blasst l-click
+    const onDown = (e: PointerEvent) => {
+      const el = cardOf(e);
+      if (el) place(el, e);
+      if (document.documentElement.dataset.perf === "low") return;
+      if (!(e.target as Element | null)?.closest?.("button, a, [role=button], .fx-card")) return;
+      const s = document.createElement("span");
+      s.className = "fx-tap";
+      s.style.left = `${e.clientX}px`;
+      s.style.top = `${e.clientY}px`;
+      document.body.appendChild(s);
+      window.setTimeout(() => s.remove(), 650);
+    };
+    const onLeave = () => { release(cur); cur = null; ev = null; if (mag) { mag.style.removeProperty("--mg-x"); mag.style.removeProperty("--mg-y"); mag = null; } };
 
     if (fine) document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerdown", onDown, { passive: true });

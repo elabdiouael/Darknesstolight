@@ -21,10 +21,11 @@ import { FARD, PRAYERS, PrayerId, timesForDate } from "@/lib/prayerTimes";
 import { toPrayerInput, useSalatLog, useSalatSettings } from "@/lib/salatStore";
 import { useReadingLog } from "@/lib/readingLog";
 import { dayKey } from "@/lib/adhkarStore";
+import { useLocalState } from "@/lib/localStore";
 import { DUAS } from "@/lib/duas";
 import { HADITHS_SALAT } from "@/lib/hadithSalat";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
-import { CountUp, Tilt3D } from "@/components/common/Motion/Motion";
+import { CountUp } from "@/components/common/Motion/Motion";
 import { AdhkarNow } from "@/components/features/adhkar/AdhkarNow/AdhkarNow";
 import { AyahOfDay } from "@/components/features/khatma/AyahOfDay/AyahOfDay";
 import { levelOf } from "@/components/features/profile/ProfileDashboard/ProfileDashboard";
@@ -35,6 +36,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
 const ICONS: Record<PrayerId, React.ElementType> = { fajr: MoonStar, sunrise: Sunrise, dhuhr: Sun, asr: CloudSun, maghrib: Sunset, isha: Moon };
 const pad = (n: number) => String(n).padStart(2, "0");
+const NO_HISTORY: Record<string, number> = {};
 
 const Countdown = ({ to }: { to: number }) => {
   const [now, setNow] = useState(() => Date.now());
@@ -60,6 +62,7 @@ export const HomeView = () => {
   const [settings] = useSalatSettings();
   const salatLog = useSalatLog();
   const { log } = useReadingLog();
+  const [adhHistory] = useLocalState<Record<string, number>>("ltd.adhkar.history", NO_HISTORY);
   const [list, setList] = useState<Khatma[] | null>(null);
   const [hifd, setHifd] = useState<HifdSurah[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -122,25 +125,35 @@ export const HomeView = () => {
   const hadith = HADITHS_SALAT[Math.floor(now / DAY) % HADITHS_SALAT.length];
   const NextIcon = next ? ICONS[next.id] : Moon;
 
-  const tiles: { href: string; icon: React.ElementType; title: string; desc: DictKey; hue: number }[] = [
-    { href: "/khatma", icon: BookOpen, title: t("nav.khatmas"), desc: "home.tile.khatma", hue: 42 },
-    { href: "/hifd", icon: Brain, title: t("nav.hifd"), desc: "home.tile.hifd", hue: 150 },
-    { href: "/salat", icon: Clock, title: t("nav.salat"), desc: "home.tile.salat", hue: 200 },
-    { href: "/adhkar", icon: HandHeart, title: t("nav.adhkar"), desc: "home.tile.adhkar", hue: 280 },
-    { href: "/dua", icon: HeartHandshake, title: t("nav.dua"), desc: "home.tile.dua", hue: 340 },
-    { href: "/profile", icon: User, title: t("nav.profile"), desc: "home.tile.profile", hue: 20 },
+  const dhikrToday = adhHistory[today] ?? 0;
+  /** Abwab: kol bab b ma3loma 7ayya (value + label + meter 0..1) */
+  const tiles: { href: string; icon: React.ElementType; title: string; desc: DictKey; hue: number; value: string; label: string; meter: number }[] = [
+    { href: "/khatma", icon: BookOpen, title: t("nav.khatmas"), desc: "home.tile.khatma", hue: 42,
+      value: latest ? `${Math.round(progress)}%` : "—", label: latest ? t("home.stat.khatma", { n: active.length }) : t("home.stat.none"), meter: progress / 100 },
+    { href: "/hifd", icon: Brain, title: t("nav.hifd"), desc: "home.tile.hifd", hue: 150,
+      value: String(due), label: t("home.stat.due"), meter: Math.min(1, hifd.reduce((s, x) => s + x.count, 0) / 6236) },
+    { href: "/salat", icon: Clock, title: t("nav.salat"), desc: "home.tile.salat", hue: 200,
+      value: next ? fmt(next.at) : "—", label: `${next ? t(`salat.p.${next.id}` as DictKey) : ""} · ${t("home.stat.salat", { n: prayed })}`, meter: prayed / 5 },
+    { href: "/adhkar", icon: HandHeart, title: t("nav.adhkar"), desc: "home.tile.adhkar", hue: 280,
+      value: dhikrToday.toLocaleString(locale), label: t("home.stat.adhkar"), meter: Math.min(1, dhikrToday / 100) },
+    { href: "/dua", icon: HeartHandshake, title: t("nav.dua"), desc: "home.tile.dua", hue: 340,
+      value: String(DUAS.length), label: t("home.stat.dua"), meter: 1 },
+    { href: "/profile", icon: User, title: t("nav.profile"), desc: "home.tile.profile", hue: 20,
+      value: lang === "ar" ? lv.rank.ar : lv.rank.latin, label: t("home.stat.profile", { n: lv.level }), meter: lv.pct / 100 },
   ];
+
   const fade = (i: number) => ({ initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-40px" }, transition: { duration: 0.7, delay: i * 0.06, ease: EASE } });
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-flow>
       {/* ===================== HERO ===================== */}
-      <section className={styles.hero}>
+      <section className={styles.hero} data-hero>
+        <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
           <motion.p className={styles.greet} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
             {greet}{me?.username ? `, ${me.username}` : ""}
           </motion.p>
-          <h1 className={styles.title}>
+          <h1 className={styles.title} dir="ltr">
             <Reveal text="From Darknesses" className={styles.dark} />
             <Reveal text="to Light" className={`${styles.light} gold-text`} delay={0.25} />
           </h1>
@@ -303,17 +316,30 @@ export const HomeView = () => {
       {/* ===================== Abwab ===================== */}
       <section>
         <h2 className={styles.h2}>{t("home.explore")}</h2>
-        <div className={styles.tiles}>
+        <div className={styles.tiles} data-stagger>
           {tiles.map((x, i) => (
-            <motion.div key={x.href} {...fade(i)}>
-              <Tilt3D max={9} depth={26}>
-                <Link href={x.href} className={styles.tile} style={{ ["--h" as string]: x.hue }}>
-                  <span className={styles.tileIcon}><x.icon size={24} /></span>
+            <motion.div key={x.href} className={styles.tileWrap} {...fade(i)}>
+              <Link href={x.href} className={`fx-card ${styles.tile}`} style={{ ["--h" as string]: x.hue, ["--m" as string]: x.meter }}>
+                <span className={styles.tBg} aria-hidden />
+                <x.icon className={styles.tGhost} strokeWidth={1} aria-hidden />
+                <span className={styles.tBorder} aria-hidden />
+                <div className={styles.tHead}>
+                  <span className={`fx-pop ${styles.tileIcon}`}><x.icon size={24} /></span>
+                  <span className={styles.tIdx} aria-hidden>{pad(i + 1)}</span>
+                </div>
+                <div className={styles.tBody}>
                   <strong>{x.title}</strong>
                   <p>{t(x.desc)}</p>
-                  <span className={styles.tileGo}><ArrowRight size={16} /></span>
-                </Link>
-              </Tilt3D>
+                </div>
+                <div className={styles.tStat}>
+                  <div className={styles.tVal}>
+                    <b>{x.value}</b>
+                    <small>{x.label}</small>
+                  </div>
+                  <span className={styles.tileGo}><ArrowRight size={16} className={styles.flipX} /></span>
+                  <i className={styles.tMeter}><u /></i>
+                </div>
+              </Link>
             </motion.div>
           ))}
         </div>

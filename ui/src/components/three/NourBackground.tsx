@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNebula, createNourParticles, createPlanet,
   createRayTexture, createRubElHizbGeometry, createStarField, disposeScene, goldMaterial,
 } from "@/lib/three/nour3d";
-import { consumeWarp, getNourMood } from "@/lib/three/nourMood";
+import { consumeWarp, getNourMood, onNourStill } from "@/lib/three/nourMood";
 import { reportSlowFrames, usePerf } from "@/lib/perf";
 import styles from "./NourBackground.module.css";
 
@@ -390,7 +390,9 @@ export const NourBackground = () => {
       }
     };
     const stop = () => { cancelAnimationFrame(raf); clearInterval(still); };
-    const onVisibility = () => { stop(); if (!document.hidden) start(); };
+    // "still" (mushaf): l-boucle kat-wqef ga3 -> l-GPU kaml l l-page (FPS dyal l-écran: 144 / 240 / 360 Hz)
+    const onVisibility = () => { stop(); if (!document.hidden && !getNourMood().still) start(); };
+    const offStill = onNourStill(onVisibility);
     // Mode pas-à-pas (tasjil dyal l-vidéo promo): l-we9t kay-t7ekkem fih script mn berra, frame b frame
     const w = window as unknown as { __nourManual?: boolean; __nourStep?: (dt: number) => void };
     const manual = w.__nourManual === true;
@@ -399,11 +401,12 @@ export const NourBackground = () => {
       frame(0, 0);
     } else {
       document.addEventListener("visibilitychange", onVisibility);
-      if (!document.hidden) start();
+      if (!document.hidden && !getNourMood().still) start();
     }
 
     return () => {
       stop();
+      offStill();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       document.documentElement.removeEventListener("pointerleave", onLeave);
@@ -419,8 +422,9 @@ export const NourBackground = () => {
     };
   }, [tier]);
 
+  const still = useSyncExternalStore(onNourStill, () => !!getNourMood().still, () => false);
   return (
-    <div className={`${styles.wrap} ${tier === "low" ? styles.lite : ""}`} aria-hidden>
+    <div className={`${styles.wrap} ${tier === "low" ? styles.lite : ""} ${still ? styles.still : ""}`} aria-hidden>
       <div ref={mountRef} className={styles.canvas} />
       {/* Tabaqa we7da fo9 l-canvas: zakhrafa + vignette + scanlines (9bel kanou jouj tabaqat, wa7da b mask) */}
       <div className={styles.overlay} />

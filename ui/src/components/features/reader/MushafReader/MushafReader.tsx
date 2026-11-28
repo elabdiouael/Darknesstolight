@@ -2,10 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, PanInfo, Variants } from "framer-motion";
+import {
+  AnimatePresence, motion, MotionConfig, PanInfo, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, Variants,
+} from "framer-motion";
 import {
   ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Search, Share2, Activity as ActivityIcon,
-  X, Check, Crown, Headphones, Mic, Maximize2, Minimize2, ChevronsDown, Compass, Heart, Timer, Highlighter, History, Target, EyeOff,
+  X, Check, Crown, Headphones, Mic, Maximize2, Minimize2, ChevronsDown, Compass, Heart, Timer, Highlighter, History, Target, EyeOff, Moon,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -18,9 +20,13 @@ import {
   Chapter, DEFAULT_RECITER, fetchChapter, fetchTajweed, normalizeReciter, TajweedSeg, Verse,
 } from "@/services/quran/quranText";
 import { SURAHS, getSurah, globalIndex, juzOf, juzStart, khatmaProgress, toArabicDigits } from "@/lib/quran";
-import { pageOf, pagesOfSurah, pageStart, SurahPage, TOTAL_PAGES } from "@/lib/mushafPages";
+import { pageOf, pageStart, TOTAL_PAGES } from "@/lib/mushafPages";
 import { isSajda, quarterStart } from "@/lib/quranMeta";
-import { MUSHAF_FONTS, PageFlip, useFavorites, useHighlights, useReaderPrefs } from "@/lib/readerPrefs";
+import {
+  hizbStart, hizbThumnStart, MushafSlice, resolveMushafView, thumnOf, thumnStartAt, TOTAL_HIZBS,
+} from "@/lib/mushafUnits";
+import { setAmbient, stopAmbient } from "@/lib/ambientAudio";
+import { ACCENTS, MUSHAF_FONTS, PageFlip, themeTone, useFavorites, useHighlights, useReaderPrefs } from "@/lib/readerPrefs";
 import { useLocalState } from "@/lib/localStore";
 import { useToday } from "@/lib/adhkarStore";
 import { timesForDate } from "@/lib/prayerTimes";
@@ -31,59 +37,88 @@ import { TasmiaModal } from "@/components/features/hifd/TasmiaModal/TasmiaModal"
 import { TasmiaItem } from "@/components/features/hifd/TasmiaSession/TasmiaSession";
 import { getTemplate } from "@/lib/templates";
 import { ShareKhatmaModal } from "@/components/features/khatma/KhatmaModals/KhatmaModals";
+import { AtelierBar } from "../AtelierBar/AtelierBar";
 import { AyahActionSheet } from "../AyahActionSheet/AyahActionSheet";
 import { RecitationDock, RecitationHandle } from "../RecitationDock/RecitationDock";
-import { ReaderSettings } from "../ReaderSettings/ReaderSettings";
-import { AyahMarker, CornerOrnament, SurahBanner } from "../Ornaments/Ornaments";
+import { ReaderSettings, THEME_LOOK } from "../ReaderSettings/ReaderSettings";
+import { AyahMarker, CornerOrnament, MorphMedallion, SilkBookmarkRibbon, SurahBanner } from "../Ornaments/Ornaments";
 import styles from "./MushafReader.module.css";
 
 type Mode = "mushaf" | "translation";
+type GotoTab = "juz" | "hizb" | "thumn";
 const RECITER_KEY = "ltd.reciter";
 const POINTS_PER_AYAH = 5;
 const EASE = [0.22, 1, 0.36, 1] as const;
 const QUARTER_GLYPH = ["", "¼", "½", "¾"];
 
-/** Index dyal la page (f s-sourate) li fiha l-aya */
-const pageIdxOf = (surah: number, ayah: number) => {
-  const i = pagesOfSurah(surah).findIndex((p) => ayah >= p.from && ayah <= p.to);
-  return Math.max(0, i);
-};
-
-/** Double page: (impaire = limn, paire = lisr) b7al l-mushaf l-madani */
-const pairOf = (pages: SurahPage[], idx: number): number[] => {
-  const p = pages[idx]?.page ?? 1;
-  const odd = p % 2 === 1 ? p : p - 1;
-  return [odd, odd + 1].map((n) => pages.findIndex((x) => x.page === n)).filter((i) => i >= 0);
-};
-
-// Teqlab dyal la page (dir = 1 -> page jaya, -1 -> li fatt). Bla filter blur: kan kay-tiyye7 l-fps f kol teqlab.
-const FLIP_VARIANTS: Record<PageFlip, Variants> = {
-  book: {
-    enter: (dir: number) => ({ opacity: 0.25, rotateY: dir * 86, originX: dir > 0 ? 0 : 1, x: 0, scale: 0.985 }),
-    center: { opacity: 1, rotateY: 0, x: 0, scale: 1, transition: { duration: 0.68, ease: EASE, opacity: { duration: 0.25 } } },
-    exit: (dir: number) => ({ opacity: 0.2, rotateY: dir * -86, originX: dir > 0 ? 1 : 0, x: 0, scale: 0.985, transition: { duration: 0.32, ease: [0.55, 0, 0.9, 0.6], opacity: { duration: 0.32, ease: [0.9, 0, 1, 1] } } }),
-  },
-  slide: {
-    enter: (dir: number) => ({ opacity: 0, x: dir * -90 }),
-    center: { opacity: 1, x: 0, transition: { duration: 0.5, ease: EASE } },
-    exit: (dir: number) => ({ opacity: 0, x: dir * 90, transition: { duration: 0.26, ease: EASE } }),
-  },
-  fade: {
-    enter: { opacity: 0 },
-    center: { opacity: 1, transition: { duration: 0.45 } },
-    exit: { opacity: 0, transition: { duration: 0.2 } },
-  },
-  none: {
-    enter: { opacity: 1 },
-    center: { opacity: 1, transition: { duration: 0 } },
-    exit: { opacity: 1, transition: { duration: 0 } },
-  },
+/** 9 animations dyal t-teqlab (including Spring Physics & Liquid Silk) */
+const flipVariants = (flip: PageFlip, sp: number): Variants => {
+  const d = (x: number) => x / Math.max(0.3, sp);
+  switch (flip) {
+    case "spring": return {
+      enter: (dir: number) => ({ opacity: 0, x: dir * -110, rotateY: dir * -14, scale: 0.94 }),
+      center: {
+        opacity: 1, x: 0, rotateY: 0, scale: 1,
+        transition: { type: "spring", stiffness: 210 * Math.max(0.6, sp), damping: 24, mass: 0.85 },
+      },
+      exit: (dir: number) => ({
+        opacity: 0, x: dir * 95, rotateY: dir * 12, scale: 0.95,
+        transition: { duration: d(0.24), ease: [0.5, 0, 0.9, 0.5] },
+      }),
+    };
+    case "silk": return {
+      enter: (dir: number) => ({ opacity: 0, y: 26, x: dir * -36, scale: 0.975 }),
+      center: {
+        opacity: 1, y: 0, x: 0, scale: 1,
+        transition: { duration: d(0.64), ease: EASE },
+      },
+      exit: (dir: number) => ({
+        opacity: 0, y: -18, x: dir * 32, scale: 1.015,
+        transition: { duration: d(0.28), ease: EASE },
+      }),
+    };
+    case "book": return {
+      enter: (dir: number) => ({ opacity: 0.25, rotateY: dir * -86, originX: dir > 0 ? 1 : 0, x: 0, scale: 0.985 }),
+      center: { opacity: 1, rotateY: 0, x: 0, scale: 1, transition: { duration: d(0.68), ease: EASE, opacity: { duration: d(0.25) } } },
+      exit: (dir: number) => ({ opacity: 0.2, rotateY: dir * 86, originX: dir > 0 ? 0 : 1, x: 0, scale: 0.985, transition: { duration: d(0.32), ease: [0.55, 0, 0.9, 0.6], opacity: { duration: d(0.32), ease: [0.9, 0, 1, 1] } } }),
+    };
+    case "slide": return {
+      enter: (dir: number) => ({ opacity: 0, x: dir * -90 }),
+      center: { opacity: 1, x: 0, transition: { duration: d(0.5), ease: EASE } },
+      exit: (dir: number) => ({ opacity: 0, x: dir * 90, transition: { duration: d(0.26), ease: EASE } }),
+    };
+    case "cube": return {
+      enter: (dir: number) => ({ opacity: 0, rotateY: dir * -72, x: dir * -160, scale: 0.84 }),
+      center: { opacity: 1, rotateY: 0, x: 0, scale: 1, transition: { duration: d(0.62), ease: EASE } },
+      exit: (dir: number) => ({ opacity: 0, rotateY: dir * 72, x: dir * 160, scale: 0.84, transition: { duration: d(0.34), ease: [0.5, 0, 0.9, 0.5] } }),
+    };
+    case "zoom": return {
+      enter: { opacity: 0, scale: 0.86 },
+      center: { opacity: 1, scale: 1, transition: { duration: d(0.5), ease: EASE } },
+      exit: { opacity: 0, scale: 1.1, transition: { duration: d(0.26), ease: EASE } },
+    };
+    case "rise": return {
+      enter: { opacity: 0, y: 70, rotateX: -16 },
+      center: { opacity: 1, y: 0, rotateX: 0, transition: { duration: d(0.6), ease: EASE } },
+      exit: { opacity: 0, y: -50, rotateX: 12, transition: { duration: d(0.28), ease: EASE } },
+    };
+    case "fade": return {
+      enter: { opacity: 0 },
+      center: { opacity: 1, transition: { duration: d(0.45) } },
+      exit: { opacity: 0, transition: { duration: d(0.2) } },
+    };
+    default: return {
+      enter: { opacity: 1 },
+      center: { opacity: 1, transition: { duration: 0 } },
+      exit: { opacity: 1, transition: { duration: 0 } },
+    };
+  }
 };
 
 /** La page fin kaybda kol juz2 (l-3alamat dyal l-scrubber) */
 const JUZ_PAGES = Array.from({ length: 30 }, (_, i) => { const s = juzStart(i + 1); return pageOf(s.surah, s.ayah); });
 const NO_POS: Record<string, { surah: number; ayah: number }> = {};
-const NO_REVEAL = new Set<number>();
+const NO_REVEAL = new Set<string>();
 
 /** Bach l-ba7t f l-ayat ykhdem bla tachkil */
 const stripAr = (x: string) => x
@@ -121,7 +156,7 @@ const isNightNow = (inputJson: string) => {
 
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
-/** Chrono dyal s-session (component sghir bo7do: bach l-mushaf kaml ma y-re-renderich kol tanya) */
+/** Chrono dyal s-session (component sghir bo7do) */
 const SessionChip = ({ pages, onTick }: { pages: number; onTick: (seconds: number) => void }) => {
   const { t } = useI18n();
   const [sec, setSec] = useState(0);
@@ -148,15 +183,15 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const { add: addLog, log } = useReadingLog();
   const today = useToday();
   const highlights = useHighlights();
-  // Akhir blassa (page) f had l-khatma: bach n-kemlou mn fin w9efna, 7ta ila l-checkpoint ma t7errekch
+
   const [, setPositions] = useLocalState<Record<string, { surah: number; ayah: number }>>("ltd.reader.pos", NO_POS);
   const [resume, setResume] = useState<{ surah: number; ayah: number } | null>(() => {
     try { return (JSON.parse(localStorage.getItem("ltd.reader.pos") ?? "{}") as typeof NO_POS)[khatmaId] ?? null; } catch { return null; }
   });
-  // Mode mémorisation: l-ayat li t-kechfou f had la page
-  const [revealed, setRevealed] = useState<{ key: string; ids: Set<number> }>({ key: "", ids: NO_REVEAL });
+
+  // Mode mémorisation: clés "surah:ayah"
+  const [revealed, setRevealed] = useState<{ key: string; ids: Set<string> }>({ key: "", ids: NO_REVEAL });
   const [scrub, setScrub] = useState<number | null>(null);
-  // Thème "nuit" tilqa2i: kan-raj3ou l-we9t kol d9i9a
   const [salat] = useSalatSettings();
   const salatKey = JSON.stringify(toPrayerInput(salat));
   const [night, setNight] = useState(() => isNightNow(salatKey));
@@ -164,40 +199,57 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     const id = setInterval(() => setNight(isNightNow(salatKey)), 60_000);
     return () => clearInterval(id);
   }, [salatKey]);
-  // L-écran ma kay-tfach ma dam l-mushaf m7loul (Wake Lock)
+
+  // Wake Lock
   useEffect(() => {
     if (!prefs.wakeLock || !("wakeLock" in navigator)) return;
     let alive = true;
     let lock: WakeLockSentinel | null = null;
-    const request = () => navigator.wakeLock.request("screen").then((l) => { if (alive) lock = l; else l.release().catch(() => {}); }).catch(() => { /* mrfoud */ });
+    const request = () => navigator.wakeLock.request("screen").then((l) => { if (alive) lock = l; else l.release().catch(() => {}); }).catch(() => {});
     const onVisible = () => { if (!document.hidden) request(); };
     request();
     document.addEventListener("visibilitychange", onVisible);
     return () => { alive = false; document.removeEventListener("visibilitychange", onVisible); lock?.release().catch(() => {}); };
   }, [prefs.wakeLock]);
+
+  // Ambient WebAudio Soundscape
+  useEffect(() => {
+    setAmbient(prefs.ambientSound, prefs.ambientVolume);
+    return () => stopAmbient();
+  }, [prefs.ambientSound, prefs.ambientVolume]);
+
   const logSeconds = useCallback((seconds: number) => addLog({ seconds }), [addLog]);
   const favorites = useFavorites();
   const wide = useMediaQuery("(min-width: 1280px)");
+  // Niveau dyal l-7araka: off = bla teqlab, soft = fade khfif, full = l-animation li khtar l-user
+  const motionLevel = prefs.motion ?? "full";
+  const flipV = useMemo(() => {
+    const f: PageFlip = motionLevel === "off" ? "none" : motionLevel === "soft" ? (prefs.flip === "none" ? "none" : "fade") : prefs.classicLook ? "book" : prefs.flip;
+    return flipVariants(f, prefs.flipSpeed);
+  }, [prefs.flip, prefs.flipSpeed, prefs.classicLook, motionLevel]);
 
   const [dir, setDir] = useState(1);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
-  // Position dyal akhir click (celebration) — state machi ref bach n9edro nst3mlouh f render
   const [lastClick, setLastClick] = useState<{ x: number; y: number } | null>(null);
   const dock = useRef<RecitationHandle>(null);
 
   const [khatma, setKhatma] = useState<Khatma | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [surah, setSurah] = useState<number | null>(null);
-  // Pagination: la page (index f s-sourate) — b7al l-Mushaf l-Madani (604 page)
-  const [pageIdx, setPageIdx] = useState(0);
+
+  // Unified anchor (surah, ayah) -> stays anchored seamlessly across ALL page units (Madani, Thumn, Rub', Hizb, Multi-Page, Custom Ayahs, Surah)
+  const [anchor, setAnchor] = useState<{ surah: number; ayah: number } | null>(null);
+  const [reciteSurah, setReciteSurah] = useState<number>(1);
+  const pendingPlayAyah = useRef<number | null>(null);
+
+  // Multi-chapter cache (key = `${lang}:${surahId}`) + multi-surah Tajweed map
+  const [chapters, setChapters] = useState<Record<string, Chapter>>({});
+  const [tajweedMap, setTajweedMap] = useState<Record<number, Record<number, TajweedSeg[]>>>({});
+
   const [tasmia, setTasmia] = useState<{ items: TasmiaItem[]; title: string } | null>(null);
-  const [chapter, setChapter] = useState<Chapter | null>(null);
-  const [tajweed, setTajweed] = useState<{ surah: number; map: Record<number, TajweedSeg[]> } | null>(null);
   const [mode, setMode] = useState<Mode>("mushaf");
   const [focus, setFocus] = useState(false);
-  const [selected, setSelected] = useState<Verse | null>(null);
+  const [selected, setSelected] = useState<{ surah: number; verse: Verse } | null>(null);
   const [busy, setBusy] = useState<"hifd" | "checkpoint" | "khatira" | null>(null);
-  // Tilawa: l-9ari2 (m7fouz f localStorage) w l-aya li kat-t9ra daba
   const [reciter, setReciter] = useState<string>(() => {
     try { return normalizeReciter(localStorage.getItem(RECITER_KEY)); } catch { return DEFAULT_RECITER; }
   });
@@ -207,37 +259,56 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const [shareOpen, setShareOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
   const [activity, setActivity] = useState<Activity[]>([]);
-  const [burst, setBurst] = useState<number | null>(null);
+  const [burst, setBurst] = useState<string | null>(null);
   const [drawerTab, setDrawerTab] = useState<"surahs" | "ayat" | "fav" | "marks">("surahs");
   const [ayahQuery, setAyahQuery] = useState("");
   const [gotoOpen, setGotoOpen] = useState(false);
+  const [gotoTab, setGotoTab] = useState<GotoTab>("juz");
   const [gotoPage, setGotoPage] = useState("");
+  const [gotoHizbPick, setGotoHizbPick] = useState(1);
   const [autoScroll, setAutoScroll] = useState(false);
   const [sessionPages, setSessionPages] = useState(0);
+
   const gotoBox = useRef<HTMLDivElement>(null);
-  const pendingScroll = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // Lampe + mstra: kan-7errkouhom b transform 3la l-element dyalhom bo7dou (machi variables 3la l-stage kamla
+  // -> ma kayn 7ta recalcul dyal style l l-ktab kaml f kol 7araka dyal souris)
+  const lampRef = useRef<HTMLSpanElement>(null);
+  const rulerRef = useRef<HTMLSpanElement>(null);
+  const [pendingScroll, setPendingScroll] = useState<{ surah: number; ayah: number } | null>(null);
+
+  // Scroll-Triggered + Parallax + Spring Physics Motion Values
+  // (scroll dyal l-page kamla: l-ktab howa l-page — target: stageRef kan kay-tlanca 9bel ma l-ref yt-hydrata)
+  const { scrollYProgress: stageProgress } = useScroll();
+  const smoothStage = useSpring(stageProgress, { stiffness: 120, damping: 24, mass: 0.4 });
+  const watermarkY = useTransform(smoothStage, [0, 1], [-44, 44]);
+  const bannerY = useTransform(smoothStage, [0, 1], [-10, 10]);
+
+  const rawTiltX = useMotionValue(0);
+  const rawTiltY = useMotionValue(0);
+  const tiltX = useSpring(rawTiltX, { stiffness: 150, damping: 22 });
+  const tiltY = useSpring(rawTiltY, { stiffness: 150, damping: 22 });
 
   const tpl = getTemplate(khatma?.template);
 
-  // ---------- Chargement khatma + polling (bach l-partenaires ychoufo l-progress) ----------
+  // ---------- Chargement khatma + polling ----------
   const loadActivity = useCallback(() => {
-    khatmaService.activity(Number(khatmaId)).then(setActivity).catch(() => { /* ignore */ });
+    khatmaService.activity(Number(khatmaId)).then(setActivity).catch(() => {});
   }, [khatmaId]);
 
   useEffect(() => {
     let alive = true;
-    // Awel chargement: n7elou s-sourate dyal l-checkpoint w nscrolliw l-aya
     khatmaService.get(khatmaId)
       .then((k) => {
         if (!alive) return;
         setKhatma(k);
-        setSurah(k.currentSurah);
-        setPageIdx(pageIdxOf(k.currentSurah, k.currentAyah));
-        pendingScroll.current = k.currentAyah;
+        setAnchor({ surah: k.currentSurah, ayah: k.currentAyah });
+        setReciteSurah(k.currentSurah);
+        setGotoHizbPick(thumnOf(k.currentSurah, k.currentAyah).hizb);
+        setPendingScroll({ surah: k.currentSurah, ayah: k.currentAyah });
       })
       .catch(() => { if (alive) setNotFound(true); });
     loadActivity();
-    // Polling: l-checkpoint dyal l-partenaires
     const id = setInterval(() => {
       khatmaService.get(khatmaId).then((k) => { if (alive) setKhatma(k); }).catch(() => {});
       loadActivity();
@@ -245,43 +316,121 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     return () => { alive = false; clearInterval(id); };
   }, [khatmaId, loadActivity]);
 
-  // ---------- Text dyal s-sourate ----------
+  // View Mode + Spread eligibility
+  const viewMode: Mode = lang === "ar" ? "mushaf" : mode;
+  const spreadEligible = prefs.pageUnit === "mushaf" || prefs.pageUnit === "thumn" || prefs.pageUnit === "customAyahs";
+  const spreadOn = prefs.spread && wide && viewMode === "mushaf" && spreadEligible;
+
+  // ---------- Universal Pagination View ----------
+  const view = useMemo(() => {
+    if (!anchor) return null;
+    return resolveMushafView(prefs.pageUnit, anchor.surah, anchor.ayah, {
+      pagesPerView: prefs.pagesPerView,
+      ayahsPerPage: prefs.ayahsPerPage,
+      spread: spreadOn,
+    });
+  }, [anchor, prefs.pageUnit, prefs.pagesPerView, prefs.ayahsPerPage, spreadOn]);
+
+  const leaves = useMemo(() => view?.leaves ?? [], [view]);
+  const firstLeaf = leaves[0];
+  const lastLeaf = leaves[leaves.length - 1];
+  const primarySurah = firstLeaf?.segments[0]?.surah ?? anchor?.surah ?? 1;
+  const primaryAyah = firstLeaf?.segments[0]?.from ?? anchor?.ayah ?? 1;
+
+  // Unique surah IDs needed to render all visible leaves (supports cross-surah Thumn/Rub'/Hizb/Multi-Page!)
+  const neededSurahs = useMemo(() => {
+    const s = new Set<number>();
+    leaves.forEach((lf) => lf.segments.forEach((seg) => s.add(seg.surah)));
+    return Array.from(s);
+  }, [leaves]);
+
+  // Fetch all chapters needed for current view
   useEffect(() => {
-    if (!surah) return;
+    if (!neededSurahs.length) return;
     let alive = true;
-    fetchChapter(surah, lang)
-      .then((c) => { if (alive) setChapter(c); })
+    const missing = neededSurahs.filter((s) => !chapters[`${lang}:${s}`]);
+    if (!missing.length) return;
+    Promise.all(missing.map((s) => fetchChapter(s, lang).then((ch) => [s, ch] as const)))
+      .then((pairs) => {
+        if (!alive) return;
+        setChapters((prev) => {
+          const next = { ...prev };
+          pairs.forEach(([s, ch]) => { next[`${lang}:${s}`] = ch; });
+          return next;
+        });
+      })
       .catch(() => alive && toast(t("common.error"), "error"));
     return () => { alive = false; };
-  }, [surah, lang, toast, t]);
+  }, [neededSurahs, lang, chapters, toast, t]);
 
-  // ---------- Tajweed (ghir ila t-activa) ----------
+  // Fetch Tajweed for all visible surahs when active
   useEffect(() => {
-    if (!surah || !prefs.tajweed) return;
+    if (!prefs.tajweed || !neededSurahs.length) return;
     let alive = true;
-    fetchTajweed(surah)
-      .then((map) => { if (alive) setTajweed({ surah, map }); })
+    const missing = neededSurahs.filter((s) => !tajweedMap[s]);
+    if (!missing.length) return;
+    Promise.all(missing.map((s) => fetchTajweed(s).then((m) => [s, m] as const)))
+      .then((pairs) => {
+        if (!alive) return;
+        setTajweedMap((prev) => {
+          const next = { ...prev };
+          pairs.forEach(([s, m]) => { next[s] = m; });
+          return next;
+        });
+      })
       .catch(() => alive && toast(t("reader.tajweedError"), "error"));
     return () => { alive = false; };
-  }, [surah, prefs.tajweed, toast, t]);
+  }, [prefs.tajweed, neededSurahs, tajweedMap, toast, t]);
 
-  // Scroll l-aya (checkpoint) mli l-text yt-charja
+  // Play pending ayah after reciteSurah switch
   useEffect(() => {
-    if (!chapter || pendingScroll.current == null) return;
-    const ayah = pendingScroll.current;
-    pendingScroll.current = null;
-    requestAnimationFrame(() => {
-      document.getElementById(`ayah-${ayah}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }, [chapter, mode, pageIdx]);
+    if (pendingPlayAyah.current == null) return;
+    const a = pendingPlayAyah.current;
+    pendingPlayAyah.current = null;
+    requestAnimationFrame(() => dock.current?.playFrom(a));
+  }, [reciteSurah]);
 
-  // Mode focus: n-khebbiw l-header dyal l-app (class 3la body, kat-t7ayed f cleanup)
+  // Scroll to target ayah once its chapter loads
+  useEffect(() => {
+    if (!pendingScroll || !chapters[`${lang}:${pendingScroll.surah}`]) return;
+    const target = pendingScroll;
+    requestAnimationFrame(() => {
+      document.getElementById(`ayah-${target.surah}-${target.ayah}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setPendingScroll((cur) => (cur === target ? null : cur));
+    });
+  }, [chapters, lang, view, mode, pendingScroll]);
+
+  // Save last opened position
+  useEffect(() => {
+    if (!anchor || !chapters[`${lang}:${primarySurah}`]) return;
+    setPositions((p) => (p[khatmaId]?.surah === primarySurah && p[khatmaId]?.ayah === primaryAyah
+      ? p
+      : { ...p, [khatmaId]: { surah: primarySurah, ayah: primaryAyah } }));
+  }, [anchor, chapters, lang, primarySurah, primaryAyah, khatmaId, setPositions]);
+
+  // Mode focus (Khalwa)
   useEffect(() => {
     document.body.classList.toggle("ltd-focus", focus);
-    // Plein écran 7a9i9i m3a l-mode focus (ila l-navigateur sme7)
-    if (focus) document.documentElement.requestFullscreen?.().catch(() => { /* bla plein écran */ });
-    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { /* ignore */ });
+    if (focus) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     return () => document.body.classList.remove("ltd-focus");
+  }, [focus]);
+  const [zenHidden, setZenHidden] = useState(false);
+  const [zenDim, setZenDim] = useState(false);
+  useEffect(() => {
+    if (!focus) return;
+    let id = window.setTimeout(() => setZenHidden(true), 3200);
+    const wake = () => { setZenHidden(false); clearTimeout(id); id = window.setTimeout(() => setZenHidden(true), 2800); };
+    window.addEventListener("pointermove", wake, { passive: true });
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", wake);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      setZenHidden(false);
+    };
   }, [focus]);
   useEffect(() => {
     const onFs = () => { if (!document.fullscreenElement) setFocus(false); };
@@ -289,58 +438,41 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
-  // F l-3arbiya ma kaynach traduction -> dima mode Mushaf
-  const viewMode: Mode = lang === "ar" ? "mushaf" : mode;
-  const spreadOn = prefs.spread && wide && viewMode === "mushaf";
-
-  // ---------- Pages ----------
-  const pages = useMemo(() => (surah ? pagesOfSurah(surah) : []), [surah]);
-  const safeIdx = Math.min(pageIdx, Math.max(pages.length - 1, 0));
-  const page = pages[safeIdx];
-  const shown = spreadOn ? pairOf(pages, safeIdx) : [safeIdx];
-  const versesOf = (p: SurahPage | undefined) =>
-    chapter && p && chapter.id === surah ? chapter.verses.filter((v) => v.id >= p.from && v.id <= p.to) : [];
-  const firstShownPage = pages[shown[0]] ?? page;
-  const lastShownPage = pages[shown[shown.length - 1]] ?? page;
-
-  // N-7efdou akhir page t7ellat (b l-aya l-wla dyalha)
-  const pageFrom = page?.from;
-  useEffect(() => {
-    if (!surah || !pageFrom || !chapter) return;
-    setPositions((p) => (p[khatmaId]?.surah === surah && p[khatmaId]?.ayah === pageFrom ? p : { ...p, [khatmaId]: { surah, ayah: pageFrom } }));
-  }, [surah, pageFrom, chapter, khatmaId, setPositions]);
-
-  // Wird dyal l-yawm: ch7al mn page khassek bach t-kemmel f l-ajal
+  // Wird
   const wirdGoal = khatma ? Math.max(1, Math.ceil(TOTAL_PAGES / Math.max(1, khatma.targetDays))) : 0;
   const wirdDone = log[today]?.pages ?? 0;
-  const revealKey = `${surah}-${safeIdx}`;
+  const revealKey = leaves.map((l) => l.key).join("|");
   const revealedIds = revealed.key === revealKey ? revealed.ids : NO_REVEAL;
 
-  const turnPage = (delta: number) => {
-    if (!surah) return;
-    // F double page kan-tqelbo b 2
-    const cur = spreadOn ? (delta > 0 ? Math.max(...shown) : Math.min(...shown)) : safeIdx;
-    const target = cur + delta;
-    setDir(delta > 0 ? 1 : -1);
+  // ---------- Navigation ----------
+  const navigateTo = useCallback((target: { surah: number; ayah: number }, direction?: number, scrollToTarget = false) => {
+    if (direction !== undefined) setDir(direction);
+    else if (anchor) setDir(globalIndex(target.surah, target.ayah) >= globalIndex(anchor.surah, anchor.ayah) ? 1 : -1);
     setSelected(null);
+    if (target.surah !== reciteSurah) setPlayingAyah(null);
+    if (scrollToTarget) setPendingScroll(target);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
+    setAnchor(target);
+  }, [anchor, reciteSurah]);
+
+  const turnPage = (delta: number) => {
+    if (!view) return;
+    const target = delta > 0 ? view.nextTarget : view.prevTarget;
+    if (!target) return;
     if (prefs.flipSound) paperSound();
-    if (delta > 0 && (target < pages.length || surah < 114)) {
-      setSessionPages((n) => n + 1);
-      addLog({ pages: 1 });
-      if (wirdGoal > 0 && wirdDone + 1 === wirdGoal) { toast(t("reader.wird.done")); celebrate({}); }
+    if (delta > 0) {
+      const pagesAdvanced = Math.max(1, (lastLeaf?.pageTo ?? 1) - (firstLeaf?.pageFrom ?? 1) + 1);
+      setSessionPages((n) => n + pagesAdvanced);
+      addLog({ pages: pagesAdvanced });
+      if (wirdGoal > 0 && wirdDone < wirdGoal && wirdDone + pagesAdvanced >= wirdGoal) {
+        toast(t("reader.wird.done"));
+        celebrate({});
+      }
     }
-    if (target < 0) {
-      // Page l-akhra dyal s-sourate li fatt
-      if (surah > 1) { setSurah(surah - 1); setPageIdx(pagesOfSurah(surah - 1).length - 1); setPlayingAyah(null); }
-    } else if (target >= pages.length) {
-      if (surah < 114) { setSurah(surah + 1); setPageIdx(0); setPlayingAyah(null); }
-    } else {
-      setPageIdx(target);
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigateTo(target, delta > 0 ? 1 : -1, false);
   };
 
-  // Keyboard: ← / → pages, F focus, Esc, + − taille, T tajweed, B repère, S défilement auto, G aller à
+  // Keyboard shortcuts
   const turnRef = useRef(turnPage);
   const keysRef = useRef<(e: KeyboardEvent) => void>(() => {});
   const goCheckpointRef = useRef<() => void>(() => {});
@@ -350,8 +482,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [role=dialog]")) return;
       const k = e.key.toLowerCase();
-      if (e.key === "ArrowLeft") turnPage(lang === "ar" ? 1 : -1);
-      else if (e.key === "ArrowRight") turnPage(lang === "ar" ? -1 : 1);
+      if (e.key === "ArrowLeft") turnPage(1);
+      else if (e.key === "ArrowRight") turnPage(-1);
       else if (k === "f") setFocus((v) => !v);
       else if (e.key === "Escape") { setFocus(false); setAutoScroll(false); setGotoOpen(false); }
       else if (e.key === "+" || e.key === "=") setPrefs({ fontSize: Math.min(3.6, +(prefs.fontSize + 0.1).toFixed(1)) });
@@ -369,7 +501,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Défilement auto: kay-hbet b chwiya; mli kaywsel l-ta7t kay-tsenna chwiya w kay-qleb la page
+  // Auto-scroll
   const speedRef = useRef(prefs.autoSpeed);
   useEffect(() => { speedRef.current = prefs.autoSpeed; }, [prefs.autoSpeed]);
   useEffect(() => {
@@ -393,7 +525,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     return () => cancelAnimationFrame(raf);
   }, [autoScroll]);
 
-  // "Aller à": click barra -> ysedd
+  // Close Go-To on outside click
   useEffect(() => {
     if (!gotoOpen) return;
     const onDown = (e: MouseEvent) => { if (!gotoBox.current?.contains(e.target as Node)) setGotoOpen(false); };
@@ -401,68 +533,80 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     return () => document.removeEventListener("mousedown", onDown);
   }, [gotoOpen]);
 
-  // Swipe (mobile): swipe l-limn = page jaya f l-mushaf
+  // Swipe (mobile)
   const onPanEnd = (_: unknown, info: PanInfo) => {
     if (Math.abs(info.offset.x) < 80 || Math.abs(info.offset.y) > Math.abs(info.offset.x)) return;
     turnPage(info.offset.x > 0 ? 1 : -1);
   };
 
-  // L-aya li kat-t9ra: ila kharja 3la la page -> n-qelbo la page, w n-scrolliw liha
+  const isVisible = useCallback((s: number, a: number) => {
+    const g = globalIndex(s, a);
+    return leaves.some((lf) => g >= lf.globalFrom && g <= lf.globalTo);
+  }, [leaves]);
+
+  // Recitation sync
   const onRecitedAyah = (a: number | null) => {
     setPlayingAyah(a);
-    if (!a || !surah) return;
-    const i = pageIdxOf(surah, a);
-    if (!shown.includes(i)) { setDir(i > safeIdx ? 1 : -1); setPageIdx(i); pendingScroll.current = a; }
-    else document.getElementById(`ayah-${a}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!a) return;
+    if (!isVisible(reciteSurah, a)) {
+      navigateTo({ surah: reciteSurah, ayah: a }, undefined, true);
+    } else {
+      document.getElementById(`ayah-${reciteSurah}-${a}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  const startRecitation = (targetSurah: number, ayah: number) => {
+    setSelected(null);
+    if (targetSurah !== reciteSurah) {
+      pendingPlayAyah.current = ayah;
+      setReciteSurah(targetSurah);
+    } else {
+      dock.current?.playFrom(ayah);
+    }
   };
 
   const openTasmia = (scope: "ayah" | "page") => {
-    if (!selected || !surah) return;
-    const p = pages[pageIdxOf(surah, selected.id)];
-    const to = scope === "ayah" || !p ? selected.id : p.to;
-    const items = Array.from({ length: to - selected.id + 1 }, (_, i) => ({ surah, ayah: selected.id + i }));
-    setTasmia({ items, title: `${t("tasmia.title")} · ${surahName(getSurah(surah))}` });
+    if (!selected) return;
+    const { surah: s, verse } = selected;
+    const seg = leaves.flatMap((lf) => lf.segments).find((sg) => sg.surah === s && verse.id >= sg.from && verse.id <= sg.to);
+    const to = scope === "ayah" || !seg ? verse.id : seg.to;
+    const items = Array.from({ length: to - verse.id + 1 }, (_, i) => ({ surah: s, ayah: verse.id + i }));
+    setTasmia({ items, title: `${t("tasmia.title")} · ${surahName(getSurah(s))}` });
     setSelected(null);
   };
 
   const changeReciter = useCallback((id: string) => {
     setReciter(id);
-    try { localStorage.setItem(RECITER_KEY, id); } catch { /* ignore */ }
+    try { localStorage.setItem(RECITER_KEY, id); } catch {}
   }, []);
-
-  const startRecitation = (ayah: number) => {
-    setSelected(null);
-    dock.current?.playFrom(ayah);
-  };
 
   // ---------- Calculs ----------
   const checkpointG = khatma ? globalIndex(khatma.currentSurah, khatma.currentAyah) : 0;
   const hasStarted = khatma ? khatmaProgress(khatma.currentSurah, khatma.currentAyah, khatma.completed) > 0 : false;
   const progress = khatma ? khatmaProgress(khatma.currentSurah, khatma.currentAyah, khatma.completed) : 0;
 
-  const pointsFor = (ayah: number) => {
-    if (!surah) return 0;
-    const target = globalIndex(surah, ayah);
+  const pointsFor = (s: number, ayah: number) => {
+    const target = globalIndex(s, ayah);
     const base = hasStarted ? checkpointG : 0;
     return Math.max(0, target - base) * POINTS_PER_AYAH;
   };
 
-  const ayahState = (ayah: number) => {
-    if (!khatma || !surah) return "";
-    const g = globalIndex(surah, ayah);
-    if (surah === khatma.currentSurah && ayah === khatma.currentAyah && hasStarted) return styles.isCheckpoint;
+  const ayahState = (s: number, ayah: number) => {
+    if (!khatma) return "";
+    const g = globalIndex(s, ayah);
+    if (s === khatma.currentSurah && ayah === khatma.currentAyah && hasStarted) return styles.isCheckpoint;
     if (hasStarted && g < checkpointG) return styles.isRead;
     return "";
   };
 
   // ---------- Actions ----------
-  const pickAyah = (v: Verse, e?: React.MouseEvent) => {
-    // Mode mémorisation: l-click l-wla kat-kchef l-aya, t-tanya kat-7ellha
-    if (prefs.hide !== "off" && !revealedIds.has(v.id)) {
-      setRevealed({ key: revealKey, ids: new Set(revealedIds).add(v.id) });
+  const pickAyah = (s: number, v: Verse, e?: React.MouseEvent) => {
+    const key = `${s}:${v.id}`;
+    if (prefs.hide !== "off" && !revealedIds.has(key)) {
+      setRevealed({ key: revealKey, ids: new Set(revealedIds).add(key) });
       return;
     }
-    setSelected(v);
+    setSelected({ surah: s, verse: v });
     if (e) {
       const id = e.timeStamp + e.clientX;
       setLastClick({ x: e.clientX, y: e.clientY });
@@ -471,32 +615,26 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     }
   };
 
-  const goSurah = (n: number, scrollTo?: number) => {
+  const goSurah = useCallback((n: number, scrollTo?: number) => {
     if (n < 1 || n > 114) return;
-    if (surah) setDir(n >= surah ? 1 : -1);
-    if (n !== surah) setPlayingAyah(null);
-    pendingScroll.current = scrollTo ?? null;
-    setSelected(null);
-    const idx = pageIdxOf(n, scrollTo ?? 1);
-    if (n === surah && shown.includes(idx) && scrollTo) {
-      document.getElementById(`ayah-${scrollTo}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      pendingScroll.current = null;
+    const targetAyah = scrollTo ?? 1;
+    if (isVisible(n, targetAyah) && scrollTo) {
+      document.getElementById(`ayah-${n}-${scrollTo}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     } else {
-      if (n === surah) setDir(idx >= safeIdx ? 1 : -1);
-      setSurah(n);
-      setPageIdx(idx);
-      if (!scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
+      navigateTo({ surah: n, ayah: targetAyah }, undefined, !!scrollTo);
     }
     setDrawer(false);
-  };
+  }, [isVisible, navigateTo]);
 
-  useEffect(() => { goCheckpointRef.current = () => { if (khatma) goSurah(khatma.currentSurah, khatma.currentAyah); }; });
+  useEffect(() => {
+    goCheckpointRef.current = () => { if (khatma) goSurah(khatma.currentSurah, khatma.currentAyah); };
+  });
 
   const saveKhatira = async (content: string) => {
-    if (!selected || !surah) return false;
+    if (!selected) return false;
     setBusy("khatira");
     try {
-      await khawatirService.add(surah, selected.id, content);
+      await khawatirService.add(selected.surah, selected.verse.id, content);
       toast(t("toast.khatira"));
       return true;
     } catch {
@@ -508,11 +646,11 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   };
 
   const doHifd = async () => {
-    if (!selected || !surah) return;
+    if (!selected) return;
     setBusy("hifd");
     try {
-      const res = await hifdService.start(surah, selected.id);
-      toast(t("toast.hifd", { count: res.count, surah: surahName(getSurah(surah)) }));
+      const res = await hifdService.start(selected.surah, selected.verse.id);
+      toast(t("toast.hifd", { count: res.count, surah: surahName(getSurah(selected.surah)) }));
       setSelected(null);
     } catch {
       toast(t("common.error"), "error");
@@ -522,14 +660,15 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   };
 
   const doCheckpoint = async () => {
-    if (!selected || !surah || !khatma) return;
-    const pts = pointsFor(selected.id);
+    if (!selected || !khatma) return;
+    const { surah: s, verse } = selected;
+    const pts = pointsFor(s, verse.id);
     const ayahsRead = pts / POINTS_PER_AYAH;
     setBusy("checkpoint");
     try {
-      const k = await khatmaService.checkpoint(khatma.id, surah, selected.id, ayahsRead);
+      const k = await khatmaService.checkpoint(khatma.id, s, verse.id, ayahsRead);
       setKhatma(k);
-      setBurst(selected.id);
+      setBurst(`${s}:${verse.id}`);
       setTimeout(() => setBurst(null), 1400);
       if (ayahsRead > 0) addLog({ ayahs: ayahsRead });
       if (k.completed) celebrate({ big: true, title: t("toast.completed"), subtitle: k.title });
@@ -553,16 +692,16 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
       s.en.toLowerCase().includes(q) || s.ar.includes(query.trim()));
   }, [query]);
 
-  // Ba7t f l-ayat dyal s-sourate l-7aliya (b l-3arbiya bla tachkil, b t-traduction, wla b r-ra9m)
+  const primaryChapter = chapters[`${lang}:${primarySurah}`] ?? null;
   const ayahResults = useMemo(() => {
     const q = ayahQuery.trim();
-    if (!q || !chapter) return [];
-    if (/^\d+$/.test(q)) return chapter.verses.filter((v) => String(v.id).startsWith(q)).slice(0, 60);
+    if (!q || !primaryChapter) return [];
+    if (/^\d+$/.test(q)) return primaryChapter.verses.filter((v) => String(v.id).startsWith(q)).slice(0, 60);
     const qa = stripAr(q), ql = q.toLowerCase();
-    return chapter.verses.filter((v) => stripAr(v.text).includes(qa) || (v.translation ?? "").toLowerCase().includes(ql)).slice(0, 60);
-  }, [ayahQuery, chapter]);
+    return primaryChapter.verses.filter((v) => stripAr(v.text).includes(qa) || (v.translation ?? "").toLowerCase().includes(ql)).slice(0, 60);
+  }, [ayahQuery, primaryChapter]);
 
-  // ---------- Render ----------
+  // ---------- Early states ----------
   if (notFound) {
     return (
       <div className={`glass-panel ${styles.notFound}`}>
@@ -572,20 +711,20 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     );
   }
 
-  if (!khatma || !surah) {
+  if (!khatma || !anchor || !view || !firstLeaf || !lastLeaf) {
     return <PageLoader label={t("common.loadingShort")} />;
   }
 
-  const meta = getSurah(surah);
-  const atStart = surah <= 1 && Math.min(...shown) === 0;
-  const atEnd = surah >= 114 && Math.max(...shown) >= pages.length - 1;
-  const lastOfSurah = Math.max(...shown) >= pages.length - 1;
-  const firstOfSurah = Math.min(...shown) === 0;
-  const pagePct = pages.length ? ((Math.max(...shown) + 1) / pages.length) * 100 : 0;
-  const tj = prefs.tajweed && tajweed?.surah === surah ? tajweed.map : null;
-  const isCp = (id: number) => khatma.currentSurah === surah && khatma.currentAyah === id && hasStarted;
-  const currentPageNo = page?.page ?? pageOf(surah, 1);
-  const currentJuz = juzOf(surah, page?.from ?? 1);
+  const meta = getSurah(primarySurah);
+  const atStart = !view.prevTarget;
+  const atEnd = !view.nextTarget;
+  const currentPageNo = firstLeaf.pageFrom;
+  const currentPageEnd = lastLeaf.pageTo;
+  const currentJuz = juzOf(primarySurah, primaryAyah);
+  const currentThumn = thumnOf(primarySurah, primaryAyah);
+  const isCp = (s: number, id: number) => khatma.currentSurah === s && khatma.currentAyah === id && hasStarted;
+  const hasCpOnView = leaves.some((lf) => hasStarted && checkpointG >= lf.globalFrom && checkpointG <= lf.globalTo);
+
   const goPage = (n: number) => {
     if (!Number.isFinite(n)) return;
     const st = pageStart(Math.min(TOTAL_PAGES, Math.max(1, Math.round(n))));
@@ -594,6 +733,35 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     setGotoPage("");
   };
   const goJuz = (j: number) => { const st = juzStart(j); goSurah(st.surah, st.ayah); setGotoOpen(false); };
+  const goHizb = (h: number) => { const st = hizbStart(h); goSurah(st.surah, st.ayah); setGotoOpen(false); };
+  const goThumnInHizb = (h: number, th: number) => { const st = hizbThumnStart(h, th); goSurah(st.surah, st.ayah); setGotoOpen(false); };
+
+  // Unit display headline & subtitle (for AtelierBar, Running Header, Sticky Header & Pager)
+  const unitHeadline = (() => {
+    switch (prefs.pageUnit) {
+      case "thumn":
+        return t("unit.label.thumn", { h: firstLeaf.hizb, t: firstLeaf.thumnInHizb });
+      case "rub":
+        return t("unit.label.rub", { h: firstLeaf.hizb, q: firstLeaf.quarterInHizb });
+      case "nisf":
+        return t("unit.label.nisf", { h: firstLeaf.hizb, n: firstLeaf.quarterInHizb <= 2 ? 1 : 2 });
+      case "hizb":
+        return t("unit.label.hizb", { h: firstLeaf.hizb });
+      case "multiPage":
+        return t("unit.label.multiPage", { from: firstLeaf.pageFrom, to: lastLeaf.pageTo });
+      case "customAyahs":
+        return t("unit.label.customAyahs", { from: firstLeaf.segments[0].from, to: lastLeaf.segments.at(-1)!.to });
+      case "surah":
+        return `${surahName(meta)} · ${t("unit.label.surah")}`;
+      default:
+        return currentPageNo === currentPageEnd
+          ? `${t("reader.page")} ${currentPageNo}`
+          : `${t("reader.page")} ${currentPageNo}–${currentPageEnd}`;
+    }
+  })();
+
+  const unitSub = `${surahName(meta)} · ${t("common.juz")} ${currentJuz} · ${t("studio.hizb")} ${currentThumn.hizb}`;
+
   // ---------- HUD ----------
   const cpJuz = khatma.completed ? 31 : hasStarted ? juzOf(khatma.currentSurah, khatma.currentAyah) : 0;
   const scrubPage = scrub ?? currentPageNo;
@@ -603,149 +771,328 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const readFrac = (currentPageNo - 1) / (TOTAL_PAGES - 1);
   const wirdSegs = Math.min(wirdGoal, 24);
   const wirdLit = wirdGoal > 0 ? Math.round((Math.min(wirdDone, wirdGoal) / wirdGoal) * wirdSegs) : 0;
-  const prevLabel = firstOfSurah ? t("reader.prevSurah") : t("reader.prevPage");
-  const nextLabel = lastOfSurah ? t("reader.nextSurah") : t("reader.nextPage");
-  /** "L-lampe": dow khfif kay-tbe3 souris fo9 l-wr9a (CSS variables, bla re-render) */
-  const onStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return;
-    const el = e.currentTarget, r = el.getBoundingClientRect();
-    el.style.setProperty("--mx", `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-    el.style.setProperty("--my", `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  const prevLabel = t("reader.prevPage");
+  const nextLabel = t("reader.nextPage");
+  const theme = prefs.autoNight && night ? "night" : prefs.theme;
+  const accent = prefs.accent !== "auto" ? ACCENTS[prefs.accent] : null;
+  const effectiveParallax = !prefs.classicLook && prefs.parallax && motionLevel !== "off";
+  const effectiveTilt = !prefs.classicLook && prefs.tilt3d && prefs.depth && motionLevel === "full";
+  const effectiveReveal = prefs.reveal && motionLevel !== "off";
+  const ambienceColor = THEME_LOOK[theme]?.frame ?? "#d4af37";
+
+  /** Step ayah inside AyahActionSheet */
+  const stepAyah = (d: number) => {
+    if (!selected) return;
+    const ch = chapters[`${lang}:${selected.surah}`];
+    if (!ch) return;
+    const v = ch.verses.find((x) => x.id === selected.verse.id + d);
+    if (!v) return;
+    if (!isVisible(selected.surah, v.id)) {
+      navigateTo({ surah: selected.surah, ayah: v.id }, d > 0 ? 1 : -1, true);
+    } else {
+      document.getElementById(`ayah-${selected.surah}-${v.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    setSelected({ surah: selected.surah, verse: v });
   };
 
-  /** Text dyal aya: tajweed (b l-alwan) / kelma b kelma (hover) / 3adi */
-  const ayahText = (v: Verse) => {
+  /** Pointer lamp + gentle spring 3D micro-tilt */
+  const onStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" && !(prefs.ruler && e.type === "pointerdown")) return;
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    const rx = px / Math.max(1, r.width);
+    const ry = py / Math.max(1, r.height);
+    // transform ghir (compositor): 0 layout, 0 repaint dyal l-ktab
+    if (lampRef.current) lampRef.current.style.transform = `translate3d(${px.toFixed(0)}px, ${py.toFixed(0)}px, 0)`;
+    if (rulerRef.current) rulerRef.current.style.transform = `translate3d(0, ${py.toFixed(0)}px, 0) translateY(-50%)`;
+    if (effectiveTilt && e.pointerType === "mouse") {
+      rawTiltY.set((rx - 0.5) * 2.4);
+      rawTiltX.set(-(ry - 0.5) * 1.8);
+    }
+  };
+  const onStageLeave = () => {
+    rawTiltX.set(0);
+    rawTiltY.set(0);
+  };
+
+  const ayahText = (s: number, v: Verse) => {
+    const tj = prefs.tajweed ? tajweedMap[s] : null;
     const segs = tj?.[v.id];
-    if (segs) return segs.map((s, i) => (s.rule ? <span key={i} className={`tj tj-${s.rule}`}>{s.text}</span> : <React.Fragment key={i}>{s.text}</React.Fragment>));
+    if (segs) return segs.map((sg, i) => (sg.rule ? <span key={i} className={`tj tj-${sg.rule}`}>{sg.text}</span> : <React.Fragment key={i}>{sg.text}</React.Fragment>));
     if (prefs.wordHover) return v.text.split(" ").map((w, i) => <React.Fragment key={i}>{i > 0 && " "}<span className={styles.w}>{w}</span></React.Fragment>);
     return v.text;
   };
 
-  /** Wr9a wa7da dyal l-mushaf */
-  const renderLeaf = (idx: number, side: "single" | "right" | "left") => {
-    const p = pages[idx];
-    if (!p) return null;
-    const verses = versesOf(p);
-    const first = p.from === 1;
-    const loading = !chapter || chapter.id !== surah;
+  const formatFootNum = (lf: MushafSlice) => {
+    const fmt = (n: number) => (prefs.digits === "latin" ? String(n) : toArabicDigits(n));
+    if (lf.unit === "thumn") return `${fmt(lf.hizb)}·${fmt(lf.thumnInHizb)}`;
+    if (lf.pageFrom === lf.pageTo) return fmt(lf.pageFrom);
+    return `${fmt(lf.pageFrom)}–${fmt(lf.pageTo)}`;
+  };
+
+  /** Render one Mushaf leaf (supports single OR multi-surah segments for Thumn / Rub' / Hizb / Multi-Page!) */
+  const renderLeaf = (lf: MushafSlice, side: "single" | "right" | "left") => {
+    const headSurahMeta = getSurah(lf.segments[0].surah);
+    const headJuz = juzOf(lf.segments[0].surah, lf.segments[0].from);
+    const isAnyLoading = lf.segments.some((seg) => !chapters[`${lang}:${seg.surah}`]);
+
+    const headRightText = (() => {
+      if (lf.unit === "thumn") return t("unit.label.thumn", { h: lf.hizb, t: lf.thumnInHizb });
+      if (lf.unit === "rub") return t("unit.label.rub", { h: lf.hizb, q: lf.quarterInHizb });
+      if (lf.unit === "nisf") return t("unit.label.nisf", { h: lf.hizb, n: lf.quarterInHizb <= 2 ? 1 : 2 });
+      if (lf.unit === "hizb") return t("unit.label.hizb", { h: lf.hizb });
+      if (lf.pageFrom !== lf.pageTo) return `${t("reader.page")} ${lf.pageFrom}–${lf.pageTo}`;
+      return `${t("reader.page")} ${lf.pageFrom}`;
+    })();
+
+    let verseStaggerIdx = 0;
+
     return (
-      <div key={p.page} className={`${styles.leaf} ${styles[`leaf_${side}`]} ${prefs.ornaments ? "" : styles.plain}`}>
+      <div key={lf.key} className={`${styles.leaf} ${styles[`leaf_${side}`]} ${prefs.ornaments ? "" : styles.plain}`}>
         <div className={styles.sheen} aria-hidden />
+        {/* Parallax breathing sacred medallion watermark */}
+        {effectiveParallax && prefs.ornaments && (
+          <motion.div className={styles.watermark} style={{ y: watermarkY }} aria-hidden>
+            <MorphMedallion className={styles.watermarkSvg} />
+          </motion.div>
+        )}
+        {/* Interactive Silk Bookmark Ribbon */}
+        {prefs.bookmarkRibbon && !prefs.classicLook && side !== "left" && (
+          <SilkBookmarkRibbon
+            active={hasCpOnView}
+            title={t("reader.goCheckpoint")}
+            onClick={() => goSurah(khatma.currentSurah, khatma.currentAyah)}
+            className={styles.silkRibbon}
+          />
+        )}
         <div className={styles.frame} aria-hidden>
           {(["tl", "tr", "bl", "br"] as const).map((c) => <CornerOrnament key={c} className={`${styles.corner} ${styles[`corner_${c}`]}`} />)}
         </div>
-        {/* Running header b7al l-mushaf: juz · s-sourate · ra9m la page */}
-        <div className={styles.runHead}>
-          <span>{t("common.juz")} {juzOf(surah, p.from)}</span>
-          <span className="quran-text">سُورَةُ {meta.ar}</span>
-          <span>{t("reader.page")} {p.page}</span>
-        </div>
 
-        {first && (
-          <motion.header className={styles.surahHead} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.9, ease: EASE }}>
-            <div className={styles.banner}>
-                            <SurahBanner name={`سُورَةُ ${meta.ar}`} left={`${toArabicDigits(meta.verses)} آية`} right={meta.type === "mk" ? "مكية" : "مدنية"} />
-            </div>
-            <p className={styles.surahInfo}>
-              {meta.id}. {meta.translit}{lang !== "ar" && <> — {surahMeaning(meta)}</>} · {meta.verses} {t("common.ayahs")} · {t(`common.${meta.type}` as DictKey)}
-            </p>
-          </motion.header>
+        {/* Running header */}
+        {prefs.runHead && (
+          <div className={styles.runHead}>
+            <span>{t("common.juz")} {headJuz} · {t("studio.hizb")} {lf.hizb}</span>
+            <span className="quran-text">سُورَةُ {headSurahMeta.ar}</span>
+            <span>{headRightText}</span>
+          </div>
         )}
-        {first && surah !== 1 && surah !== 9 && <p className={`quran-text ${styles.basmala}`}>بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>}
 
-        {loading ? (
+        {isAnyLoading ? (
           <div className={styles.textLoading}>
             {[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ width: `${92 - i * 11}%` }} />)}
           </div>
-        ) : viewMode === "mushaf" ? (
-          <p className={`quran-text ${styles.mushaf} ${prefs.wordHover && !tj ? styles.wordMode : ""} ${prefs.ayahLines ? styles.ayahLines : ""} ${prefs.spotlight ? styles.spot : ""} ${prefs.dimRead ? styles.dimRead : ""} ${prefs.ayahNumbers ? "" : styles.noNums}`}
-            style={{
-              fontSize: `calc(${spreadOn ? prefs.fontSize * 0.86 : prefs.fontSize}rem * var(--fs-k, 1))`, lineHeight: prefs.lineHeight,
-              textAlign: prefs.align, textAlignLast: "center",
-              wordSpacing: prefs.wordSpacing ? `${prefs.wordSpacing}em` : undefined, paddingInline: 6 + prefs.pagePad,
-            }}>
-            {verses.map((v) => {
-              const qs = prefs.markers ? quarterStart(surah, v.id) : null;
-              const fav = favorites.has(surah, v.id);
-              const hlc = highlights.get(surah, v.id);
-              const veiled = prefs.hide !== "off" && !revealedIds.has(v.id);
-              const words = veiled && prefs.hide === "first" ? v.text.split(" ") : null;
-              return (
-                <span
-                  key={v.id}
-                  id={`ayah-${v.id}`}
-                  className={`${styles.ayah} ${ayahState(v.id)} ${selected?.id === v.id ? styles.isSelected : ""} ${playingAyah === v.id ? styles.isPlaying : ""} ${fav ? styles.isFav : ""} ${hlc ? styles[`hl_${hlc}`] : ""}`}
-                  onClick={(e) => pickAyah(v, e)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && pickAyah(v)}
-                >
-                  {qs && (v.id !== 1 || surah === 1) && (
-                    <span className={styles.rub} title={`${t("studio.hizb")} ${qs.hizb} ${QUARTER_GLYPH[qs.quarter]}`}>
-                      ۞<small>{qs.quarter === 0 ? `${t("studio.hizb")} ${qs.hizb}` : QUARTER_GLYPH[qs.quarter]}</small>
-                    </span>
-                  )}
-                  {!veiled ? ayahText(v) : words
-                    ? <>{words[0]} <span className={styles.veil}>{words.slice(1).join(" ")}</span></>
-                    : <span className={styles.veil}>{v.text}</span>}
-                  <AyahMarker n={v.id} className={styles.marker2}>
-                    {isCp(v.id) && <Bookmark className={styles.ribbon} size={18} />}
-                    {fav && <i className={styles.favDot} aria-hidden />}
-                    {burst === v.id && <Burst />}
-                  </AyahMarker>
-                  {prefs.markers && isSajda(surah, v.id) && <span className={styles.sajda} title={t("studio.sajda")}>۩</span>}{" "}
-                  {prefs.inlineTr && !veiled && v.translation && <span className={styles.inTr} dir="auto">{v.translation}</span>}
-                </span>
-              );
-            })}
-          </p>
         ) : (
-          <ol className={styles.list}>
-            {verses.map((v, i) => (
-              <motion.li
-                key={v.id}
-                id={`ayah-${v.id}`}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.5, delay: Math.min(i, 6) * 0.03 }}
-                className={`fx-card ${styles.card} ${ayahState(v.id)} ${selected?.id === v.id ? styles.isSelected : ""} ${playingAyah === v.id ? styles.isPlaying : ""}`}
-                onClick={(e) => pickAyah(v, e)}
-              >
-                <div className={styles.cardHead}>
-                  <AyahMarker n={v.id} className={styles.num} />
-                  {isCp(v.id) && <span className={styles.cpTag}><Bookmark size={12} /> {t("card.at")}</span>}
-                  {favorites.has(surah, v.id) && <i className={styles.favDot} aria-hidden />}
-                  {burst === v.id && <Burst />}
-                </div>
-                <p className="quran-text" style={{ fontSize: `calc(${prefs.fontSize * 0.9}rem * var(--fs-k, 1))` }}>{ayahText(v)}</p>
-                {v.translation && <p className={styles.trans}>{v.translation}</p>}
-              </motion.li>
-            ))}
-          </ol>
+          lf.segments.map((seg, segIdx) => {
+            const segMeta = getSurah(seg.surah);
+            const ch = chapters[`${lang}:${seg.surah}`];
+            const verses = ch ? ch.verses.filter((v) => v.id >= seg.from && v.id <= seg.to) : [];
+            const startsSurah = seg.from === 1;
+            const segTj = prefs.tajweed ? tajweedMap[seg.surah] : null;
+
+            return (
+              <div key={`${seg.surah}-${seg.from}`} className={segIdx > 0 ? styles.segBlock : undefined}>
+                {startsSurah && (
+                  <motion.header
+                    className={styles.surahHead}
+                    style={effectiveParallax ? { y: bannerY } : undefined}
+                    initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                    whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                  >
+                    <div className={styles.banner}>
+                      <SurahBanner
+                        name={`سُورَةُ ${segMeta.ar}`}
+                        left={`${toArabicDigits(segMeta.verses)} آية`}
+                        right={segMeta.type === "mk" ? "مكية" : "مدنية"}
+                      />
+                    </div>
+                    <p className={styles.surahInfo}>
+                      {segMeta.id}. {segMeta.translit}{lang !== "ar" && <> — {surahMeaning(segMeta)}</>} · {segMeta.verses} {t("common.ayahs")} · {t(`common.${segMeta.type}` as DictKey)}
+                    </p>
+                  </motion.header>
+                )}
+                {startsSurah && seg.surah !== 1 && seg.surah !== 9 && (
+                  <motion.p
+                    className={`quran-text ${styles.basmala}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
+                  >
+                    بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                  </motion.p>
+                )}
+
+                {viewMode === "mushaf" ? (
+                  <p
+                    className={`quran-text ${styles.mushaf} ${prefs.wordHover && !segTj ? styles.wordMode : ""} ${prefs.ayahLines ? styles.ayahLines : ""} ${prefs.spotlight ? styles.spot : ""} ${prefs.dimRead ? styles.dimRead : ""} ${prefs.ayahNumbers ? "" : styles.noNums} ${effectiveReveal ? styles.reveal : ""} ${prefs.inkGlow ? styles.inkGlow : ""}`}
+                    style={{
+                      fontSize: `calc(${spreadOn ? prefs.fontSize * 0.86 : prefs.fontSize}rem * var(--fs-k, 1))`,
+                      lineHeight: prefs.lineHeight,
+                      textAlign: prefs.align,
+                      textAlignLast: "center",
+                      wordSpacing: prefs.wordSpacing ? `${prefs.wordSpacing}em` : undefined,
+                      paddingInline: 6 + prefs.pagePad,
+                    }}
+                  >
+                    {verses.map((v) => {
+                      const vi = verseStaggerIdx++;
+                      const qs = prefs.markers ? quarterStart(seg.surah, v.id) : null;
+                      const ts = prefs.thumnMarkers && !qs ? thumnStartAt(seg.surah, v.id) : null;
+                      const fav = favorites.has(seg.surah, v.id);
+                      const hlc = highlights.get(seg.surah, v.id);
+                      const vKey = `${seg.surah}:${v.id}`;
+                      const veiled = prefs.hide !== "off" && !revealedIds.has(vKey);
+                      const words = veiled && prefs.hide === "first" ? v.text.split(" ") : null;
+                      const isSel = selected?.surah === seg.surah && selected.verse.id === v.id;
+                      const isPl = playingAyah === v.id && reciteSurah === seg.surah;
+
+                      return (
+                        <span
+                          key={vKey}
+                          id={`ayah-${seg.surah}-${v.id}`}
+                          className={`${styles.ayah} ${ayahState(seg.surah, v.id)} ${isSel ? styles.isSelected : ""} ${isPl ? styles.isPlaying : ""} ${fav ? styles.isFav : ""} ${hlc ? styles[`hl_${hlc}`] : ""}`}
+                          onClick={(e) => pickAyah(seg.surah, v, e)}
+                          style={effectiveReveal ? { ["--i" as string]: Math.min(vi, 28) } : undefined}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === "Enter" && pickAyah(seg.surah, v)}
+                        >
+                          {qs && (v.id !== 1 || seg.surah === 1) && (
+                            <span className={styles.rub} title={`${t("studio.hizb")} ${qs.hizb} ${QUARTER_GLYPH[qs.quarter]}`}>
+                              ۞<small>{qs.quarter === 0 ? `${t("studio.hizb")} ${qs.hizb}` : QUARTER_GLYPH[qs.quarter]}</small>
+                            </span>
+                          )}
+                          {ts && (
+                            <span className={styles.thumnTag} title={t("unit.label.thumn", { h: ts.hizb, t: ts.thumnInHizb })}>
+                              ✦<small>{t("reader.thumn")} {ts.thumnInHizb}/8</small>
+                            </span>
+                          )}
+                          {!veiled ? ayahText(seg.surah, v) : words
+                            ? <>{words[0]} <span className={styles.veil}>{words.slice(1).join(" ")}</span></>
+                            : <span className={styles.veil}>{v.text}</span>}
+                          <AyahMarker n={v.id} shape={prefs.marker} latin={prefs.digits === "latin"} className={styles.marker2}>
+                            {isCp(seg.surah, v.id) && <Bookmark className={styles.ribbon} size={18} />}
+                            {fav && <i className={styles.favDot} aria-hidden />}
+                            {burst === vKey && <Burst />}
+                          </AyahMarker>
+                          {prefs.markers && isSajda(seg.surah, v.id) && <span className={styles.sajda} title={t("studio.sajda")}>۩</span>}{" "}
+                          {prefs.inlineTr && !veiled && v.translation && <span className={styles.inTr} dir="auto">{v.translation}</span>}
+                        </span>
+                      );
+                    })}
+                  </p>
+                ) : (
+                  <ol className={styles.list}>
+                    {verses.map((v, i) => {
+                      const vKey = `${seg.surah}:${v.id}`;
+                      const isSel = selected?.surah === seg.surah && selected.verse.id === v.id;
+                      const isPl = playingAyah === v.id && reciteSurah === seg.surah;
+                      return (
+                        <motion.li
+                          key={vKey}
+                          id={`ayah-${seg.surah}-${v.id}`}
+                          initial={{ opacity: 0, y: 14 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, margin: "-30px" }}
+                          transition={{ type: "spring", stiffness: 320, damping: 28, delay: Math.min(i, 6) * 0.03 }}
+                          className={`fx-card ${styles.card} ${ayahState(seg.surah, v.id)} ${isSel ? styles.isSelected : ""} ${isPl ? styles.isPlaying : ""}`}
+                          onClick={(e) => pickAyah(seg.surah, v, e)}
+                        >
+                          <div className={styles.cardHead}>
+                            <AyahMarker n={v.id} shape={prefs.marker} latin={prefs.digits === "latin"} className={styles.num} />
+                            {isCp(seg.surah, v.id) && <span className={styles.cpTag}><Bookmark size={12} /> {t("card.at")}</span>}
+                            {favorites.has(seg.surah, v.id) && <i className={styles.favDot} aria-hidden />}
+                            {burst === vKey && <Burst />}
+                          </div>
+                          <p className="quran-text" style={{ fontSize: `calc(${prefs.fontSize * 0.9}rem * var(--fs-k, 1))` }}>{ayahText(seg.surah, v)}</p>
+                          {v.translation && <p className={styles.trans}>{v.translation}</p>}
+                        </motion.li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+            );
+          })
         )}
 
         <footer className={styles.pageFoot}>
-          <span className={styles.pageNum}>{toArabicDigits(p.page)}</span>
-          {first && side !== "left" && <p className={styles.hint}>{t("reader.hint")}</p>}
+          <span className={styles.pageNum}>{formatFootNum(lf)}</span>
+          {lf.segments[0].from === 1 && side !== "left" && <p className={styles.hint}>{t("reader.hint")}</p>}
         </footer>
       </div>
     );
   };
 
+  // All ayahs currently shown for Tasmia button
+  const allShownTasmiaItems = (): TasmiaItem[] =>
+    leaves.flatMap((lf) =>
+      lf.segments.flatMap((seg) =>
+        Array.from({ length: seg.to - seg.from + 1 }, (_, i) => ({ surah: seg.surah, ayah: seg.from + i }))
+      )
+    );
+
+  const selectedSegEnd = selected
+    ? (leaves.flatMap((lf) => lf.segments).find((sg) => sg.surah === selected.surah && selected.verse.id >= sg.from && selected.verse.id <= sg.to)?.to ?? getSurah(selected.surah).verses)
+    : 0;
+
   return (
-    <div className={`${styles.wrap} ${focus ? styles.focus : ""}`} style={{
-      ["--acc" as string]: tpl.accent, ["--glow" as string]: tpl.glow,
-      ["--tpl-from" as string]: tpl.from, ["--tpl-to" as string]: tpl.to,
-    }}>
-      <motion.div className={styles.readBar} initial={false} animate={{ scaleX: pagePct / 100 }} transition={{ duration: 0.6, ease: EASE }} aria-hidden />
+    <MotionConfig reducedMotion={motionLevel === "off" ? "always" : "user"}>
+    <div
+      data-motion={motionLevel}
+      className={`${styles.wrap} ${focus ? styles.focus : ""} ${focus && zenHidden ? styles.zenHidden : ""} ${focus && zenDim ? styles.zenDim : ""}`}
+      style={{
+        ["--acc" as string]: tpl.accent,
+        ["--glow" as string]: tpl.glow,
+        ["--tpl-from" as string]: tpl.from,
+        ["--tpl-to" as string]: tpl.to,
+      }}
+    >
+      {/* Halo dyal t-thème mor l-ktab: CSS tabt (bla canvas, bla animation) -> 0 khdma l l-GPU f kol frame */}
+      {prefs.ambience && !prefs.classicLook && (
+        <div className={styles.ambience} style={{ ["--amb" as string]: ambienceColor }} aria-hidden />
+      )}
+
+      {/* Spring-smoothed top reading filament */}
+      <motion.div className={styles.readBar} style={{ scaleX: smoothStage }} aria-hidden />
+
+      {/* Scroll-Triggered Sticky Floating Mini-Header (component bo7do: l-scroll ma kay-rendrich l-mushaf kaml) */}
+      {!focus && !prefs.classicLook && (
+        <StickyHud
+          title={meta.ar}
+          headline={unitHeadline}
+          playing={playingAyah !== null}
+          atStart={atStart}
+          atEnd={atEnd}
+          prevLabel={prevLabel}
+          nextLabel={nextLabel}
+          onTurn={turnPage}
+        />
+      )}
+
+      {/* Luminous click ripples */}
       {ripples.map((r) => (
-        <motion.span key={r.id} className={styles.ripple} style={{ left: r.x, top: r.y }}
-          initial={{ scale: 0, opacity: 0.9 }} animate={{ scale: 1, opacity: 0 }} transition={{ duration: 0.85, ease: EASE }} aria-hidden />
+        <motion.span
+          key={r.id}
+          className={styles.ripple}
+          style={{ left: r.x, top: r.y }}
+          initial={{ scale: 0, opacity: 0.9 }}
+          animate={{ scale: 1, opacity: 0 }}
+          transition={{ duration: 0.85, ease: EASE }}
+          aria-hidden
+        />
       ))}
 
-      {/* ===== Bandeau dyal l-khatma (rqi9) ===== */}
-      <motion.header initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className={`glass-panel ${styles.top}`}>
+      {/* ===== Bandeau dyal l-khatma ===== */}
+      <motion.header
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 280, damping: 28 }}
+        className={`glass-panel ${styles.top}`}
+      >
         <Link href="/khatma" className={styles.back} aria-label={t("reader.back")}><ArrowLeft size={17} /> <span className={styles.hideSm}>{t("reader.back")}</span></Link>
         <div className={styles.titleBox}>
           <span className={styles.tplName}>{tpl.glyph} {t(`tpl.${tpl.id}` as DictKey)}</span>
@@ -754,8 +1101,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
         {lang !== "ar" && (
           <div className={styles.segment}>
             {(["mushaf", "translation"] as Mode[]).map((m) => (
-              <button key={m} className={mode === m ? styles.segOn : ""} onClick={() => setMode(m)}>
-                {mode === m && <motion.span layoutId="modePill" className={styles.segPill} />}
+              <button key={m} type="button" className={mode === m ? styles.segOn : ""} onClick={() => setMode(m)}>
+                {mode === m && <motion.span layoutId="modePill" className={styles.segPill} transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
                 <span>{t(`reader.mode.${m}` as DictKey)}</span>
               </button>
             ))}
@@ -770,133 +1117,250 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
               </span>
             ))}
           </div>
-          <button className="icon-btn" onClick={() => setActivityOpen((v) => !v)} title={t("reader.activity")} aria-label={t("reader.activity")}><ActivityIcon size={17} /></button>
-          <button className="btn-gold" onClick={() => setShareOpen(true)}><Share2 size={16} /> <span className={styles.hideSm}>{t("share.title")}</span></button>
+          <button type="button" className="icon-btn" onClick={() => setActivityOpen((v) => !v)} title={t("reader.activity")} aria-label={t("reader.activity")}><ActivityIcon size={17} /></button>
+          <button type="button" className="btn-gold" onClick={() => setShareOpen(true)}><Share2 size={16} /> <span className={styles.hideSm}>{t("share.title")}</span></button>
         </div>
         <span className={styles.topFill} style={{ transform: `scaleX(${progress / 100})` }} aria-hidden />
       </motion.header>
 
-      <div className={styles.deck}>
-        {/* ===== Rail dyal l-outils (PC: 3la jenb · mobile: dock l-ta7t) ===== */}
-        <aside className={styles.rail} aria-label={t("settings.title")}>
-          <button className={styles.rb} onClick={() => setDrawer(true)} aria-label={t("reader.surahs")}><List size={19} /><span>{t("reader.surahs")}</span></button>
+      <div className={`${styles.deck} ${prefs.showHud === false ? styles.noHud : ""}`}>
+        {/* ===== Rail dyal l-outils ===== */}
+        <motion.aside
+          className={styles.rail}
+          aria-label={t("settings.title")}
+          initial={{ opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 28, delay: 0.06 }}
+        >
+          <button type="button" className={styles.rb} onClick={() => setDrawer(true)} aria-label={t("reader.surahs")}><List size={19} /><span>{t("reader.surahs")}</span></button>
           <div className={styles.gotoWrap} ref={gotoBox}>
-            <button className={`${styles.rb} ${gotoOpen ? styles.rbOn : ""}`} onClick={() => setGotoOpen((v) => !v)} aria-expanded={gotoOpen} aria-label={t("reader.goto")}>
+            <button type="button" className={`${styles.rb} ${gotoOpen ? styles.rbOn : ""}`} onClick={() => setGotoOpen((v) => !v)} aria-expanded={gotoOpen} aria-label={t("reader.goto")}>
               <Compass size={19} /><span>{t("reader.goto")}</span>
             </button>
             <AnimatePresence>
               {gotoOpen && (
-                <motion.div className={`${styles.gotoPanel} ${styles.railPop}`} role="dialog" aria-label={t("reader.goto")}
-                  initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.22, ease: EASE }}>
-                  <form className={styles.gotoForm} onSubmit={(e) => { e.preventDefault(); goPage(Number(gotoPage)); }}>
-                    <label htmlFor="goto-page">{t("reader.goto.page")}</label>
-                    <div>
-                      <input id="goto-page" autoFocus type="number" inputMode="numeric" min={1} max={TOTAL_PAGES} value={gotoPage}
-                        placeholder={String(currentPageNo)} onChange={(e) => setGotoPage(e.target.value)} />
-                      <button className="btn-gold" type="submit" disabled={!gotoPage}>{t("reader.goto.go")}</button>
-                    </div>
-                  </form>
-                  <span className={styles.gotoLabel}>{t("reader.goto.juz")}</span>
-                  <div className={styles.juzGrid}>
-                    {Array.from({ length: 30 }, (_, i) => (
-                      <button key={i} className={currentJuz === i + 1 ? styles.juzOn : ""} onClick={() => goJuz(i + 1)}>{i + 1}</button>
+                <motion.div
+                  className={`${styles.gotoPanel} ${styles.railPop}`}
+                  role="dialog"
+                  aria-label={t("reader.goto")}
+                  initial={{ opacity: 0, scale: 0.94, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 4 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                >
+                  <div className={styles.gotoTabs} role="tablist">
+                    {(["juz", "hizb", "thumn"] as GotoTab[]).map((gt) => (
+                      <button key={gt} type="button" role="tab" aria-selected={gotoTab === gt} className={gotoTab === gt ? styles.gotoTabOn : ""} onClick={() => setGotoTab(gt)}>
+                        {gotoTab === gt && <motion.span layoutId="gotoTabPill" className={styles.gotoTabPill} transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
+                        <span>{t(`reader.goto.tab.${gt}` as DictKey)}</span>
+                      </button>
                     ))}
                   </div>
+
+                  {gotoTab === "juz" && (
+                    <>
+                      <form className={styles.gotoForm} onSubmit={(e) => { e.preventDefault(); goPage(Number(gotoPage)); }}>
+                        <label htmlFor="goto-page">{t("reader.goto.page")}</label>
+                        <div>
+                          <input id="goto-page" autoFocus type="number" inputMode="numeric" min={1} max={TOTAL_PAGES} value={gotoPage}
+                            placeholder={String(currentPageNo)} onChange={(e) => setGotoPage(e.target.value)} />
+                          <button className="btn-gold" type="submit" disabled={!gotoPage}>{t("reader.goto.go")}</button>
+                        </div>
+                      </form>
+                      <span className={styles.gotoLabel}>{t("reader.goto.juz")}</span>
+                      <div className={styles.juzGrid}>
+                        {Array.from({ length: 30 }, (_, i) => (
+                          <button key={i} type="button" className={currentJuz === i + 1 ? styles.juzOn : ""} onClick={() => goJuz(i + 1)}>{i + 1}</button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {gotoTab === "hizb" && (
+                    <>
+                      <span className={styles.gotoLabel}>{t("reader.goto.hizb")}</span>
+                      <div className={styles.hizbGrid}>
+                        {Array.from({ length: TOTAL_HIZBS }, (_, i) => (
+                          <button key={i} type="button" className={currentThumn.hizb === i + 1 ? styles.juzOn : ""} onClick={() => goHizb(i + 1)}>{i + 1}</button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {gotoTab === "thumn" && (
+                    <>
+                      <div className={styles.hizbPickRow}>
+                        <button type="button" onClick={() => setGotoHizbPick((h) => Math.max(1, h - 1))} aria-label="-">−</button>
+                        <strong>{t("reader.goto.thumn", { h: gotoHizbPick })}</strong>
+                        <button type="button" onClick={() => setGotoHizbPick((h) => Math.min(TOTAL_HIZBS, h + 1))} aria-label="+">+</button>
+                      </div>
+                      <div className={styles.thumnGrid}>
+                        {Array.from({ length: 8 }, (_, i) => {
+                          const isHere = currentThumn.hizb === gotoHizbPick && currentThumn.thumnInHizb === i + 1;
+                          return (
+                            <button key={i} type="button" className={isHere ? styles.juzOn : ""} onClick={() => goThumnInHizb(gotoHizbPick, i + 1)}>
+                              <strong>{t("reader.thumn")} {i + 1}</strong>
+                              <small>{i + 1}/8</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
           <i className={styles.railSep} aria-hidden />
-          <button className={styles.rb} aria-label={t("audio.play")}
-            onClick={() => startRecitation(khatma.currentSurah === surah && hasStarted ? khatma.currentAyah : (page?.from ?? 1))}>
+          <button type="button" className={styles.rb} aria-label={t("audio.play")}
+            onClick={() => startRecitation(
+              khatma.currentSurah === primarySurah && hasStarted ? khatma.currentSurah : primarySurah,
+              khatma.currentSurah === primarySurah && hasStarted ? khatma.currentAyah : primaryAyah
+            )}>
             <Headphones size={19} /><span>{t("audio.play")}</span>
           </button>
-          <button className={styles.rb} disabled={!firstShownPage} aria-label={t("reader.tasmiaPage")} onClick={() => firstShownPage && setTasmia({
-            items: Array.from({ length: lastShownPage.to - firstShownPage.from + 1 }, (_, i) => ({ surah, ayah: firstShownPage.from + i })),
-            title: `${t("tasmia.title")} · ${t("reader.page")} ${firstShownPage.page}${shown.length > 1 ? `–${lastShownPage.page}` : ""}`,
+          <button type="button" className={styles.rb} aria-label={t("reader.tasmiaPage")} onClick={() => setTasmia({
+            items: allShownTasmiaItems(),
+            title: `${t("tasmia.title")} · ${unitHeadline}`,
           })}>
             <Mic size={19} /><span>{t("reader.tasmiaPage")}</span>
           </button>
-          <button className={`${styles.rb} ${styles.rbGold}`} aria-label={t("reader.goCheckpoint")} onClick={() => goSurah(khatma.currentSurah, khatma.currentAyah)}>
+          <button type="button" className={`${styles.rb} ${styles.rbGold}`} aria-label={t("reader.goCheckpoint")} onClick={() => goSurah(khatma.currentSurah, khatma.currentAyah)}>
             <Bookmark size={19} /><span>{t("reader.goCheckpoint")}</span>
           </button>
           <i className={styles.railSep} aria-hidden />
           <ReaderSettings prefs={prefs} onChange={setPrefs} onReset={resetPrefs} canSpread={wide}
             rail={{ wrap: styles.railItem, trigger: styles.rb, active: styles.rbOn, panel: styles.railPop }} />
-          <button className={`${styles.rb} ${autoScroll ? styles.rbOn : ""}`} onClick={() => setAutoScroll((v) => !v)} aria-label={t("reader.autoScroll")} aria-pressed={autoScroll}>
+          <button type="button" className={`${styles.rb} ${autoScroll ? styles.rbOn : ""}`} onClick={() => setAutoScroll((v) => !v)} aria-label={t("reader.autoScroll")} aria-pressed={autoScroll}>
             <ChevronsDown size={19} className={autoScroll ? styles.scrolling : ""} /><span>{t("reader.autoScroll")}</span>
           </button>
-          <button className={`${styles.rb} ${styles.rbFocus}`} onClick={() => setFocus((v) => !v)} aria-label={t("reader.focus")} aria-pressed={focus}>
+          <button type="button" className={`${styles.rb} ${styles.rbFocus}`} onClick={() => setFocus((v) => !v)} aria-label={t("reader.focus")} aria-pressed={focus}>
             {focus ? <Minimize2 size={18} /> : <Maximize2 size={18} />}<span>{t("reader.focus")}</span>
           </button>
-        </aside>
+        </motion.aside>
 
-        {/* ===== L-ktab ===== */}
+        {/* ===== L-ktab + Morphing Atelier Bar ===== */}
         <div className={styles.center}>
+          {prefs.morphBar && !focus && (
+            <AtelierBar
+              prefs={prefs}
+              onChange={setPrefs}
+              unitHeadline={unitHeadline}
+              unitSub={unitSub}
+              estMinutes={view.estMinutes}
+            />
+          )}
+
           {prefs.hide !== "off" && <p className={styles.hideHint}><EyeOff size={15} /> {t("reader.hideHint")}</p>}
 
-          <div className={styles.stage} data-theme={prefs.autoNight && night ? "night" : prefs.theme} onPointerMove={onStageMove} style={{
-            opacity: prefs.brightness, ["--font-quran" as string]: MUSHAF_FONTS[prefs.font],
-            maxWidth: prefs.narrow && !spreadOn ? 880 : undefined, width: "100%", marginInline: "auto",
-          }}>
+          <div
+            ref={stageRef}
+            className={styles.stage}
+            data-theme={theme}
+            data-tone={themeTone(theme)}
+            data-frame={prefs.frame}
+            data-depth={prefs.depth ? "on" : "off"}
+            data-grain={prefs.grain === false ? "off" : "on"}
+            onPointerMove={onStageMove}
+            onPointerDown={onStageMove}
+            onPointerLeave={onStageLeave}
+            style={{
+              ...(accent ? { ["--frame" as string]: accent, ["--frame-soft" as string]: `color-mix(in srgb, ${accent} 36%, transparent)` } : null),
+              opacity: prefs.brightness,
+              ["--font-quran" as string]: MUSHAF_FONTS[prefs.font],
+              maxWidth: prefs.narrow && !spreadOn ? 880 : undefined,
+              width: "100%",
+              marginInline: "auto",
+            }}
+          >
             <span className={styles.aura} aria-hidden />
             <span className={styles.cover} aria-hidden />
-            {/* S-smaka dyal l-ktab: limn = li t9ra, lisr = li ba9i (kay-tbeddlou m3a t-ta9addoum f l-mushaf kaml) */}
             <span className={`${styles.stack} ${styles.stackR}`} style={{ ["--k" as string]: readFrac }} aria-hidden />
             <span className={`${styles.stack} ${styles.stackL}`} style={{ ["--k" as string]: 1 - readFrac }} aria-hidden />
-            {prefs.tapZones && (
+            {focus && <span className={styles.zenBg} aria-hidden />}
+            {(prefs.tapZones || focus) && (
               <>
-                <button className={`${styles.tap} ${styles.tapL}`} onClick={() => turnPage(lang === "ar" ? 1 : -1)} aria-label={lang === "ar" ? t("reader.tapNext") : t("reader.tapPrev")} />
-                <button className={`${styles.tap} ${styles.tapR}`} onClick={() => turnPage(lang === "ar" ? -1 : 1)} aria-label={lang === "ar" ? t("reader.tapPrev") : t("reader.tapNext")} />
+                <button type="button" className={`${styles.tap} ${styles.tapL}`} onClick={() => turnPage(1)} aria-label={t("reader.tapNext")} />
+                <button type="button" className={`${styles.tap} ${styles.tapR}`} onClick={() => turnPage(-1)} aria-label={t("reader.tapPrev")} />
               </>
             )}
-            <AnimatePresence mode="wait" custom={dir}>
-              <motion.article
-                key={`${surah}-${shown.join("-")}-${viewMode}-${lang}`}
-                className={`${styles.page} ${spreadOn && shown.length === 2 ? styles.spread : ""}`}
-                custom={dir}
-                variants={FLIP_VARIANTS[prefs.flip]}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                onPanEnd={onPanEnd}
-                style={{ transformPerspective: 2200, touchAction: "pan-y" }}
-              >
-                <span className={styles.curlShade} aria-hidden />
-                {/* L-page l-impaire 3la l-limn (b7al l-ktab l-3arabi) */}
-                {shown.length === 2 ? (
-                  <div className={styles.book}>
-                    {renderLeaf(shown[0], "right")}
-                    <span className={styles.spine} aria-hidden />
-                    {renderLeaf(shown[1], "left")}
-                  </div>
-                ) : renderLeaf(shown[0], "single")}
-              </motion.article>
-            </AnimatePresence>
-            <span className={styles.lamp} aria-hidden />
+
+            <motion.div
+              className={styles.tiltShell}
+              style={effectiveTilt ? { rotateX: tiltX, rotateY: tiltY, transformPerspective: 2200 } : undefined}
+            >
+              <AnimatePresence mode="wait" custom={dir}>
+                <motion.article
+                  key={`${leaves.map((l) => l.key).join("+")}-${viewMode}-${lang}`}
+                  className={`${styles.page} ${spreadOn && leaves.length === 2 ? styles.spread : ""}`}
+                  custom={dir}
+                  variants={flipV}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  onPanEnd={onPanEnd}
+                  style={{ transformPerspective: 2200, touchAction: "pan-y" }}
+                >
+                  <span className={styles.curlShade} aria-hidden />
+                  {leaves.length === 2 ? (
+                    <div className={styles.book}>
+                      {renderLeaf(leaves[0], "right")}
+                      <span className={styles.spine} aria-hidden />
+                      {renderLeaf(leaves[1], "left")}
+                    </div>
+                  ) : renderLeaf(leaves[0], "single")}
+                </motion.article>
+              </AnimatePresence>
+            </motion.div>
+
+            <span className={styles.lampClip} aria-hidden><span ref={lampRef} className={styles.lamp} /></span>
+            {prefs.warmFilter > 0 && (
+              <span className={styles.warmVeil} style={{ opacity: prefs.warmFilter }} aria-hidden />
+            )}
+            {prefs.ruler && (
+              <span ref={rulerRef} className={styles.ruler} style={{ height: `calc(${(prefs.fontSize * prefs.lineHeight).toFixed(2)}rem * var(--fs-k, 1))` }} aria-hidden />
+            )}
           </div>
 
-          {/* ===== Teqlab + ruban dyal l-mushaf kaml (30 juz, 604 page) ===== */}
-          <nav className={styles.pager}>
-            <button className={styles.turn} disabled={atStart} onClick={() => turnPage(-1)} aria-label={prevLabel}>
-              <ChevronLeft size={22} className={styles.flip} /><small>{prevLabel}</small>
-            </button>
+          {/* ===== Teqlab + ruban dyal l-mushaf kaml ===== */}
+          <nav className={styles.pager} dir="rtl">
+            <motion.button
+              type="button"
+              className={styles.turn}
+              disabled={atStart}
+              onClick={() => turnPage(-1)}
+              aria-label={prevLabel}
+              title={prevLabel}
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 420, damping: 24 }}
+            >
+              <ChevronRight size={22} /><small>{prevLabel}</small>
+            </motion.button>
             <div className={styles.band}>
-              <div className={styles.bandHead}>
-                <span className={styles.pagerNum}>{t("reader.pageOf", { i: shown.map((s) => s + 1).join("–"), n: pages.length })}</span>
-                {pages.length > 1 && pages.length <= 60 && (
+              <div className={styles.bandHead} dir="auto">
+                <span className={styles.pagerNum}>{unitHeadline}</span>
+                {view.dots && (
                   <div className={styles.dots}>
-                    {pages.map((p, i) => (
-                      <button key={p.page} aria-label={`${t("reader.page")} ${p.page}`}
-                        className={`${styles.dot} ${shown.includes(i) ? styles.dotOn : ""} ${i < Math.min(...shown) ? styles.dotPast : ""}`}
-                        onClick={() => { setDir(i > safeIdx ? 1 : -1); setPageIdx(i); setSelected(null); }} />
-                    ))}
+                    {view.dots.targets.map((tg, i) => {
+                      const active = view.dots!.activeIndices.includes(i);
+                      const past = i < Math.min(...view.dots!.activeIndices);
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-label={view.dots!.labels[i]}
+                          title={view.dots!.labels[i]}
+                          className={`${styles.dot} ${active ? styles.dotOn : ""} ${past ? styles.dotPast : ""}`}
+                          onClick={() => navigateTo(tg)}
+                        />
+                      );
+                    })}
                   </div>
                 )}
                 <span className={styles.scrubLabel}>{t("reader.scrub", { p: scrubPage, j: scrubJuz })}</span>
               </div>
-              <div className={styles.juzBar} dir="ltr">
+              <div className={styles.juzBar} dir="rtl">
                 {JUZ_PAGES.map((pg, i) => (
                   <i key={i} style={{ flexGrow: (JUZ_PAGES[i + 1] ?? TOTAL_PAGES + 1) - pg }}
                     className={`${i + 1 < scrubJuz ? styles.jbPast : ""} ${i + 1 === scrubJuz ? styles.jbHere : ""} ${i + 1 === cpJuz ? styles.jbCp : ""}`}><b>{i + 1}</b></i>
@@ -906,23 +1370,38 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
                   onPointerUp={() => { if (scrub != null) { goPage(scrub); setScrub(null); } }}
                   onKeyUp={() => { if (scrub != null) { goPage(scrub); setScrub(null); } }}
                   onBlur={() => setScrub(null)} />
-                <span className={`${styles.thumb} ${scrub != null ? styles.thumbOn : ""}`} style={{ left: `${scrubPct}%` }} aria-hidden />
+                <span className={`${styles.thumb} ${scrub != null ? styles.thumbOn : ""}`} style={{ left: `${100 - scrubPct}%` }} aria-hidden />
                 {scrub != null && (
-                  <em className={styles.bubble} style={{ ["--p" as string]: `${scrubPct}%` }}>
+                  <em className={styles.bubble} style={{ ["--p" as string]: `${100 - scrubPct}%` }}>
                     {t("reader.page")} {scrubPage} · {surahName(getSurah(scrubStart.surah))}
                   </em>
                 )}
               </div>
             </div>
-            <button className={styles.turn} disabled={atEnd} onClick={() => turnPage(1)} aria-label={nextLabel}>
-              <ChevronRight size={22} className={styles.flip} /><small>{nextLabel}</small>
-            </button>
+            <motion.button
+              type="button"
+              className={styles.turn}
+              disabled={atEnd}
+              onClick={() => turnPage(1)}
+              aria-label={nextLabel}
+              title={nextLabel}
+              whileHover={{ scale: 1.07 }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 420, damping: 24 }}
+            >
+              <ChevronLeft size={22} /><small>{nextLabel}</small>
+            </motion.button>
           </nav>
         </div>
 
-        {/* ===== HUD: t-ta9addoum, fin nta, l-wird, kharita dyal l-ajza2 ===== */}
-        <aside className={styles.lens} aria-label={t("reader.hud.progress")}>
-          <section className={`glass-panel fx-card ${styles.hCard} ${styles.hRing}`}>
+        {/* ===== HUD: Staggered entrance ===== */}
+        {prefs.showHud !== false && <aside className={styles.lens} aria-label={t("reader.hud.progress")}>
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26, delay: 0.05 }}
+            className={`glass-panel fx-card ${styles.hCard} ${styles.hRing}`}
+          >
             <div className={styles.ring}>
               <svg viewBox="0 0 120 120" aria-hidden>
                 <defs>
@@ -942,52 +1421,94 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
               <small>{t("common.juz")} {juzOf(khatma.currentSurah, khatma.currentAyah)}</small>
             </div>
             {khatma.completed && <div className={styles.completed}>✦ {t("reader.completedBanner")} ✦</div>}
-          </section>
+          </motion.section>
 
-          <section className={`glass-panel fx-card ${styles.hCard} ${styles.hNow}`}>
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26, delay: 0.11 }}
+            className={`glass-panel fx-card ${styles.hCard} ${styles.hNow}`}
+          >
             <span className={styles.hLabel}><Compass size={12} /> {t("reader.hud.now")}</span>
             <div className={styles.nowRow}>
-              <strong className={`fx-pop ${styles.nowNum}`}>{currentPageNo}<i>/{TOTAL_PAGES}</i></strong>
+              <strong className={`fx-pop ${styles.nowNum}`}>
+                {prefs.pageUnit === "thumn" ? (
+                  <>{currentThumn.thumn}<i>/480</i></>
+                ) : prefs.pageUnit === "hizb" ? (
+                  <>{currentThumn.hizb}<i>/60</i></>
+                ) : (
+                  <>{currentPageNo}<i>/{TOTAL_PAGES}</i></>
+                )}
+              </strong>
               <span className={`quran-text ${styles.nowAr}`}>{meta.ar}</span>
             </div>
             <i className={styles.nowBar}><b style={{ transform: `scaleX(${currentPageNo / TOTAL_PAGES})` }} /></i>
-            <small>{t("common.juz")} {currentJuz} · {t("reader.hud.left", { n: TOTAL_PAGES - currentPageNo })}</small>
-          </section>
+            <small>{t("unit.label.thumn", { h: currentThumn.hizb, t: currentThumn.thumnInHizb })} · {t("reader.hud.left", { n: TOTAL_PAGES - currentPageNo })}</small>
+          </motion.section>
 
-          <section className={`glass-panel fx-card ${styles.hCard} ${styles.hWird} ${wirdDone >= wirdGoal ? styles.hDone : ""}`}>
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26, delay: 0.17 }}
+            className={`glass-panel fx-card ${styles.hCard} ${styles.hWird} ${wirdDone >= wirdGoal ? styles.hDone : ""}`}
+          >
             <span className={styles.hLabel}><Target size={12} /> {t("reader.wird")}</span>
             <strong className={`fx-pop ${styles.nowNum}`}>{Math.min(wirdDone, wirdGoal)}<i>/{wirdGoal}</i></strong>
             <div className={styles.wirdSegs}>
               {Array.from({ length: wirdSegs }, (_, i) => <i key={i} className={i < wirdLit ? styles.wOn : ""} />)}
             </div>
             <SessionChip pages={sessionPages} onTick={logSeconds} />
-          </section>
+          </motion.section>
 
-          <section className={`glass-panel fx-card ${styles.hCard} ${styles.hMap}`} data-fx-flat>
+          <motion.section
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26, delay: 0.23 }}
+            className={`glass-panel fx-card ${styles.hCard} ${styles.hMap}`}
+            data-fx-flat
+          >
             <span className={styles.hLabel}>{t("reader.hud.map")}</span>
             <div className={styles.jMap}>
               {Array.from({ length: 30 }, (_, i) => (
-                <button key={i} aria-label={`${t("common.juz")} ${i + 1}`} onClick={() => goJuz(i + 1)}
+                <button key={i} type="button" aria-label={`${t("common.juz")} ${i + 1}`} onClick={() => goJuz(i + 1)}
                   className={`${i + 1 < cpJuz ? styles.jRead : ""} ${i + 1 === cpJuz ? styles.jCp : ""} ${currentJuz === i + 1 ? styles.jHere : ""}`}>{i + 1}</button>
               ))}
             </div>
-          </section>
+          </motion.section>
 
           {resume && pageOf(resume.surah, resume.ayah) !== pageOf(khatma.currentSurah, khatma.currentAyah) && (
-            <button className={`btn-ghost ${styles.resume}`} onClick={() => { goSurah(resume.surah, resume.ayah); setResume(null); }}>
+            <button type="button" className={`btn-ghost ${styles.resume}`} onClick={() => { goSurah(resume.surah, resume.ayah); setResume(null); }}>
               <History size={16} /> {t("reader.resume", { n: pageOf(resume.surah, resume.ayah) })}
             </button>
           )}
-        </aside>
+        </aside>}
       </div>
 
-      {/* Mode focus: bouton sghir bach nkhrjo */}
+      {/* ===== Mode Khalwa (Focus) ===== */}
       <AnimatePresence>
         {focus && (
-          <motion.button className={styles.focusExit} onClick={() => setFocus(false)}
-            initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <Minimize2 size={15} /> {t("reader.focusExit")}
-          </motion.button>
+          <motion.div key="zen" className={styles.zen} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <div className={styles.zenTop}>
+              <button type="button" className={styles.zenBtn} onClick={() => setFocus(false)} aria-label={t("reader.focusExit")} title={t("reader.focusExit")}><Minimize2 size={17} /></button>
+              <div className={styles.zenTitle}>
+                <span>{t("zen.title")}</span>
+                <strong className="quran-text">سُورَةُ {meta.ar}</strong>
+              </div>
+              <button type="button" className={`${styles.zenBtn} ${zenDim ? styles.zenOn : ""}`} onClick={() => setZenDim((v) => !v)} aria-pressed={zenDim} title={t("zen.dim")} aria-label={t("zen.dim")}><Moon size={16} /></button>
+            </div>
+            <div className={styles.zenBottom} dir="ltr">
+              <button type="button" className={styles.zenBtn} disabled={atEnd} onClick={() => turnPage(1)} aria-label={nextLabel}><ChevronLeft size={20} /></button>
+              <div className={styles.zenMid}>
+                <div className={styles.zenMeta}>
+                  <strong>{unitHeadline}</strong>
+                  <span>{t("common.juz")} {currentJuz} · {Math.round(readFrac * 100)}%</span>
+                </div>
+                <i className={styles.zenBar}><b style={{ transform: `scaleX(${currentPageNo / TOTAL_PAGES})` }} /></i>
+              </div>
+              <button type="button" className={styles.zenBtn} disabled={atStart} onClick={() => turnPage(-1)} aria-label={prevLabel}><ChevronRight size={20} /></button>
+            </div>
+            <p className={styles.zenHint}>{t("zen.hint")}</p>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -1005,11 +1526,11 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
             >
               <div className={styles.drawerHead}>
                 <h3>{t("reader.surahs")}</h3>
-                <button className="icon-btn" onClick={() => setDrawer(false)}><X size={17} /></button>
+                <button type="button" className="icon-btn" onClick={() => setDrawer(false)}><X size={17} /></button>
               </div>
               <div className={styles.dTabs} role="tablist">
                 {(["surahs", "ayat", "fav", "marks"] as const).map((tb) => (
-                  <button key={tb} role="tab" aria-selected={drawerTab === tb} className={drawerTab === tb ? styles.dTabOn : ""} onClick={() => setDrawerTab(tb)}>
+                  <button key={tb} type="button" role="tab" aria-selected={drawerTab === tb} className={drawerTab === tb ? styles.dTabOn : ""} onClick={() => setDrawerTab(tb)}>
                     {drawerTab === tb && <motion.span layoutId="drawerTab" className={styles.dTabPill} transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
                     <span>{tb === "fav" && <Heart size={13} />}{tb === "marks" && <Highlighter size={13} />} {t(`reader.tab.${tb}` as DictKey)}{tb === "fav" && favorites.list.length > 0 ? ` · ${favorites.list.length}` : ""}</span>
                   </button>
@@ -1017,29 +1538,29 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
               </div>
               {drawerTab === "surahs" && (
                 <>
-              <label className={styles.search}>
-                <Search size={16} />
-                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("reader.search")} />
-              </label>
-              <ul className={styles.surahList}>
-                {filtered.map((s) => {
-                  const done = hasStarted && (s.id < khatma.currentSurah || (s.id === khatma.currentSurah && khatma.currentAyah >= s.verses));
-                  const cp = s.id === khatma.currentSurah && hasStarted;
-                  return (
-                    <li key={s.id}>
-                      <button className={`${styles.surahItem} ${s.id === surah ? styles.surahOn : ""}`} onClick={() => goSurah(s.id)}>
-                        <span className={styles.diamond}><span>{s.id}</span></span>
-                        <span className={styles.sName}>
-                          <strong>{surahName(s)}</strong>
-                          <small>{lang !== "ar" ? surahMeaning(s) : s.translit} · {s.verses}</small>
-                        </span>
-                        {cp ? <Bookmark size={15} className={styles.sCp} /> : done ? <Check size={15} className={styles.sDone} /> : null}
-                        <span className={`quran-text ${styles.sAr}`}>{s.ar}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                  <label className={styles.search}>
+                    <Search size={16} />
+                    <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("reader.search")} />
+                  </label>
+                  <ul className={styles.surahList}>
+                    {filtered.map((s) => {
+                      const done = hasStarted && (s.id < khatma.currentSurah || (s.id === khatma.currentSurah && khatma.currentAyah >= s.verses));
+                      const cp = s.id === khatma.currentSurah && hasStarted;
+                      return (
+                        <li key={s.id}>
+                          <button type="button" className={`${styles.surahItem} ${s.id === primarySurah ? styles.surahOn : ""}`} onClick={() => goSurah(s.id)}>
+                            <span className={styles.diamond}><span>{s.id}</span></span>
+                            <span className={styles.sName}>
+                              <strong>{surahName(s)}</strong>
+                              <small>{lang !== "ar" ? surahMeaning(s) : s.translit} · {s.verses}</small>
+                            </span>
+                            {cp ? <Bookmark size={15} className={styles.sCp} /> : done ? <Check size={15} className={styles.sDone} /> : null}
+                            <span className={`quran-text ${styles.sAr}`}>{s.ar}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </>
               )}
               {drawerTab === "ayat" && (
@@ -1052,7 +1573,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
                     {ayahQuery.trim() && ayahResults.length === 0 && <li className={styles.muted}>{t("reader.noResult")}</li>}
                     {ayahResults.map((v) => (
                       <li key={v.id}>
-                        <button className={styles.resItem} onClick={() => goSurah(surah, v.id)}>
+                        <button type="button" className={styles.resItem} onClick={() => goSurah(primarySurah, v.id)}>
                           <span className={styles.diamond}><span>{v.id}</span></span>
                           <span className={styles.resText}>
                             <span className="quran-text">{v.text}</span>
@@ -1072,7 +1593,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
                     const sm = getSurah(fs);
                     return (
                       <li key={f}>
-                        <button className={styles.surahItem} onClick={() => goSurah(fs, fa)}>
+                        <button type="button" className={styles.surahItem} onClick={() => goSurah(fs, fa)}>
                           <span className={styles.diamond}><span>{fa}</span></span>
                           <span className={styles.sName}>
                             <strong>{surahName(sm)}</strong>
@@ -1094,7 +1615,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
                     const sm = getSurah(hs);
                     return (
                       <li key={key}>
-                        <button className={styles.surahItem} onClick={() => goSurah(hs, ha)}>
+                        <button type="button" className={styles.surahItem} onClick={() => goSurah(hs, ha)}>
                           <span className={`${styles.hlDot} ${styles[`hl_${color}`]}`} />
                           <span className={styles.sName}>
                             <strong>{surahName(sm)}</strong>
@@ -1124,7 +1645,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
           >
             <div className={styles.drawerHead}>
               <h3>{t("reader.activity")}</h3>
-              <button className="icon-btn" onClick={() => setActivityOpen(false)}><X size={17} /></button>
+              <button type="button" className="icon-btn" onClick={() => setActivityOpen(false)}><X size={17} /></button>
             </div>
             {activity.length === 0 ? <p className={styles.muted}>{t("reader.noActivity")}</p> : (
               <ul className={styles.feed}>
@@ -1144,10 +1665,10 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
       </AnimatePresence>
 
       <AyahActionSheet
-        surah={surah}
-        verse={selected}
-        isCheckpoint={!!selected && isCp(selected.id)}
-        pointsIfCheckpoint={selected ? pointsFor(selected.id) : 0}
+        surah={selected?.surah ?? primarySurah}
+        verse={selected?.verse ?? null}
+        isCheckpoint={!!selected && isCp(selected.surah, selected.verse.id)}
+        pointsIfCheckpoint={selected ? pointsFor(selected.surah, selected.verse.id) : 0}
         accent={tpl.accent}
         busy={busy}
         reciter={reciter}
@@ -1155,19 +1676,62 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
         onHifd={doHifd}
         onCheckpoint={doCheckpoint}
         onSaveKhatira={saveKhatira}
-        onPlayFrom={startRecitation}
+        onPlayFrom={(a) => startRecitation(selected?.surah ?? primarySurah, a)}
         onTasmia={openTasmia}
-        pageEnd={selected ? (pages[pageIdxOf(surah, selected.id)]?.to ?? 0) : 0}
+        pageEnd={selectedSegEnd}
         onClose={() => setSelected(null)}
+        onStep={stepAyah}
+        canPrev={!!selected && selected.verse.id > 1}
+        canNext={!!selected && selected.verse.id < getSurah(selected.surah).verses}
       />
 
-      {/* key={surah}: dock jdid m3a kol sourate (kaywqef l-audio l-9dim) */}
-      <RecitationDock key={surah} ref={dock} surah={surah} reciter={reciter} onReciterChange={changeReciter} onAyah={onRecitedAyah} />
+      <RecitationDock key={reciteSurah} ref={dock} surah={reciteSurah} reciter={reciter} onReciterChange={changeReciter} onAyah={onRecitedAyah} />
 
       <TasmiaModal open={!!tasmia} items={tasmia?.items ?? []} title={tasmia?.title} reciter={reciter} onClose={() => setTasmia(null)} />
 
       <ShareKhatmaModal open={shareOpen} onClose={() => setShareOpen(false)} khatma={khatma} onUpdated={setKhatma} />
     </div>
+    </MotionConfig>
+  );
+};
+
+/** Mini-header li kay-ban mli kat-hbet (Scroll-Triggered) — state dyalo bo7do */
+const StickyHud = ({ title, headline, playing, atStart, atEnd, prevLabel, nextLabel, onTurn }: {
+  title: string; headline: string; playing: boolean; atStart: boolean; atEnd: boolean;
+  prevLabel: string; nextLabel: string; onTurn: (d: number) => void;
+}) => {
+  const { scrollY } = useScroll();
+  const [shown, setShown] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const s = y > 260;
+    setShown((cur) => (cur === s ? cur : s));
+  });
+  return (
+    <AnimatePresence>
+      {shown && (
+        <motion.div
+          key="sticky-hud"
+          className={styles.stickyHud}
+          initial={{ y: -64, opacity: 0, scale: 0.94 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: -64, opacity: 0, scale: 0.94 }}
+          transition={{ type: "spring", stiffness: 360, damping: 30 }}
+          dir="ltr"
+        >
+          <button type="button" className={styles.stickyBtn} disabled={atEnd} onClick={() => onTurn(1)} aria-label={nextLabel}>
+            <ChevronLeft size={16} />
+          </button>
+          <div className={styles.stickyMid}>
+            <strong className="quran-text">سُورَةُ {title}</strong>
+            <span>{headline}</span>
+            {playing && <i className={styles.eqBars} aria-hidden><b /><b /><b /></i>}
+          </div>
+          <button type="button" className={styles.stickyBtn} disabled={atStart} onClick={() => onTurn(-1)} aria-label={prevLabel}>
+            <ChevronRight size={16} />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

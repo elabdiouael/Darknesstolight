@@ -1,13 +1,13 @@
 "use client";
 
 // Session dyal adhkar: carte b carte (focus) wla liste, compteur b touch, fadl + masdar, favoris, partage,
-// passage automatique, vibration, taille dyal l-khatt, w ihtifal mli tkemmel l-categorie
+// passage automatique, vibration, taille dyal l-khatt, Mode Sanctuaire 3D, w ihtifal mli tkemmel l-categorie
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Heart, LayoutList, RotateCcw, Settings2, Share2, Sparkles, Square, BookOpenText, Pencil,
+  ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Heart, LayoutList, RotateCcw, Settings2, Share2, Sparkles, Square, BookOpenText, Pencil, Orbit,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/components/common/Toast/Toast";
@@ -15,6 +15,7 @@ import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { AdhkarCategory, Dhikr, pick, pickTr } from "@/lib/adhkar";
 import { AdhkarPrefs, buzz, useAdhkarFavorites, useAdhkarPrefs, useAdhkarProgress } from "@/lib/adhkarStore";
 import { isCustom, useAllCategories, useCategory, useCustomAdhkar } from "@/lib/adhkarCustom";
+import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import { CATEGORY_ICONS } from "../AdhkarNow/AdhkarNow";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarSession.module.css";
@@ -57,6 +58,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
   const [dir, setDir] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sanctuaryOpen, setSanctuaryOpen] = useState(false);
   const router = useRouter();
   const custom = useCustomAdhkar();
   const all = useAllCategories();
@@ -97,7 +99,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
       return;
     }
     if (e) celebrate({ x: e.clientX, y: e.clientY });
-    if (prefs.autoNext && prefs.view === "focus") {
+    if (prefs.autoNext && (prefs.view === "focus" || sanctuaryOpen)) {
       const j = nextIncomplete(i);
       if (j >= 0) setTimeout(() => { setDir(j > i ? 1 : -1); setIdx(j); }, 650);
     }
@@ -107,6 +109,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keys.current = (e: KeyboardEvent) => {
+      if (sanctuaryOpen) return;
       if ((e.target as HTMLElement)?.closest("input, textarea, select, button, a")) return;
       if (prefs.view !== "focus") return;
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); count(idx); }
@@ -143,6 +146,9 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
         <div className={styles.headRow}>
           <Link href="/adhkar" className={styles.back}><ArrowLeft size={16} /> {t("adhkar.back")}</Link>
           <div className={styles.headTools}>
+            <button className={`btn-gold ${styles.focus3d}`} onClick={() => setSanctuaryOpen(true)} title={t("focus.kicker")}>
+              <Orbit size={15} /> <span><bdi dir="ltr">3D</bdi> {t("focus.kicker")}</span>
+            </button>
             <div className={styles.seg}>
               <button className={prefs.view === "focus" ? styles.segOn : ""} onClick={() => setPrefs({ view: "focus" })} title={t("adhkar.view.focus")}>
                 <Square size={14} /> <span>{t("adhkar.view.focus")}</span>
@@ -243,6 +249,24 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
           ))}
         </div>
       )}
+
+      {/* ===== Sanctuaire 3D Focus ===== */}
+      <FocusSanctuary3D
+        open={sanctuaryOpen}
+        mode="dua"
+        title={pick(cat.title, lang)}
+        position={{ i: idx + 1, n }}
+        arText={items[idx].ar}
+        trText={lang !== "ar" && prefs.showTr ? pickTr(items[idx], lang) : undefined}
+        source={items[idx].src}
+        count={progress.get(cat.id, items[idx].id)}
+        target={items[idx].count}
+        onTap={() => count(idx)}
+        onReset={reset}
+        onPrev={idx > 0 ? () => go(idx - 1) : undefined}
+        onNext={idx < n - 1 ? () => go(idx + 1) : undefined}
+        onClose={() => setSanctuaryOpen(false)}
+      />
     </div>
   );
 };

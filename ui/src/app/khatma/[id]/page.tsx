@@ -13,7 +13,7 @@ const Reader = () => {
 
 export default function KhatmaReaderPage() {
   return (
-    <AppShell calm>
+    <AppShell calm still>
       <Suspense fallback={null}>
         <Reader />
       </Suspense>

@@ -258,19 +258,19 @@ input { font: inherit; }
 .tj-u { color: #6ccf3c; }
 .tj-g { color: #ff9a4a; }
 /* Thèmes clairs (wr9a fat7a): alwan ghamqin */
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-n { color: #3d5fe0; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-p { color: #3040d8; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-m { color: #000eaa; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-o { color: #2144c1; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-q { color: #c8000a; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-c { color: #b8009e; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-f { color: #8a00a0; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-w { color: #3f8f00; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-i { color: #0089c2; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-a { color: #12795f; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-u { color: #2f7a00; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-g { color: #d86200; }
-:is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-h, :is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-s, :is([data-theme="parchment"], [data-theme="sepia"], [data-theme="madina"], [data-theme="andalus"], [data-theme="rose"]) .tj-l { color: #8d8676; }
+[data-tone="light"] .tj-n { color: #3d5fe0; }
+[data-tone="light"] .tj-p { color: #3040d8; }
+[data-tone="light"] .tj-m { color: #000eaa; }
+[data-tone="light"] .tj-o { color: #2144c1; }
+[data-tone="light"] .tj-q { color: #c8000a; }
+[data-tone="light"] .tj-c { color: #b8009e; }
+[data-tone="light"] .tj-f { color: #8a00a0; }
+[data-tone="light"] .tj-w { color: #3f8f00; }
+[data-tone="light"] .tj-i { color: #0089c2; }
+[data-tone="light"] .tj-a { color: #12795f; }
+[data-tone="light"] .tj-u { color: #2f7a00; }
+[data-tone="light"] .tj-g { color: #d86200; }
+[data-tone="light"] .tj-h, [data-tone="light"] .tj-s, [data-tone="light"] .tj-l { color: #8d8676; }
 .tj-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 
 /* ===== Mode focus (lecture) ===== */
@@ -486,3 +486,165 @@ html:is([data-perf="medium"], [data-perf="low"]) .nour-border::before { animatio
 html:is([data-perf="medium"], [data-perf="low"]) [class*="sheen"]::before { animation: none !important; }
 html[data-perf="low"] :is(.fx-card, .fx-rail > *) { animation: none !important; }
 html[data-perf="low"] .fx-card[data-fx-hot] { transform: none !important; }
+
+/* Anchors (#qibla, #misbaha...): ma y-t-ghettawch b l-header */
+[id] { scroll-margin-top: 110px; }
+
+/* =====================================================================================
+   "7EY" — boutons magnétiques, mouja dyal nour f l-click, 3anawin kay-dkhlou m3a scroll
+   ===================================================================================== */
+:is(.btn-gold, .btn-ghost, .icon-btn) { translate: var(--mg-x, 0) var(--mg-y, 0); }
+@media (hover: hover) {
+  :is(.btn-gold, .btn-ghost, .icon-btn) { transition-property: transform, box-shadow, filter, background, border-color, color, translate, scale; transition-duration: 0.35s, 0.35s, 0.35s, 0.3s, 0.3s, 0.3s, 0.25s, 0.18s; transition-timing-function: var(--ease-lux); }
+}
+.fx-tap {
+  position: fixed; z-index: 9999; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+  border: 1.5px solid rgba(255, 236, 180, 0.85); box-shadow: 0 0 18px rgba(111, 200, 255, 0.6), inset 0 0 10px rgba(255, 236, 180, 0.5);
+  animation: fxTap 0.6s var(--ease-lux) forwards;
+}
+@keyframes fxTap { to { scale: 6; opacity: 0; } }
+
+/* 3anawin dyal les sections: kay-tel3ou w khett d-dheb kay-tmedd m3a scroll */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main :is(h2):not([class*="sr"]) { animation: h2Rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@keyframes h2Rise { from { opacity: 0; translate: 0 18px; } }
+html[data-perf="low"] main h2 { animation: none !important; }
+html[data-perf="low"] .fx-tap { display: none; }
+
+
+/* =====================================================================================
+   MOTION SYSTEM v3 — "360 Hz"
+   Kolchi transform / opacity (compositor) w animations mrboutin b scroll (animation-timeline),
+   ya3ni 0 JS f kol frame -> l-fps kay-tbe3 l-ecran (144 / 240 / 360 Hz).
+   [data-flow]    : page — kol section kat-dkhol m3a scroll (Scroll-Triggered)
+   [data-hero]    : hero — l-3anasir kay-dkhlou wa7ed mor wa7ed (Staggered) + Parallax m3a scroll
+   [data-stagger] : grille — les cartes kay-tel3ou b cascade m3a scroll (Staggered + Scroll)
+   .fx-morph      : chkel kay-tbeddel m3a scroll (Shape-Shifting / Morphing) w kaydour b chwiya
+   --spring*      : Physics / Spring b linear() — hover, press, magnetique, cartes
+   ===================================================================================== */
+:root {
+  /* Spring "bouncy" w "soft" (bla dfou3 kbir) — m-7esbin b linear() */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  --spring-soft: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001);
+}
+
+/* ---- (1) Transitions: l-page kat-dkhol (time-based, mrra wa7da f kol navigation) ----
+   "backwards" ghir: mn ba3d l-animation ma kay-b9a 7ta transform (position: fixed dyal l-modals ma kat-tkhserch) */
+@media (prefers-reduced-motion: no-preference) {
+  main[data-enter] > * { animation: pageIn 0.75s var(--spring-soft) backwards; }
+}
+@keyframes pageIn { from { opacity: 0; translate: 0 28px; scale: 0.985; } }
+
+/* ---- (2) Staggered: l-3anasir dyal l-hero kay-dkhlou wa7ed mor wa7ed ---- */
+[data-hero] { position: relative; isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero] > :not(.fx-morph) { animation: heroIn 0.9s var(--spring-soft) backwards; animation-delay: calc(var(--si, 0) * 90ms + 120ms); }
+}
+[data-hero] > :nth-child(2) { --si: 0; } [data-hero] > :nth-child(3) { --si: 1; } [data-hero] > :nth-child(4) { --si: 2; }
+[data-hero] > :nth-child(5) { --si: 3; } [data-hero] > :nth-child(n+6) { --si: 4; }
+@keyframes heroIn { from { opacity: 0; translate: 0 22px; scale: 0.97; } }
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* ---- (3) Parallax: l-hero kay-tla3 b chwiya w kay-ghber mli kat-hbet (scroll dyal l-page) ---- */
+    main [data-hero] {
+      animation: heroParallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 80vh;
+    }
+    /* ---- (4) Scroll-Triggered: kol section dyal l-page kat-tla3 mli kat-dkhol l l-ecran ---- */
+    :where([data-flow] > :not([data-hero]):not(:has(> [data-hero]))) {
+      animation: flowIn linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+    /* ---- (5) Staggered + Scroll: les cartes kay-tel3ou b cascade (kol wa7da m3atla chwiya 3la li 9bel) ---- */
+    [data-stagger] > * {
+      animation: staggerIn linear backwards;
+      animation-timeline: view();
+      animation-range: entry calc(var(--si, 0) * 7%) cover calc(20% + var(--si, 0) * 5%);
+    }
+  }
+}
+[data-stagger] > :nth-child(2) { --si: 1; } [data-stagger] > :nth-child(3) { --si: 2; } [data-stagger] > :nth-child(4) { --si: 3; }
+[data-stagger] > :nth-child(5) { --si: 4; } [data-stagger] > :nth-child(6) { --si: 5; } [data-stagger] > :nth-child(n+7) { --si: 6; }
+@keyframes heroParallax { to { translate: 0 90px; opacity: 0.3; } }
+@keyframes flowIn { from { opacity: 0; translate: 0 46px; scale: 0.97; } }
+@keyframes staggerIn {
+  from { opacity: 0; transform: perspective(1100px) rotateX(14deg) translateY(44px) scale(0.92); }
+  to { opacity: 1; transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1); }
+}
+
+/* ---- (6) Shape-Shifting / Morphing: halo f l-hero — chkel kay-tbeddel m3a scroll, w kaydour (compositor) ---- */
+.fx-morph {
+  position: absolute; z-index: -1; pointer-events: none;
+  top: -6%; inset-inline-end: -4%;
+  width: clamp(220px, 32vw, 460px); aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(236, 208, 138, 0.2);
+  background:
+    radial-gradient(circle at 30% 28%, rgba(111, 200, 255, 0.12), transparent 58%),
+    radial-gradient(circle at 72% 74%, rgba(212, 175, 55, 0.12), transparent 60%);
+  box-shadow: inset 0 0 70px rgba(111, 200, 255, 0.06), 0 0 80px -30px rgba(212, 175, 55, 0.35);
+  will-change: transform;
+}
+.fx-morph::after {
+  content: ""; position: absolute; inset: 12%; border-radius: inherit;
+  border: 1px dashed rgba(111, 232, 255, 0.22);
+}
+/* Mrbout b scroll GHIR (machi animation infinite): ma kay-t7errek / ma kay-kallef 7ta frame mli l-page wa9fa */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .fx-morph { animation: morphShape linear both; animation-timeline: scroll(root); animation-range: 0 120vh; }
+  }
+}
+@keyframes morphShape {
+  0% { border-radius: 50%; scale: 1; rotate: 0deg; }
+  35% { border-radius: 62% 38% 46% 54% / 44% 58% 42% 56%; scale: 1.06; rotate: 50deg; }
+  70% { border-radius: 30% 70% 64% 36% / 58% 34% 66% 42%; scale: 0.96; rotate: 110deg; }
+  100% { border-radius: 18%; scale: 0.9; rotate: 180deg; }
+}
+@media (max-width: 700px) { .fx-morph { width: 62vw; top: -4%; inset-inline-end: -18%; opacity: 0.7; } }
+
+/* ---- Medallion dyal l-mushaf (Ornaments.tsx): jouj ashkal kay-tbeddlou + 7al9a — compositor ---- */
+.morph-medal { position: relative; display: block; aspect-ratio: 1; }
+.morph-medal > svg { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform, opacity; }
+.morph-medal-b { opacity: 0; }
+/* Chkel kay-tbeddel m3a scroll dyal l-9raya (bla animation infinite = 0 khdma mli l-page wa9fa) */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .morph-medal > svg { animation-timeline: scroll(root); animation-fill-mode: both; animation-timing-function: linear; animation-duration: auto; }
+    .morph-medal-a { animation-name: medalA; }
+    .morph-medal-b { animation-name: medalB; }
+    .morph-medal-ring { animation-name: medalRing; }
+  }
+}
+@keyframes medalA { 0% { opacity: 1; rotate: 0deg; scale: 1; } 50% { opacity: 0; rotate: 22.5deg; scale: 0.94; } 100% { opacity: 1; rotate: 45deg; scale: 1; } }
+@keyframes medalB { 0% { opacity: 0; rotate: -22.5deg; scale: 1.05; } 50% { opacity: 1; rotate: 0deg; scale: 1; } 100% { opacity: 0; rotate: 22.5deg; scale: 1.05; } }
+@keyframes medalRing { to { rotate: -120deg; } }
+
+/* ---- (7) Physics / Spring + Micro-interactions ---- */
+:where(button, [role="button"], .btn-gold, .btn-ghost, .icon-btn) { transition: scale 0.5s var(--spring); }
+:where(button, .btn-gold, .btn-ghost, .icon-btn):not(:disabled):active { scale: 0.93; transition: scale 0.12s ease-out; }
+@media (hover: hover) {
+  /* L-boutons magnetiques kay-rej3ou l blasthom b "dfou3" (spring), machi b ease 3adi */
+  :is(.btn-gold, .btn-ghost, .icon-btn) {
+    transition-duration: 0.35s, 0.35s, 0.35s, 0.3s, 0.3s, 0.3s, 0.6s, 0.5s;
+    transition-timing-function: var(--ease-lux), var(--ease-lux), var(--ease-lux), var(--ease-lux), var(--ease-lux), var(--ease-lux), var(--spring), var(--spring);
+  }
+  /* L-icone kat-mil w kat-kber chwiya f hover (spring) */
+  :is(.btn-gold, .btn-ghost, .icon-btn) > svg { transition: rotate 0.55s var(--spring), scale 0.55s var(--spring); }
+  :is(.btn-gold, .btn-ghost, .icon-btn):hover > svg { rotate: -9deg; scale: 1.14; }
+}
+.fx-card { transition: translate 0.65s var(--spring-soft), scale 0.45s var(--spring), box-shadow 0.45s var(--ease-lux), border-color 0.45s; }
+.fx-card[data-fx-hot] { transition: transform 0.22s ease-out, translate 0.65s var(--spring-soft), scale 0.45s var(--spring), box-shadow 0.3s ease-out, border-color 0.45s; }
+
+/* ---- Performance: "low" / reduced-motion -> bla had l-7araka kamla ---- */
+html[data-perf="low"] :is(main[data-enter] > *, [data-hero], [data-hero] > *, [data-flow] > *, [data-stagger] > *, .fx-morph, .morph-medal > svg) { animation: none !important; }
+html[data-perf="low"] .fx-morph { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-hero], [data-flow] > *, [data-stagger] > *, .fx-morph, .morph-medal > svg) { animation: none !important; }
+}

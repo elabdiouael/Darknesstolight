@@ -3,10 +3,10 @@
 // "Ayah Studio": kolchi li t9der dir b aya wa7da — Hifd, checkpoint, tilawa (tikrar + vitesse + 9ari2),
 // tafasir (ktar mn wa7ed), traductions, mot à mot (b sawt kol kelma), tasmi3, khatira, partage (image), favoris.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import {
   Brain, Bookmark, Play, Pause, X, Loader2, Undo2, BookOpenText, PenLine, ListMusic, Mic, FileText,
-  Heart, Copy, Languages, Type, Share2, Gauge, Repeat1, Plus, Search, Infinity as InfinityIcon, Square, Headphones,
+  Heart, Copy, Languages, Type, Share2, Gauge, Repeat1, Plus, Search, Infinity as InfinityIcon, Square, Headphones, ChevronUp, ChevronDown,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -21,8 +21,10 @@ import {
   ayahAudioUrl, AyahEdition, DEFAULT_TAFSIR, Edition, fetchAyahEditions, fetchEditions, fetchTafsir, fetchWords, Verse, AyahWords,
 } from "@/services/quran/quranText";
 import { PlayerMode, WordPlayer } from "@/lib/wordPlayer";
+import { Select } from "@/components/common/Select/Select";
 import { ReciterPicker } from "../ReciterPicker/ReciterPicker";
 import { AyahShare } from "../AyahShare/AyahShare";
+import { CornerOrnament } from "../Ornaments/Ornaments";
 import styles from "./AyahActionSheet.module.css";
 
 type Busy = "hifd" | "checkpoint" | "khatira" | null;
@@ -44,6 +46,16 @@ interface Props {
   onTasmia: (scope: "ayah" | "page") => void;   // Tasmi3 b s-sawt (had l-aya / hta l-akhir dyal la page)
   pageEnd: number;
   onClose: () => void;
+  /** L-aya li 9bel (-1) / li mn ba3d (+1) bla ma n-seddou l-modal */
+  onStep: (delta: number) => void;
+  canPrev: boolean;
+  canNext: boolean;
+}
+interface StudioProps extends Props {
+  verse: Verse;
+  panel: Panel | null;
+  setPanel: (p: Panel | null) => void;
+  onGrab: (e: React.PointerEvent) => void;
 }
 
 const QUARTER_GLYPH = ["", "¼", "½", "¾"];
@@ -51,6 +63,10 @@ const QUARTER_GLYPH = ["", "¼", "½", "¾"];
 export const AyahActionSheet = (props: Props) => {
   const { verse, surah, accent, onClose } = props;
   const { t } = useI18n();
+  // L-onglet kay-b9a m7loul mli kan-douzo mn aya l aya (state hna, machi f Studio)
+  const [panel, setPanel] = useState<Panel | null>(null);
+  // Tilifoun: jbed l-modal l-ta7t mn l-poignée bach t-seddo
+  const drag = useDragControls();
 
   // Esc kaysedd
   useEffect(() => {
@@ -71,11 +87,13 @@ export const AyahActionSheet = (props: Props) => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 40, scale: 0.98 }}
           transition={{ type: "spring", stiffness: 280, damping: 30 }}
+          drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }}
+          onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 700) onClose(); }}
           role="dialog"
           aria-label={t("sheet.question")}
         >
           {/* key: state jdid l kol aya (bla reset f effects) */}
-          <Studio key={`${surah}:${verse.id}`} {...props} verse={verse} />
+          <Studio key={`${surah}:${verse.id}`} {...props} verse={verse} panel={panel} setPanel={setPanel} onGrab={(e) => drag.start(e)} />
         </motion.aside>
       )}
     </AnimatePresence>
@@ -86,13 +104,12 @@ export const AyahActionSheet = (props: Props) => {
 
 const Studio = ({
   surah, verse, isCheckpoint, pointsIfCheckpoint, busy, reciter, onReciterChange,
-  onHifd, onCheckpoint, onSaveKhatira, onPlayFrom, onTasmia, pageEnd, onClose,
-}: Props & { verse: Verse }) => {
+  onHifd, onCheckpoint, onSaveKhatira, onPlayFrom, onTasmia, pageEnd, onClose, onStep, canPrev, canNext, panel, setPanel, onGrab,
+}: StudioProps) => {
   const { t, lang, surahName } = useI18n();
   const toast = useToast();
   const fav = useFavorites();
   const meta = getSurah(surah);
-  const [panel, setPanel] = useState<Panel | null>(null);
   const isFav = fav.has(surah, verse.id);
   const hl = useHighlights();
   const hlNow = hl.get(surah, verse.id);
@@ -129,41 +146,53 @@ const Studio = ({
 
   return (
     <>
-      <div className={styles.grab} />
-      <header className={styles.head}>
-        <div className={styles.headTxt}>
-          <span className={styles.kicker}>{t("sheet.selected", { surah: surahName(meta), ayah: verse.id })}</span>
-          <div className={styles.chips}>
-            {chips.map((c) => <span key={c}>{c}</span>)}
-            {sajda && <span className={styles.sajda}>۩ {t("studio.sajda")}</span>}
-          </div>
-          <div className={styles.hlRow} role="group" aria-label={t("reader.highlight")}>
-            <small>{t("reader.highlight")}</small>
-            {HL_COLORS.map((c) => (
-              <button key={c} data-c={c} className={`${styles.hl} ${hlNow === c ? styles.hlOn : ""}`} aria-pressed={hlNow === c}
-                aria-label={`${t("reader.highlight")} ${c}`} onClick={() => hl.set(surah, verse.id, hlNow === c ? null : c)} />
-            ))}
-          </div>
+      <div className={styles.grab} onPointerDown={onGrab} aria-hidden />
+      <header className={styles.hero}>
+        <div className={styles.medal} aria-hidden>
+          <svg viewBox="0 0 40 40"><path d="M20 1.5l5.4 5.6 7.7-.2-.2 7.7L38.5 20l-5.6 5.4.2 7.7-7.7-.2L20 38.5l-5.4-5.6-7.7.2.2-7.7L1.5 20l5.6-5.4-.2-7.7 7.7.2z" /></svg>
+          <b>{verse.id}</b>
         </div>
-        <div className={styles.headBtns}>
-          <motion.button whileTap={{ scale: 0.8 }} className={`icon-btn ${isFav ? styles.favOn : ""}`} onClick={toggleFav}
-            title={t("studio.favorite")} aria-label={t("studio.favorite")} aria-pressed={isFav}>
-            <Heart size={17} fill={isFav ? "currentColor" : "none"} />
-          </motion.button>
-          <button className="icon-btn" onClick={copy} title={t("common.copy")} aria-label={t("common.copy")}><Copy size={16} /></button>
-          <button className="icon-btn" onClick={onClose} aria-label={t("common.close")}><X size={17} /></button>
+        <div className={styles.heroTxt}>
+          <span className={styles.kicker}>{t("sheet.selected", { surah: surahName(meta), ayah: verse.id })}</span>
+          <strong className={`quran-text ${styles.heroAr}`}>سُورَةُ {meta.ar}</strong>
+        </div>
+        <div className={styles.heroNav}>
+          <button className={styles.navBtn} onClick={() => onStep(-1)} disabled={!canPrev} aria-label={t("studio.prev")} title={t("studio.prev")}><ChevronUp size={17} /></button>
+          <button className={styles.navBtn} onClick={() => onStep(1)} disabled={!canNext} aria-label={t("studio.next")} title={t("studio.next")}><ChevronDown size={17} /></button>
+          <button className={`${styles.navBtn} ${styles.closeBtn}`} onClick={onClose} aria-label={t("common.close")}><X size={17} /></button>
         </div>
       </header>
+      <div className={styles.chips}>
+        {chips.map((c) => <span key={c}>{c}</span>)}
+        {sajda && <span className={styles.sajda}>۩ {t("studio.sajda")}</span>}
+      </div>
 
-      <div className={styles.previewWrap}>
-        <p className={`quran-text ${styles.preview}`}>{verse.text}</p>
-        {verse.translation && <p className={styles.previewTrans}>{verse.translation}</p>}
+      <motion.div className={styles.verse} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+        {(["vTl", "vTr", "vBl", "vBr"] as const).map((c) => <CornerOrnament key={c} className={`${styles.vCorner} ${styles[c]}`} />)}
+        <div className={styles.previewWrap}>
+          <p className={`quran-text ${styles.preview}`}>{verse.text}</p>
+          {verse.translation && <p className={styles.previewTrans}>{verse.translation}</p>}
+        </div>
+      </motion.div>
+
+      <div className={styles.quick}>
+        <motion.button whileTap={{ scale: 0.86 }} className={`${styles.qBtn} ${isFav ? styles.favOn : ""}`} onClick={toggleFav} aria-pressed={isFav}>
+          <Heart size={15} fill={isFav ? "currentColor" : "none"} /> <span>{t("studio.favorite")}</span>
+        </motion.button>
+        <button className={styles.qBtn} onClick={copy}><Copy size={15} /> <span>{t("common.copy")}</span></button>
+        <button className={styles.qBtn} onClick={() => setPanel("share")}><Share2 size={15} /> <span>{t("studio.share")}</span></button>
+        <div className={styles.hlRow} role="group" aria-label={t("reader.highlight")}>
+          {HL_COLORS.map((c) => (
+            <button key={c} data-c={c} className={`${styles.hl} ${hlNow === c ? styles.hlOn : ""}`} aria-pressed={hlNow === c}
+              aria-label={`${t("reader.highlight")} ${c}`} title={t("reader.highlight")} onClick={() => hl.set(surah, verse.id, hlNow === c ? null : c)} />
+          ))}
+        </div>
       </div>
 
       <AudioBar surah={surah} ayah={verse.id} reciter={reciter} onReciterChange={onReciterChange} onPlayFrom={onPlayFrom} />
 
       <div className={styles.choices}>
-        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} className={`${styles.choice} ${styles.hifd}`}
+        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} className={`fx-card ${styles.choice} ${styles.hifd}`}
           onClick={onHifd} disabled={busy !== null}>
           <span className={styles.icon}>{busy === "hifd" ? <Loader2 className={styles.spin} /> : <Brain />}</span>
           <span className={styles.txt}>
@@ -173,7 +202,7 @@ const Studio = ({
           <span className={styles.range} dir="ltr">1 → {verse.id}</span>
         </motion.button>
 
-        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} className={`${styles.choice} ${styles.check}`}
+        <motion.button whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }} className={`fx-card ${styles.choice} ${styles.check}`}
           onClick={onCheckpoint} disabled={busy !== null || isCheckpoint}>
           <span className={styles.icon}>
             {busy === "checkpoint" ? <Loader2 className={styles.spin} /> : goingBack ? <Undo2 /> : <Bookmark />}
@@ -188,6 +217,7 @@ const Studio = ({
         </motion.button>
       </div>
 
+      <span className={styles.sect}>{t("studio.explore")}</span>
       <div className={styles.tabs} role="tablist">
         {TABS.map((tb) => (
           <button key={tb.id} role="tab" aria-selected={panel === tb.id}
@@ -348,12 +378,11 @@ const TafsirPanel = ({ surah, ayah }: { surah: number; ayah: number }) => {
     <>
       <div className={styles.panelHead}>
         <BookOpenText size={15} />
-        <select className={styles.select} value={edition} onChange={(e) => setEdition(e.target.value)} aria-label={t("studio.tafsir")}>
-          {!editions.some((e) => e.identifier === edition) && <option value={edition}>{edition}</option>}
-          {editions.map((e) => (
-            <option key={e.identifier} value={e.identifier}>{e.name} · {e.language.toUpperCase()}</option>
-          ))}
-        </select>
+        <Select className={styles.selectBox} value={edition} onChange={setEdition} ariaLabel={t("studio.tafsir")}
+          options={[
+            ...(editions.some((e) => e.identifier === edition) ? [] : [{ value: edition, label: edition }]),
+            ...editions.map((e) => ({ value: e.identifier, label: e.name, hint: e.englishName, tag: e.language })),
+          ]} />
       </div>
       {!ready ? (
         <NourLoader size="sm" label={t("sheet.tafsirLoading").replace("…", "")} />

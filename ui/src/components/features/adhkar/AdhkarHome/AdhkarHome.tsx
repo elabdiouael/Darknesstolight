@@ -1,16 +1,19 @@
 "use client";
 
 // Page /adhkar: dhikr du moment, stats (l-yawm, série, 7 ayam), catégories (dyal l-app + dyalek),
-// bibliothèque (ga3 l-adhkar), misbaha, favoris
+// bibliothèque (ga3 l-adhkar), misbaha, favoris — Hover 100% stable bla glitch!
 import React, { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, Check, Flame, Heart, LayoutGrid, Library, Pencil, Plus, Sparkles, Trophy, UserRound } from "lucide-react";
+import {
+  ArrowUpRight, Award, Check, Flame, Heart, LayoutGrid, Library, Pencil, Plus, Sparkles, Trophy, UserRound,
+} from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ADHKAR, AdhkarCategory, Dhikr, pick } from "@/lib/adhkar";
 import { useAdhkarFavorites, useAdhkarProgress } from "@/lib/adhkarStore";
 import { CustomCategory, isCustom, useAllCategories, useCustomAdhkar } from "@/lib/adhkarCustom";
-import { CountUp, Tilt3D } from "@/components/common/Motion/Motion";
+import { CountUp } from "@/components/common/Motion/Motion";
+import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import { AdhkarNow, CATEGORY_ICONS } from "../AdhkarNow/AdhkarNow";
 import { Misbaha } from "../Misbaha/Misbaha";
 import { AdhkarLibrary } from "../AdhkarLibrary/AdhkarLibrary";
@@ -55,9 +58,10 @@ export const AdhkarHome = () => {
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-flow>
       {/* ===== Hero ===== */}
-      <section className={styles.hero}>
+      <section className={styles.hero} data-hero>
+        <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
           <motion.span className={`quran-text ${styles.kicker}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
             فَاذْكُرُونِي أَذْكُرْكُمْ
@@ -72,8 +76,8 @@ export const AdhkarHome = () => {
 
         <motion.div className={styles.stats} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.24, ease: EASE }}>
           {stats.map((s) => (
-            <div key={s.label} className={`glass-panel fx-card ${styles.stat}`}>
-              <s.icon size={18} />
+            <div key={s.label} className={`glass-panel fx-card ${styles.stat}`} data-fx-flat>
+              <span className={styles.statIcon}><s.icon size={19} /></span>
               <strong><CountUp value={s.value} />{s.suffix && <small>{s.suffix}</small>}</strong>
               <span>{s.label}</span>
             </div>
@@ -84,7 +88,7 @@ export const AdhkarHome = () => {
       <div className={styles.nowRow}>
         <AdhkarNow />
         {/* 7 ayam l-akhra */}
-        <div className={`glass-panel fx-card ${styles.week}`}>
+        <div className={`glass-panel fx-card ${styles.week}`} data-fx-flat>
           <span className={styles.weekTitle}>{t("adhkar.week")}</span>
           <div className={styles.bars}>
             {progress.week.map((w, i) => (
@@ -113,7 +117,7 @@ export const AdhkarHome = () => {
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: EASE }}>
             {tab === "categories" && (
-              <div className={`fx-rail ${styles.grid}`}>
+              <div className={styles.grid} data-stagger>
                 {ADHKAR.map((c, i) => <CatCard key={c.id} c={c} i={i} onEdit={openEdit} />)}
                 {custom.list.map((c, i) => <CatCard key={c.id} c={c} i={ADHKAR.length + i} onEdit={openEdit} />)}
                 <NewCard onClick={() => openNew()} />
@@ -128,7 +132,7 @@ export const AdhkarHome = () => {
                   <button className="btn-gold" onClick={() => openNew()}><Plus size={16} /> {t("custom.new")}</button>
                 </div>
               ) : (
-                <div className={`fx-rail ${styles.grid}`}>
+                <div className={styles.grid} data-stagger>
                   {custom.list.map((c, i) => <CatCard key={c.id} c={c} i={i} onEdit={openEdit} />)}
                   <NewCard onClick={() => openNew()} />
                 </div>
@@ -146,9 +150,9 @@ export const AdhkarHome = () => {
         {favItems.length === 0 ? (
           <p className={`glass-panel ${styles.empty}`}>{t("adhkar.favorites.empty")}</p>
         ) : (
-          <div className={`fx-rail ${styles.favs}`}>
+          <div className={styles.favs}>
             {favItems.map(({ cat, item, idx }) => (
-              <Link key={`${cat.id}:${item.id}`} href={`/adhkar/${cat.id}?i=${idx}`} className={`glass-panel fx-card ${styles.fav}`} style={{ ["--h" as string]: cat.hue }}>
+              <Link key={`${cat.id}:${item.id}`} href={`/adhkar/${cat.id}?i=${idx}`} className={`glass-panel fx-card ${styles.fav}`} data-fx-flat style={{ ["--h" as string]: cat.hue }}>
                 <span className={styles.favCat}>{pick(cat.title, lang)} · ×{item.count}</span>
                 <p className="quran-text">{item.ar}</p>
               </Link>
@@ -164,7 +168,7 @@ export const AdhkarHome = () => {
   );
 };
 
-/** Carte dyal catégorie (3D tilt) */
+/** Carte dyal catégorie (Design Mihrab Impérial, Zero Glitch f Hover!) */
 const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: CustomCategory) => void }) => {
   const { t, lang } = useI18n();
   const progress = useAdhkarProgress();
@@ -172,27 +176,65 @@ const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: C
   const Icon = CATEGORY_ICONS[c.icon];
   const done = p.pct >= 100;
   const mine = isCustom(c);
+
   return (
-    <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.7, delay: Math.min(i, 8) * 0.05, ease: EASE }} className={styles.catWrap}>
-      <Tilt3D className={styles.tilt} max={9} depth={24}>
-        <Link href={`/adhkar/${c.id}`} className={`fx-card ${styles.cat} ${done ? styles.catDone : ""}`} style={{ ["--h" as string]: c.hue }}>
-          <span className={styles.catShine} aria-hidden />
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.6, delay: Math.min(i, 8) * 0.04, ease: EASE }}
+      className={styles.catWrap}
+    >
+      <Link
+        href={`/adhkar/${c.id}`}
+        className={`fx-card ${styles.cat} ${done ? styles.catDone : ""}`}
+        data-fx-flat
+        style={{ ["--h" as string]: c.hue }}
+      >
+        <span className={styles.catShine} aria-hidden />
+
+        <div className={styles.catHead}>
           <span className={styles.catIcon}><Icon size={22} /></span>
-          {done && <span className={styles.catCheck}><Check size={14} /></span>}
-          {mine && <span className={styles.mineTag}>{t("custom.mine")}</span>}
-          <strong>{pick(c.title, lang)}</strong>
-          {lang !== "ar" && !mine && <span className={`quran-text ${styles.catAr}`}>{c.title.ar}</span>}
+
+          <div className={styles.catHeadRight}>
+            {mine && <span className={styles.mineTag}>{t("custom.mine")}</span>}
+            <ProgressRing value={p.pct} size={44} stroke={3.5} color={done ? "#5fd3a0" : `hsl(${c.hue}, 82%, 68%)`}>
+              {done ? (
+                <Check size={14} color="#5fd3a0" />
+              ) : (
+                <span className={styles.catRingPct}>{Math.round(p.pct)}%</span>
+              )}
+            </ProgressRing>
+          </div>
+        </div>
+
+        <div className={styles.catBody}>
+          <div className={styles.catTitles}>
+            <strong>{pick(c.title, lang)}</strong>
+            {lang !== "ar" && !mine && <span className={`quran-text ${styles.catAr}`}>{c.title.ar}</span>}
+          </div>
           {pick(c.desc, lang) && <p>{pick(c.desc, lang)}</p>}
-          <footer>
-            <span>{t("adhkar.items", { n: c.items.length })}</span>
-            <span>{p.items}/{c.items.length}</span>
-          </footer>
-          <span className={styles.catBar}><motion.i initial={{ width: 0 }} animate={{ width: `${p.pct}%` }} transition={{ duration: 1.2, ease: EASE }} /></span>
-        </Link>
-      </Tilt3D>
+        </div>
+
+        <footer className={styles.catFoot}>
+          <span>{t("adhkar.items", { n: c.items.length })} · {p.items}/{c.items.length}</span>
+          <span className={styles.catGo}>
+            <ArrowUpRight size={15} />
+          </span>
+        </footer>
+
+        <span className={styles.catBar}>
+          <i style={{ width: `${p.pct}%` }} />
+        </span>
+      </Link>
+
       {mine && (
-        <button className={styles.editBtn} onClick={() => onEdit(c as CustomCategory)} aria-label={t("custom.edit")} title={t("custom.edit")}>
+        <button
+          className={styles.editBtn}
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(c as CustomCategory); }}
+          aria-label={t("custom.edit")}
+          title={t("custom.edit")}
+        >
           <Pencil size={14} />
         </button>
       )}
@@ -203,10 +245,10 @@ const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: C
 const NewCard = ({ onClick }: { onClick: () => void }) => {
   const { t } = useI18n();
   return (
-    <motion.button className={styles.newCard} onClick={onClick} whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }}>
+    <button className={styles.newCard} onClick={onClick}>
       <span className={styles.newIcon}><Plus size={26} /></span>
       <strong>{t("custom.new")}</strong>
       <small>{t("custom.newHint")}</small>
-    </motion.button>
+    </button>
   );
 };

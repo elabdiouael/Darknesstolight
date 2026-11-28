@@ -1,12 +1,12 @@
 "use client";
 
-// Page dyal d-dou3a: ad3iya mn l-Qur2an w s-Sunna (ba7t, catégories, favoris, 3eddad, 9raya mkebbra),
+// Page dyal d-dou3a: ad3iya mn l-Qur2an w s-Sunna (ba7t, catégories, favoris, 3eddad, Mode Sanctuaire 3D),
 // aw9at l-ijaba (m7souba mn aw9at s-salat), adab d-dou3a, w deftar khass (kay-b9a f had l-jihaz).
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Search, Heart, Copy, Maximize2, X, ChevronLeft, ChevronRight, Plus, Check, Trash2, MoonStar, BellRing, Sunset, Sparkles, CalendarHeart,
-  ArrowDownToDot, RotateCcw, NotebookPen, ScrollText,
+  Search, Heart, Copy, Maximize2, X, Plus, Check, Trash2, MoonStar, BellRing, Sunset, Sparkles, CalendarHeart,
+  ArrowDownToDot, RotateCcw, NotebookPen, ScrollText, Orbit,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -15,6 +15,7 @@ import { useLocalState } from "@/lib/localStore";
 import { DUAS, DUA_CATS, Dua, DuaCat } from "@/lib/duas";
 import { FARD, timesForDate } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, toPrayerInput, useSalatSettings } from "@/lib/salatStore";
+import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import styles from "./DuaView.module.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -93,27 +94,23 @@ export const DuaView = () => {
   const removeEntry = (id: number) => setJournal((l) => l.filter((e) => e.id !== id));
   const answered = journal.filter((e) => e.answeredAt).length;
 
-  // ---------- 9raya mkebbra ----------
+  // ---------- Sanctuaire 3D Focus ----------
   const focused = focus != null ? shown[Math.min(focus, shown.length - 1)] : null;
-  const total = shown.length;
   const step = (dlt: number) => setFocus((i) => (i == null || shown.length === 0 ? i : (i + dlt + shown.length) % shown.length));
-  useEffect(() => {
-    if (focus == null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFocus(null);
-      else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        const dlt = (e.key === "ArrowRight") === (lang === "ar") ? -1 : 1;
-        setFocus((i) => (i == null || total === 0 ? i : (i + dlt + total) % total));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [focus, total, lang]);
+
+  const openMomentIn3D = () => {
+    setCat("all");
+    setFavOnly(false);
+    setQuery("");
+    const idx = DUAS.findIndex((x) => x.id === moment.id);
+    setFocus(idx >= 0 ? idx : 0);
+  };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-flow>
       {/* ===== Hero ===== */}
-      <section className={styles.hero}>
+      <section className={styles.hero} data-hero>
+        <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
           <motion.span className={`quran-text ${styles.kicker}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>{t("dua.kicker")}</motion.span>
           <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>{t("dua.title")}</motion.h1>
@@ -126,7 +123,12 @@ export const DuaView = () => {
           {lang !== "ar" && <p className={styles.tr}>{tr(moment)}</p>}
           <footer>
             <cite>{lang === "ar" ? moment.srcAr : moment.src}</cite>
-            <button className="icon-btn" onClick={() => copy(moment)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={15} /></button>
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <button className="btn-gold" style={{ padding: "8px 15px", fontSize: "0.82rem" }} onClick={openMomentIn3D}>
+                <Orbit size={15} /> <span>3D Focus</span>
+              </button>
+              <button className="icon-btn" onClick={() => copy(moment)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={15} /></button>
+            </div>
           </footer>
         </motion.article>
       </section>
@@ -172,7 +174,7 @@ export const DuaView = () => {
         </div>
 
         {shown.length === 0 ? <p className={`glass-panel ${styles.empty}`}>{t("dua.empty")}</p> : (
-          <div className={styles.grid}>
+          <div className={styles.grid} data-stagger>
             {shown.map((d, i) => {
               const fav = favs.includes(d.id);
               return (
@@ -204,7 +206,7 @@ export const DuaView = () => {
       </section>
 
       {/* ===== Deftar + Adab ===== */}
-      <div className={styles.row}>
+      <div className={styles.row} data-stagger>
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h2><NotebookPen size={20} /> {t("dua.journal")}</h2>
@@ -250,31 +252,22 @@ export const DuaView = () => {
         </section>
       </div>
 
-      {/* ===== 9raya mkebbra ===== */}
-      <AnimatePresence>
-        {focused && (
-          <motion.div className={styles.scrim} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setFocus(null)}>
-            <motion.div className={styles.reader} role="dialog" aria-modal="true" aria-label={t("dua.focus")} onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.94, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 16 }} transition={{ duration: 0.4, ease: EASE }}>
-              <button className={`icon-btn ${styles.readerX}`} onClick={() => setFocus(null)} aria-label={t("common.close")}><X size={17} /></button>
-              <AnimatePresence mode="wait">
-                <motion.div key={focused.id} className={styles.readerBody} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
-                  <p className={`quran-text ${styles.readerAr}`}>{focused.ar}</p>
-                  {lang !== "ar" && <p className={styles.readerTr}>{tr(focused)}</p>}
-                  <cite>{lang === "ar" ? focused.srcAr : focused.src}</cite>
-                </motion.div>
-              </AnimatePresence>
-              <div className={styles.readerBar}>
-                <button className="icon-btn" onClick={() => step(-1)} aria-label={t("salat.hadith.prev")}><ChevronLeft size={18} className={styles.flip} /></button>
-                <button className={styles.bigCount} onClick={() => bump(focused.id)} aria-label={`${t("dua.counter")}: ${counts[focused.id] ?? 0}`}>
-                  <strong>{counts[focused.id] ?? 0}</strong><small>{t("dua.counter")}</small>
-                </button>
-                <button className="icon-btn" onClick={() => step(1)} aria-label={t("salat.hadith.next")}><ChevronRight size={18} className={styles.flip} /></button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* ===== Sanctuaire 3D Focus l-Dou'a ===== */}
+      <FocusSanctuary3D
+        open={!!focused}
+        mode="dua"
+        position={focused ? { i: Math.min(focus ?? 0, shown.length - 1) + 1, n: shown.length } : undefined}
+        arText={focused?.ar ?? ""}
+        trText={focused && lang !== "ar" ? tr(focused) : undefined}
+        source={focused ? (lang === "ar" ? focused.srcAr : focused.src) : undefined}
+        count={focused ? (counts[focused.id] ?? 0) : 0}
+        target={33}
+        onTap={() => { if (focused) bump(focused.id); }}
+        onReset={() => { if (focused) setCounts((c) => ({ ...c, [focused.id]: 0 })); }}
+        onPrev={() => step(-1)}
+        onNext={() => step(1)}
+        onClose={() => setFocus(null)}
+      />
     </div>
   );
 };

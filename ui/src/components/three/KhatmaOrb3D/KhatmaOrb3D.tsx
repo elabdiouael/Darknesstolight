@@ -9,6 +9,9 @@ import { usePerf } from "@/lib/perf";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./KhatmaOrb3D.module.css";
 
+/** ~90 fps max l l-WebGL (l-UI kay-b9a b l-fps dyal l-écran) */
+const FRAME_MS = 1000 / 90 - 0.5;
+
 interface Props {
   progress: number;   // 0..100
   juz: number;        // 1..30
@@ -171,6 +174,8 @@ export const KhatmaOrb3D = ({ progress, juz, accent = "#ecd08a", children }: Pro
     let last = performance.now();
     let t = 0;
     const tick = (now: number) => {
+      // Plafond ~90 fps: f écran 144 / 240 / 360 Hz ma kan-rendriwch WebGL f kol frame -> l-GPU yb9a l l-UI
+      if (now - last < FRAME_MS) { raf = requestAnimationFrame(tick); return; }
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       t += dt;

@@ -154,3 +154,11 @@
   .groups, .surahGrid { grid-template-columns: 1fr; }
   .sAr { display: none; }
 }
+
+/* Groupes: l-liste dyal l-ayat ma t-twelch l-carte (scroll dakhel) */
+.groups { align-items: start; }
+.chips { max-height: 168px; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 4px; }
+@media (max-width: 640px) {
+  .groups { grid-template-columns: 1fr; gap: 10px; }
+  .chips { max-height: 132px; }
+}

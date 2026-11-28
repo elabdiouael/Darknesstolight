@@ -22,6 +22,7 @@ import { HADITHS_SALAT, HADITH_TOPICS, HadithTopic } from "@/lib/hadithSalat";
 import { playAdhan } from "@/lib/adhan";
 import { DEFAULT_IQAMA } from "@/lib/salatStore";
 import { AdhanPanel, AdhanRinging } from "../AdhanPanel/AdhanPanel";
+import { Select } from "@/components/common/Select/Select";
 import styles from "./SalatView.module.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -175,9 +176,10 @@ export const SalatView = () => {
   const NextIcon = next ? ICONS[next.id] : Moon;
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-flow>
       {/* ===== Hero ===== */}
-      <section className={styles.hero}>
+      <section className={styles.hero} data-hero>
+        <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
           <motion.span className={`quran-text ${styles.kicker}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
             {t("salat.kicker")}
@@ -226,19 +228,16 @@ export const SalatView = () => {
               <div className={styles.field}>
                 <label htmlFor="salat-city">{t("salat.location")}</label>
                 <div className={styles.fieldRow}>
-                  <select id="salat-city" value={settings.coords ? "" : settings.cityId}
-                    onChange={(e) => { const c = CITIES.find((x) => x.id === e.target.value); if (c) setSettings({ cityId: c.id, coords: null, method: c.method }); }}>
-                    {settings.coords && <option value="">{t("salat.myPosition")}</option>}
-                    {CITIES.map((c) => <option key={c.id} value={c.id}>{lang === "ar" ? c.ar : c.name}</option>)}
-                  </select>
+                  <Select id="salat-city" value={settings.coords ? "" : settings.cityId}
+                    onChange={(v) => { const c = CITIES.find((x) => x.id === v); if (c) setSettings({ cityId: c.id, coords: null, method: c.method }); }}
+                    options={[...(settings.coords ? [{ value: "", label: t("salat.myPosition") }] : []), ...CITIES.map((c) => ({ value: c.id, label: lang === "ar" ? c.ar : c.name }))]} />
                   <button className="btn-ghost" onClick={locate} disabled={locating}><LocateFixed size={15} /> {locating ? t("salat.locating") : t("salat.locate")}</button>
                 </div>
               </div>
               <div className={styles.field}>
                 <label htmlFor="salat-method">{t("salat.method")}</label>
-                <select id="salat-method" value={settings.method} onChange={(e) => setSettings({ method: e.target.value as MethodId })}>
-                  {METHOD_IDS.map((m) => <option key={m} value={m}>{t(`salat.method.${m}` as DictKey)}</option>)}
-                </select>
+                <Select id="salat-method" value={settings.method} onChange={(v) => setSettings({ method: v as MethodId })} searchable={false}
+                  options={METHOD_IDS.map((m) => ({ value: m, label: t(`salat.method.${m}` as DictKey) }))} />
               </div>
               <div className={styles.field}>
                 <span className={styles.fieldLabel}>{t("salat.asr")}</span>
@@ -295,7 +294,7 @@ export const SalatView = () => {
       </div>
 
       {/* ===== Aw9at + Qibla ===== */}
-      <div className={styles.row}>
+      <div className={styles.row} data-stagger>
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h2>{t("salat.today")}</h2>
@@ -336,7 +335,7 @@ export const SalatView = () => {
       </div>
 
       {/* ===== Suivi + 3alamat ===== */}
-      <div className={styles.row}>
+      <div className={styles.row} data-stagger>
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h2>{t("salat.tracker")}</h2>
@@ -375,7 +374,7 @@ export const SalatView = () => {
       </div>
 
       {/* ===== Hadith dyal l-yawm ===== */}
-      <section className={`glass-panel nour-border ${styles.hadithDay}`}>
+      <section id="hadith" className={`glass-panel nour-border ${styles.hadithDay}`}>
         <header className={styles.panelHead}>
           <h2>{t("salat.hadith.today")}</h2>
           <div className={styles.hNav}>
@@ -396,7 +395,7 @@ export const SalatView = () => {
       </section>
 
       {/* ===== Rak'at + 7 ayam ===== */}
-      <div className={styles.row}>
+      <div className={styles.row} data-stagger>
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}><h2>{t("salat.rakat")}</h2></header>
           <table className={styles.table}>
@@ -520,7 +519,7 @@ const QiblaCompass = ({ lat, lng }: { lat: number; lng: number }) => {
   const aligned = live && diff < 4;
 
   return (
-    <section className={`glass-panel ${styles.panel} ${styles.qibla} ${aligned ? styles.qiblaAligned : ""}`}>
+    <section id="qibla" className={`glass-panel ${styles.panel} ${styles.qibla} ${aligned ? styles.qiblaAligned : ""}`}>
       <header className={styles.panelHead}>
         <h2><Compass size={20} /> {t("salat.qibla")}</h2>
         <small>{t("salat.qibla.distance", { km: km.toLocaleString() })}</small>

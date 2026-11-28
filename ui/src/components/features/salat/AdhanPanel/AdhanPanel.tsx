@@ -10,6 +10,7 @@ import { DictKey } from "@/i18n/dictionaries";
 import { ADHAN_VOICES, DUA_AFTER_ADHAN, getPlayingAdhan, playAdhan, stopAdhan, subscribeAdhan } from "@/lib/adhan";
 import { FARD, PrayerId } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, SalatSettings } from "@/lib/salatStore";
+import { Select } from "@/components/common/Select/Select";
 import styles from "./AdhanPanel.module.css";
 
 const PRE = [0, 5, 10, 15, 30];
@@ -68,10 +69,8 @@ export const AdhanPanel = ({ settings, onChange }: { settings: SalatSettings; on
       <div className={styles.grid}>
         <div className={styles.field}>
           <label htmlFor="adhan-fajr">{t("adhan.fajr")}</label>
-          <select id="adhan-fajr" value={settings.fajrVoice} onChange={(e) => onChange({ fajrVoice: e.target.value })}>
-            <option value="same">{t("adhan.fajr.same")}</option>
-            {ADHAN_VOICES.filter((v) => v.kind !== "custom").map((v) => <option key={v.id} value={v.id}>{label(v.id)}</option>)}
-          </select>
+          <Select id="adhan-fajr" value={settings.fajrVoice} onChange={(fajrVoice) => onChange({ fajrVoice })}
+            options={[{ value: "same", label: t("adhan.fajr.same") }, ...ADHAN_VOICES.filter((v) => v.kind !== "custom").map((v) => ({ value: v.id, label: label(v.id) }))]} />
         </div>
 
         <div className={styles.field}>

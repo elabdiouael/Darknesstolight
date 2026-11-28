@@ -226,3 +226,19 @@
   .icon { width: 46px; height: 46px; }
   .card { padding: 16px 14px 14px; }
 }
+
+/* ===== Header responsive: l-outils kay-nzlou f ster bo7dhom ila ma kafat-ch l-blassa ===== */
+.headRow { flex-wrap: wrap; row-gap: 10px; }
+.headTools { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.focus3d { padding: 8px 14px; font-size: 0.8rem; white-space: nowrap; }
+@media (max-width: 640px) {
+  .headTools { flex: 1 1 100%; justify-content: space-between; gap: 6px; }
+  .focus3d { flex: 1 1 auto; justify-content: center; }
+  .seg button span { display: none; }
+  .seg button { padding: 7px 10px; }
+}
+@media (max-width: 340px) {
+  .focus3d span { display: none; }
+  .focus3d { flex: 0 0 auto; padding: 8px 12px; }
+}
+

@@ -102,10 +102,11 @@ export const HifdView = () => {
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-flow>
       {/* ===== Hero ===== */}
       <section className={styles.heroWrap}>
-        <div className={styles.hero}>
+        <div className={styles.hero} data-hero>
+          <span className="fx-morph" aria-hidden />
           <motion.button custom={0} variants={fadeUp} initial="hidden" animate="show" className={styles.planPill} onClick={() => setPlanOpen(true)}>
             {plan.method === "MANZIL" ? <Layers size={14} /> : <Brain size={14} />}
             {t(`plan.method.${plan.method}` as DictKey)} · {t(`plan.preset.${plan.preset}` as DictKey)}
@@ -180,7 +181,7 @@ export const HifdView = () => {
             <p>{today.memorized ? t("hifd.queue.empty") : t("hifd.empty.text")}</p>
           </motion.div>
         ) : (
-          <div className={`fx-rail ${styles.groups}`}>
+          <div className={styles.groups}>
             {groups.map((g, gi) => {
               const list = items.filter((i) => i.group === g);
               return (

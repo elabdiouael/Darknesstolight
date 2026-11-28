@@ -101,3 +101,7 @@
   .ringTime { font-size: 2.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { .eq i, .ringWaves i { animation: none; } }
+
+/* Select jdid (components/common/Select) */
+.field > :global(button[role="combobox"]) { width: 100%; }
+.fieldRow > :global(button[role="combobox"]) { flex: 1 1 200px; }

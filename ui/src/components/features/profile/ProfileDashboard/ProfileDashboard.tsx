@@ -179,7 +179,8 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
 
   return (
     <section className={styles.dash}>
-      <div className={styles.head}>
+      <div className={styles.head} data-hero>
+        <span className="fx-morph" aria-hidden />
         <div>
           <h2>{t("dash.title")}</h2>
           <p>{t("dash.subtitle")}</p>

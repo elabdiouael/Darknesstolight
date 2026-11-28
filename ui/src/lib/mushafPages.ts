@@ -2,7 +2,7 @@
 // Source: quran-meta (Tanzil), MIT.
 import { fromGlobalIndex, getSurah, globalIndex } from "./quran";
 
-const PAGE_STARTS: number[] = [
+export const PAGE_STARTS: readonly number[] = [
   1, 8, 13, 24, 32, 37, 45, 56, 65, 69, 77, 84, 91, 96, 101, 109, 113, 120, 127, 134, 142, 149, 153, 161, 171,
   177, 184, 189, 194, 198, 204, 210, 218, 223, 227, 232, 238, 241, 245, 253, 256, 260, 264, 267, 272, 277,
   282, 289, 290, 294, 303, 309, 316, 323, 331, 339, 346, 355, 364, 371, 377, 385, 394, 402, 409, 415, 426,

@@ -1,34 +1,73 @@
 "use client";
 
-// Réglages dyal l-mushaf: 9 thèmes (émeraude, madina, parchemin, sépia, andalous, rose, lapis, kiswa, nuit), taille, interligne, tajweed (+ légende),
-// double page, survol des mots, repères (hizb / sajda)
+// Réglages dyal l-mushaf — v3 "Sanctuaire Atelier":
+//  - 5 onglets (Thème · Texte · Page & Division · Aides · Ambiance 3D)
+//  - Contrôle complet de la division par page: Page Madani · Thumn (⅛) · Rub' (¼) · ½ Hizb · Hizb · Multi-Pages (2-6) · Ayahs perso (1-50) · Sourate
+//  - 7araka (full / soft / off), Parallax, Tilt 3D, halo dyal t-thème (CSS), grain, HUD, Filtre chaud, Son, Ruban, Classique
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { SlidersHorizontal, Check, RotateCcw } from "lucide-react";
+import {
+  SlidersHorizontal, Check, RotateCcw, Palette, Type, BookOpen, Sparkles, Brain, Moon, Crown, GraduationCap, Glasses, Rainbow, Waves, Layers,
+} from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
-import { HideMode, MushafFont, MushafTheme, PageFlip, ReaderPrefs } from "@/lib/readerPrefs";
+import {
+  ACCENTS, AccentId, FRAME_STYLES, HideMode, MARKER_STYLES, MOTION_LEVELS, MUSHAF_THEMES, MushafFont, MushafTheme, PAGE_FLIPS, READER_PRESETS, ReaderPrefs, themeTone,
+} from "@/lib/readerPrefs";
+import { PAGE_UNITS } from "@/lib/mushafUnits";
+import { AMBIENT_SOUNDS } from "@/lib/ambientAudio";
+import { AyahMarker } from "../Ornaments/Ornaments";
 import styles from "./ReaderSettings.module.css";
 
-const THEMES: { id: MushafTheme; paper: string; ink: string; frame: string }[] = [
-  { id: "emerald", paper: "linear-gradient(160deg,#0c3a29,#04110b)", ink: "#f5eedb", frame: "#d4af37" },
-  { id: "madina", paper: "linear-gradient(160deg,#fefaee,#f1e5c6)", ink: "#1a1408", frame: "#1f7a55" },
-  { id: "parchment", paper: "linear-gradient(160deg,#fbf3df,#ead9b2)", ink: "#23180a", frame: "#a8801f" },
-  { id: "sepia", paper: "linear-gradient(160deg,#efe1c4,#d9c29a)", ink: "#3a2814", frame: "#8a6424" },
-  { id: "andalus", paper: "linear-gradient(160deg,#fbf4e7,#ecdcc0)", ink: "#9a3f1c", frame: "#1c6f6a" },
-  { id: "rose", paper: "linear-gradient(160deg,#fdf2ef,#efdad4)", ink: "#8c3b4a", frame: "#b07a5a" },
-  { id: "lapis", paper: "linear-gradient(160deg,#0f2655,#050d24)", ink: "#f3d98a", frame: "#d9b45a" },
-  { id: "kiswa", paper: "linear-gradient(160deg,#141412,#000)", ink: "#ffd875", frame: "#e0b84a" },
-  { id: "night", paper: "linear-gradient(160deg,#0d0d10,#000)", ink: "#e9e3d2", frame: "#8f7d4b" },
-];
+/** Aperçu dyal kol thème (wr9a / 7ber / cadre) */
+export const THEME_LOOK: Record<MushafTheme, { paper: string; ink: string; frame: string }> = {
+  emerald: { paper: "linear-gradient(160deg,#0c3a29,#04110b)", ink: "#f5eedb", frame: "#d4af37" },
+  lapis: { paper: "linear-gradient(160deg,#0f2655,#050d24)", ink: "#eef1fb", frame: "#d9b45a" },
+  kiswa: { paper: "linear-gradient(160deg,#141412,#000)", ink: "#f4ead0", frame: "#e0b84a" },
+  night: { paper: "linear-gradient(160deg,#0d0d10,#000)", ink: "#e9e3d2", frame: "#8f7d4b" },
+  firuz: { paper: "linear-gradient(160deg,#0b3a40,#031518)", ink: "#eafcf8", frame: "#3fd0bd" },
+  amethyst: { paper: "linear-gradient(160deg,#2a1646,#0b0516)", ink: "#f3ecff", frame: "#b99cf0" },
+  ottoman: { paper: "linear-gradient(160deg,#4a0f1c,#16040a)", ink: "#fbeee0", frame: "#e3b65a" },
+  aurora: { paper: "radial-gradient(80% 60% at 20% 0%,rgba(143,245,208,.35),transparent 70%),radial-gradient(70% 60% at 90% 10%,rgba(160,120,255,.35),transparent 70%),linear-gradient(160deg,#071a2e,#020812)", ink: "#eaf6ff", frame: "#5fd8ff" },
+  madina: { paper: "linear-gradient(160deg,#fefaee,#f1e5c6)", ink: "#1a1408", frame: "#1f7a55" },
+  parchment: { paper: "linear-gradient(160deg,#fbf3df,#ead9b2)", ink: "#23180a", frame: "#a8801f" },
+  sepia: { paper: "linear-gradient(160deg,#efe1c4,#d9c29a)", ink: "#3a2814", frame: "#8a6424" },
+  andalus: { paper: "linear-gradient(160deg,#fbf4e7,#ecdcc0)", ink: "#2a1c10", frame: "#1c6f6a" },
+  rose: { paper: "linear-gradient(160deg,#fdf2ef,#efdad4)", ink: "#2e1a1c", frame: "#b07a5a" },
+  sahara: { paper: "linear-gradient(160deg,#f6e7cc,#e4c998)", ink: "#2b1a0c", frame: "#b5562b" },
+  pearl: { paper: "linear-gradient(160deg,#ffffff,#eef1f6)", ink: "#10141c", frame: "#6f8fbf" },
+  eink: { paper: "linear-gradient(160deg,#fafaf7,#f1f0ea)", ink: "#000", frame: "#222" },
+};
 
 /** Qawa3id t-tajweed (alquran.cloud) — l-alwan f globals.css (.tj-x) */
 export const TAJWEED_RULES = ["h", "l", "s", "n", "p", "m", "o", "q", "a", "u", "i", "f", "c", "w", "g"] as const;
 
-const FONTS: MushafFont[] = ["uthmani", "naskh"];
-const FLIPS: PageFlip[] = ["book", "slide", "fade", "none"];
+const FONTS: MushafFont[] = ["uthmani", "naskh", "kufi"];
 const HIDES: HideMode[] = ["off", "first", "all"];
 const ALIGNS: ReaderPrefs["align"][] = ["justify", "center"];
+const ACCENT_IDS: AccentId[] = ["auto", "gold", "emerald", "sapphire", "ruby", "silver"];
+const PRESET_ICON = {
+  read: BookOpen,
+  thumn: Layers,
+  sanctuary: Waves,
+  hifd: Brain,
+  tajweed: Rainbow,
+  study: GraduationCap,
+  night: Moon,
+  cinema: Crown,
+} as const;
+
+type Tab = "theme" | "text" | "page" | "aids" | "comfort";
+const TABS: { id: Tab; icon: React.ElementType; label: DictKey }[] = [
+  { id: "theme", icon: Palette, label: "settings.theme" },
+  { id: "text", icon: Type, label: "settings.section.text" },
+  { id: "page", icon: BookOpen, label: "settings.section.page" },
+  { id: "aids", icon: Glasses, label: "settings.section.aids" },
+  { id: "comfort", icon: Waves, label: "settings.section.fx" },
+];
+
+type BoolKey = { [K in keyof ReaderPrefs]: ReaderPrefs[K] extends boolean ? K : never }[keyof ReaderPrefs];
+type Toggle = { key: BoolKey; label: DictKey; hidden?: boolean };
 
 export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
   prefs: ReaderPrefs; onChange: (p: Partial<ReaderPrefs>) => void; onReset: () => void; canSpread: boolean;
@@ -37,20 +76,19 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
 }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  // L-panel kay-b9a dakhel l-écran fin ma kan l-bouton (limn / lisr / mobile)
+  const [tab, setTab] = useState<Tab>("page");
   const [shift, setShift] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
   const toggle = () => {
     if (!open && box.current) {
       const r = box.current.getBoundingClientRect();
-      const w = Math.min(380, window.innerWidth - 24);
+      const w = Math.min(440, window.innerWidth - 24);
       const left = Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12));
       setShift(left - r.left);
     }
     setOpen((v) => !v);
   };
-  const box = useRef<HTMLDivElement>(null);
 
-  // Click barra -> ysedd
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -60,121 +98,245 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
     return () => { document.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
   }, [open]);
 
-  type Toggle = { key: keyof ReaderPrefs; label: DictKey; hidden?: boolean };
-  const pageToggles: Toggle[] = [
-    { key: "spread", label: "settings.spread", hidden: !canSpread },
-    { key: "narrow", label: "settings.narrow" },
-    { key: "ornaments", label: "settings.ornaments" },
-    { key: "ayahNumbers", label: "settings.ayahNumbers" },
-    { key: "markers", label: "settings.markers" },
-    { key: "ayahLines", label: "settings.ayahLines" },
-  ];
-  const aidToggles: Toggle[] = [
-    { key: "tajweed", label: "settings.tajweed" },
-    { key: "wordHover", label: "settings.wordHover" },
-    { key: "spotlight", label: "settings.spotlight" },
-    { key: "dimRead", label: "settings.dimRead" },
-  ];
-  const comfortToggles: Toggle[] = [
-    { key: "autoNight", label: "settings.autoNight" },
-    { key: "wakeLock", label: "settings.wakeLock" },
-    { key: "tapZones", label: "settings.tapZones" },
-    { key: "flipSound", label: "settings.flipSound" },
-    { key: "inlineTr", label: "settings.inlineTr" },
-  ];
-  const renderToggles = (list: Toggle[]) => (
+  const toggles = (list: Toggle[]) => (
     <div className={styles.toggles}>
       {list.filter((x) => !x.hidden).map((x) => (
-        <button key={x.key} className={styles.toggle} onClick={() => onChange({ [x.key]: !prefs[x.key] } as Partial<ReaderPrefs>)} aria-pressed={!!prefs[x.key]}>
+        <button key={x.key} type="button" className={styles.toggle} onClick={() => onChange({ [x.key]: !prefs[x.key] } as Partial<ReaderPrefs>)} aria-pressed={prefs[x.key]}>
           <span>{t(x.label)}</span>
           <i className={prefs[x.key] ? styles.swOn : ""}><b /></i>
         </button>
       ))}
     </div>
   );
-  /** Choix b chips (segment) */
-  const chips = <T extends string>(label: DictKey, prefix: string, options: T[], value: T, set: (v: T) => void) => (
+
+  const chips = <T extends string>(label: DictKey, prefix: string, options: readonly T[], value: T, set: (v: T) => void) => (
     <div className={styles.choice}>
       <span>{t(label)}</span>
       <div className={styles.chips}>
         {options.map((o) => (
-          <button key={o} className={value === o ? styles.chipOn : ""} onClick={() => set(o)} aria-pressed={value === o}>
+          <button key={o} type="button" className={value === o ? styles.chipOn : ""} onClick={() => set(o)} aria-pressed={value === o}>
             {t(`${prefix}.${o}` as DictKey)}
           </button>
         ))}
       </div>
     </div>
   );
+
   const slider = (label: DictKey, value: number, min: number, max: number, step: number, show: string, set: (v: number) => void) => (
     <label className={styles.slider}>
       <span>{t(label)} <b>{show}</b></span>
       <input type="range" min={min} max={max} step={step} value={value}
-        style={{ ["--p" as string]: `${((value - min) / (max - min)) * 100}%` }}
+        style={{ ["--p" as string]: `${((value - min) / Math.max(0.0001, max - min)) * 100}%` }}
         onChange={(e) => set(Number(e.target.value))} />
     </label>
   );
 
+  const themeCard = (id: MushafTheme) => {
+    const look = THEME_LOOK[id], on = prefs.theme === id;
+    return (
+      <button key={id} type="button" className={`${styles.theme} ${on ? styles.themeOn : ""}`} onClick={() => onChange({ theme: id })} aria-pressed={on}
+        style={{ background: look.paper, color: look.ink, borderColor: look.frame, ["--tf" as string]: look.frame }}>
+        <span className="quran-text">بِسْمِ ٱللَّهِ</span>
+        <b className={styles.tLines} aria-hidden><u /><u /><u /></b>
+        <small>{t(`settings.theme.${id}` as DictKey)}</small>
+        {on && <i style={{ background: look.frame }}><Check size={11} /></i>}
+      </button>
+    );
+  };
+
+  const body = {
+    theme: (
+      <>
+        <span className={styles.label}>{t("settings.presets")}</span>
+        <div className={styles.presets}>
+          {READER_PRESETS.map((p) => {
+            const Icon = PRESET_ICON[p.id];
+            return (
+              <button key={p.id} type="button" className={styles.preset} onClick={() => onChange(p.patch)}>
+                <Icon size={17} /><span>{t(`preset.${p.id}` as DictKey)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className={styles.label}>{t("settings.themes.dark")}</span>
+        <div className={styles.themes}>{MUSHAF_THEMES.filter((id) => themeTone(id) === "dark").map(themeCard)}</div>
+        <span className={styles.label}>{t("settings.themes.light")}</span>
+        <div className={styles.themes}>{MUSHAF_THEMES.filter((id) => themeTone(id) === "light").map(themeCard)}</div>
+        <div className={styles.choice}>
+          <span>{t("settings.accent")}</span>
+          <div className={styles.accents}>
+            {ACCENT_IDS.map((a) => (
+              <button key={a} type="button" className={prefs.accent === a ? styles.accOn : ""} onClick={() => onChange({ accent: a })} aria-pressed={prefs.accent === a}
+                aria-label={a === "auto" ? t("settings.accent.auto") : a} title={a === "auto" ? t("settings.accent.auto") : a}
+                style={{ ["--c" as string]: a === "auto" ? "conic-gradient(#d4af37,#2fb886,#5b9bff,#e0567a,#d4af37)" : ACCENTS[a] }} />
+            ))}
+          </div>
+        </div>
+        {chips("settings.frame", "settings.frame", FRAME_STYLES, prefs.frame, (frame) => onChange({ frame, ornaments: true }))}
+        <div className={styles.choice}>
+          <span>{t("settings.marker")}</span>
+          <div className={styles.markers}>
+            {MARKER_STYLES.map((m) => (
+              <button key={m} type="button" className={prefs.marker === m ? styles.mkOn : ""} onClick={() => onChange({ marker: m })} aria-pressed={prefs.marker === m}
+                aria-label={t(`settings.marker.${m}` as DictKey)} title={t(`settings.marker.${m}` as DictKey)}>
+                <AyahMarker n={7} shape={m} className={styles.mk} />
+              </button>
+            ))}
+          </div>
+        </div>
+        {slider("settings.brightness", prefs.brightness, 0.45, 1, 0.05, `${Math.round(prefs.brightness * 100)}%`, (brightness) => onChange({ brightness }))}
+        {slider("settings.warmFilter", prefs.warmFilter, 0, 0.45, 0.05, `${Math.round((prefs.warmFilter / 0.45) * 100)}%`, (warmFilter) => onChange({ warmFilter }))}
+        {toggles([{ key: "autoNight", label: "settings.autoNight" }])}
+      </>
+    ),
+    text: (
+      <>
+        {chips("settings.font", "settings.font", FONTS, prefs.font, (font) => onChange({ font }))}
+        {chips("settings.align", "settings.align", ALIGNS, prefs.align, (align) => onChange({ align }))}
+        {slider("settings.size", prefs.fontSize, 1.4, 3.6, 0.1, `${Math.round(prefs.fontSize * 16)}px`, (fontSize) => onChange({ fontSize }))}
+        {slider("settings.lineHeight", prefs.lineHeight, 1.8, 3.2, 0.05, prefs.lineHeight.toFixed(2), (lineHeight) => onChange({ lineHeight }))}
+        {slider("settings.wordSpacing", prefs.wordSpacing, 0, 0.6, 0.05, `${prefs.wordSpacing.toFixed(2)} em`, (wordSpacing) => onChange({ wordSpacing }))}
+        {toggles([
+          { key: "ayahNumbers", label: "settings.ayahNumbers" },
+          { key: "ayahLines", label: "settings.ayahLines" },
+          { key: "inlineTr", label: "settings.inlineTr" },
+          { key: "markers", label: "settings.markers" },
+          { key: "thumnMarkers", label: "settings.thumnMarkers" },
+          { key: "runHead", label: "settings.runHead" },
+          { key: "inkGlow", label: "settings.inkGlow" },
+        ])}
+        {chips("settings.digits", "settings.digits", ["arabic", "latin"] as const, prefs.digits, (digits) => onChange({ digits }))}
+        <p className={`quran-text ${styles.sample}`} style={{ fontSize: `${prefs.fontSize * 0.62}rem`, lineHeight: prefs.lineHeight, wordSpacing: prefs.wordSpacing ? `${prefs.wordSpacing}em` : undefined }}>
+          ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ
+        </p>
+      </>
+    ),
+    page: (
+      <>
+        <span className={styles.label}>{t("atelier.pageContent")}</span>
+        <div className={styles.unitGrid}>
+          {PAGE_UNITS.map((u) => {
+            const active = prefs.pageUnit === u;
+            return (
+              <button
+                key={u}
+                type="button"
+                className={`${styles.unitBtn} ${active ? styles.unitBtnOn : ""}`}
+                onClick={() => onChange({ pageUnit: u })}
+                aria-pressed={active}
+              >
+                <strong>{t(`unit.${u}` as DictKey)}</strong>
+                <small>{t(`unit.${u}.desc` as DictKey)}</small>
+              </button>
+            );
+          })}
+        </div>
+        {prefs.pageUnit === "multiPage" &&
+          slider("settings.pagesPerView", prefs.pagesPerView, 2, 6, 1, t("atelier.pagesCount", { n: prefs.pagesPerView }), (pagesPerView) => onChange({ pagesPerView }))}
+        {prefs.pageUnit === "customAyahs" &&
+          slider("settings.ayahsPerPage", prefs.ayahsPerPage, 1, 50, 1, t("atelier.ayahsCount", { n: prefs.ayahsPerPage }), (ayahsPerPage) => onChange({ ayahsPerPage }))}
+
+        <span className={styles.label}>{t("settings.section.page")}</span>
+        {chips("settings.flip", "settings.flip", PAGE_FLIPS, prefs.flip, (flip) => onChange({ flip }))}
+        {slider("settings.flipSpeed", prefs.flipSpeed, 0.5, 2, 0.1, `${prefs.flipSpeed.toFixed(1)}×`, (flipSpeed) => onChange({ flipSpeed }))}
+        {slider("settings.pagePad", prefs.pagePad, 0, 80, 4, `${prefs.pagePad}px`, (pagePad) => onChange({ pagePad }))}
+        {toggles([
+          { key: "spread", label: "settings.spread", hidden: !canSpread },
+          { key: "narrow", label: "settings.narrow" },
+          { key: "depth", label: "settings.depth" },
+          { key: "ornaments", label: "settings.ornaments" },
+          { key: "bookmarkRibbon", label: "settings.bookmarkRibbon" },
+          { key: "reveal", label: "settings.reveal" },
+          { key: "flipSound", label: "settings.flipSound" },
+          { key: "tapZones", label: "settings.tapZones" },
+        ])}
+      </>
+    ),
+    aids: (
+      <>
+        {chips("settings.hide", "settings.hide", HIDES, prefs.hide, (hide) => onChange({ hide }))}
+        {toggles([
+          { key: "tajweed", label: "settings.tajweed" },
+          { key: "wordHover", label: "settings.wordHover" },
+          { key: "ruler", label: "settings.ruler" },
+          { key: "spotlight", label: "settings.spotlight" },
+          { key: "dimRead", label: "settings.dimRead" },
+        ])}
+        <AnimatePresence>
+          {prefs.tajweed && (
+            <motion.div className={styles.legend} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+              {TAJWEED_RULES.map((r) => (
+                <span key={r}><i className={`tj-dot tj-${r}`} /> {t(`tajweed.${r}` as DictKey)}</span>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {slider("settings.autoSpeed", prefs.autoSpeed, 8, 90, 2, `${prefs.autoSpeed}`, (autoSpeed) => onChange({ autoSpeed }))}
+      </>
+    ),
+    comfort: (
+      <>
+        <span className={styles.label}>{t("settings.section.motion")}</span>
+        {chips("settings.motion", "settings.motion", MOTION_LEVELS, prefs.motion, (motion) => onChange({ motion }))}
+
+        {toggles([
+          { key: "parallax", label: "settings.parallax", hidden: prefs.motion === "off" },
+          { key: "tilt3d", label: "settings.tilt3d", hidden: prefs.motion !== "full" },
+          { key: "ambience", label: "settings.ambience" },
+          { key: "grain", label: "settings.grain" },
+          { key: "showHud", label: "settings.showHud" },
+          { key: "morphBar", label: "settings.morphBar" },
+          { key: "wakeLock", label: "settings.wakeLock" },
+          { key: "classicLook", label: "settings.classicLook" },
+        ])}
+        <span className={styles.label}>{t("settings.ambientSound")}</span>
+        {chips("settings.ambientSound", "settings.sound", AMBIENT_SOUNDS, prefs.ambientSound, (ambientSound) => onChange({ ambientSound }))}
+        {prefs.ambientSound !== "off" &&
+          slider("settings.ambientVolume", prefs.ambientVolume, 0.1, 1, 0.05, `${Math.round(prefs.ambientVolume * 100)}%`, (ambientVolume) => onChange({ ambientVolume }))}
+
+        <p className={styles.keys}>{t("settings.shortcuts")}</p>
+        <button type="button" className={`btn-ghost ${styles.reset}`} onClick={onReset}><RotateCcw size={14} /> {t("settings.reset")}</button>
+      </>
+    ),
+  } satisfies Record<Tab, React.ReactNode>;
+
   return (
     <div className={rail ? rail.wrap : styles.wrap} ref={box}>
       {rail ? (
-        <button className={`${rail.trigger} ${open ? rail.active : ""}`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t("settings.title")}>
+        <button type="button" className={`${rail.trigger} ${open ? rail.active : ""}`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t("settings.title")}>
           <SlidersHorizontal size={19} /><span>{t("settings.title")}</span>
         </button>
       ) : (
-        <button className={`btn-ghost ${open ? styles.on : ""}`} onClick={toggle} aria-expanded={open}>
+        <button type="button" className={`btn-ghost ${open ? styles.on : ""}`} onClick={toggle} aria-expanded={open}>
           <SlidersHorizontal size={16} /> <span className={styles.hideSm}>{t("settings.title")}</span>
         </button>
       )}
       <AnimatePresence>
         {open && (
           <motion.div className={`${styles.panel} ${rail ? rail.panel : ""}`} role="dialog" aria-label={t("settings.title")} style={rail ? undefined : { left: shift, right: "auto" }}
-            initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}>
-            <span className={styles.label}>{t("settings.theme")}</span>
-            <div className={styles.themes}>
-              {THEMES.map((th) => (
-                <button key={th.id} className={`${styles.theme} ${prefs.theme === th.id ? styles.themeOn : ""}`}
-                  onClick={() => onChange({ theme: th.id })} style={{ background: th.paper, color: th.ink, borderColor: th.frame }}>
-                  <span className="quran-text">بِسْمِ</span>
-                  <small>{t(`settings.theme.${th.id}` as DictKey)}</small>
-                  {prefs.theme === th.id && <i style={{ background: th.frame }}><Check size={11} /></i>}
+            initial={{ opacity: 0, scale: 0.94, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 4 }}
+            transition={{ type: "spring", stiffness: 380, damping: 30 }}>
+            <header className={styles.head}>
+              <Sparkles size={15} />
+              <strong>{t("settings.title")}</strong>
+              <button type="button" className={styles.headReset} onClick={onReset} title={t("settings.reset")} aria-label={t("settings.reset")}><RotateCcw size={14} /></button>
+            </header>
+            <div className={styles.tabs} role="tablist">
+              {TABS.map((tb) => (
+                <button key={tb.id} type="button" role="tab" aria-selected={tab === tb.id} className={tab === tb.id ? styles.tabOn : ""} onClick={() => setTab(tb.id)}>
+                  {tab === tb.id && <motion.span layoutId="rsTab" className={styles.tabPill} transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <tb.icon size={16} />
+                  <small>{t(tb.label)}</small>
                 </button>
               ))}
             </div>
-
-            <span className={styles.label}>{t("settings.section.text")}</span>
-            {chips("settings.font", "settings.font", FONTS, prefs.font, (font) => onChange({ font }))}
-            {chips("settings.align", "settings.align", ALIGNS, prefs.align, (align) => onChange({ align }))}
-            {slider("settings.size", prefs.fontSize, 1.4, 3.6, 0.1, `${Math.round(prefs.fontSize * 16)}px`, (fontSize) => onChange({ fontSize }))}
-            {slider("settings.lineHeight", prefs.lineHeight, 1.8, 3.2, 0.05, prefs.lineHeight.toFixed(2), (lineHeight) => onChange({ lineHeight }))}
-            {slider("settings.brightness", prefs.brightness, 0.45, 1, 0.05, `${Math.round(prefs.brightness * 100)}%`, (brightness) => onChange({ brightness }))}
-
-            <span className={styles.label}>{t("settings.section.page")}</span>
-            {chips("settings.flip", "settings.flip", FLIPS, prefs.flip, (flip) => onChange({ flip }))}
-            {renderToggles(pageToggles)}
-
-            <span className={styles.label}>{t("settings.section.aids")}</span>
-            {chips("settings.hide", "settings.hide", HIDES, prefs.hide, (hide) => onChange({ hide }))}
-            {renderToggles(aidToggles)}
-            {slider("settings.autoSpeed", prefs.autoSpeed, 8, 90, 2, `${prefs.autoSpeed}`, (autoSpeed) => onChange({ autoSpeed }))}
-
-            <span className={styles.label}>{t("settings.section.comfort")}</span>
-            {slider("settings.wordSpacing", prefs.wordSpacing, 0, 0.6, 0.05, `${prefs.wordSpacing.toFixed(2)} em`, (wordSpacing) => onChange({ wordSpacing }))}
-            {slider("settings.pagePad", prefs.pagePad, 0, 80, 4, `${prefs.pagePad}px`, (pagePad) => onChange({ pagePad }))}
-            {renderToggles(comfortToggles)}
-
-            <AnimatePresence>
-              {prefs.tajweed && (
-                <motion.div className={styles.legend} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
-                  {TAJWEED_RULES.map((r) => (
-                    <span key={r}><i className={`tj-dot tj-${r}`} /> {t(`tajweed.${r}` as DictKey)}</span>
-                  ))}
+            <div className={styles.body}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={tab} className={styles.pane} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.2 }}>
+                  {body[tab]}
                 </motion.div>
-              )}
-            </AnimatePresence>
-
-            <p className={styles.keys}>{t("settings.shortcuts")}</p>
-            <button className={`btn-ghost ${styles.reset}`} onClick={onReset}><RotateCcw size={14} /> {t("settings.reset")}</button>
+              </AnimatePresence>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

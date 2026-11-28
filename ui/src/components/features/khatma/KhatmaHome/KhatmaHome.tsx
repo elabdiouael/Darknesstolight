@@ -62,9 +62,10 @@ export const KhatmaHome = () => {
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-flow>
       <section className={styles.heroWrap}>
-      <div className={styles.hero}>
+      <div className={styles.hero} data-hero>
+        <span className="fx-morph" aria-hidden />
         <motion.p custom={0} variants={fadeUp} initial="hidden" animate="show" className={styles.greet}>
           {t("home.greeting", { name: me?.username ?? "" })}
         </motion.p>
@@ -123,7 +124,7 @@ export const KhatmaHome = () => {
 
       <AdhkarNow compact />
 
-      <AyahOfDay />
+      <div id="ayah"><AyahOfDay /></div>
 
       {list === null ? (
         <div className={`fx-rail ${styles.grid}`}>

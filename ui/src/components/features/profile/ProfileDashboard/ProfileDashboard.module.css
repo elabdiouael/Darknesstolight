@@ -137,7 +137,7 @@
 .juzGrid .juz:hover { scale: 1.14; border-color: var(--border-gold); box-shadow: var(--glow-gold); }
 .juz_done { color: #1b1305; border-color: transparent; background: linear-gradient(135deg, #f3dc9a, #c9a02c); }
 .juz_current { color: var(--gold-100); border: 2px solid var(--gold-300); background: rgba(212, 175, 55, 0.12); animation: juzPulse 2.4s ease-in-out infinite; }
-@keyframes juzPulse { 50% { box-shadow: 0 0 0 5px rgba(212, 175, 55, 0.14); } }
+@keyframes juzPulse { 50% { scale: 1.08; } }
 .juzLegend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.74rem; color: var(--text-muted); }
 .juzLegend span { display: inline-flex; align-items: center; gap: 7px; }
 .juzLegend .juz { width: 16px; height: 16px; border-radius: 5px; animation: none; }
@@ -188,3 +188,9 @@
   .kpis > :first-child, .kpis > :last-child { grid-column: span 2; }
   .kpis > :first-child strong, .kpis > :last-child strong { font-size: 2.5rem; }
 }
+
+/* 7 derniers jours: smiyat l-ayam ma y-wesh3ouch l-panel */
+.bars { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.barCol { min-width: 0; }
+.barCol small { max-width: 100%; overflow: hidden; white-space: nowrap; }
+@media (max-width: 420px) { .barCol small { font-size: 0.6rem; } .bars { gap: 6px; } }

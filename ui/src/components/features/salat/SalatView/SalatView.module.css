@@ -217,3 +217,12 @@ button.chip:hover { border-color: var(--border-gold); background: rgba(212, 175,
 .hTopics button:hover { color: var(--gold-100); border-color: var(--border-gold); }
 .hTopicOn, .hTopicOn:hover { color: #1b1305 !important; border-color: transparent !important; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)) !important; }
 .hTag { margin-inline-start: auto; padding: 2px 9px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; color: var(--text-muted); border: 1px solid var(--border-glass); }
+
+/* Select jdid (components/common/Select) */
+.field > :global(button[role="combobox"]) { width: 100%; }
+.fieldRow > :global(button[role="combobox"]) { flex: 1 1 200px; }
+
+/* Suivi: l-ayam (b l-3arbiya twal) ma y-wesh3ouch l-grille f tilifoun */
+.grid7 { grid-template-columns: minmax(52px, auto) repeat(7, minmax(0, 1fr)); }
+.grid7 small { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+@media (max-width: 420px) { .grid7 small { font-size: 0.6rem; } }

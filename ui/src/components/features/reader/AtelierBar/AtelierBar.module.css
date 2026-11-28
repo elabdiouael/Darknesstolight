@@ -1,0 +1,395 @@
+.shell {
+  position: relative;
+  z-index: 25;
+  width: 100%;
+  border-radius: 22px;
+  border: 1px solid rgba(236, 208, 138, 0.28);
+  background:
+    radial-gradient(80% 140% at 50% 0%, rgba(212, 175, 55, 0.12), transparent 68%),
+    linear-gradient(165deg, rgba(10, 34, 42, 0.88), rgba(3, 10, 14, 0.94));
+  box-shadow: 0 18px 42px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 244, 214, 0.1);
+  overflow: hidden;
+  transition: border-color 0.35s var(--ease-lux), box-shadow 0.35s var(--ease-lux);
+}
+
+.shell:hover {
+  border-color: rgba(236, 208, 138, 0.45);
+  box-shadow: 0 22px 48px -22px rgba(0, 0, 0, 0.9), 0 0 32px -16px rgba(212, 175, 55, 0.45), inset 0 1px 0 rgba(255, 244, 214, 0.14);
+}
+
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  flex-wrap: wrap;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--ivory);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 12px;
+  text-align: start;
+}
+
+.badgeIcon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  color: #1b1305;
+  background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
+  box-shadow: 0 6px 18px -6px rgba(212, 175, 55, 0.85);
+}
+
+.sumText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sumText strong {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--gold-100);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sumText small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quickRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quickPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 190, 255, 0.24);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.quickPill:hover {
+  color: var(--gold-100);
+  border-color: rgba(236, 208, 138, 0.55);
+  background: rgba(212, 175, 55, 0.1);
+}
+
+.quickPillOn,
+.quickPillOn:hover {
+  color: #1b1305;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
+  box-shadow: 0 6px 20px -6px rgba(212, 175, 55, 0.85);
+}
+
+.expandBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(236, 208, 138, 0.34);
+  background: rgba(212, 175, 55, 0.1);
+  color: var(--gold-100);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.expandBtn svg {
+  transition: transform 0.35s var(--ease-lux);
+}
+
+.expandOpen svg {
+  transform: rotate(180deg);
+}
+
+/* ===== Morphed Studio Panel ===== */
+.body {
+  border-top: 1px solid rgba(236, 208, 138, 0.16);
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.secHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+:global(html[dir="rtl"]) .secHead {
+  letter-spacing: 0;
+  font-size: 0.82rem;
+}
+
+.unitGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 6px;
+}
+
+.unitCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid rgba(120, 190, 255, 0.2);
+  background: rgba(0, 0, 0, 0.26);
+  color: var(--ivory);
+  cursor: pointer;
+  text-align: start;
+  overflow: hidden;
+  transition: border-color 0.25s, color 0.25s;
+}
+
+.unitCard:hover {
+  border-color: rgba(236, 208, 138, 0.55);
+}
+
+.unitCard > :not(.unitPillBg) {
+  position: relative;
+  z-index: 1;
+}
+
+.unitCard strong {
+  font-size: 0.79rem;
+  font-weight: 800;
+}
+
+.unitCard small {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.unitOn {
+  color: #1b1305 !important;
+  border-color: transparent !important;
+}
+
+.unitOn small {
+  color: rgba(27, 19, 5, 0.78) !important;
+}
+
+.unitPillBg {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
+  box-shadow: 0 8px 24px -8px rgba(212, 175, 55, 0.85);
+}
+
+/* Custom slider row (Multi-Page or Custom Ayahs) */
+.customBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(236, 208, 138, 0.26);
+}
+
+.presetsMini {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.presetsMini button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(236, 208, 138, 0.26);
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ivory);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.2s var(--ease-lux);
+}
+
+.presetsMini button:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold-300);
+}
+
+.presetsMini .miniOn {
+  color: #1b1305;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
+}
+
+.rangeWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+.rangeWrap input {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--cyan), var(--gold-500)) 0 / var(--p, 50%) 100% no-repeat, rgba(255, 244, 214, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+.rangeWrap input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gold-100), var(--gold-500));
+  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
+}
+
+.rangeVal {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--gold-100);
+  min-width: 58px;
+  text-align: end;
+}
+
+/* Bottom Studio Row: Backdrop + Ambient Sound + Font + Classic */
+.controlsGrid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.segGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(120, 190, 255, 0.18);
+}
+
+.segGroup button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.segGroup button > :not(.segBg) {
+  position: relative;
+  z-index: 1;
+}
+
+.segGroup .segActive {
+  color: #1b1305;
+}
+
+.segBg {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--gold-100), var(--gold-500));
+}
+
+.fontBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fontBtns button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(120, 190, 255, 0.22);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--ivory);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.fontBtns button:hover {
+  border-color: var(--gold-300);
+  color: var(--gold-100);
+}
+
+@media (max-width: 760px) {
+  .topRow {
+    padding: 8px 10px;
+  }
+  .quickHideSm {
+    display: none;
+  }
+  .unitGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -51,7 +51,8 @@
 .nodeNext { opacity: 1; }
 .nodeNext i { color: #1b1305; border-color: transparent; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)); box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.18), 0 0 26px rgba(212, 175, 55, 0.8); animation: nodePulse 2.4s ease-in-out infinite; }
 .nodeNext b { color: var(--gold-100); }
-@keyframes nodePulse { 50% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0.06), 0 0 30px rgba(212, 175, 55, 0.9); } }
+/* scale ghir (compositor) — box-shadow animé kan kay-repainti f kol frame */
+@keyframes nodePulse { 50% { scale: 1.14; } }
 .beam { position: absolute; left: 0; top: -1px; width: var(--R); height: 2px; background: linear-gradient(90deg, transparent 22%, rgba(255, 244, 214, 0.9)); }
 .nowDot { position: absolute; left: var(--R); top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--gold-100); box-shadow: 0 0 0 5px rgba(255, 244, 214, 0.18), 0 0 26px 6px rgba(255, 228, 160, 0.9); }
 .night .nowDot { background: #dfe9ff; box-shadow: 0 0 0 5px rgba(223, 233, 255, 0.16), 0 0 24px 6px rgba(190, 210, 255, 0.8); }
@@ -172,3 +173,117 @@
 .dark { -webkit-text-stroke: 1px rgba(245, 238, 219, 0.5); }
 .disc { box-shadow: none; opacity: 0.85; }
 .core { padding: 14px 18px; border-radius: 50%; background: radial-gradient(circle, rgba(2, 8, 7, 0.82) 0%, rgba(2, 8, 7, 0.55) 55%, transparent 72%); }
+
+/* =====================================================================================
+   ABWAB v2 — cartes "portail": tabaqat 3D, icône fantôme, zellige, bordure dyal dow, ma3loma 7ayya
+   L-mil 3D kay-ji mn .fx-card (FxPointer), bla scale -> ma kayt9ta3 walou f l-7awachi
+   ===================================================================================== */
+.tiles { gap: 18px; }
+.tileWrap { min-width: 0; height: 100%; }
+.tile {
+  isolation: isolate; gap: 14px !important; min-height: 248px !important; padding: 22px 22px 18px !important; border-radius: 26px !important;
+  border: 1px solid hsl(var(--h) 60% 62% / 0.26) !important;
+  background:
+    radial-gradient(90% 70% at 100% 0%, hsl(var(--h) 75% 55% / 0.26), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, hsl(var(--h) 70% 40% / 0.16), transparent 70%),
+    linear-gradient(160deg, rgba(8, 24, 34, 0.92), rgba(2, 8, 12, 0.96)) !important;
+  box-shadow: 0 24px 60px -30px #000, inset 0 1px 0 hsl(var(--h) 80% 85% / 0.12) !important;
+  transition: border-color 0.4s, box-shadow 0.4s, translate 0.45s var(--ease-lux), scale 0.2s var(--ease-lux) !important;
+}
+@media (hover: hover) {
+  .tile:hover {
+    border-color: hsl(var(--h) 75% 70% / 0.65) !important;
+    box-shadow: 0 34px 80px -30px hsl(var(--h) 70% 45% / 0.75), 0 0 0 1px hsl(var(--h) 80% 75% / 0.15), inset 0 1px 0 hsl(var(--h) 80% 85% / 0.2) !important;
+  }
+}
+/* Tabaqa 1: zellige + icône kbira "fantôme" */
+.tBg {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='white' stroke-opacity='.07'%3E%3Cpath d='M32 6l7.5 18.5L58 32l-18.5 7.5L32 58l-7.5-18.5L6 32l18.5-7.5z'/%3E%3Crect x='19' y='19' width='26' height='26' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask: radial-gradient(120% 90% at 100% 0%, #000 10%, transparent 70%); mask: radial-gradient(120% 90% at 100% 0%, #000 10%, transparent 70%);
+}
+.tGhost {
+  position: absolute; z-index: -1; pointer-events: none; width: 190px; height: 190px; inset-inline-end: -34px; bottom: -46px; color: hsl(var(--h) 80% 75% / 0.16);
+  rotate: -14deg; transition: rotate 0.8s var(--ease-lux), scale 0.8s var(--ease-lux), color 0.5s;
+  translate: calc(var(--fx-x, 0) * -16px) calc(var(--fx-y, 0) * -16px);
+}
+.tile:hover .tGhost { rotate: -4deg; scale: 1.08; color: hsl(var(--h) 85% 78% / 0.2); }
+/* Tabaqa 2: bordure dyal dow kat-dour (hover) */
+.tBorder {
+  position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0;
+  background: conic-gradient(from var(--nour-angle, 0deg), transparent 0 55%, hsl(var(--h) 90% 78%) 72%, #fff4d6 78%, transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: nourSpin 4.5s linear infinite paused; transition: opacity 0.4s;
+}
+.tile:hover .tBorder { opacity: 1; animation-play-state: running; }
+/* Tabaqa 3: l-mo7tawa */
+.tHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.tileIcon {
+  position: relative; width: 58px !important; height: 58px !important; border-radius: 19px !important;
+  box-shadow: 0 14px 30px -10px hsl(var(--h) 70% 55% / 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+}
+.tileIcon::after {
+  content: ""; position: absolute; inset: -8px; border-radius: 24px; border: 1px dashed hsl(var(--h) 80% 75% / 0.35);
+  opacity: 0; scale: 0.9; transition: opacity 0.4s, scale 0.6s var(--ease-lux);
+}
+.tile:hover .tileIcon::after { opacity: 1; scale: 1; }
+.tile:hover .tileIcon { transform: rotate(-8deg) scale(1.06) !important; }
+.tIdx {
+  font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; line-height: 0.9; color: transparent;
+  -webkit-text-stroke: 1px hsl(var(--h) 70% 75% / 0.35); transition: -webkit-text-stroke-color 0.4s, translate 0.5s var(--ease-lux);
+}
+.tile:hover .tIdx { -webkit-text-stroke-color: hsl(var(--h) 85% 80% / 0.8); translate: 0 -2px; }
+.tBody { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tBody strong { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.05; color: var(--ivory); }
+:global(html[dir="rtl"]) .tBody strong { font-family: var(--font-ar-ui); font-size: 1.3rem; }
+.tBody p { font-size: 0.86rem; line-height: 1.55; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Ma3loma 7ayya */
+.tStat { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: 12px; }
+.tVal { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tVal b {
+  font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1; color: hsl(var(--h) 85% 80%);
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 22px hsl(var(--h) 80% 60% / 0.45);
+}
+.tVal small { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tMeter { position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 3px; background: rgba(255, 244, 214, 0.08); overflow: hidden; }
+.tMeter u {
+  display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--m, 0));
+  background: linear-gradient(90deg, hsl(var(--h) 70% 55%), hsl(var(--h) 90% 80%)); box-shadow: 0 0 10px hsl(var(--h) 80% 60% / 0.8);
+  transition: transform 1.2s var(--ease-lux);
+}
+:global(html[dir="rtl"]) .tMeter u { transform-origin: 100% 50%; }
+.tileGo {
+  position: relative !important; inset: auto !important; flex-shrink: 0; width: 38px !important; height: 38px !important;
+  opacity: 0.85 !important; transform: none !important; background: hsl(var(--h) 70% 50% / 0.12);
+  transition: background 0.35s, color 0.35s, translate 0.4s var(--ease-lux) !important;
+}
+.tile:hover .tileGo { background: linear-gradient(135deg, hsl(var(--h) 85% 82%), hsl(var(--h) 65% 56%)); color: #0b0b0b; translate: 4px 0; }
+:global(html[dir="rtl"]) .tile:hover .tileGo { translate: -4px 0; }
+:global(html[dir="rtl"]) .flipX { transform: scaleX(-1); }
+:global(html[data-perf="low"]) .tBorder { display: none; }
+:global(html[data-perf="low"]) .tGhost { translate: none; }
+
+/* ---- Tablette ---- */
+@media (max-width: 1100px) and (min-width: 641px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+/* ---- Tilifoun: grille 2 colonnes, cartes compactes b ma3loma 7ayya ---- */
+@media (max-width: 640px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+  .tile { min-height: 0 !important; gap: 10px !important; padding: 14px 13px 12px !important; border-radius: 22px !important; }
+  .tileIcon { width: 42px !important; height: 42px !important; border-radius: 14px !important; }
+  .tileIcon svg { width: 20px; height: 20px; }
+  .tileIcon::after { display: none; }
+  .tIdx { font-size: 1.7rem; }
+  .tBody strong { font-size: 1.12rem; }
+  :global(html[dir="rtl"]) .tBody strong { font-size: 1rem; }
+  .tBody p { display: none; }
+  .tGhost { width: 120px; height: 120px; inset-inline-end: -26px; bottom: -30px; }
+  .tStat { padding-top: 9px; }
+  .tVal b { font-size: 1.22rem; }
+  .tVal small { font-size: 0.64rem; }
+  .tileGo { display: none !important; }
+  .tile:active { scale: 0.97; }
+}
+/* Smiyt l-app (latin) dima LTR, walakin m7ttouta 3la limn f l-3arbiya */
+:global(html[dir="rtl"]) .title { text-align: right; }
