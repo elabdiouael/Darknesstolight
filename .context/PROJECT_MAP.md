@@ -1,16 +1,17 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-11-28 12:43 · 45 files · ~13,384 tokens_
+_llm_extractor v3.0 · 2026-11-28 13:21 · 47 files · ~14,003 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 65, css 43, java 40, ts 33, md 2, yaml 2, json 2, text 1, powershell 1, xml 1, properties 1, js 1
+**Files:** tsx 66, css 44, java 41, ts 34, yaml 4, md 2, js 2, json 2, text 1, powershell 1, dockerfile 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, axios@1.21.0, framer-motion@14.10.1, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
 ### API endpoints
 - **AuthController**: POST /api/v1/auth/register (register) · POST /api/v1/auth/login (login)
+- **HealthController**: GET /health (health)
 - **HifdController**: GET /api/v1/hifd (summary) · POST /api/v1/hifd/start (start) · POST /api/v1/hifd/review (review) · POST /api/v1/hifd/tasmia (tasmia) · GET /api/v1/hifd/today (today) · GET /api/v1/hifd/plan (plan) · PUT /api/v1/hifd/plan (updatePlan)
 - **KhatmaController**: GET /api/v1/khatma (list) · POST /api/v1/khatma (create) · GET /api/v1/khatma/{id} (get) · PUT /api/v1/khatma/{id}/checkpoint (checkpoint) · POST /api/v1/khatma/{id}/share (share) · POST /api/v1/khatma/join (join) · GET /api/v1/khatma/{id}/activity (activity) · DELETE /api/v1/khatma/{id} (delete)
 - **KhawatirController**: GET /api/v1/khawatir (list) · POST /api/v1/khawatir (add) · DELETE /api/v1/khawatir/{id} (delete)
@@ -27,7 +28,7 @@ DuoKhatmaRoom, HifdPlan, HifdRecord, Khatma, KhatmaActivity, Khawatir, User
 ## Structure
 ```
 Darknesstolight/
-  .github/workflows/ (1 files omitted)
+  .github/workflows/ (2 files omitted)
   api/
     src/
       main/
@@ -42,6 +43,7 @@ Darknesstolight/
             SecurityConfig.java [sig]
           controllers/
             AuthController.java [sig]
+            HealthController.java
             HifdController.java [sig]
             KhatmaController.java [sig]
             KhawatirController.java [sig]
@@ -76,12 +78,14 @@ Darknesstolight/
             KhatmaService.java [sig]
             ProgressService.java [sig]
             QuranService.java [sig]
-          ApiApplication.java
+          ApiApplication.java [sig]
         resources/ (1 files omitted)
       test/java/com/darktolight/api/ (1 files omitted)
+    Dockerfile
     page.tsx [omitted]
     pom.xml [omitted]
   ui/
+    public/ (2 files omitted)
     src/
       app/
         adhkar/ (2 files omitted)
@@ -95,9 +99,10 @@ Darknesstolight/
         layout.tsx
         page.tsx
         globals.css [omitted]
+        manifest.ts [omitted]
         providers.tsx [omitted]
         template.tsx [omitted]
-      components/ (91 files omitted)
+      components/ (93 files omitted)
       i18n/ (2 files omitted)
       lib/ (27 files omitted)
       services/
@@ -111,22 +116,52 @@ Darknesstolight/
     next.config.ts [omitted]
     package.json [omitted]
     tsconfig.json [omitted]
-  AGENTS.md [omitted]
-  docker-compose.yml [omitted]
-  plan.txt [omitted]
-  restore-mushaf-original.ps1 [omitted]
+  … +5 files omitted
 ```
 
 ## Files
 
-### api/src/main/java/com/darktolight/api/ApiApplication.java
+### api/Dockerfile
+```dockerfile
+FROM maven:3.9-eclipse-temurin-21-alpine AS build
+WORKDIR /app
+
+RUN mkdir -p /root/.m2 && printf '%s\n' \
+  '<settings><mirrors><mirror>' \
+  '<id>google-maven-central</id>' \
+  '<url>https://maven-central.storage-download.googleapis.com/maven2/</url>' \
+  '<mirrorOf>central</mirrorOf>' \
+  '</mirror></mirrors></settings>' > /root/.m2/settings.xml
+
+COPY pom.xml .
+RUN mvn dependency:go-offline -B || true
+
+COPY src ./src
+RUN mvn clean package -DskipTests -B
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar app.jar
+
+ENV APP_CACHE_REDIS_ENABLED=false
+ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=65.0 -XX:MaxMetaspaceSize=128m -Xss512k"
+
+EXPOSE 4333
+
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+```
+
+### api/src/main/java/com/darktolight/api/ApiApplication.java · signatures only
 ```java
 @SpringBootApplication
 public class ApiApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(ApiApplication.class, args);
-	}
+	public static void main(String[] args) { … }
+
+	private static void configureDatabaseUrlFromEnv() { … }
+
+	private static boolean isBlankEnv(String key) { … }
 
 }
 ```
@@ -181,7 +216,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY = "***";
+    @Value("${jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    private String secretKey;
 
     public String extractUsername(String token) { … }
 
@@ -210,8 +246,11 @@ public class JwtService {
 @Slf4j
 public class RedisConfig implements CachingConfigurer {
 
+    @Value("${app.cache.redis.enabled:true}")
+    private boolean redisEnabled;
+
     @Bean
-    public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) { … }
+    public CacheManager cacheManager(ObjectProvider<RedisConnectionFactory> connectionFactoryProvider) { … }
 
     @Override
     public CacheErrorHandler errorHandler() { … }
@@ -239,6 +278,9 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final AuthenticationProvider authenticationProvider;
+
+    @Value("${cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*,http://192.168.*.*:*,https://*.vercel.app,https://localhost,capacitor://localhost}")
+    private List<String> allowedOriginPatterns;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception { … }
@@ -281,6 +323,18 @@ public class AuthController {
     @RequiredArgsConstructor
     public static class AuthResponse {
         private final String token;
+    }
+}
+```
+
+### api/src/main/java/com/darktolight/api/controllers/HealthController.java
+```java
+@RestController
+public class HealthController {
+
+    @GetMapping({"/health", "/api/v1/health"})
+    public Map<String, String> health() {
+        return Map.of("status", "UP");
     }
 }
 ```
@@ -1346,10 +1400,24 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: "From Darknesses to Light",
   description: "Lisez, mémorisez et terminez vos khatmas du Coran — seul ou ensemble.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "DarkToLight",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
   themeColor: "#020807",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -1393,7 +1461,8 @@ export const authService = {
 ```ts
 import axios from "axios";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4333/api/v1";
+const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4333/api/v1").trim().replace(/\/+$/, "");
+const API_URL = rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawApiUrl}/api/v1`;
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -1516,4 +1585,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 147 files — see `[omitted]` in Structure
+- omitted (budget): 154 files — see `[omitted]` in Structure
