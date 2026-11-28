@@ -1,13 +1,13 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-11-28 14:10 · 47 files · ~13,997 tokens_
+_llm_extractor v3.0 · 2026-11-28 14:27 · 48 files · ~14,655 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 66, css 44, java 41, ts 34, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** tsx 66, css 44, java 41, ts 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
-- `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, axios@1.21.0, framer-motion@14.10.1, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
+- `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
 ### API endpoints
 - **AuthController**: POST /api/v1/auth/register (register) · POST /api/v1/auth/login (login)
@@ -21,6 +21,7 @@ _llm_extractor v3.0 · 2026-11-28 14:10 · 47 files · ~13,997 tokens_
 
 ### Front routes
 - pages: `/` · `/adhkar` · `/adhkar/[id]` · `/auth` · `/dua` · `/hifd` · `/home` · `/khatma` · `/khatma/[id]` · `/profile` · `/salat`
+- api: `/api/v1/[...path] [GET,POST,PUT,PATCH,DELETE]`
 
 ### Data models
 DuoKhatmaRoom, HifdPlan, HifdRecord, Khatma, KhatmaActivity, Khawatir, User
@@ -89,6 +90,8 @@ Darknesstolight/
     src/
       app/
         adhkar/ (2 files omitted)
+        api/v1/[...path]/
+          route.ts [sig]
         auth/ (1 files omitted)
         dua/ (1 files omitted)
         hifd/ (1 files omitted)
@@ -104,7 +107,7 @@ Darknesstolight/
         template.tsx [omitted]
       components/ (93 files omitted)
       i18n/ (2 files omitted)
-      lib/ (27 files omitted)
+      lib/ (33 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -1441,6 +1444,68 @@ export default function Home() {
 }
 ```
 
+### ui/src/app/api/v1/[...path]/route.ts · signatures only
+```ts
+import crypto from "crypto";
+import { NextRequest, NextResponse, connection } from "next/server";
+import { ApiError, checkPassword, handleApiError, hashPassword, requireUser, signToken } from "@/lib/server/auth";
+import { getDb, toDateStr, todayDateStr, toIso } from "@/lib/server/db";
+import { awardPointsAndCheckStreak } from "@/lib/server/gamification";
+import { planFor, reviewAyah, startFromSurahBeginning, summary, tasmia, today, updatePlan } from "@/lib/server/hifd";
+import {
+  activityKhatma,
+  checkpointKhatma,
+  createKhatma,
+  getKhatma,
+  joinKhatma,
+  leaveOrDeleteKhatma,
+  listMine,
+  shareKhatma,
+} from "@/lib/server/khatma";
+import {
+  getAllSurahs,
+  getAudioReciters,
+  getAyahEditions,
+  getAyahWordByWord,
+  getEditions,
+  getPopularReciters,
+  getRandomAyah,
+  getSpecificAyah,
+  getSurahWithAudio,
+  getSurahWithTafsir,
+  searchQuran,
+} from "@/lib/server/quran";
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Auth-Token",
+};
+
+function withCors(res: NextResponse): NextResponse { … }
+
+function jsonRes(data: unknown, status = 200): NextResponse { … }
+
+function textRes(text: string, status = 200): NextResponse { … }
+
+function emptyRes(status = 204): NextResponse { … }
+
+async function readJson<T = Record<string, unknown>>(req: NextRequest): Promise<T> { … }
+
+async function dispatch(req: NextRequest, path: string[]): Promise<NextResponse> { … }
+
+type RouteCtx = { params: Promise<{ path: string[] }> };
+
+async function handle(req: NextRequest, ctx: RouteCtx): Promise<NextResponse> { … }
+
+export async function GET(req: NextRequest, ctx: RouteCtx) { … }
+export async function POST(req: NextRequest, ctx: RouteCtx) { … }
+export async function PUT(req: NextRequest, ctx: RouteCtx) { … }
+export async function PATCH(req: NextRequest, ctx: RouteCtx) { … }
+export async function DELETE(req: NextRequest, ctx: RouteCtx) { … }
+export async function OPTIONS() { … }
+```
+
 ### ui/src/services/api/authService.ts · signatures only
 ```ts
 import { apiClient } from "./axiosConfig";
@@ -1459,8 +1524,8 @@ export const authService = {
 ```ts
 import axios from "axios";
 
-const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4333/api/v1").trim().replace(/\/+$/, "");
-const API_URL = rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawApiUrl}/api/v1`;
+const rawApiUrl = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+const API_URL = rawApiUrl ? (rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawApiUrl}/api/v1`) : "/api/v1";
 
 export const apiClient = axios.create({
   baseURL: API_URL,
@@ -1473,7 +1538,7 @@ export const logout = () => { … };
 
 apiClient.interceptors.request.use((config) => { … });
 
-const isPublic = (url?: string) => !!url && /^\/?(quran|auth)\//.test(url.replace(/^https?:\/\/[^/]+\/api\/v1/, ""));
+const isPublic = (url?: string) => !!url && /^\/?(quran|auth)\//.test(url.replace(/^(https?:\/\/[^/]+)?\/api\/v1/, ""));
 
 apiClient.interceptors.response.use(
   (r) => r,
@@ -1583,4 +1648,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 155 files — see `[omitted]` in Structure
+- omitted (budget): 161 files — see `[omitted]` in Structure
