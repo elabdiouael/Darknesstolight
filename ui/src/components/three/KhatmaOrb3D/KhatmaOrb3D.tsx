@@ -7,10 +7,9 @@ import {
 } from "@/lib/three/nour3d";
 import { usePerf } from "@/lib/perf";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
+import { createFrameGovernor } from "@/lib/three/frameGovernor";
 import styles from "./KhatmaOrb3D.module.css";
 
-/** ~90 fps max l l-WebGL (l-UI kay-b9a b l-fps dyal l-écran) */
-const FRAME_MS = 1000 / 90 - 0.5;
 
 interface Props {
   progress: number;   // 0..100
@@ -43,7 +42,8 @@ export const KhatmaOrb3D = ({ progress, juz, accent = "#ecd08a", children }: Pro
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === "medium" ? 1 : 1.5));
+    const dprMax = Math.min(window.devicePixelRatio, tier === "medium" ? 1 : 1.5);
+    renderer.setPixelRatio(dprMax);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     mount.appendChild(renderer.domElement);
@@ -171,13 +171,16 @@ export const KhatmaOrb3D = ({ progress, juz, accent = "#ecd08a", children }: Pro
     let raf = 0;
     let running = false;
     let onScreen = true;
-    let last = performance.now();
+    // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) + résolution adaptative (kat-hbet ghir ila l-fps ta7)
+    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin: Math.min(dprMax, 1), setDpr: (v) => {
+      renderer.setPixelRatio(v);
+      dust.material.uniforms.uPixelRatio.value = dust0 * (v / dprMax); // nefs l-9yass dyal l-ghobar f l-écran
+    } });
+    const dust0 = dust.material.uniforms.uPixelRatio.value as number;
     let t = 0;
     const tick = (now: number) => {
-      // Plafond ~90 fps: f écran 144 / 240 / 360 Hz ma kan-rendriwch WebGL f kol frame -> l-GPU yb9a l l-UI
-      if (now - last < FRAME_MS) { raf = requestAnimationFrame(tick); return; }
-      const dt = Math.min((now - last) / 1000, 0.1);
-      last = now;
+      const dt = Math.min(gov.tick(now), 0.1);
+      if (!dt) { raf = requestAnimationFrame(tick); return; }
       t += dt;
       const k = dt * 60;
       const { progress: p, juz: j } = target.current;
@@ -223,7 +226,7 @@ export const KhatmaOrb3D = ({ progress, juz, accent = "#ecd08a", children }: Pro
       if (want === running) return;
       running = want;
       cancelAnimationFrame(raf);
-      if (want) { last = performance.now(); raf = requestAnimationFrame(tick); }
+      if (want) { gov.reset(); raf = requestAnimationFrame(tick); }
     };
     const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); });
     io.observe(mount);

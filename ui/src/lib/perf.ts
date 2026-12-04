@@ -1,7 +1,7 @@
 "use client";
 
 // Niveau dyal l-performance: l-app kat-khfef bo7dha f l-jihaz d-d3if.
-//   high   : kolchi (3D kaml, 60 fps, blur)
+//   high   : kolchi (3D kaml b fps dyal l-écran 7ta 120, blur)
 //   medium : 3D mkhfef (résolution 1x, 9ell mn particules, 30 fps) — téléphones w PC motawassit
 //   low    : bla WebGL (background CSS), bla blur, bla animations dayma
 // "auto" kay-khtar 7sab l-jihaz, w kay-hbet b daraja ila l-fps ta7 f l-wa9i3.

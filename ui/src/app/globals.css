@@ -159,7 +159,9 @@ input { font: inherit; }
   pointer-events: none;
   z-index: -1;
 }
-.nour-border:hover::before { opacity: 1; animation-play-state: running; }
+.nour-border:hover::before { opacity: 1; }
+/* Tilifoun: :hover kay-b9a "lasse9" mor l-lamsa -> l-bordure kat-ban (tabta) bla ma t-3awd t-trsem f kol frame */
+@media (hover: hover) { .nour-border:hover::before { animation-play-state: running; } }
 
 @property --nour-angle {
   syntax: "<angle>";

@@ -20,6 +20,7 @@ import { Me } from "@/services/api/khatmaService";
 import { LangSwitcher } from "@/components/common/LangSwitcher/LangSwitcher";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
 import { CATEGORY_ICONS } from "@/components/features/adhkar/AdhkarNow/AdhkarNow";
+import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./Launcher.module.css";
 
 interface Item { id: string; group: "pages" | "actions" | "adhkar"; label: string; hint?: string; icon: React.ElementType; href?: string; run?: () => void; tone?: string }
@@ -41,6 +42,7 @@ export const Launcher = ({ open, onClose, me }: { open: boolean; onClose: () => 
   const [q, setQ] = useState("");
   const [hi, setHi] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  useNourHold(open);
 
   const items = useMemo<Item[]>(() => [
     ...PAGES.map((p) => ({ id: p.href, group: "pages" as const, label: t(p.key), hint: t(p.desc), icon: p.icon, href: p.href, tone: p.tone })),

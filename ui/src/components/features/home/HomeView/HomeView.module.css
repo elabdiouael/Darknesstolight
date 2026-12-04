@@ -215,7 +215,8 @@
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   animation: nourSpin 4.5s linear infinite paused; transition: opacity 0.4s;
 }
-.tile:hover .tBorder { opacity: 1; animation-play-state: running; }
+.tile:hover .tBorder { opacity: 1; }
+@media (hover: hover) { .tile:hover .tBorder { animation-play-state: running; } }
 /* Tabaqa 3: l-mo7tawa */
 .tHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .tileIcon {

@@ -80,3 +80,5 @@
   .ar { font-size: 1.2rem; }
   .gGo { padding: 8px 10px; }
 }
+/* Tilifoun: l-bar sticky 92-94% opaque -> bla blur (ma kay-banch), l-GPU ma y-3awdch y-7sbo f kol frame fo9 l-3D */
+@media (pointer: coarse) { .bar { backdrop-filter: none; -webkit-backdrop-filter: none; } }

@@ -438,11 +438,193 @@ export const createNebula = (renderer: THREE.WebGLRenderer, width = 1024, height
     mesh.frustumCulled = false;
     return { mesh, material };
   };
-  return { layer, dispose: () => target.dispose() };
+
+  /**
+   * Jouj tabaqat (A b3ida, B 9riba) f passe WE7DA: nefs l-pixels b7al jouj plans dyal `layer()`, walakin l-GPU kay-rsem
+   * l-écran kaml merra we7da f blast jouj (f tilifoun l-ghla howa 3adad d-pixels li kat-trsem f kol frame).
+   * L-point dyal B kan-l9awh 3la nefs chou3a3 d-camera li dayz mn l-pixel dyal A (fonction affine -> interpolation exacte).
+   */
+  const dual = (a: NebulaPlane, b: NebulaPlane) => {
+    const uniforms = {
+      uMap: { value: target.texture },
+      uA: { value: new THREE.Vector3(a.x ?? 0, a.y, a.z) }, uB: { value: new THREE.Vector3(b.x ?? 0, b.y, b.z) },
+      uSize: { value: new THREE.Vector2(190, 100) },
+      uOffA: { value: new THREE.Vector2() }, uOffB: { value: new THREE.Vector2() },
+      uScaleA: { value: a.scale }, uScaleB: { value: b.scale },
+      uRotA: { value: new THREE.Vector2(0, 1) }, uRotB: { value: new THREE.Vector2(0, 1) }, // (sin, cos)
+      uOpA: { value: a.opacity }, uOpB: { value: b.opacity },
+    };
+    const material = new THREE.ShaderMaterial({
+      transparent: false, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      uniforms,
+      vertexShader: /* glsl */ `
+        uniform vec3 uA; uniform vec3 uB; uniform vec2 uSize;
+        varying vec2 vUvA; varying vec2 vUvB;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vUvA = (wp.xy - uA.xy) / uSize + 0.5;
+          vec2 pb = cameraPosition.xy + (wp.xy - cameraPosition.xy) * ((uB.z - cameraPosition.z) / (wp.z - cameraPosition.z));
+          vUvB = (pb - uB.xy) / uSize + 0.5;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uMap; uniform vec2 uOffA; uniform vec2 uOffB; uniform float uScaleA; uniform float uScaleB;
+        uniform vec2 uRotA; uniform vec2 uRotB; uniform float uOpA; uniform float uOpB;
+        varying vec2 vUvA; varying vec2 vUvB;
+        vec3 tap(vec2 v, vec2 off, float scale, vec2 sc) {
+          vec2 c = (v - 0.5) * scale;
+          return texture2D(uMap, vec2(c.x * sc.y - c.y * sc.x, c.x * sc.x + c.y * sc.y) + 0.5 + off).rgb;
+        }
+        // Barra l-plan l-asli = 0 (b7al 9bel)
+        float fade(vec2 v) {
+          vec2 inside = step(vec2(0.0), v) * step(v, vec2(1.0));
+          return inside.x * inside.y * smoothstep(0.62, 0.2, length(v - 0.5));
+        }
+        void main() {
+          vec3 col = tap(vUvA, uOffA, uScaleA, uRotA) * uOpA * fade(vUvA) + tap(vUvB, uOffB, uScaleB, uRotB) * uOpB * fade(vUvB);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    // Plan kbir 3la l-plan A: kay-ghetti l-écran 7ta f warp / écrans larges (l-fade kay-9ad l-7dod)
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(380, 200), material);
+    mesh.position.copy(uniforms.uA.value);
+    mesh.renderOrder = -100;
+    mesh.frustumCulled = false;
+    return { mesh, uniforms };
+  };
+  return { layer, dual, dispose: () => target.dispose() };
+};
+export interface NebulaPlane { scale: number; opacity: number; x?: number; y: number; z: number }
+
+/* ---- Couleur "pré-tonemappée": ACES Filmic + sRGB (nefs l-code dyal three r187), m-7soba merra f CPU ----
+   Sprites / chou3a3 kbar (additifs, texture bayda): l-loun dyalhom tabt -> l-GPU ma y-3awdch y-7sbo f kol pixel. */
+const RRT = (v: number) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081);
+const OETF = (v: number) => (v <= 0.0031308 ? v * 12.92 : Math.pow(v, 0.41666) * 1.055 - 0.055);
+const sat = (v: number) => Math.min(1, Math.max(0, v));
+/** rgb linéaire -> rgb f l-écran (sRGB), b7al tonemapping_fragment + colorspace_fragment */
+export const toneMapToOutput = (r: number, g: number, b: number, exposure: number): [number, number, number] => {
+  const k = exposure / 0.6;
+  r *= k; g *= k; b *= k;
+  const ir = RRT(0.59719 * r + 0.35458 * g + 0.04823 * b);
+  const ig = RRT(0.076 * r + 0.90834 * g + 0.01566 * b);
+  const ib = RRT(0.0284 * r + 0.13383 * g + 0.83777 * b);
+  return [
+    OETF(sat(1.60475 * ir - 0.53108 * ig - 0.07367 * ib)),
+    OETF(sat(-0.10208 * ir + 1.10813 * ig - 0.00605 * ib)),
+    OETF(sat(-0.00327 * ir - 0.07276 * ig + 1.07602 * ib)),
+  ];
+};
+const outputColor = (renderer: THREE.WebGLRenderer, color: THREE.ColorRepresentation) => {
+  const c = new THREE.Color(color); // linéaire (ColorManagement)
+  if (renderer.toneMapping !== THREE.ACESFilmicToneMapping) return new THREE.Vector3(OETF(c.r), OETF(c.g), OETF(c.b));
+  return new THREE.Vector3(...toneMapToOutput(c.r, c.g, c.b, renderer.toneMappingExposure));
+};
+
+const FOG_VERTEX = /* glsl */ `#include <fog_pars_vertex>`;
+const FOG_FRAGMENT_PARS = /* glsl */ `#include <fog_pars_fragment>`;
+
+/**
+ * Sprite additif (halo / glow) b nefs l-pixels dyal SpriteMaterial({ map: glow abyad, color, AdditiveBlending }):
+ * l-loun (ACES + sRGB) m-7sob merra -> f kol pixel ghir texture + darb. Opacité: `uniforms.uOpacity`.
+ */
+export const createGlowSprite = (
+  renderer: THREE.WebGLRenderer, map: THREE.Texture, color: THREE.ColorRepresentation, opacity: number,
+  { fog = true, depthTest = true }: { fog?: boolean; depthTest?: boolean } = {},
+) => {
+  const uniforms = {
+    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    map: { value: map }, uColor: { value: outputColor(renderer, color) }, uOpacity: { value: opacity },
+  };
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest, blending: THREE.AdditiveBlending, fog, toneMapped: false, uniforms,
+    vertexShader: /* glsl */ `
+      ${FOG_VERTEX}
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        // Billboard b7al l-vertex shader dyal Sprite (center 0.5, rotation 0, sizeAttenuation)
+        vec4 mvPosition = modelViewMatrix[3];
+        mvPosition.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map; uniform vec3 uColor; uniform float uOpacity;
+      varying vec2 vUv;
+      ${FOG_FRAGMENT_PARS}
+      void main() {
+        gl_FragColor = vec4(uColor, uOpacity * texture2D(map, vUv).a);
+        #include <fog_fragment>
+      }
+    `,
+  });
+  return { sprite: new THREE.Sprite(material as unknown as THREE.SpriteMaterial), uniforms };
+};
+
+/**
+ * Texture dyal chou3a3 "pré-tonemappée" (ACES + sRGB dyal kol texel m-7sob merra) l `createRayMaterial`:
+ * nefs l-pixels dyal MeshBasicMaterial({ map: rayTex }) bla ACES / sRGB f kol pixel.
+ */
+export const createToneMappedTexture = (renderer: THREE.WebGLRenderer, source: HTMLCanvasElement) => {
+  const { width: w, height: h } = source;
+  const src = source.getContext("2d")!.getImageData(0, 0, w, h).data;
+  const lut = new Float32Array(256);
+  for (let i = 0; i < 256; i++) lut[i] = new THREE.Color().setRGB(i / 255, 0, 0, THREE.SRGBColorSpace).r; // sRGB -> linéaire
+  const aces = renderer.toneMapping === THREE.ACESFilmicToneMapping;
+  const data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const row = (h - 1 - y) * w * 4; // flipY b7al CanvasTexture
+    for (let x = 0; x < w; x++) {
+      const s = (y * w + x) * 4, d = row + x * 4;
+      const r = lut[src[s]], g = lut[src[s + 1]], b = lut[src[s + 2]];
+      const o = aces ? toneMapToOutput(r, g, b, renderer.toneMappingExposure) : [OETF(r), OETF(g), OETF(b)];
+      data[d] = Math.round(o[0] * 255); data[d + 1] = Math.round(o[1] * 255); data[d + 2] = Math.round(o[2] * 255);
+      data[d + 3] = src[s + 3];
+    }
+  }
+  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+};
+
+/** Plan additif (chou3a3) b texture pré-tonemappée: nefs l-pixels dyal MeshBasicMaterial (fog compris). Opacité: `uniforms.uOpacity`. */
+export const createRayMaterial = (map: THREE.Texture, opacity: number) => {
+  const uniforms = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), map: { value: map }, uOpacity: { value: opacity } };
+  const material = new THREE.ShaderMaterial({
+    // forceSinglePass: plan wa7ed = wajh wa7ed kay-ban (three kan kay-rsem jouj passes l transparent DoubleSide)
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, fog: true, toneMapped: false, uniforms,
+    vertexShader: /* glsl */ `
+      ${FOG_VERTEX}
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map; uniform float uOpacity;
+      varying vec2 vUv;
+      ${FOG_FRAGMENT_PARS}
+      void main() {
+        vec4 t = texture2D(map, vUv);
+        gl_FragColor = vec4(t.rgb, uOpacity * t.a);
+        #include <fog_fragment>
+      }
+    `,
+  });
+  return { material, uniforms };
 };
 
 /** Kawkab ghamed b hilal m-dwi w ghilaf jawwi (fresnel) + 7al9a dyal ghobar dhahabi */
-export const createPlanet = (radius = 7, glowTex?: THREE.Texture) => {
+export const createPlanet = (radius = 7, glowTex?: THREE.Texture, renderer?: THREE.WebGLRenderer) => {
   const group = new THREE.Group();
   const material = new THREE.ShaderMaterial({
     uniforms: { uLight: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 }, uGain: { value: 1 } },
@@ -490,7 +672,9 @@ export const createPlanet = (radius = 7, glowTex?: THREE.Texture) => {
   group.add(ring);
 
   if (glowTex) {
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3f8cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.16, fog: false }));
+    const halo = renderer
+      ? createGlowSprite(renderer, glowTex, 0x3f8cff, 0.16, { fog: false }).sprite
+      : new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3f8cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.16, fog: false }));
     halo.scale.setScalar(radius * 3.4);
     halo.position.z = -radius;
     halo.renderOrder = -5;

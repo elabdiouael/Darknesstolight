@@ -3,11 +3,13 @@
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import {
-  applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNebula, createNourParticles, createPlanet,
-  createRayTexture, createRubElHizbGeometry, createStarField, disposeScene, goldMaterial,
+  applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowSprite, createGlowTexture, createNebula, createNourParticles,
+  createPlanet, createRayMaterial, createRayTexture, createRubElHizbGeometry, createStarField, createToneMappedTexture, disposeScene,
+  goldMaterial,
 } from "@/lib/three/nour3d";
 import { consumeWarp, getNourMood, isNourHeld, onNourStill } from "@/lib/three/nourMood";
 import { reportSlowFrames, usePerf } from "@/lib/perf";
+import { createFrameGovernor } from "@/lib/three/frameGovernor";
 import styles from "./NourBackground.module.css";
 
 /** Lissage indépendant mn l-framerate */
@@ -24,7 +26,8 @@ const MIN_DPR = 0.75;
  *  - ard dyal zellige (girih) b7al grille holographique, najmat sghar 3D, particules 100% GPU
  *  - interactions: souris (particules kay-hrbou, z-zellige kay-che3el), click = mouja, scroll = dolly,
  *    tebdil dyal l-page = "warp" (daf3a dyal sor3a)
- *  - FPS: canvas opaque, 60 fps max (30 f Équilibré), résolution adaptative, pause mli l-onglet mkhbi
+ *  - FPS: canvas opaque, fps dyal l-écran f Max (60 / 90 / 120 Hz; 30 f Équilibré), résolution adaptative
+ *    f j-jouj jihat (kat-hbet ila l-GPU ma l79ch, w kat-tla3 ila kayn l-blassa), pause mli l-onglet mkhbi
  */
 export const NourBackground = () => {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -37,7 +40,10 @@ export const NourBackground = () => {
     const lite = tier === "medium";
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let dpr = Math.min(window.devicePixelRatio, lite ? 1 : MAX_DPR);
+    // Résolution: kat-bda b l-a9sa, w l-boucle kat-n9es / kat-zid 7sab l-fps l-7a9i9i (Max f tilifoun: ma kat-hbetch t7t 1x)
+    const dprMax = Math.min(window.devicePixelRatio, lite ? 1 : MAX_DPR);
+    const dprMin = Math.min(dprMax, !lite && window.devicePixelRatio >= 2 ? 1 : MIN_DPR);
+    let dpr = dprMax;
     let renderer: THREE.WebGLRenderer;
     try {
       // Canvas opaque (alpha: false): l-navigateur ma kay-7tajch y-khellto m3a l-page f kol frame
@@ -72,20 +78,21 @@ export const NourBackground = () => {
 
     // ---- Sma: nebula (texture m-bakiya merra we7da) ----
     const nebula = createNebula(renderer, lite ? 512 : 1024, lite ? 256 : 512);
-    const neb1 = nebula.layer(0.9, 0.7);
-    neb1.mesh.position.set(0, 4, -58);
-    scene.add(neb1.mesh);
-    // Tabaqa tanya (Max): nefs t-texture b échelle w dawra khra -> s-sma kat-ban 7ayya
-    const neb2 = lite ? null : nebula.layer(0.55, 0.4);
-    if (neb2) { neb2.mesh.position.set(0, 2, -46); neb2.material.uniforms.uRot.value = 2.1; scene.add(neb2.mesh); }
+    // Équilibré: tabaqa we7da. Max: jouj tabaqat (nefs t-texture b échelle w dawra khra -> s-sma kat-ban 7ayya)
+    // f passe we7da (nebula.dual): nefs l-pixels, walakin l-écran kay-t-rsem merra f blast jouj.
+    const neb1 = lite ? nebula.layer(0.9, 0.7) : null;
+    if (neb1) { neb1.mesh.position.set(0, 4, -58); scene.add(neb1.mesh); }
+    const neb = lite ? null : nebula.dual({ scale: 0.9, opacity: 0.7, y: 4, z: -58 }, { scale: 0.55, opacity: 0.4, y: 2, z: -46 });
+    if (neb) scene.add(neb.mesh);
 
     // ---- Kawkab ----
     const glowTex = createGlowTexture();
-    const planet = createPlanet(7, glowTex);
+    const planet = createPlanet(7, glowTex, renderer);
     planet.group.position.set(-21, 11.5, -32);
     scene.add(planet.group);
     const lightDir = new THREE.Vector3();
-    const blueGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x2f6dff, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0.2, fog: false }));
+    // Halos kbar (ta9riban l-écran kaml): couleur pré-tonemappée -> nefs l-pixels b 9ell mn l-7sab f kol pixel
+    const { sprite: blueGlow, uniforms: blueGlowU } = createGlowSprite(renderer, glowTex, 0x2f6dff, 0.2, { fog: false, depthTest: false });
     blueGlow.scale.set(70, 34, 1);
     blueGlow.position.set(0, -9, -34);
     blueGlow.renderOrder = -50;
@@ -114,27 +121,25 @@ export const NourBackground = () => {
     ring2.material.uniforms.uSpeed.value = -0.045;
     starGroup.add(ring2.mesh);
 
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, color: 0xffdc8c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6,
-    }));
+    const { sprite: halo, uniforms: haloU } = createGlowSprite(renderer, glowTex, 0xffdc8c, 0.6);
     halo.scale.setScalar(13);
     halo.position.z = -0.6;
     starGroup.add(halo);
 
     const rayTex = createRayTexture();
+    // Chou3a3: texture pré-tonemappée (ACES / sRGB m-7soubin merra) -> nefs l-pixels, ghir texture + fog f kol pixel
+    const rayToned = createToneMappedTexture(renderer, rayTex.image as HTMLCanvasElement);
     const rays = new THREE.Group();
     const RAYS = lite ? 4 : 6; // plans kbar additifs = overdraw; 6 kafyin
-    const rayMats: { mat: THREE.MeshBasicMaterial; base: number }[] = [];
+    const rayMats: { u: { uOpacity: { value: number } }; base: number }[] = [];
     for (let i = 0; i < RAYS; i++) {
       const base = 0.1 + Math.random() * 0.06;
-      const mat = new THREE.MeshBasicMaterial({
-        map: rayTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: base, side: THREE.DoubleSide,
-      });
+      const { material: mat, uniforms: u } = createRayMaterial(rayToned, base);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + Math.random() * 1.4, 22), mat);
       m.rotation.z = (i / RAYS) * Math.PI;
       m.position.z = -1.2;
       rays.add(m);
-      rayMats.push({ mat, base });
+      rayMats.push({ u, base });
     }
     starGroup.add(rays);
     scene.add(starGroup);
@@ -246,12 +251,18 @@ export const NourBackground = () => {
 
       // ---- Sma ----
       const nebGain = 1 - calm * 0.35 + warp * 0.3;
-      neb1.material.uniforms.uOpacity.value = 0.7 * nebGain;
-      neb1.material.uniforms.uOffset.value.set(t * 0.0016 + ndc.x * 0.006, t * 0.0007 + ndc.y * 0.004);
-      if (neb2) {
-        neb2.material.uniforms.uOpacity.value = 0.4 * nebGain;
-        neb2.material.uniforms.uOffset.value.set(-t * 0.003 + ndc.x * 0.016, t * 0.0012 + ndc.y * 0.01);
-        neb2.material.uniforms.uRot.value = 2.1 + t * 0.004;
+      if (neb1) {
+        neb1.material.uniforms.uOpacity.value = 0.7 * nebGain;
+        neb1.material.uniforms.uOffset.value.set(t * 0.0016 + ndc.x * 0.006, t * 0.0007 + ndc.y * 0.004);
+      }
+      if (neb) {
+        const u = neb.uniforms;
+        u.uOpA.value = 0.7 * nebGain;
+        u.uOffA.value.set(t * 0.0016 + ndc.x * 0.006, t * 0.0007 + ndc.y * 0.004);
+        u.uOpB.value = 0.4 * nebGain;
+        u.uOffB.value.set(-t * 0.003 + ndc.x * 0.016, t * 0.0012 + ndc.y * 0.01);
+        const rotB = 2.1 + t * 0.004;
+        u.uRotB.value.set(Math.sin(rotB), Math.cos(rotB));
       }
 
       // ---- Kawkab: kaydour b chwiya, w l-hilal kay-tbe3 d-dow dyal l-portail ----
@@ -280,8 +291,8 @@ export const NourBackground = () => {
         ring.material.uniforms.uOpacity.value = 0.95 - calm * 0.45;
         ring2.material.uniforms.uTime.value = t;
         ring2.material.uniforms.uOpacity.value = 0.6 - calm * 0.3;
-        halo.material.opacity = 0.6 - calm * 0.28 + Math.sin(t * 1.1) * 0.09 + energy * 0.12 + warp * 0.3;
-        for (const r of rayMats) r.mat.opacity = r.base * (1 - calm * 0.5);
+        haloU.uOpacity.value = 0.6 - calm * 0.28 + Math.sin(t * 1.1) * 0.09 + energy * 0.12 + warp * 0.3;
+        for (const r of rayMats) r.u.uOpacity.value = r.base * (1 - calm * 0.5);
       }
 
       starField.update(k * (1 + warp * 9));
@@ -289,7 +300,7 @@ export const NourBackground = () => {
       goldLight.position.x = 4 + ndc.x * 3;
       goldLight.position.y = 4 + ndc.y * 3;
       blueLight.intensity = 55 + Math.sin(t * 0.9 + 2.0) * 12 + warp * 40;
-      blueGlow.material.opacity = (0.2 - calm * 0.07) * (1 + Math.sin(t * 0.5) * 0.12) + warp * 0.12;
+      blueGlowU.uOpacity.value = (0.2 - calm * 0.07) * (1 + Math.sin(t * 0.5) * 0.12) + warp * 0.12;
 
       // ---- Chouhoub ----
       if (meteor && k > 0) {
@@ -345,42 +356,17 @@ export const NourBackground = () => {
       renderer.render(scene, camera);
     }
 
-    // ---- Boucle: plafond dyal fps + résolution adaptative ----
-    // Max: ~60-72 fps (f écran 144 Hz kan-rendriw frame mn jouj), Équilibré: 30 fps
-    const minInterval = lite ? 1 / 31 : 1 / 75;
+    // ---- Boucle: fps dyal l-écran (Max: 7ta 120 fps, Équilibré: 30) + résolution adaptative f j-jouj jihat ----
+    const gov = createFrameGovernor({
+      maxFps: lite ? 30 : 120, dprMax, dprMin, allowHalf: !lite,
+      setDpr: (v) => { dpr = v; renderer.setPixelRatio(v); pMat.uniforms.uPixelRatio.value = v; },
+      onSlow: () => { reportSlowFrames(); }, // auto: high -> medium -> low (l-effect kay-t3awd b niveau jdid)
+    });
     let raf = 0;
-    let last = performance.now();
-    let avg = 1 / 60;
-    let samples = 0;
-    let acc = 0;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      const raw = (now - last) / 1000;
-      last = now;
-      acc += Math.min(raw, 0.05);
-      if (acc >= minInterval) {
-        t += acc;
-        frame(acc, acc * 60);
-        acc = 0;
-      }
-
-      // Ila l-GPU ma l79ch (< ~45 fps): kan-n9sou r-résolution, w ila ma kfatch kan-hebtou niveau dyal l-performance
-      if (raw < 0.1) {
-        avg += (raw - avg) * 0.08;
-        if (++samples > 70) {
-          samples = 0;
-          if (avg > 1 / 45) {
-            if (dpr > MIN_DPR) {
-              dpr = Math.max(MIN_DPR, dpr - 0.25);
-              renderer.setPixelRatio(dpr);
-              pMat.uniforms.uPixelRatio.value = dpr;
-              avg = 1 / 60;
-            } else if (avg > 1 / 38) {
-              reportSlowFrames(); // high -> medium -> low (l-effect kay-t3awd b niveau jdid)
-            }
-          }
-        }
-      }
+      const dt = gov.tick(now);
+      if (dt > 0) { t += dt; frame(dt, dt * 60); }
     };
 
     // prefers-reduced-motion: mchhed tabt, kay-t3awd ghir ila tbeddel l-mood (page jdida)
@@ -390,19 +376,19 @@ export const NourBackground = () => {
         frame(1, 0);
         still = setInterval(() => { if (!document.hidden) frame(1, 0); }, 500);
       } else {
-        last = performance.now();
+        gov.reset();
         raf = requestAnimationFrame(tick);
       }
     };
     const stop = () => { cancelAnimationFrame(raf); clearInterval(still); };
     // "still" (mushaf) / "hold" (splash, mode focus 3D): l-boucle kat-wqef ga3 -> l-GPU kaml l l-page
     // (FPS dyal l-écran: 60 / 120 / 144 Hz). Mli kat-rje3, l-we9t kay-kmmel men fin wqef (bla 9fza).
-    const canRun = () => !document.hidden && !getNourMood().still && !isNourHeld();
-    const onVisibility = () => { stop(); if (canRun()) start(); };
-    const offStill = onNourStill(onVisibility);
     // Mode pas-à-pas (tasjil dyal l-vidéo promo): l-we9t kay-t7ekkem fih script mn berra, frame b frame
     const w = window as unknown as { __nourManual?: boolean; __nourStep?: (dt: number) => void };
     const manual = w.__nourManual === true;
+    const canRun = () => !manual && !document.hidden && !getNourMood().still && !isNourHeld();
+    const onVisibility = () => { stop(); if (canRun()) start(); };
+    const offStill = onNourStill(onVisibility);
     if (manual) {
       w.__nourStep = (dt: number) => { t += dt; frame(dt, dt * 60); };
       frame(0, 0);
@@ -425,6 +411,7 @@ export const NourBackground = () => {
       disposeScene(scene);
       nebula.dispose();
       rayTex.dispose();
+      rayToned.dispose();
       glowTex.dispose();
       renderer.dispose();
       renderer.domElement.remove();

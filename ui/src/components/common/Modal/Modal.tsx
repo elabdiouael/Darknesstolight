@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./Modal.module.css";
 
 interface ModalProps {
@@ -14,6 +15,7 @@ interface ModalProps {
 }
 
 export const Modal = ({ open, onClose, title, children, width = 520 }: ModalProps) => {
+  useNourHold(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

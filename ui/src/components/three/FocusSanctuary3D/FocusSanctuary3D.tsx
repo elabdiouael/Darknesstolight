@@ -23,10 +23,9 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { buzz } from "@/lib/adhkarStore";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
+import { createFrameGovernor } from "@/lib/three/frameGovernor";
 import styles from "./FocusSanctuary3D.module.css";
 
-/** ~90 fps max l l-WebGL (l-UI kay-b9a b l-fps dyal l-écran) */
-const FRAME_MS = 1000 / 90 - 0.5;
 
 const BEADS = 33;
 const TARGETS = [33, 99, 100, 1000, 0];
@@ -246,8 +245,10 @@ export const FocusSanctuary3D = ({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: "high-performance" });
     } catch { mount.parentElement?.classList.add(styles.noGl); return; }
-    const dpr = Math.min(window.devicePixelRatio, lite ? 1.25 : 1.75);
-    renderer.setPixelRatio(dpr);
+    // Résolution adaptative (governor): kat-bda b l-a9sa w kat-hbet ghir ila l-fps ta7 (Max: ma kat-hbetch t7t 1.25x)
+    const dprMax = Math.min(window.devicePixelRatio, lite ? 1.25 : 1.75);
+    const dprMin = Math.min(dprMax, lite ? 1 : 1.25);
+    renderer.setPixelRatio(dprMax);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -267,7 +268,7 @@ export const FocusSanctuary3D = ({
     const floor = low ? null : createGirihFloor(80, 0.42);
     if (floor) { floor.mesh.position.set(0, -6.2, -8); scene.add(floor.mesh); }
     const particles = createNourParticles(lite ? 220 : 480, [24, 16, 12], 0.9, 60);
-    particles.material.uniforms.uPixelRatio.value = dpr;
+    particles.material.uniforms.uPixelRatio.value = dprMax;
     scene.add(particles.points);
 
     // Rig: kolchi li kay-tbe3 l-misbaha (dayra + bab + hala)
@@ -366,14 +367,16 @@ export const FocusSanctuary3D = ({
     ro.observe(mount); ro.observe(stage);
 
     // ---- Boucle ----
-    let raf = 0, last = performance.now(), t = 0, vis = live.current.phase, lastCyc = -1;
+    // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) — 9bel plafond 90 = ghir 60 fps f écran 120 Hz
+    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
+    gov.reset();
+    let raf = 0, t = 0, vis = live.current.phase, lastCyc = -1;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (document.hidden) { last = now; return; }
-      // Plafond ~90 fps: f écran 144 / 240 / 360 Hz ma kan-rendriwch WebGL f kol frame -> l-GPU yb9a l l-UI
-      if (now - last < FRAME_MS) return;
-      const dt = Math.min((now - last) / 1000, 0.1);
-      last = now; t += dt;
+      if (document.hidden) { gov.reset(now); return; }
+      const dt = Math.min(gov.tick(now), 0.1);
+      if (!dt) return;
+      t += dt;
       const L = live.current, d = drag.current;
       // Spring: l-phase visuelle kat-tbe3 l-phase l-7a9i9iya (reset = snap)
       if (L.phase < vis - SLOTS) vis = L.phase;

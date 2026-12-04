@@ -839,7 +839,7 @@ body:global(.ltd-focus) .toTop { display: none; }
   /* @property animé = repaint f kol frame: kaydour ghir f hover dyal l-avatar */
   animation-play-state: paused;
 }
-:global(*:hover) > .meRing { animation-play-state: running; }
+@media (hover: hover) { :global(*:hover) > .meRing { animation-play-state: running; } }
 :global(html:is([data-perf="medium"], [data-perf="low"])) .meRing { animation: none; opacity: 0.5; }
 
 /* Écrans moyens: n-sghrou b chwiya bla ma ykhrej walou */
@@ -859,3 +859,9 @@ body:global(.ltd-focus) .toTop { display: none; }
   .hud { padding: 6px 9px !important; }
 }
 @media (max-width: 360px) { .hud strong { display: none !important; } }
+
+/* Tilifoun: l-bar w d-dock 85-95% opaques -> l-blur ma kay-banch (nefs ç-çoura, m-tester pixel b pixel), walakin
+   l-canvas 3D kay-t7errek t7thom -> l-GPU kan y-3awd y-7seb l-blur dyalhom f kol frame. */
+@media (pointer: coarse) {
+  .bar, .dock { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

@@ -11,6 +11,7 @@ import { ADHAN_VOICES, DUA_AFTER_ADHAN, getPlayingAdhan, playAdhan, stopAdhan, s
 import { FARD, PrayerId } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, SalatSettings } from "@/lib/salatStore";
 import { Select } from "@/components/common/Select/Select";
+import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./AdhanPanel.module.css";
 
 const PRE = [0, 5, 10, 15, 30];
@@ -143,6 +144,7 @@ export const AdhanPanel = ({ settings, onChange }: { settings: SalatSettings; on
 export const AdhanRinging = ({ prayer, time, iqama, onClose }: { prayer: string | null; time: string; iqama: string | null; onClose: () => void }) => {
   const { t } = useI18n();
   const playing = useAdhanPlaying();
+  useNourHold(!!prayer);
   useEffect(() => {
     if (!prayer) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };

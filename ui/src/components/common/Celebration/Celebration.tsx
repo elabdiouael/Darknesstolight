@@ -3,6 +3,7 @@
 // Ihtifal dyal nour: confettis dhahabiyin (canvas) mli kaytsjel checkpoint, w overlay kbir mli tkemmel l-khatma
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./Celebration.module.css";
 
 interface Opts { x?: number; y?: number; big?: boolean; title?: string; subtitle?: string }
@@ -22,6 +23,7 @@ export const CelebrationProvider = ({ children }: { children: React.ReactNode })
   const raf = useRef(0);
   const loop = useRef<() => void>(() => {});
   const [overlay, setOverlay] = useState<{ title: string; subtitle?: string } | null>(null);
+  useNourHold(!!overlay);
 
   // Loop dyal l-animation f ref (kay3iyet 3la rasso b requestAnimationFrame)
   useEffect(() => {
