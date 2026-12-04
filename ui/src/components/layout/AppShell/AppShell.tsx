@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
-import { BookOpen, Brain, User, Sparkles, Flame, HandHeart, Clock, HeartHandshake, Home, Command, ArrowUp } from "lucide-react";
+import { BookOpen, BookOpenText, Brain, User, Sparkles, Flame, HandHeart, Clock, HeartHandshake, Home, Command, ArrowUp } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getToken } from "@/services/api/axiosConfig";
 import { Me, userService } from "@/services/api/khatmaService";
@@ -116,6 +116,7 @@ export const AppShell = ({
 
   const links = [
     { href: "/home", label: t("nav.home"), icon: Home },
+    { href: "/quran", label: t("nav.quran"), icon: BookOpenText },
     { href: "/khatma", label: t("nav.khatmas"), icon: BookOpen },
     { href: "/hifd", label: t("nav.hifd"), icon: Brain },
     { href: "/salat", label: t("nav.salat"), icon: Clock },
@@ -125,9 +126,10 @@ export const AppShell = ({
   ];
 
   const isActive = (href: string) => pathname.startsWith(href);
-  const showDock = links.some((l) => l.href === pathname);
-  // Dock dyal tilifoun: 4 espaces + l-bouton d-dawra (Launcher) f l-west. Hifd / Dou'a / Profil f l-Launcher.
-  const DOCK = ["/home", "/khatma", "/salat", "/adhkar"];
+  // /quran = l-mushaf: 3ndo rail dyalo l-te7t f tilifoun (b7al /khatma/[id]) -> bla dock
+  const showDock = links.some((l) => l.href === pathname) && pathname !== "/quran";
+  // Dock dyal tilifoun: 4 espaces + l-bouton d-dawra (Launcher) f l-west. Khatmas / Hifd / Dou'a / Profil f l-Launcher.
+  const DOCK = ["/home", "/quran", "/salat", "/adhkar"];
   const dockLinks = links.filter((l) => DOCK.includes(l.href));
   const current = links.find((l) => isActive(l.href));
   const orbPage = current && !DOCK.includes(current.href) ? current : null;

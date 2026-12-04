@@ -6,7 +6,7 @@ import {
   AnimatePresence, motion, MotionConfig, PanInfo, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, Variants,
 } from "framer-motion";
 import {
-  ArrowLeft, Bookmark, ChevronLeft, ChevronRight, List, Search, Share2, Activity as ActivityIcon,
+  ArrowLeft, BookOpen, Bookmark, ChevronLeft, ChevronRight, List, Search, Share2, Activity as ActivityIcon,
   X, Check, Crown, Headphones, Mic, Maximize2, Minimize2, ChevronsDown, Compass, Heart, Timer, Highlighter, History, Target, EyeOff, Moon,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -118,6 +118,16 @@ const flipVariants = (flip: PageFlip, sp: number): Variants => {
 /** La page fin kaybda kol juz2 (l-3alamat dyal l-scrubber) */
 const JUZ_PAGES = Array.from({ length: 30 }, (_, i) => { const s = juzStart(i + 1); return pageOf(s.surah, s.ayah); });
 const NO_POS: Record<string, { surah: number; ayah: number }> = {};
+/** 9raya 7orra (/quran, bla khatma): blasst "ltd.reader.pos" + 3lamat l-wqof dyal l-user (localStorage, bla serveur) */
+const FREE_KEY = "quran";
+const MARK_KEY = "ltd.quran.mark";
+type Pos = { surah: number; ayah: number };
+const validPos = (p: unknown): Pos | null => {
+  const x = p as Partial<Pos> | null;
+  if (!x || !Number.isInteger(x.surah) || !Number.isInteger(x.ayah)) return null;
+  const s = x.surah as number, a = x.ayah as number;
+  return s >= 1 && s <= 114 && a >= 1 && a <= getSurah(s).verses ? { surah: s, ayah: a } : null;
+};
 const NO_REVEAL = new Set<string>();
 
 /** Bach l-ba7t f l-ayat ykhdem bla tachkil */
@@ -174,7 +184,18 @@ const SessionChip = ({ pages, onTick }: { pages: number; onTick: (seconds: numbe
   );
 };
 
-export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
+/** `khatmaId` ma kaynch = 9raya 7orra dyal l-mushaf (page /quran): bla checkpoint dyal serveur, 3lama local */
+export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
+  const free = !khatmaId;
+  const posKey = khatmaId ?? FREE_KEY;
+  // 9raya 7orra: nbdaw mn akhir page t-7lat, wla l-3lama, wla l-Fati7a (AppShell kay-rendri ghir f l-client -> localStorage dghya)
+  const [freeStart] = useState<Pos | null>(() => {
+    if (khatmaId) return null;
+    try {
+      const pos = (JSON.parse(localStorage.getItem("ltd.reader.pos") ?? "{}") as typeof NO_POS)[FREE_KEY];
+      return validPos(pos) ?? validPos(JSON.parse(localStorage.getItem(MARK_KEY) ?? "null")) ?? { surah: 1, ayah: 1 };
+    } catch { return { surah: 1, ayah: 1 }; }
+  });
   const { t, lang, surahName, surahMeaning } = useI18n();
   const { refreshMe } = useMe();
   const toast = useToast();
@@ -186,8 +207,10 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
 
   const [, setPositions] = useLocalState<Record<string, { surah: number; ayah: number }>>("ltd.reader.pos", NO_POS);
   const [resume, setResume] = useState<{ surah: number; ayah: number } | null>(() => {
-    try { return (JSON.parse(localStorage.getItem("ltd.reader.pos") ?? "{}") as typeof NO_POS)[khatmaId] ?? null; } catch { return null; }
+    if (!khatmaId) return null;
+    try { return (JSON.parse(localStorage.getItem("ltd.reader.pos") ?? "{}") as typeof NO_POS)[posKey] ?? null; } catch { return null; }
   });
+  const [mark, setMark] = useLocalState<Pos | null>(MARK_KEY, null);
 
   // Mode mémorisation: clés "surah:ayah"
   const [revealed, setRevealed] = useState<{ key: string; ids: Set<string> }>({ key: "", ids: NO_REVEAL });
@@ -237,8 +260,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const [notFound, setNotFound] = useState(false);
 
   // Unified anchor (surah, ayah) -> stays anchored seamlessly across ALL page units (Madani, Thumn, Rub', Hizb, Multi-Page, Custom Ayahs, Surah)
-  const [anchor, setAnchor] = useState<{ surah: number; ayah: number } | null>(null);
-  const [reciteSurah, setReciteSurah] = useState<number>(1);
+  const [anchor, setAnchor] = useState<{ surah: number; ayah: number } | null>(freeStart);
+  const [reciteSurah, setReciteSurah] = useState<number>(freeStart?.surah ?? 1);
   const pendingPlayAyah = useRef<number | null>(null);
 
   // Multi-chapter cache (key = `${lang}:${surahId}`) + multi-surah Tajweed map
@@ -265,7 +288,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const [gotoOpen, setGotoOpen] = useState(false);
   const [gotoTab, setGotoTab] = useState<GotoTab>("juz");
   const [gotoPage, setGotoPage] = useState("");
-  const [gotoHizbPick, setGotoHizbPick] = useState(1);
+  const [gotoHizbPick, setGotoHizbPick] = useState(() => (freeStart ? thumnOf(freeStart.surah, freeStart.ayah).hizb : 1));
   const [autoScroll, setAutoScroll] = useState(false);
   const [sessionPages, setSessionPages] = useState(0);
 
@@ -275,7 +298,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   // -> ma kayn 7ta recalcul dyal style l l-ktab kaml f kol 7araka dyal souris)
   const lampRef = useRef<HTMLSpanElement>(null);
   const rulerRef = useRef<HTMLSpanElement>(null);
-  const [pendingScroll, setPendingScroll] = useState<{ surah: number; ayah: number } | null>(null);
+  const [pendingScroll, setPendingScroll] = useState<{ surah: number; ayah: number } | null>(freeStart);
 
   // Scroll-Triggered + Parallax + Spring Physics Motion Values
   // (scroll dyal l-page kamla: l-ktab howa l-page — target: stageRef kan kay-tlanca 9bel ma l-ref yt-hydrata)
@@ -293,10 +316,12 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
 
   // ---------- Chargement khatma + polling ----------
   const loadActivity = useCallback(() => {
+    if (!khatmaId) return;
     khatmaService.activity(Number(khatmaId)).then(setActivity).catch(() => {});
   }, [khatmaId]);
 
   useEffect(() => {
+    if (!khatmaId) return; // 9raya 7orra: l-bdya f freeStart
     let alive = true;
     khatmaService.get(khatmaId)
       .then((k) => {
@@ -403,10 +428,10 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   // Save last opened position
   useEffect(() => {
     if (!anchor || !chapters[`${lang}:${primarySurah}`]) return;
-    setPositions((p) => (p[khatmaId]?.surah === primarySurah && p[khatmaId]?.ayah === primaryAyah
+    setPositions((p) => (p[posKey]?.surah === primarySurah && p[posKey]?.ayah === primaryAyah
       ? p
-      : { ...p, [khatmaId]: { surah: primarySurah, ayah: primaryAyah } }));
-  }, [anchor, chapters, lang, primarySurah, primaryAyah, khatmaId, setPositions]);
+      : { ...p, [posKey]: { surah: primarySurah, ayah: primaryAyah } }));
+  }, [anchor, chapters, lang, primarySurah, primaryAyah, posKey, setPositions]);
 
   // Mode focus (Khalwa)
   useEffect(() => {
@@ -581,9 +606,11 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   }, []);
 
   // ---------- Calculs ----------
-  const checkpointG = khatma ? globalIndex(khatma.currentSurah, khatma.currentAyah) : 0;
-  const hasStarted = khatma ? khatmaProgress(khatma.currentSurah, khatma.currentAyah, khatma.completed) > 0 : false;
-  const progress = khatma ? khatmaProgress(khatma.currentSurah, khatma.currentAyah, khatma.completed) : 0;
+  // Checkpoint: dyal l-khatma (serveur) wla l-3lama dyal l-9raya l-7orra (local)
+  const cp: Pos | null = khatma ? { surah: khatma.currentSurah, ayah: khatma.currentAyah } : free ? validPos(mark) : null;
+  const checkpointG = cp ? globalIndex(cp.surah, cp.ayah) : 0;
+  const progress = cp ? khatmaProgress(cp.surah, cp.ayah, !!khatma?.completed) : 0;
+  const hasStarted = free ? !!cp : progress > 0;
 
   const pointsFor = (s: number, ayah: number) => {
     const target = globalIndex(s, ayah);
@@ -592,10 +619,10 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   };
 
   const ayahState = (s: number, ayah: number) => {
-    if (!khatma) return "";
-    const g = globalIndex(s, ayah);
-    if (s === khatma.currentSurah && ayah === khatma.currentAyah && hasStarted) return styles.isCheckpoint;
-    if (hasStarted && g < checkpointG) return styles.isRead;
+    if (!cp) return "";
+    if (s === cp.surah && ayah === cp.ayah && hasStarted) return styles.isCheckpoint;
+    // 9raya 7orra: l-3lama ghir blassa, machi "9rit kolchi 9bel"
+    if (!free && hasStarted && globalIndex(s, ayah) < checkpointG) return styles.isRead;
     return "";
   };
 
@@ -627,7 +654,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   }, [isVisible, navigateTo]);
 
   useEffect(() => {
-    goCheckpointRef.current = () => { if (khatma) goSurah(khatma.currentSurah, khatma.currentAyah); };
+    goCheckpointRef.current = () => { if (cp) goSurah(cp.surah, cp.ayah); };
   });
 
   const saveKhatira = async (content: string) => {
@@ -660,8 +687,17 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   };
 
   const doCheckpoint = async () => {
-    if (!selected || !khatma) return;
+    if (!selected) return;
     const { surah: s, verse } = selected;
+    if (free) {
+      setMark({ surah: s, ayah: verse.id });
+      setBurst(`${s}:${verse.id}`);
+      setTimeout(() => setBurst(null), 1400);
+      toast(t("quran.marked"));
+      setSelected(null);
+      return;
+    }
+    if (!khatma) return;
     const pts = pointsFor(s, verse.id);
     const ayahsRead = pts / POINTS_PER_AYAH;
     setBusy("checkpoint");
@@ -711,7 +747,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
     );
   }
 
-  if (!khatma || !anchor || !view || !firstLeaf || !lastLeaf) {
+  if ((!free && !khatma) || !anchor || !view || !firstLeaf || !lastLeaf) {
     return <PageLoader label={t("common.loadingShort")} />;
   }
 
@@ -722,7 +758,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const currentPageEnd = lastLeaf.pageTo;
   const currentJuz = juzOf(primarySurah, primaryAyah);
   const currentThumn = thumnOf(primarySurah, primaryAyah);
-  const isCp = (s: number, id: number) => khatma.currentSurah === s && khatma.currentAyah === id && hasStarted;
+  const isCp = (s: number, id: number) => !!cp && cp.surah === s && cp.ayah === id && hasStarted;
   const hasCpOnView = leaves.some((lf) => hasStarted && checkpointG >= lf.globalFrom && checkpointG <= lf.globalTo);
 
   const goPage = (n: number) => {
@@ -763,7 +799,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
   const unitSub = `${surahName(meta)} · ${t("common.juz")} ${currentJuz} · ${t("studio.hizb")} ${currentThumn.hizb}`;
 
   // ---------- HUD ----------
-  const cpJuz = khatma.completed ? 31 : hasStarted ? juzOf(khatma.currentSurah, khatma.currentAyah) : 0;
+  const cpJuz = khatma?.completed ? 31 : hasStarted && cp ? juzOf(cp.surah, cp.ayah) : 0;
   const scrubPage = scrub ?? currentPageNo;
   const scrubStart = pageStart(scrubPage);
   const scrubJuz = juzOf(scrubStart.surah, scrubStart.ayah);
@@ -861,7 +897,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
           <SilkBookmarkRibbon
             active={hasCpOnView}
             title={t("reader.goCheckpoint")}
-            onClick={() => goSurah(khatma.currentSurah, khatma.currentAyah)}
+            onClick={() => cp && goSurah(cp.surah, cp.ayah)}
             className={styles.silkRibbon}
           />
         )}
@@ -1093,11 +1129,23 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
         transition={{ type: "spring", stiffness: 280, damping: 28 }}
         className={`glass-panel ${styles.top}`}
       >
-        <Link href="/khatma" className={styles.back} aria-label={t("reader.back")}><ArrowLeft size={17} /> <span className={styles.hideSm}>{t("reader.back")}</span></Link>
-        <div className={styles.titleBox}>
-          <span className={styles.tplName}>{tpl.glyph} {t(`tpl.${tpl.id}` as DictKey)}</span>
-          <h1 className={styles.title}>{khatma.title}</h1>
-        </div>
+        {khatma ? (
+          <>
+            <Link href="/khatma" className={styles.back} aria-label={t("reader.back")}><ArrowLeft size={17} /> <span className={styles.hideSm}>{t("reader.back")}</span></Link>
+            <div className={styles.titleBox}>
+              <span className={styles.tplName}>{tpl.glyph} {t(`tpl.${tpl.id}` as DictKey)}</span>
+              <h1 className={styles.title}>{khatma.title}</h1>
+            </div>
+          </>
+        ) : (
+          <>
+            <Link href="/home" className={styles.back} aria-label={t("nav.home")}><ArrowLeft size={17} /> <span className={styles.hideSm}>{t("nav.home")}</span></Link>
+            <div className={styles.titleBox}>
+              <span className={styles.tplName}>✦ {t("quran.kicker")}</span>
+              <h1 className={styles.title}>{t("quran.title")}</h1>
+            </div>
+          </>
+        )}
         {lang !== "ar" && (
           <div className={styles.segment}>
             {(["mushaf", "translation"] as Mode[]).map((m) => (
@@ -1108,7 +1156,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
             ))}
           </div>
         )}
-        <div className={styles.topActions}>
+        {khatma ? <div className={styles.topActions}>
           <div className={styles.members}>
             {khatma.members.slice(0, 5).map((m) => (
               <span key={m.id} title={m.username} className={styles.mAvatar}>
@@ -1119,7 +1167,11 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
           </div>
           <button type="button" className="icon-btn" onClick={() => setActivityOpen((v) => !v)} title={t("reader.activity")} aria-label={t("reader.activity")}><ActivityIcon size={17} /></button>
           <button type="button" className="btn-gold" onClick={() => setShareOpen(true)}><Share2 size={16} /> <span className={styles.hideSm}>{t("share.title")}</span></button>
-        </div>
+        </div> : (
+          <div className={styles.topActions}>
+            <Link href="/khatma" className="btn-ghost" title={t("nav.khatmas")}><BookOpen size={16} /> <span className={styles.hideSm}>{t("nav.short.khatmas")}</span></Link>
+          </div>
+        )}
         <span className={styles.topFill} style={{ transform: `scaleX(${progress / 100})` }} aria-hidden />
       </motion.header>
 
@@ -1215,8 +1267,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
           <i className={styles.railSep} aria-hidden />
           <button type="button" className={styles.rb} aria-label={t("audio.play")}
             onClick={() => startRecitation(
-              khatma.currentSurah === primarySurah && hasStarted ? khatma.currentSurah : primarySurah,
-              khatma.currentSurah === primarySurah && hasStarted ? khatma.currentAyah : primaryAyah
+              primarySurah,
+              cp && cp.surah === primarySurah && hasStarted ? cp.ayah : primaryAyah
             )}>
             <Headphones size={19} /><span>{t("audio.play")}</span>
           </button>
@@ -1226,9 +1278,11 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
           })}>
             <Mic size={19} /><span>{t("reader.tasmiaPage")}</span>
           </button>
-          <button type="button" className={`${styles.rb} ${styles.rbGold}`} aria-label={t("reader.goCheckpoint")} onClick={() => goSurah(khatma.currentSurah, khatma.currentAyah)}>
-            <Bookmark size={19} /><span>{t("reader.goCheckpoint")}</span>
-          </button>
+          {cp && (
+            <button type="button" className={`${styles.rb} ${styles.rbGold}`} aria-label={t(free ? "quran.goMark" : "reader.goCheckpoint")} onClick={() => goSurah(cp.surah, cp.ayah)}>
+              <Bookmark size={19} /><span>{t(free ? "quran.goMark" : "reader.goCheckpoint")}</span>
+            </button>
+          )}
           <i className={styles.railSep} aria-hidden />
           <ReaderSettings prefs={prefs} onChange={setPrefs} onReset={resetPrefs} canSpread={wide}
             rail={{ wrap: styles.railItem, trigger: styles.rb, active: styles.rbOn, panel: styles.railPop }} />
@@ -1417,11 +1471,15 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
               <div className={`fx-pop ${styles.ringMid}`}><strong>{progress.toFixed(1)}<i>%</i></strong><small>{t("reader.hud.progress")}</small></div>
             </div>
             <div className={styles.hMeta}>
-              <span className={styles.hLabel}><Bookmark size={12} /> {t("card.at")}</span>
-              <strong>{surahName(getSurah(khatma.currentSurah))} · {khatma.currentAyah}</strong>
-              <small>{t("common.juz")} {juzOf(khatma.currentSurah, khatma.currentAyah)}</small>
+              <span className={styles.hLabel}><Bookmark size={12} /> {t(free ? "quran.mark" : "card.at")}</span>
+              {cp ? (
+                <>
+                  <strong>{surahName(getSurah(cp.surah))} · {cp.ayah}</strong>
+                  <small>{t("common.juz")} {juzOf(cp.surah, cp.ayah)}</small>
+                </>
+              ) : <small>{t("quran.noMark")}</small>}
             </div>
-            {khatma.completed && <div className={styles.completed}>✦ {t("reader.completedBanner")} ✦</div>}
+            {khatma?.completed && <div className={styles.completed}>✦ {t("reader.completedBanner")} ✦</div>}
           </motion.section>
 
           <motion.section
@@ -1451,10 +1509,12 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 26, delay: 0.17 }}
-            className={`glass-panel fx-card ${styles.hCard} ${styles.hWird} ${wirdDone >= wirdGoal ? styles.hDone : ""}`}
+            className={`glass-panel fx-card ${styles.hCard} ${styles.hWird} ${wirdGoal > 0 && wirdDone >= wirdGoal ? styles.hDone : ""}`}
           >
             <span className={styles.hLabel}><Target size={12} /> {t("reader.wird")}</span>
-            <strong className={`fx-pop ${styles.nowNum}`}>{Math.min(wirdDone, wirdGoal)}<i>/{wirdGoal}</i></strong>
+            {wirdGoal > 0
+              ? <strong className={`fx-pop ${styles.nowNum}`}>{Math.min(wirdDone, wirdGoal)}<i>/{wirdGoal}</i></strong>
+              : <strong className={`fx-pop ${styles.nowNum}`}>{wirdDone}<i> {t("reader.page")}</i></strong>}
             <div className={styles.wirdSegs}>
               {Array.from({ length: wirdSegs }, (_, i) => <i key={i} className={i < wirdLit ? styles.wOn : ""} />)}
             </div>
@@ -1472,12 +1532,12 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
             <div className={styles.jMap}>
               {Array.from({ length: 30 }, (_, i) => (
                 <button key={i} type="button" aria-label={`${t("common.juz")} ${i + 1}`} onClick={() => goJuz(i + 1)}
-                  className={`${i + 1 < cpJuz ? styles.jRead : ""} ${i + 1 === cpJuz ? styles.jCp : ""} ${currentJuz === i + 1 ? styles.jHere : ""}`}>{i + 1}</button>
+                  className={`${!free && i + 1 < cpJuz ? styles.jRead : ""} ${i + 1 === cpJuz ? styles.jCp : ""} ${currentJuz === i + 1 ? styles.jHere : ""}`}>{i + 1}</button>
               ))}
             </div>
           </motion.section>
 
-          {resume && pageOf(resume.surah, resume.ayah) !== pageOf(khatma.currentSurah, khatma.currentAyah) && (
+          {resume && cp && pageOf(resume.surah, resume.ayah) !== pageOf(cp.surah, cp.ayah) && (
             <button type="button" className={`btn-ghost ${styles.resume}`} onClick={() => { goSurah(resume.surah, resume.ayah); setResume(null); }}>
               <History size={16} /> {t("reader.resume", { n: pageOf(resume.surah, resume.ayah) })}
             </button>
@@ -1545,8 +1605,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
                   </label>
                   <ul className={styles.surahList}>
                     {filtered.map((s) => {
-                      const done = hasStarted && (s.id < khatma.currentSurah || (s.id === khatma.currentSurah && khatma.currentAyah >= s.verses));
-                      const cp = s.id === khatma.currentSurah && hasStarted;
+                      const done = !free && hasStarted && !!cp && (s.id < cp.surah || (s.id === cp.surah && cp.ayah >= s.verses));
+                      const here = !!cp && s.id === cp.surah && hasStarted;
                       return (
                         <li key={s.id}>
                           <button type="button" className={`${styles.surahItem} ${s.id === primarySurah ? styles.surahOn : ""}`} onClick={() => goSurah(s.id)}>
@@ -1555,7 +1615,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
                               <strong>{surahName(s)}</strong>
                               <small>{lang !== "ar" ? surahMeaning(s) : s.translit} · {s.verses}</small>
                             </span>
-                            {cp ? <Bookmark size={15} className={styles.sCp} /> : done ? <Check size={15} className={styles.sDone} /> : null}
+                            {here ? <Bookmark size={15} className={styles.sCp} /> : done ? <Check size={15} className={styles.sDone} /> : null}
                             <span className={`quran-text ${styles.sAr}`}>{s.ar}</span>
                           </button>
                         </li>
@@ -1636,7 +1696,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
 
       {/* ===== Activité ===== */}
       <AnimatePresence>
-        {activityOpen && (
+        {activityOpen && khatma && (
           <motion.aside
             className={`glass-panel ${styles.activity}`}
             initial={{ opacity: 0, x: 40, scale: 0.96 }}
@@ -1669,7 +1729,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
         surah={selected?.surah ?? primarySurah}
         verse={selected?.verse ?? null}
         isCheckpoint={!!selected && isCp(selected.surah, selected.verse.id)}
-        pointsIfCheckpoint={selected ? pointsFor(selected.surah, selected.verse.id) : 0}
+        pointsIfCheckpoint={selected && !free ? pointsFor(selected.surah, selected.verse.id) : 0}
+        free={free}
         accent={tpl.accent}
         busy={busy}
         reciter={reciter}
@@ -1690,7 +1751,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
 
       <TasmiaModal open={!!tasmia} items={tasmia?.items ?? []} title={tasmia?.title} reciter={reciter} onClose={() => setTasmia(null)} />
 
-      <ShareKhatmaModal open={shareOpen} onClose={() => setShareOpen(false)} khatma={khatma} onUpdated={setKhatma} />
+      {khatma && <ShareKhatmaModal open={shareOpen} onClose={() => setShareOpen(false)} khatma={khatma} onUpdated={setKhatma} />}
     </div>
     </MotionConfig>
   );

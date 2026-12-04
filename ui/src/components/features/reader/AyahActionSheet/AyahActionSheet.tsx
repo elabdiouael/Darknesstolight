@@ -35,6 +35,8 @@ interface Props {
   verse: Verse | null;
   isCheckpoint: boolean;
   pointsIfCheckpoint: number;     // 0 = rje3 l-lor
+  /** 9raya 7orra (/quran): "checkpoint" = 3lama local dyal l-blassa, bla points */
+  free?: boolean;
   accent: string;
   busy: Busy;
   reciter: string;
@@ -103,7 +105,7 @@ export const AyahActionSheet = (props: Props) => {
 /* ============================================================== */
 
 const Studio = ({
-  surah, verse, isCheckpoint, pointsIfCheckpoint, busy, reciter, onReciterChange,
+  surah, verse, isCheckpoint, pointsIfCheckpoint, free, busy, reciter, onReciterChange,
   onHifd, onCheckpoint, onSaveKhatira, onPlayFrom, onTasmia, pageEnd, onClose, onStep, canPrev, canNext, panel, setPanel, onGrab,
 }: StudioProps) => {
   const { t, lang, surahName } = useI18n();
@@ -133,7 +135,7 @@ const Studio = ({
     toast(isFav ? t("studio.unfav") : t("studio.fav"));
   };
 
-  const goingBack = pointsIfCheckpoint <= 0 && !isCheckpoint;
+  const goingBack = !free && pointsIfCheckpoint <= 0 && !isCheckpoint;
 
   const TABS: { id: Panel; icon: React.ElementType; label: string }[] = [
     { id: "tafsir", icon: BookOpenText, label: t("studio.tafsir") },
@@ -208,12 +210,12 @@ const Studio = ({
             {busy === "checkpoint" ? <Loader2 className={styles.spin} /> : goingBack ? <Undo2 /> : <Bookmark />}
           </span>
           <span className={styles.txt}>
-            <strong>{isCheckpoint ? t("sheet.isCheckpoint") : t("sheet.checkpoint")}</strong>
+            <strong>{isCheckpoint ? t(free ? "sheet.isMark" : "sheet.isCheckpoint") : t(free ? "sheet.mark" : "sheet.checkpoint")}</strong>
             {!isCheckpoint && (
-              <small>{goingBack ? t("sheet.checkpoint.back") : t("sheet.checkpoint.desc", { points: pointsIfCheckpoint })}</small>
+              <small>{free ? t("sheet.mark.desc") : goingBack ? t("sheet.checkpoint.back") : t("sheet.checkpoint.desc", { points: pointsIfCheckpoint })}</small>
             )}
           </span>
-          {!isCheckpoint && !goingBack && <span className={styles.range}>+{pointsIfCheckpoint}</span>}
+          {!free && !isCheckpoint && !goingBack && <span className={styles.range}>+{pointsIfCheckpoint}</span>}
         </motion.button>
       </div>
 

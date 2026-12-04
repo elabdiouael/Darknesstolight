@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import {
-  ArrowUp, BookOpen, Brain, Clock, Compass, CornerDownLeft, Flame, HandHeart, HeartHandshake, Home, LogOut, Quote, Search,
+  ArrowUp, BookOpen, BookOpenText, Brain, Clock, Compass, CornerDownLeft, Flame, HandHeart, HeartHandshake, Home, LogOut, Quote, Search,
   Sparkles, User, X, Orbit, ScrollText,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -27,6 +27,7 @@ interface Item { id: string; group: "pages" | "actions" | "adhkar"; label: strin
 
 export const PAGES: { href: string; key: DictKey; icon: React.ElementType; tone: string; desc: DictKey }[] = [
   { href: "/home", key: "nav.home", icon: Home, tone: "#ecd08a", desc: "launch.d.home" },
+  { href: "/quran", key: "nav.quran", icon: BookOpenText, tone: "#7fe0c4", desc: "launch.d.quran" },
   { href: "/khatma", key: "nav.khatmas", icon: BookOpen, tone: "#6fc8ff", desc: "launch.d.khatma" },
   { href: "/hifd", key: "nav.hifd", icon: Brain, tone: "#5fd3a0", desc: "launch.d.hifd" },
   { href: "/salat", key: "nav.salat", icon: Clock, tone: "#7fb2ff", desc: "launch.d.salat" },
