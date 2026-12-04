@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-04 17:18 · 48 files · ~14,691 tokens_
+_llm_extractor v3.0 · 2026-12-04 17:37 · 48 files · ~14,704 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 67, css 44, ts 43, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** tsx 68, css 44, ts 43, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -20,7 +20,7 @@ _llm_extractor v3.0 · 2026-12-04 17:18 · 48 files · ~14,691 tokens_
 - **QuranController**: GET /api/v1/quran/surahs (getAllSurahs) · GET /api/v1/quran/surah/{surahNumber}/audio/{audioEdition} (getSurahWithAudio) · GET /api/v1/quran/surah/{surahNumber}/tafsir/{tafsirEdition} (getSurahWithTafsir) · GET /api/v1/quran/ayah/{surahNumber}/{ayahNumber} (getSpecificAyah) · GET /api/v1/quran/ayah/{surahNumber}/{ayahNumber}/words (getAyahWordByWord) · GET /api/v1/quran/ayah/{surahNumber}/{ayahNumber}/editions/{editions} (getAyahEditions) · GET /api/v1/quran/editions/{type} (getEditions) · GET /api/v1/quran/reciters/audio (getAudioReciters) · GET /api/v1/quran/search (searchQuran) · GET /api/v1/quran/reciters (getReciters) · GET /api/v1/quran/ayah/random (getRandomAyah)
 
 ### Front routes
-- pages: `/` · `/adhkar` · `/adhkar/[id]` · `/auth` · `/dua` · `/hifd` · `/home` · `/khatma` · `/khatma/[id]` · `/profile` · `/salat`
+- pages: `/` · `/adhkar` · `/adhkar/[id]` · `/auth` · `/dua` · `/hifd` · `/home` · `/khatma` · `/khatma/[id]` · `/profile` · `/quran` · `/salat`
 - api: `/api/v1/[...path] [GET,POST,PUT,PATCH,DELETE]`
 
 ### Data models
@@ -98,6 +98,7 @@ Darknesstolight/
         home/ (1 files omitted)
         khatma/ (2 files omitted)
         profile/ (1 files omitted)
+        quran/ (1 files omitted)
         salat/ (1 files omitted)
         layout.tsx
         page.tsx
@@ -1654,4 +1655,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 164 files — see `[omitted]` in Structure
+- omitted (budget): 165 files — see `[omitted]` in Structure
