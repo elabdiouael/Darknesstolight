@@ -1,10 +1,11 @@
 "use client";
 
 // Effets globaux: halo dyal nour kaytbe3 souris + splash "Bismillah" f kol bdya dyal l-app
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePerf } from "@/lib/perf";
+import { holdNour } from "@/lib/three/nourMood";
 import styles from "./Ambient.module.css";
 
 const noop = () => () => {};
@@ -57,10 +58,14 @@ export const Splash = () => {
   const wanted = useSyncExternalStore(noop, shouldShowSplash, () => false);
   const [phase, setPhase] = useState<"wait" | "draw" | "done">("wait");
   const show = wanted && phase !== "done";
+  const releaseBg = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!wanted) return;
     let alive = true;
+    // S-splash opaque kay-ghatti l-background 3D: l-GPU kaml l r-rasm dyal l-basmala (kay-rje3 f l-khrouj)
+    const release = holdNour();
+    releaseBg.current = release;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // N-tsennaw l-khatt (Amiri Quran) bach r-rasm dyal l-basmala ykoun b l-khatt s7i7 (max 1.2s)
@@ -73,11 +78,14 @@ export const Splash = () => {
       setPhase("draw");
       done = setTimeout(() => alive && setPhase("done"), reduced ? 900 : SPLASH_MS);
     });
-    return () => { alive = false; clearTimeout(done); document.body.style.overflow = prev; };
+    return () => { alive = false; clearTimeout(done); release(); document.body.style.overflow = prev; };
   }, [wanted]);
 
   useEffect(() => {
-    if (phase === "done") document.body.style.overflow = "";
+    if (phase !== "done") return;
+    document.body.style.overflow = "";
+    // L-khrouj (cercle kay-tsedd) kay-kchef l-background: khasso ykoun 7ay
+    releaseBg.current?.();
   }, [phase]);
 
   return (

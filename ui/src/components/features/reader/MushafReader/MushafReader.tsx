@@ -1127,6 +1127,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId: string }) => {
         {/* ===== Rail dyal l-outils ===== */}
         <motion.aside
           className={styles.rail}
+          data-bottom-dock=""
           aria-label={t("settings.title")}
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}

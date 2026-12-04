@@ -1,6 +1,11 @@
 .wrap {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* lvh = l-écran kaml (barre d l-URL mkhbiya): l-canvas ma kay-tbeddelch l-9yass dyalo m3a scroll f tilifoun */
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;

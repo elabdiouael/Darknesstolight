@@ -6,7 +6,7 @@
   translate: -50% 0;
   z-index: 200;
   width: min(780px, calc(100vw - 20px));
-  max-height: 84vh;
+  max-height: 84vh; max-height: 84dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 22px 22px;
@@ -343,7 +343,7 @@
 
 @media (max-width: 640px) {
   .choices { grid-template-columns: 1fr; }
-  .sheet { bottom: 0; border-radius: 26px 26px 0 0; width: 100vw; max-height: 90vh; }
+  .sheet { bottom: 0; border-radius: 26px 26px 0 0; width: 100vw; max-height: 90vh; max-height: 90dvh; }
   .preview { font-size: 1.4rem; }
   .audioEnd { width: 100%; justify-content: space-between; }
 }

@@ -231,6 +231,35 @@
 @media (max-width: 380px) {
   .kpis { display: none; }
 }
+/* Tilifoun 9sir (iPhone SE, Android sghar): l-misbaha kat-sghar chwiya bach n-nass w les boutons y-b9aw bayninin kamlin */
+@media (max-width: 900px) and (max-height: 700px) and (orientation: portrait) {
+  .root { grid-template-rows: auto minmax(150px, 1fr) auto auto; gap: 8px; }
+  .codex { max-height: 42dvh; padding: 12px 14px; gap: 8px; }
+  .codex { --fk: 0.7; }
+  .phrases button { padding: 5px 12px; font-size: 0.98rem; }
+  .dock { padding: 8px 8px 8px 12px; }
+  .tap { width: 64px; height: 64px; }
+  .tap b { font-size: 1.3rem; }
+  .nav { width: 40px; height: 40px; }
+}
+/* Tilifoun mbeddel (paysage): l-codex 3la jenb w l-misbaha f l-west (b7al PC) -> kolchi kay-dkhol f l-écran */
+@media (orientation: landscape) and (max-height: 520px) {
+  .root {
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "codex stage" "codex dock";
+    gap: 8px 14px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .codex { align-self: stretch; max-height: 100%; padding: 12px 14px; gap: 8px; }
+  .codex { --fk: 0.7; }
+  .core { width: 48cqmin; }
+  .hint { display: none; }
+  .dock { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .tap { width: 60px; height: 60px; }
+  .nav { width: 40px; height: 40px; }
+}
 /* Écran 9sir (tilifoun mbeddel / laptop sghir): codex 9sir */
 @media (max-height: 640px) and (min-width: 901px) {
   .codex { padding: 16px 18px; gap: 10px; }

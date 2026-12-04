@@ -17,7 +17,7 @@ import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNourParticles,
   createRubElHizbGeometry, disposeScene, goldMaterial,
 } from "@/lib/three/nour3d";
-import { triggerWarp } from "@/lib/three/nourMood";
+import { holdNour, triggerWarp } from "@/lib/three/nourMood";
 import { usePerf } from "@/lib/perf";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
@@ -124,6 +124,8 @@ export const FocusSanctuary3D = ({
   useEffect(() => {
     if (!open) return;
     triggerWarp(1.2);
+    // L-overlay opaque kay-ghatti l-background 3D: n-wqfouh (jouj WebGL f nefs l-wa9t = fps ta7 f tilifoun)
+    const releaseBg = holdNour();
     document.body.classList.add("ltd-focus");
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -132,6 +134,7 @@ export const FocusSanctuary3D = ({
     if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then((l) => { if (alive) lock = l; else void l.release(); }).catch(() => {});
     return () => {
       alive = false;
+      releaseBg();
       document.body.classList.remove("ltd-focus");
       document.body.style.overflow = prev;
       void lock?.release().catch(() => {});

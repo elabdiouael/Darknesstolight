@@ -1,7 +1,7 @@
 /* ===== Launcher: palette (PC) / bottom sheet (tilifoun) ===== */
 .scrim { position: fixed; inset: 0; z-index: 600; background: rgba(1, 5, 9, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .sheet {
-  position: fixed; z-index: 601; left: 50%; top: 12vh; translate: -50% 0; width: min(680px, calc(100vw - 32px)); max-height: 74vh;
+  position: fixed; z-index: 601; left: 50%; top: 12vh; translate: -50% 0; width: min(680px, calc(100vw - 32px)); max-height: 74vh; max-height: 74dvh;
   display: flex; flex-direction: column; overflow: hidden; border-radius: 26px;
   background:
     radial-gradient(90% 40% at 50% 0%, rgba(212, 175, 55, 0.14), transparent 70%),

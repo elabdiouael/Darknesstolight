@@ -142,8 +142,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: min(310px, 78vw);
+  /* 100%: f tilifoun sghir (320px) 78vw kan kay-khrej mn l-panel (dial m9ttou3 w machi f l-west) */
+  width: min(310px, 78vw, 100%);
   aspect-ratio: 1;
+  touch-action: manipulation;
   border: 0;
   border-radius: 50%;
   background:
@@ -159,12 +161,15 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.16s var(--ease-lux), box-shadow 0.3s;
 }
-.dial:hover {
-  box-shadow:
-    0 0 0 1px var(--gold-300),
-    0 36px 75px -18px rgba(0, 0, 0, 0.95),
-    0 0 60px -14px rgba(212, 175, 55, 0.7),
-    inset 0 0 45px rgba(0, 0, 0, 0.75);
+/* Hover ghir b souris: f tilifoun l-hover kay-b9a "lasse9" mor kol lamsa */
+@media (hover: hover) {
+  .dial:hover {
+    box-shadow:
+      0 0 0 1px var(--gold-300),
+      0 36px 75px -18px rgba(0, 0, 0, 0.95),
+      0 0 60px -14px rgba(212, 175, 55, 0.7),
+      inset 0 0 45px rgba(0, 0, 0, 0.75);
+  }
 }
 .dial:active {
   transform: scale(0.96);
@@ -345,6 +350,12 @@
 .hint {
   font-size: 0.78rem;
   color: var(--text-dim);
+}
+
+/* Tilifoun: les objectifs (33 · 99 · 100 · 1000 · ∞) f saff wa7ed metsawi (bla ∞ bo7dou f ster jdid) */
+@media (max-width: 480px) {
+  .targets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .targets button { min-width: 0; padding: 0 4px; }
 }
 
 @media (max-width: 820px) {

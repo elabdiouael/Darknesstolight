@@ -57,6 +57,18 @@
 .iqama b { min-width: 22px; text-align: center; font-size: 0.85rem; color: var(--gold-100); font-variant-numeric: tabular-nums; }
 .iqama button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1px solid var(--border-glass); background: none; color: var(--gold-300); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
 .iqama button:hover { background: rgba(212, 175, 55, 0.14); border-color: var(--border-gold); }
+/* Tilifoun: 5 khanat dyal iqama ma kay-sse3ouch [−] 20 [+] f ster -> r-ra9m l-fo9, l-boutons t7tou (bla tadakhol) */
+@media (max-width: 480px) {
+  .iqama { gap: 5px; }
+  .iqama span { flex-wrap: wrap; justify-content: center; gap: 4px 2px; }
+  .iqama b { order: -1; flex-basis: 100%; font-size: 0.95rem; }
+  .iqama button { width: 22px; height: 22px; }
+}
+@media (max-width: 340px) {
+  .iqama > div { padding-inline: 0; }
+  .iqama span { gap: 4px 1px; }
+  .iqama button { width: 20px; height: 20px; }
+}
 .toggles { display: flex; flex-direction: column; gap: 6px; }
 .toggle {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px;
@@ -73,7 +85,7 @@
 /* ---- L-écran dyal t-tanbih ---- */
 .ringScrim { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: rgba(1, 5, 3, 0.78); backdrop-filter: blur(8px); }
 .ring {
-  position: relative; overflow: hidden; width: min(520px, 100%); max-height: 92vh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  position: relative; overflow: hidden; width: min(520px, 100%); max-height: 92vh; max-height: 92dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 40px 28px 28px; border-radius: 28px; text-align: center; border: 1px solid var(--border-gold);
   background: radial-gradient(90% 60% at 50% 0%, rgba(212, 175, 55, 0.24), transparent 70%), linear-gradient(170deg, rgba(16, 60, 43, 0.98), rgba(4, 14, 10, 0.99));
   box-shadow: var(--shadow-deep), 0 0 90px -20px rgba(212, 175, 55, 0.6);

@@ -64,10 +64,33 @@
 html {
   color-scheme: dark;
   scroll-behavior: smooth;
+  /* ===== App mobile: kolchi tabet f blasto f ay tilifoun =====
+     - text-size-adjust: Android / iOS ma y-kebbrouch l-khatt b rasshom (font boosting, paysage)
+     - tap-highlight: bla l-mourabba3 l-azra9 / r-rmadi mli kat-lmes
+     - overscroll: bla "rubber band" w bla pull-to-refresh -> l-app ma kat-t7errekch kamla */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
+
+/* Bla double-tap zoom w bla t-ta2khir dyal 300 ms f l-lamsa (tasbi7 sri3 = kol lamsa kat-t7seb).
+   :where() -> specificity 0: ay touch-action f module (none / pan-y) kay-ghleb. */
+:where(html, body, *) { touch-action: manipulation; }
+
+/* Lamsa twila 3la bouton / lien: bla sélection d n-nass w bla menu (callout) dyal iOS */
+:where(button, [role="button"], a, nav, label, summary, kbd, .btn-gold, .btn-ghost, .icon-btn) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* iOS: input dakhel label / bouton b user-select: none ma kay-9belch l-ktaba -> n-rej3ouh */
+:where(input, textarea, select, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; }
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(1200px 700px at 85% -10%, rgba(23, 137, 90, 0.18), transparent 60%),
     radial-gradient(900px 600px at -10% 110%, rgba(212, 175, 55, 0.08), transparent 60%),
@@ -77,6 +100,13 @@ body {
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: lining-nums;
   overflow-x: hidden;
+  overscroll-behavior: none;
+}
+/* overflow-x: hidden f body ma kaykfich f tilifoun: ila chi 3onsor khrej 3la l-jnab (halo, carrousel...),
+   Chrome / Safari kay-wess3ou l-viewport (406px f blasst 360) -> l-page kat-sghar (zoom out) w kat-t7errek l-jnab.
+   clip = kay-9ess bla ma y-wlli scroll container (position: sticky dyal l-header kat-b9a khddama). */
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
 }
 
 html[dir="rtl"] body {
@@ -571,7 +601,9 @@ html[data-perf="low"] .fx-tap { display: none; }
 }
 [data-stagger] > :nth-child(2) { --si: 1; } [data-stagger] > :nth-child(3) { --si: 2; } [data-stagger] > :nth-child(4) { --si: 3; }
 [data-stagger] > :nth-child(5) { --si: 4; } [data-stagger] > :nth-child(6) { --si: 5; } [data-stagger] > :nth-child(n+7) { --si: 6; }
-@keyframes heroParallax { to { translate: 0 90px; opacity: 0.3; } }
+@keyframes heroParallax { to { translate: 0 var(--hero-par, 90px); opacity: 0.3; } }
+/* Tilifoun: l-hero kay-hbet 9lil (90px kan kay-tle3 fo9 s-section li mouraha: boutons m-ghettyin) */
+@media (max-width: 700px) { main [data-hero] { --hero-par: 22px; } }
 @keyframes flowIn { from { opacity: 0; translate: 0 46px; scale: 0.97; } }
 @keyframes staggerIn {
   from { opacity: 0; transform: perspective(1100px) rotateX(14deg) translateY(44px) scale(0.92); }

@@ -142,7 +142,7 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  max-height: 56vh;
+  max-height: 56vh; max-height: 56dvh;
   overflow-y: auto;
   transition: background 0.3s;
 }

@@ -18,7 +18,7 @@
   box-shadow: var(--shadow-deep), 0 0 50px -16px rgba(212, 175, 55, 0.45);
   backdrop-filter: blur(20px);
   transform-origin: top center;
-  max-height: min(74vh, 720px);
+  max-height: min(74vh, 720px); max-height: min(74dvh, 720px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

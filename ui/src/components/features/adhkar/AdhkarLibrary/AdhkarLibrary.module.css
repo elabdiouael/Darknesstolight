@@ -63,7 +63,7 @@
 .menuOn { border-color: var(--gold-500) !important; color: var(--gold-100) !important; }
 .menuScrim { position: fixed; inset: 0; z-index: 1100; }
 .menu {
-  position: fixed; z-index: 1101; width: min(240px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto;
+  position: fixed; z-index: 1101; width: min(240px, calc(100vw - 24px)); max-height: 60vh; max-height: 60dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 16px;
   border: 1px solid var(--border-gold); background: linear-gradient(170deg, rgba(16, 54, 39, 0.98), rgba(4, 14, 10, 0.99)); box-shadow: var(--shadow-deep);
 }

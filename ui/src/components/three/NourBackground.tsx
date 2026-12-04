@@ -6,7 +6,7 @@ import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNebula, createNourParticles, createPlanet,
   createRayTexture, createRubElHizbGeometry, createStarField, disposeScene, goldMaterial,
 } from "@/lib/three/nour3d";
-import { consumeWarp, getNourMood, onNourStill } from "@/lib/three/nourMood";
+import { consumeWarp, getNourMood, isNourHeld, onNourStill } from "@/lib/three/nourMood";
 import { reportSlowFrames, usePerf } from "@/lib/perf";
 import styles from "./NourBackground.module.css";
 
@@ -207,8 +207,13 @@ export const NourBackground = () => {
       scrollVel += (y - scrollY) * 0.0015;
       scrollY = y;
     };
+    // Tilifoun: l-barre d l-URL kat-tla3 / tehbet m3a scroll -> "resize" f kol scroll. L-canvas 100lvh (tabet),
+    // w ila l-9yass ma tbeddelch ma kan-3awdouch n-allouiw l-framebuffer (kan kay-dir saccade f scroll).
+    let sizeW = mount.clientWidth, sizeH = mount.clientHeight;
     const onResize = () => {
       const w = mount.clientWidth, h = Math.max(1, mount.clientHeight);
+      if (w === sizeW && h === sizeH) return;
+      sizeW = w; sizeH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -390,8 +395,10 @@ export const NourBackground = () => {
       }
     };
     const stop = () => { cancelAnimationFrame(raf); clearInterval(still); };
-    // "still" (mushaf): l-boucle kat-wqef ga3 -> l-GPU kaml l l-page (FPS dyal l-écran: 144 / 240 / 360 Hz)
-    const onVisibility = () => { stop(); if (!document.hidden && !getNourMood().still) start(); };
+    // "still" (mushaf) / "hold" (splash, mode focus 3D): l-boucle kat-wqef ga3 -> l-GPU kaml l l-page
+    // (FPS dyal l-écran: 60 / 120 / 144 Hz). Mli kat-rje3, l-we9t kay-kmmel men fin wqef (bla 9fza).
+    const canRun = () => !document.hidden && !getNourMood().still && !isNourHeld();
+    const onVisibility = () => { stop(); if (canRun()) start(); };
     const offStill = onNourStill(onVisibility);
     // Mode pas-à-pas (tasjil dyal l-vidéo promo): l-we9t kay-t7ekkem fih script mn berra, frame b frame
     const w = window as unknown as { __nourManual?: boolean; __nourStep?: (dt: number) => void };
@@ -401,7 +408,9 @@ export const NourBackground = () => {
       frame(0, 0);
     } else {
       document.addEventListener("visibilitychange", onVisibility);
-      if (!document.hidden && !getNourMood().still) start();
+      if (canRun()) start();
+      // M-ghatti (splash): frame wa7ed daba bach les shaders y-t-compilaw t7t s-splash, machi f l-khrouj dyalo
+      else if (!document.hidden && !reduced) frame(0, 0);
     }
 
     return () => {
