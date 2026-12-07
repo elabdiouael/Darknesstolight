@@ -1,11 +1,12 @@
 // Misbaha 3D (Sanctuaire): 33 7abba + 2 fwasel + chahid b sh-chrachef — 10 anwa3 (jawhar / kahraman / khachab / billawr /
-// lou2lou2 / marjan / fodda m-n9ocha / njoum / mka3bat / fosfori).
+// lou2lou2 / marjan / fodda m-n9ocha / njoum / mka3bat / fosfori / hilal / kawkab b 7al9a / almas).
 // Perf: kolchi b InstancedMesh -> ~10 draw calls f blasst ~100 (9bel: kol 7abba = 3 meshes), nefs l-chkel.
 //  - "done" (li t-sebb7ou, dhab) w "next" (jayin, l-lon dyal n-nou3): jouj InstancedMesh, kay-t-beddlou ghir mli l-3add kay-tbeddel
 //  - l-7abba d daba: mesh bo7dha (kat-kber m3a l-pulse)
 //  - l-lon kay-tbeddel f blasto (bla ma n-3awdou nbniw l-geometry) -> color picker sayel
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { goldMaterial } from "@/lib/three/nour3d";
 import type { BeadKind } from "@/lib/misbahaStyle";
 
@@ -78,12 +79,37 @@ const beadGeometry = (kind: BeadKind, low: boolean): THREE.BufferGeometry => {
     }
     case "cube": return new RoundedBoxGeometry(0.31, 0.31, 0.31, low ? 2 : 3, 0.06).rotateY(Math.PI / 4); // mka3bat laque
     case "glow": return new THREE.SphereGeometry(0.2, low ? 14 : 22, low ? 10 : 16); // fosfori: kay-dwi
+    case "hilal": {
+      // Hilal: dayra kbira na9s dayra mzi7a l-berra (X) -> l-9rouna kay-chedou l-khit (Y) mn j-jouj jihat
+      const sh = new THREE.Shape().absarc(0, 0, 0.235, 0, Math.PI * 2, false);
+      sh.holes.push(new THREE.Path().absarc(0.105, 0, 0.19, 0, Math.PI * 2, true));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.025, bevelSegments: low ? 1 : 3, curveSegments: low ? 18 : 30 });
+      return g.translate(0, 0, -0.04);
+    }
+    case "kawkab": {
+      // Kawkab b 7al9a (b7al Zu7al): koura + 7al9a mmayla -> merge f geometry wa7da (instancing ba9i draw call wa7ed)
+      const planet = new THREE.SphereGeometry(0.135, low ? 14 : 24, low ? 10 : 18);
+      const ring = new THREE.TorusGeometry(0.215, 0.022, low ? 6 : 10, low ? 28 : 48).rotateX(Math.PI / 2 - 0.5).rotateZ(0.12);
+      const g = mergeGeometries([planet, ring]);
+      planet.dispose(); ring.dispose();
+      return g ?? new THREE.SphereGeometry(0.2, 16, 12);
+    }
+    case "almas": {
+      // Almas (taille brillant): table, couronne, rondiste, pavillon — 8 wjouh, l-table kat-chouf l-camera (Z)
+      const pts = [
+        new THREE.Vector2(0.0001, -0.2), new THREE.Vector2(0.235, -0.025), new THREE.Vector2(0.235, 0.005),
+        new THREE.Vector2(0.16, 0.085), new THREE.Vector2(0.0001, 0.085),
+      ];
+      const g = new THREE.LatheGeometry(pts, 8).rotateX(Math.PI / 2).rotateZ(Math.PI / 8).toNonIndexed();
+      g.computeVertexNormals(); // normals dyal kol wjeh (facettes) — 7ta b l-matière dyal dhab
+      return g;
+    }
     default: return new THREE.SphereGeometry(0.235, low ? 16 : 26, low ? 12 : 20).scale(1, 0.84, 1);
   }
 };
 
 /** Materials dyal "next" (l-lon dyal l-user) — kay-t-beddel f blasto */
-const EMISSIVE: Partial<Record<BeadKind, number>> = { wood: 0.15, crystal: 0.35, pearl: 0.22, coral: 0.2, silver: 0.1, star: 0.3, cube: 0.18, glow: 1 };
+const EMISSIVE: Partial<Record<BeadKind, number>> = { wood: 0.15, crystal: 0.35, pearl: 0.22, coral: 0.2, silver: 0.1, star: 0.3, cube: 0.18, glow: 1, hilal: 0.3, kawkab: 0.26, almas: 0.4 };
 const paintNext = (m: THREE.MeshStandardMaterial, kind: BeadKind, col: THREE.Color) => {
   m.color.copy(col);
   if (kind === "amber") m.emissive.copy(col);
@@ -102,6 +128,9 @@ const SURF: Record<BeadKind, [number, number, number, number]> = {
   star: [0.7, 0.18, 0.55, 1.4],
   cube: [0.15, 0.3, 0.45, 1.3],
   glow: [0.0, 0.4, 1.6, 0.6],
+  hilal: [0.75, 0.16, 0.5, 1.5],
+  kawkab: [0.3, 0.32, 0.5, 1.2],
+  almas: [0.25, 0.02, 0.55, 2.8],
 };
 
 export interface MisbahaRig {
@@ -126,7 +155,7 @@ export const buildMisbaha = (
   const [metalness, roughness, emissiveIntensity, envMapIntensity] = SURF[kind] ?? SURF.gem;
   const matNext = own(new THREE.MeshStandardMaterial({
     metalness, roughness, emissiveIntensity, envMapIntensity,
-    flatShading: kind === "crystal",
+    flatShading: kind === "crystal" || kind === "almas",
     map,
   }));
   paintNext(matNext, kind, col);
@@ -145,7 +174,7 @@ export const buildMisbaha = (
   // Ghoti9at (jawhar: dhab · khachab: 7l9at nou7as) — static, kolhom; li dyal l-7abba d daba kay-tkhbbaw f l-7abba l-kbira
   const brass = own(new THREE.MeshStandardMaterial({ color: 0xb8893a, metalness: 0.9, roughness: 0.3, emissive: 0x2a1a04, emissiveIntensity: 0.6 }));
   const capMat = own(kind === "wood" ? brass : goldMaterial());
-  const capGeo = low || kind === "amber" || kind === "crystal" ? null
+  const capGeo = low || kind === "amber" || kind === "crystal" || kind === "hilal" || kind === "kawkab" || kind === "almas" ? null
     : own(kind === "wood" ? new THREE.CylinderGeometry(0.105, 0.105, 0.035, 16) : new THREE.CylinderGeometry(0.07, 0.13, 0.05, 12));
   const capY = kind === "wood" ? 0.215 : 0.2;
   const now = new THREE.Group();
@@ -168,10 +197,10 @@ export const buildMisbaha = (
 
   // Fwasel (ba3d 11 w 22)
   const sepMat = own(kind === "wood" ? brass.clone()
-    : kind === "amber" || kind === "pearl" || kind === "coral" || kind === "star" || kind === "cube" ? (() => { const g = goldMaterial(); g.emissive = new THREE.Color(0x5a3c06); g.emissiveIntensity = 0.8; return g; })()
+    : kind === "amber" || kind === "pearl" || kind === "coral" || kind === "star" || kind === "cube" || kind === "hilal" || kind === "kawkab" ? (() => { const g = goldMaterial(); g.emissive = new THREE.Color(0x5a3c06); g.emissiveIntensity = 0.8; return g; })()
     : kind === "silver" ? new THREE.MeshStandardMaterial({ color: 0xf4f6fb, metalness: 1, roughness: 0.12, emissive: 0x3a4150, emissiveIntensity: 0.5 })
     : kind === "glow" ? new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.3, emissive: 0xfff4d6, emissiveIntensity: 1.4 })
-    : kind === "crystal" ? new THREE.MeshStandardMaterial({ color: 0xe8f0ff, metalness: 0.9, roughness: 0.05, emissive: 0x6f86b0, emissiveIntensity: 0.6 })
+    : kind === "crystal" || kind === "almas" ? new THREE.MeshStandardMaterial({ color: 0xe8f0ff, metalness: 0.9, roughness: 0.05, emissive: 0x6f86b0, emissiveIntensity: 0.6 })
     : new THREE.MeshStandardMaterial({ color: 0x9efcf0, metalness: 0.9, roughness: 0.12, emissive: 0x1e8779, emissiveIntensity: 1.2 }));
   const sepGeo = own(kind === "wood" ? new THREE.CylinderGeometry(0.2, 0.2, 0.1, 24) : new THREE.OctahedronGeometry(0.22, 0).scale(0.8, 1.5, 0.8));
   for (const s of [11, 23]) { const m = new THREE.Mesh(sepGeo, sepMat); placeAt(m, s); group.add(m); }

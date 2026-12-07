@@ -5,7 +5,8 @@ import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  AlarmClock, ArrowRight, BookOpen, Droplets, HandHeart, Heart, House, Moon, ShieldCheck, Sparkles, Sunrise, Sunset,
+  AlarmClock, ArrowRight, BookOpen, CloudRain, Droplets, Gem, Gift, HandHeart, Heart, HeartPulse, House, Moon, MoonStar, Mountain, Plane,
+  ShieldCheck, Sparkles, Sunrise, Sunset,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { CategoryIcon, getCategory, pick, suggestedCategory } from "@/lib/adhkar";
@@ -16,6 +17,7 @@ import styles from "./AdhkarNow.module.css";
 export const CATEGORY_ICONS: Record<CategoryIcon, React.ElementType> = {
   sunrise: Sunrise, sunset: Sunset, prayer: HandHeart, moon: Moon, alarm: AlarmClock, repent: Droplets,
   sparkle: Sparkles, heart: Heart, book: BookOpen, shield: ShieldCheck, home: House,
+  plane: Plane, rain: CloudRain, crescent: MoonStar, pulse: HeartPulse, gift: Gift, gem: Gem, mountain: Mountain,
 };
 
 export const AdhkarNow = ({ compact = false }: { compact?: boolean }) => {

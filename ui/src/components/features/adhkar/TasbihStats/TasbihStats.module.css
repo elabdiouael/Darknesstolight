@@ -81,6 +81,11 @@
 }
 .rest span.sel { border-style: solid; border-color: rgba(236, 208, 138, 0.55); color: var(--gold-300); }
 .rest b { font-weight: 400; font-size: 0.98rem; line-height: 1.6; }
+.restMore {
+  display: inline-grid; place-items: center; min-width: 44px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font-display); font-weight: 800; font-size: 0.85rem; color: var(--gold-100);
+  background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(236, 208, 138, 0.4);
+}
 .rest em { font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; opacity: 0.8; }
 .link { justify-self: start; }
 

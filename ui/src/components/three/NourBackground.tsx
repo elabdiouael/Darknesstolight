@@ -10,6 +10,7 @@ import {
 import { consumeWarp, getNourMood, isNourHeld, onNourStill } from "@/lib/three/nourMood";
 import { reportSlowFrames, usePerf } from "@/lib/perf";
 import { createFrameGovernor } from "@/lib/three/frameGovernor";
+import { mountNourSky } from "@/lib/three/nourSky";
 import styles from "./NourBackground.module.css";
 
 /** Lissage indépendant mn l-framerate */
@@ -40,6 +41,12 @@ export const NourBackground = () => {
     const lite = tier === "medium";
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Tilifoun: "sma dyal Nour" — passe wa7da (nebula m-bakiya + aurora + njoum + hilal + zellige), khfifa bezzaf.
+    // PC / tablette: l-mchhed 3D l-kbir kima kan.
+    if (window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600) {
+      const off = mountNourSky(mount, { lite, reduced });
+      if (off) return off;
+    }
     // Résolution: kat-bda b l-a9sa, w l-boucle kat-n9es / kat-zid 7sab l-fps l-7a9i9i (Max f tilifoun: ma kat-hbetch t7t 1x)
     const dprMax = Math.min(window.devicePixelRatio, lite ? 1 : MAX_DPR);
     // Tilifoun (iPhone 7 / 8 / SE...): Max kay-9der y-hbet 7ta 0.75x ila l-GPU ma l79ch (bla lag), PC / tablette: 1x

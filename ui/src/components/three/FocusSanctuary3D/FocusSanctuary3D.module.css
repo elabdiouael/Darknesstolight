@@ -15,6 +15,7 @@
   color: var(--ivory);
   /* Ambiance (theme): --tz-* mn misbahaStyle (default = Nour) */
   background:
+    var(--tz-pattern, none),
     radial-gradient(70% 60% at 62% 48%, var(--tz-glow-a, rgba(40, 110, 200, 0.22)), transparent 70%),
     radial-gradient(60% 50% at 10% 100%, var(--tz-glow-b, rgba(23, 137, 90, 0.18)), transparent 70%),
     linear-gradient(180deg, var(--tz-bg1, #02070d), var(--tz-bg2, #010407));
@@ -309,6 +310,27 @@
   background: radial-gradient(circle at 40% 35%, #fff, var(--c) 55%);
   box-shadow: 0 0 8px 1px var(--c), 0 0 2px var(--c);
 }
+/* Round 5: hilal (hlal), kawkab (koura + 7al9a), almas (diamant) */
+.kindArt[data-kind="hilal"] i {
+  width: 15px; height: 15px; margin-inline: 0.5px; box-shadow: none;
+  -webkit-mask: radial-gradient(circle at 50% 22%, transparent 0 46%, #000 48%);
+  mask: radial-gradient(circle at 50% 22%, transparent 0 46%, #000 48%);
+  background: radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--c) 40%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 55%, #000));
+}
+.kindArt[data-kind="kawkab"] i {
+  position: relative; width: 11px; height: 11px; margin-inline: 4px;
+}
+.kindArt[data-kind="kawkab"] i::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 21px; height: 6px; translate: -50% -50%; rotate: -14deg;
+  border-radius: 50%; border: 1.4px solid rgba(255, 236, 190, 0.85); border-top-color: transparent;
+}
+.kindArt[data-kind="almas"] i {
+  width: 15px; height: 13px; border-radius: 0; margin-inline: 0; box-shadow: none;
+  clip-path: polygon(22% 0, 78% 0, 100% 34%, 50% 100%, 0 34%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0 33%, transparent 34%),
+    conic-gradient(from 200deg at 50% 34%, color-mix(in srgb, var(--c) 30%, #fff), var(--c), color-mix(in srgb, var(--c) 55%, #000), var(--c), color-mix(in srgb, var(--c) 30%, #fff));
+}
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch {
   position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; color: var(--gold-100);
@@ -331,6 +353,7 @@
 .themeArt {
   position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1.6; border-radius: 11px; overflow: hidden;
   background:
+    var(--tz-pattern, none),
     radial-gradient(70% 80% at 70% 40%, var(--tz-glow-a), transparent 70%),
     radial-gradient(60% 70% at 10% 100%, var(--tz-glow-b), transparent 70%),
     linear-gradient(180deg, var(--tz-bg1), var(--tz-bg2));

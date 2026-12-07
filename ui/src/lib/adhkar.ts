@@ -1,6 +1,10 @@
 // Adhkar & ad3iya (Hisn al-Muslim) — text, 3adad, ma3na (fr/en), fadl (fr/en/ar) w l-masdar
 // Kolchi mn l-Qur'an w l-a7adith l-ma39oula (Bukhari, Muslim, Abu Dawud, Tirmidhi...)
 
+import { EXTRA_ADHKAR, EXTRA_PHRASES, type PhraseGroup } from "./adhkarExtra";
+export { PHRASE_GROUPS } from "./adhkarExtra";
+export type { PhraseGroup } from "./adhkarExtra";
+
 export interface L3 { fr: string; en: string; ar: string }
 export interface Dhikr {
   id: string;
@@ -11,7 +15,8 @@ export interface Dhikr {
   src: string;
 }
 export type CategoryIcon =
-  | "sunrise" | "sunset" | "prayer" | "moon" | "alarm" | "repent" | "sparkle" | "heart" | "book" | "shield" | "home";
+  | "sunrise" | "sunset" | "prayer" | "moon" | "alarm" | "repent" | "sparkle" | "heart" | "book" | "shield" | "home"
+  | "plane" | "rain" | "crescent" | "pulse" | "gift" | "gem" | "mountain";
 
 export interface AdhkarCategory {
   id: string;
@@ -694,6 +699,7 @@ export const ADHKAR: AdhkarCategory[] = [
       },
     ],
   },
+  ...EXTRA_ADHKAR,
 ];
 
 export const getCategory = (id: string) => ADHKAR.find((c) => c.id === id);
@@ -712,19 +718,20 @@ export const pickTr = (d: Dhikr, lang: string) => (lang === "en" ? d.tr.en : d.t
 export const totalCount = (c: AdhkarCategory) => c.items.reduce((s, d) => s + d.count, 0);
 
 /** Misbaha: kalimat jahzin */
-export const MISBAHA_PHRASES = [
-  { id: "subhan", ar: "سُبْحَانَ اللَّهِ" },
-  { id: "hamd", ar: "الْحَمْدُ لِلَّهِ" },
-  { id: "takbir", ar: "اللَّهُ أَكْبَرُ" },
-  { id: "tahlil", ar: "لَا إِلَٰهَ إِلَّا اللَّهُ" },
-  { id: "istighfar", ar: "أَسْتَغْفِرُ اللَّهَ" },
-  { id: "hawqala", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ" },
-  { id: "salat", ar: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ" },
-  { id: "bihamdih", ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ" },
-  { id: "azim", ar: "سُبْحَانَ اللَّهِ الْعَظِيمِ" },
-  { id: "tawba", ar: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ" },
-  { id: "hasbi", ar: "حَسْبِيَ اللَّهُ وَنِعْمَ الْوَكِيلُ" },
-  { id: "qayyum", ar: "يَا حَيُّ يَا قَيُّومُ" },
-  { id: "yunus", ar: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ" },
-  { id: "baqiyat", ar: "سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ" },
-] as const;
+export const MISBAHA_PHRASES: { id: string; ar: string; g: PhraseGroup }[] = [
+  { id: "subhan", ar: "سُبْحَانَ اللَّهِ", g: "tasbih" },
+  { id: "hamd", ar: "الْحَمْدُ لِلَّهِ", g: "hamd" },
+  { id: "takbir", ar: "اللَّهُ أَكْبَرُ", g: "hamd" },
+  { id: "tahlil", ar: "لَا إِلَٰهَ إِلَّا اللَّهُ", g: "tahlil" },
+  { id: "istighfar", ar: "أَسْتَغْفِرُ اللَّهَ", g: "istighfar" },
+  { id: "hawqala", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", g: "tahlil" },
+  { id: "salat", ar: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", g: "salat" },
+  { id: "bihamdih", ar: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", g: "tasbih" },
+  { id: "azim", ar: "سُبْحَانَ اللَّهِ الْعَظِيمِ", g: "tasbih" },
+  { id: "tawba", ar: "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", g: "istighfar" },
+  { id: "hasbi", ar: "حَسْبِيَ اللَّهُ وَنِعْمَ الْوَكِيلُ", g: "dua" },
+  { id: "qayyum", ar: "يَا حَيُّ يَا قَيُّومُ", g: "dua" },
+  { id: "yunus", ar: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ", g: "istighfar" },
+  { id: "baqiyat", ar: "سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ", g: "tasbih" },
+  ...EXTRA_PHRASES,
+];

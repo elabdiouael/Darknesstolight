@@ -9,6 +9,7 @@
   border-color: rgba(236, 208, 138, 0.38);
   /* Ambiance (theme) dyal t-tasbi7: --tz-* (misbahaStyle) */
   background:
+    var(--tz-pattern, none),
     radial-gradient(75% 95% at 22% 55%, var(--tz-glow-b, rgba(23, 137, 90, 0.24)), transparent 68%),
     radial-gradient(65% 85% at 100% 0%, var(--tz-glow-a, rgba(212, 175, 55, 0.2)), transparent 65%),
     linear-gradient(165deg, color-mix(in srgb, var(--tz-bg1, #02070d) 55%, rgba(8, 28, 36, 0.95)), var(--tz-bg2, rgba(2, 9, 14, 0.98)));
@@ -220,6 +221,7 @@
 }
 .phrase[data-len="l"] { font-size: 1.02rem; line-height: 1.5; }
 .phrase[data-len="xl"] { font-size: 0.86rem; line-height: 1.45; max-width: 190px; }
+.phrase[data-len="xxl"] { font-size: 0.74rem; line-height: 1.42; max-width: 200px; }
 .center strong {
   font-family: var(--font-display);
   font-size: 4.4rem;

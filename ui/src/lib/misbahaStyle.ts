@@ -6,7 +6,7 @@ import type React from "react";
 import { useCallback } from "react";
 import { useLocalState } from "./localStore";
 
-export type BeadKind = "gem" | "amber" | "wood" | "crystal" | "pearl" | "coral" | "silver" | "star" | "cube" | "glow";
+export type BeadKind = "gem" | "amber" | "wood" | "crystal" | "pearl" | "coral" | "silver" | "star" | "cube" | "glow" | "hilal" | "kawkab" | "almas";
 
 export interface BeadSwatch {
   color: string;
@@ -121,11 +121,43 @@ export const BEAD_KINDS: BeadKindDef[] = [
       { color: "#ffb547", name: { fr: "Ambre", en: "Amber", ar: "كهرماني" } },
     ],
   },
+  {
+    id: "hilal", // Hilal: 9mar sghir m-ftou7 l-berra
+    swatches: [
+      { color: "#e6c25a", name: { fr: "Or", en: "Gold", ar: "ذهبي" } },
+      { color: "#dfe6f2", name: { fr: "Clair de lune", en: "Moonlight", ar: "فضة القمر" } },
+      { color: "#2fb886", name: { fr: "Émeraude", en: "Emerald", ar: "زمردي" } },
+      { color: "#4f7bff", name: { fr: "Lapis", en: "Lapis", ar: "لازوردي" } },
+      { color: "#e0567a", name: { fr: "Rubis", en: "Ruby", ar: "ياقوتي" } },
+    ],
+  },
+  {
+    id: "kawkab", // Kawkab b 7al9a (Zu7al)
+    swatches: [
+      { color: "#d9a35a", name: { fr: "Saturne", en: "Saturn", ar: "زحل" } },
+      { color: "#4aa8ff", name: { fr: "Neptune", en: "Neptune", ar: "نبتون" } },
+      { color: "#c8553d", name: { fr: "Mars", en: "Mars", ar: "المريخ" } },
+      { color: "#8fd9c0", name: { fr: "Uranus", en: "Uranus", ar: "أورانوس" } },
+      { color: "#b48cff", name: { fr: "Nébuleuse", en: "Nebula", ar: "سديم" } },
+    ],
+  },
+  {
+    id: "almas", // Almas: taille brillant (facettes)
+    swatches: [
+      { color: "#e8f4ff", name: { fr: "Diamant", en: "Diamond", ar: "ألماس" } },
+      { color: "#7fd0ff", name: { fr: "Topaze bleue", en: "Blue topaz", ar: "توباز" } },
+      { color: "#ff7aa8", name: { fr: "Diamant rose", en: "Pink diamond", ar: "ألماس وردي" } },
+      { color: "#ffd166", name: { fr: "Citrine", en: "Citrine", ar: "سيترين" } },
+      { color: "#3ad18f", name: { fr: "Émeraude", en: "Emerald", ar: "زمرد" } },
+      { color: "#9b6bff", name: { fr: "Améthyste", en: "Amethyst", ar: "جمشت" } },
+    ],
+  },
 ];
 
 /* ---------- Ambiances (themes) dyal t-tasbi7: l-jaw dyal l-Sanctuaire 3D w l-cadran 2D ----------
    Kol theme = l-background, l-hala, w l-alwan dyal d-dow (3D). L-7abbat (nou3 + lon) kay-b9aw kima homa. */
-export type TasbihThemeId = "nour" | "haram" | "rawda" | "fajr" | "sahara" | "bahr" | "qamar" | "yaqut";
+export type TasbihThemeId = "nour" | "haram" | "rawda" | "fajr" | "sahara" | "bahr" | "qamar" | "yaqut"
+  | "aurora" | "majorelle" | "andalus" | "majarra" | "qadr" | "zumurrud" | "jamr" | "thalj" | "ward" | "dhahab";
 export interface TasbihThemeDef {
   id: TasbihThemeId;
   name: { fr: string; en: string; ar: string };
@@ -139,7 +171,18 @@ export interface TasbihThemeDef {
   accent: string;
   /** 3D: ambient, key, rim, hala, 7al9at (A/B), l-bab */
   amb: number; key: number; rim: number; halo: number; ringA: number; ringB: number; gate: number;
+  /** Zakhrafa tabta (CSS: gradients / SVG) fo9 l-background — 0 coût f kol frame */
+  pattern?: string;
 }
+
+/* Zakhrafat dyal les ambiances jdad (SVG / gradients tabtin) */
+const svg = (body: string, size: number) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'%3E${body}%3C/svg%3E")`;
+const dots = (c: string, list: [number, number, number][]) => list.map(([x, y, r]) => `radial-gradient(${r}px ${r}px at ${x}% ${y}%, ${c}, transparent)`).join(", ");
+const STARS: [number, number, number][] = [[8, 12, 1.2], [22, 30, 1], [35, 8, 1.4], [48, 22, 1], [63, 14, 1.3], [78, 6, 1], [90, 26, 1.2], [14, 48, 1], [70, 40, 1.1], [86, 58, 1], [30, 62, 1.2], [55, 72, 1], [12, 84, 1.3], [44, 90, 1], [92, 88, 1.2], [66, 94, 1]];
+const P_ZELLIGE = (c: string, o: number) => svg(`%3Cg fill='none' stroke='%23${c}' stroke-opacity='${o}'%3E%3Cpath d='M30 4l7.6 18.4L56 30l-18.4 7.6L30 56l-7.6-18.4L4 30l18.4-7.6z'/%3E%3Crect x='19' y='19' width='22' height='22'/%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E`, 60);
+const P_KHATAM = (c: string, o: number) => svg(`%3Cg fill='none' stroke='%23${c}' stroke-opacity='${o}'%3E%3Crect x='14' y='14' width='20' height='20'/%3E%3Crect x='14' y='14' width='20' height='20' transform='rotate(45 24 24)'/%3E%3Cpath d='M0 0l14 14M48 0L34 14M0 48l14-14M48 48L34 34'/%3E%3C/g%3E`, 48);
+const P_ARABESQUE = svg(`%3Cg fill='none' stroke-opacity='.1'%3E%3Ccircle cx='0' cy='0' r='22' stroke='%2358d6c8'/%3E%3Ccircle cx='44' cy='0' r='22' stroke='%2358d6c8'/%3E%3Ccircle cx='0' cy='44' r='22' stroke='%2358d6c8'/%3E%3Ccircle cx='44' cy='44' r='22' stroke='%2358d6c8'/%3E%3Ccircle cx='22' cy='22' r='22' stroke='%23e8925a'/%3E%3C/g%3E`, 44);
+const P_ROSE = svg(`%3Cg fill='%23ff9ac0' fill-opacity='.06'%3E%3Cellipse cx='32' cy='20' rx='5' ry='11'/%3E%3Cellipse cx='32' cy='44' rx='5' ry='11'/%3E%3Cellipse cx='20' cy='32' rx='11' ry='5'/%3E%3Cellipse cx='44' cy='32' rx='11' ry='5'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='3' fill='%23f0c890' fill-opacity='.1'/%3E`, 64);
 
 export const TASBIH_THEMES: TasbihThemeDef[] = [
   { id: "nour", name: { fr: "Nour", en: "Nour", ar: "نور" }, bg: ["#02070d", "#010407"],
@@ -166,12 +209,53 @@ export const TASBIH_THEMES: TasbihThemeDef[] = [
   { id: "yaqut", name: { fr: "Rubis", en: "Ruby", ar: "الياقوت" }, bg: ["#1b0409", "#080103"],
     glowA: "rgba(220, 40, 80, 0.24)", glowB: "rgba(212, 175, 55, 0.15)", dial: ["rgba(255, 90, 120, 0.3)", "rgba(60, 6, 18, 0.82)"], accent: "#ff8fa8",
     amb: 0x5a1a28, key: 0xffd8b8, rim: 0xff4a70, halo: 0xff6a8a, ringA: 0xecd08a, ringB: 0xff7a96, gate: 0xffd0b0 },
+  // ---- Ambiances jdad (zakhrafa tabta) ----
+  { id: "aurora", name: { fr: "Aurore boréale", en: "Northern lights", ar: "الشفق" }, bg: ["#03141a", "#010608"],
+    glowA: "rgba(60, 255, 180, 0.22)", glowB: "rgba(140, 90, 255, 0.24)", dial: ["rgba(110, 255, 200, 0.3)", "rgba(6, 40, 44, 0.82)"], accent: "#7dffd0",
+    amb: 0x1f5a5a, key: 0xe8fff4, rim: 0x8a6cff, halo: 0x5effc0, ringA: 0x7dffd0, ringB: 0xa58cff, gate: 0xd8fff0,
+    pattern: "linear-gradient(112deg, transparent 26%, rgba(90, 255, 190, 0.12) 38%, transparent 48%), linear-gradient(98deg, transparent 46%, rgba(150, 110, 255, 0.13) 58%, transparent 68%), repeating-linear-gradient(90deg, rgba(160, 255, 220, 0.035) 0 2px, transparent 2px 9px)" },
+  { id: "majorelle", name: { fr: "Majorelle", en: "Majorelle", ar: "ماجوريل" }, bg: ["#0b1d78", "#030a2e"],
+    glowA: "rgba(255, 210, 60, 0.2)", glowB: "rgba(40, 90, 255, 0.32)", dial: ["rgba(255, 215, 90, 0.3)", "rgba(10, 24, 90, 0.82)"], accent: "#ffd23f",
+    amb: 0x1a2a8a, key: 0xfff0c0, rim: 0x3f6bff, halo: 0xffd23f, ringA: 0xffd23f, ringB: 0x5a8bff, gate: 0xfff0b0,
+    pattern: P_ZELLIGE("ffd23f", 0.11) },
+  { id: "andalus", name: { fr: "Alhambra", en: "Alhambra", ar: "الحمراء" }, bg: ["#1c0d08", "#080403"],
+    glowA: "rgba(40, 190, 180, 0.2)", glowB: "rgba(210, 110, 60, 0.26)", dial: ["rgba(60, 200, 190, 0.3)", "rgba(50, 20, 10, 0.82)"], accent: "#58d6c8",
+    amb: 0x4a2a1a, key: 0xffe0c0, rim: 0x2fc8b8, halo: 0xe08a50, ringA: 0xe8b070, ringB: 0x58d6c8, gate: 0xffe2c0,
+    pattern: P_ARABESQUE },
+  { id: "majarra", name: { fr: "Galaxie", en: "Galaxy", ar: "المجرة" }, bg: ["#0d0520", "#020108"],
+    glowA: "rgba(170, 100, 255, 0.28)", glowB: "rgba(255, 90, 200, 0.18)", dial: ["rgba(200, 150, 255, 0.3)", "rgba(30, 10, 60, 0.84)"], accent: "#d4b4ff",
+    amb: 0x3a1f6a, key: 0xf4e8ff, rim: 0xb47cff, halo: 0xff8ad8, ringA: 0xe0c8ff, ringB: 0xff9ae0, gate: 0xf8e8ff,
+    pattern: `${dots("rgba(255, 255, 255, 0.85)", STARS)}, linear-gradient(135deg, transparent 32%, rgba(200, 150, 255, 0.13) 48%, rgba(255, 140, 210, 0.08) 54%, transparent 68%)` },
+  { id: "qadr", name: { fr: "Nuit du Destin", en: "Night of Decree", ar: "ليلة القدر" }, bg: ["#05081c", "#010208"],
+    glowA: "rgba(255, 215, 130, 0.22)", glowB: "rgba(70, 90, 200, 0.24)", dial: ["rgba(255, 220, 150, 0.3)", "rgba(10, 14, 40, 0.84)"], accent: "#ffe3a0",
+    amb: 0x1f2a55, key: 0xfff0d0, rim: 0xffd27a, halo: 0xffe3a0, ringA: 0xffe3a0, ringB: 0x9fb4ff, gate: 0xfff4d8,
+    pattern: `${dots("rgba(255, 228, 160, 0.9)", STARS.slice(0, 11))}, linear-gradient(90deg, transparent 42%, rgba(255, 225, 160, 0.1) 50%, transparent 58%)` },
+  { id: "zumurrud", name: { fr: "Émeraude royale", en: "Royal emerald", ar: "الزمرد" }, bg: ["#022016", "#010a06"],
+    glowA: "rgba(212, 175, 55, 0.22)", glowB: "rgba(20, 200, 120, 0.26)", dial: ["rgba(60, 230, 150, 0.32)", "rgba(4, 46, 28, 0.84)"], accent: "#ecd08a",
+    amb: 0x0f5a3a, key: 0xfff2c8, rim: 0x2fe39a, halo: 0xd4af37, ringA: 0xecd08a, ringB: 0x2fe39a, gate: 0xfff0b8,
+    pattern: P_KHATAM("ecd08a", 0.1) },
+  { id: "jamr", name: { fr: "Braise", en: "Embers", ar: "الجمر" }, bg: ["#140604", "#050101"],
+    glowA: "rgba(255, 110, 40, 0.26)", glowB: "rgba(255, 50, 30, 0.2)", dial: ["rgba(255, 140, 60, 0.32)", "rgba(50, 10, 4, 0.84)"], accent: "#ffa060",
+    amb: 0x4a1a0a, key: 0xffc890, rim: 0xff5a2a, halo: 0xff7a3a, ringA: 0xffb070, ringB: 0xff6a3a, gate: 0xffd0a0,
+    pattern: `radial-gradient(90% 42% at 50% 112%, rgba(255, 90, 30, 0.34), transparent 70%), ${dots("rgba(255, 150, 70, 0.9)", STARS.filter((_, i) => i % 2 === 0).map(([x, y, r]) => [x, 50 + y / 2, r]))}` },
+  { id: "thalj", name: { fr: "Glacier", en: "Glacier", ar: "الثلج" }, bg: ["#0a1a26", "#03080d"],
+    glowA: "rgba(200, 240, 255, 0.24)", glowB: "rgba(90, 200, 255, 0.2)", dial: ["rgba(200, 240, 255, 0.3)", "rgba(10, 34, 50, 0.84)"], accent: "#d8f4ff",
+    amb: 0x2a4a5a, key: 0xffffff, rim: 0x9fe4ff, halo: 0xd8f4ff, ringA: 0xe8f8ff, ringB: 0x8fd8ff, gate: 0xffffff,
+    pattern: `repeating-linear-gradient(60deg, rgba(220, 245, 255, 0.045) 0 1px, transparent 1px 38px), repeating-linear-gradient(-60deg, rgba(220, 245, 255, 0.045) 0 1px, transparent 1px 38px), ${dots("rgba(240, 250, 255, 0.8)", STARS.slice(4))}` },
+  { id: "ward", name: { fr: "Rose de Damas", en: "Damask rose", ar: "الورد" }, bg: ["#1f0612", "#0a0206"],
+    glowA: "rgba(255, 120, 170, 0.24)", glowB: "rgba(212, 175, 55, 0.16)", dial: ["rgba(255, 150, 190, 0.3)", "rgba(60, 10, 30, 0.84)"], accent: "#ffb0cc",
+    amb: 0x5a1f3a, key: 0xffe0e8, rim: 0xff7aa8, halo: 0xff9ac0, ringA: 0xf0c890, ringB: 0xff9ac0, gate: 0xffe4ec,
+    pattern: P_ROSE },
+  { id: "dhahab", name: { fr: "Or pur", en: "Pure gold", ar: "الذهب" }, bg: ["#0c0904", "#030201"],
+    glowA: "rgba(255, 200, 90, 0.26)", glowB: "rgba(160, 110, 30, 0.22)", dial: ["rgba(255, 215, 120, 0.34)", "rgba(36, 26, 6, 0.86)"], accent: "#ffd97a",
+    amb: 0x4a3a18, key: 0xfff0c8, rim: 0xffc04a, halo: 0xffd97a, ringA: 0xffd97a, ringB: 0xffb84a, gate: 0xfff0c0,
+    pattern: "repeating-conic-gradient(from 0deg at 50% 46%, rgba(255, 210, 120, 0.055) 0deg 5deg, transparent 5deg 12deg), radial-gradient(40% 30% at 50% 46%, rgba(255, 220, 140, 0.14), transparent 70%)" },
 ];
 export const themeDef = (id?: string) => TASBIH_THEMES.find((x) => x.id === id) ?? TASBIH_THEMES[0];
 /** CSS vars dyal l-theme (2D + overlay 3D) */
 export const themeVars = (d: TasbihThemeDef) => ({
   "--tz-bg1": d.bg[0], "--tz-bg2": d.bg[1], "--tz-glow-a": d.glowA, "--tz-glow-b": d.glowB,
-  "--tz-dial-a": d.dial[0], "--tz-dial-b": d.dial[1], "--tz-accent": d.accent,
+  "--tz-dial-a": d.dial[0], "--tz-dial-b": d.dial[1], "--tz-accent": d.accent, "--tz-pattern": d.pattern ?? "none",
 }) as React.CSSProperties;
 
 export interface MisbahaStyle {

@@ -31,6 +31,10 @@ export const TasbihStats = ({ selected, defaultPeriod = "day", withLink, id }: P
   const max = Math.max(1, ...rows.map((r) => r.n));
   const active = rows.filter((r) => r.n > 0);
   const rest = rows.filter((r) => r.n === 0);
+  // 38 tasbi7a: l-ba9i (0) kay-ban ghir 8 + l-m-khtara, w zarr "+N" l l-ba9i
+  const [allRest, setAllRest] = useState(false);
+  const REST_MAX = 8;
+  const restShown = allRest ? rest : rest.filter((r, i) => i < REST_MAX || r.id === selected);
   const barMax = Math.max(1, ...sum.bars.map((b) => b.value));
   const delta = sum.prev != null && sum.prev > 0 ? Math.round(((sum.total - sum.prev) / sum.prev) * 100) : null;
   const dense = sum.bars.length > 12;
@@ -98,9 +102,14 @@ export const TasbihStats = ({ selected, defaultPeriod = "day", withLink, id }: P
       )}
       {rest.length > 0 && (
         <div className={styles.rest} dir="rtl">
-          {rest.map((r) => (
+          {restShown.map((r) => (
             <span key={r.id} className={r.id === selected ? styles.sel : ""}><b className="quran-text">{r.ar}</b> <em>0</em></span>
           ))}
+          {rest.length > restShown.length || allRest ? (
+            <button type="button" className={styles.restMore} aria-expanded={allRest} onClick={() => setAllRest((v) => !v)} dir="ltr">
+              {allRest ? "−" : `+${rest.length - restShown.length}`}
+            </button>
+          ) : null}
         </div>
       )}
 

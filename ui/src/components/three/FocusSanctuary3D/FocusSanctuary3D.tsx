@@ -30,6 +30,7 @@ import { holdNour, triggerWarp } from "@/lib/three/nourMood";
 import { usePerf } from "@/lib/perf";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
+import { PhraseFilter, PhraseGroups, phrasesOf, useCenterActive } from "@/components/features/adhkar/PhraseGroups/PhraseGroups";
 import { buzz } from "@/lib/adhkarStore";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { createFrameGovernor } from "@/lib/three/frameGovernor";
@@ -159,6 +160,13 @@ export const FocusSanctuary3D = ({
   const textRef = useRef<HTMLDivElement>(null);
   const textInRef = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ up: false, down: false });
+  // Majmou3a dyal t-tasbi7at f l-codex: kat-bda b l-majmou3a dyal t-tasbi7a l-m-khtara
+  const [grp, setGrp] = useState<PhraseFilter>(() => MISBAHA_PHRASES.find((p) => p.id === phraseId)?.g ?? "all");
+  const stripRef = useCenterActive(`${grp}:${phraseId}`);
+  useEffect(() => {
+    const g = MISBAHA_PHRASES.find((p) => p.id === phraseId)?.g;
+    if (g) setGrp((cur) => (cur === "all" || cur === g ? cur : g));
+  }, [phraseId]);
   useEffect(() => {
     const el = textRef.current;
     if (!open || !el) return;
@@ -618,11 +626,14 @@ export const FocusSanctuary3D = ({
               )}
             </div>
             {mode === "tasbih" && onPhraseChange && (
-              <div className={styles.phrases} dir="rtl">
-                {MISBAHA_PHRASES.map((p) => (
-                  <button key={p.id} className={`quran-text ${phraseId === p.id ? styles.on : ""}`} onClick={() => onPhraseChange(p.id)}>{p.ar}</button>
-                ))}
-              </div>
+              <>
+                <PhraseGroups value={grp} onPick={setGrp} compact />
+                <div ref={stripRef} className={styles.phrases} dir="rtl">
+                  {phrasesOf(grp).map((p) => (
+                    <button key={p.id} aria-pressed={phraseId === p.id} className={`quran-text ${phraseId === p.id ? styles.on : ""}`} onClick={() => onPhraseChange(p.id)}>{p.ar}</button>
+                  ))}
+                </div>
+              </>
             )}
             {mode === "tasbih" && (
               <div className={styles.strip} aria-hidden>

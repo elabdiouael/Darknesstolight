@@ -9,6 +9,7 @@ import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { buzz, dayKey, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
 import { useTasbihLog } from "@/lib/tasbihStats";
 import { TasbihStats } from "../TasbihStats/TasbihStats";
+import { PhraseFilter, PhraseGroups, phrasesOf, useCenterActive } from "../PhraseGroups/PhraseGroups";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { FocusSanctuary3D, StylePicker } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import { BeadKind, themeVars, useMisbahaStyle } from "@/lib/misbahaStyle";
@@ -29,6 +30,8 @@ const OCT = Array.from({ length: 8 }, (_, k) => {
   const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
   return [Math.cos(a), Math.sin(a)];
 });
+/** Hilal (2D): dayra 10.6 na9s dayra 8.6 mzi7a l-berra (-y) — l-9rouna f (±8.45, -6.4) */
+const HILAL = "M-8.45 -6.4 A10.6 10.6 0 1 0 8.45 -6.4 A8.6 8.6 0 1 1 -8.45 -6.4 Z";
 const oct = (r: number) => OCT.map(([x, y]) => `${(x * r).toFixed(2)},${(y * r).toFixed(2)}`).join(" ");
 /** Najma b 8 rous (2D) */
 const STAR = Array.from({ length: 16 }, (_, k) => {
@@ -64,6 +67,32 @@ const BeadShape = ({ kind, fill, sep }: { kind: BeadKind; fill: string; sep: boo
     <>
       <circle r={15} fill="url(#mbGlowK)" />
       <circle r={8.8} fill={fill} stroke="rgba(255, 255, 255, 0.5)" strokeWidth={0.7} />
+    </>
+  );
+  // Hilal: l-9rouna kay-chedou l-khit (x = l-khit), m-ftou7 l-berra (y < 0)
+  // Hilal: bla dell w bla lam3a mdawra (kanou kay-tlo7ou f l-khwa dyal l-hilal) -> lam3a 3la l-9aws
+  if (kind === "hilal") return (
+    <>
+      <path d={HILAL} fill={fill} stroke={line} strokeWidth={0.8} strokeLinejoin="round" />
+      <path d="M-7.97 4.6 A9.2 9.2 0 0 0 -3.15 8.65" fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={1.1} strokeLinecap="round" />
+    </>
+  );
+  // Kawkab: koura + 7al9a mmayla (n-nos l-lowr mor l-koura, n-nos l-9eddami 9eddamha)
+  if (kind === "kawkab") return (
+    <>
+      <path d="M-14.07 3.51 A14.5 4.6 -14 0 1 14.07 -3.51" fill="none" stroke={sep ? "#ffe6a8" : "rgba(255, 236, 190, 0.5)"} strokeWidth={1.6} strokeLinecap="round" />
+      <circle r={7.4} fill={fill} stroke="rgba(255, 255, 255, 0.35)" strokeWidth={0.6} />
+      <path d="M-6.6 3.2 Q-2 1.6 6.9 -0.6" fill="none" stroke="rgba(0, 0, 0, 0.18)" strokeWidth={1.2} />
+      <path d="M14.07 -3.51 A14.5 4.6 -14 0 1 -14.07 3.51" fill="none" stroke={sep ? "#ffe6a8" : "rgba(255, 236, 190, 0.8)"} strokeWidth={1.6} strokeLinecap="round" />
+    </>
+  );
+  // Almas: taille brillant (table + facettes)
+  if (kind === "almas") return (
+    <>
+      <polygon points={oct(11)} fill={fill} stroke="rgba(255, 255, 255, 0.7)" strokeWidth={0.7} />
+      <polygon points={oct(6.4)} fill="rgba(255, 255, 255, 0.26)" stroke="rgba(255, 255, 255, 0.6)" strokeWidth={0.5} />
+      <path d={OCT.map(([x, y], i) => { const [nx, ny] = OCT[(i + 1) % 8]; return `M${(x * 6.4).toFixed(2)} ${(y * 6.4).toFixed(2)} L${(((x + nx) / 2) * 11).toFixed(2)} ${(((y + ny) / 2) * 11).toFixed(2)} L${(nx * 6.4).toFixed(2)} ${(ny * 6.4).toFixed(2)}`; }).join(" ")} fill="none" stroke="rgba(255, 255, 255, 0.4)" strokeWidth={0.5} />
+      <path d="M-3 -9 L-1 -6.4 M3.6 -8.4 L2 -6" stroke="#fff" strokeWidth={0.9} strokeLinecap="round" opacity={0.8} />
     </>
   );
   if (kind === "wood") return (
@@ -105,6 +134,9 @@ export const Misbaha = () => {
   const todayLog = tlog.log[dayKey()] ?? {};
 
   const phrase = MISBAHA_PHRASES.find((p) => p.id === s.phrase) ?? MISBAHA_PHRASES[0];
+  const [grp, setGrp] = useState<PhraseFilter>("all");
+  const shown = phrasesOf(grp);
+  const stripRef = useCenterActive(grp);
   // 7abbat mcha3lin: dayra dyal 33 (kat3awed)
   const lit = s.count === 0 ? 0 : ((s.count - 1) % BEADS) + 1;
   const pct = s.target > 0 ? Math.min(100, (s.count / s.target) * 100) : (lit / BEADS) * 100;
@@ -154,10 +186,12 @@ export const Misbaha = () => {
         </div>
       </header>
 
-      <div className={styles.phrases} dir="rtl">
-        {MISBAHA_PHRASES.map((p) => (
+      <PhraseGroups value={grp} onPick={setGrp} />
+      <div ref={stripRef} className={styles.phrases} dir="rtl">
+        {shown.map((p) => (
           <button
             key={p.id}
+            aria-pressed={s.phrase === p.id}
             className={`quran-text ${s.phrase === p.id ? styles.on : ""}`}
             onClick={() => setS({ ...s, phrase: p.id, count: 0 })}
           >
@@ -223,12 +257,12 @@ export const Misbaha = () => {
                 <g key={i} transform={`translate(${cx.toFixed(2)} ${cy.toFixed(2)})`}>
                   {isCurrent ? <><circle r={22} fill="url(#mbHalo)" /><circle r={15.5} fill="none" stroke={theme.accent} strokeOpacity={0.85} strokeWidth={1.4} /></> : on ? <circle r={15} fill="url(#mbGlow)" /> : null}
                   {/* Dell */}
-                  <ellipse cx={1.2} cy={2.6} rx={10.5 * k} ry={9 * k} fill="rgba(0, 0, 0, 0.32)" />
+                  {beadStyle.kind !== "hilal" && <ellipse cx={1.2} cy={2.6} rx={10.5 * k} ry={9 * k} fill="rgba(0, 0, 0, 0.32)" />}
                   <g transform={`rotate(${((a * 180) / Math.PI + 90).toFixed(2)}) scale(${k})`} className={isCurrent ? styles.beadNow : undefined}>
                     <BeadShape kind={beadStyle.kind} sep={isSeparator} fill={isCurrent ? "url(#mbN)" : on ? "url(#mbG)" : "url(#mbK)"} />
                   </g>
                   {/* Lam3a (dima mn l-fo9 l-lisr) */}
-                  <ellipse cx={-3.2 * k} cy={-3.8 * k} rx={3.4 * k} ry={2.2 * k} fill="#fff" opacity={on || isCurrent ? 0.6 : 0.42} transform={`rotate(-30 ${-3.2 * k} ${-3.8 * k})`} />
+                  {beadStyle.kind !== "hilal" && <ellipse cx={-3.2 * k} cy={-3.8 * k} rx={3.4 * k} ry={2.2 * k} fill="#fff" opacity={on || isCurrent ? 0.6 : 0.42} transform={`rotate(-30 ${-3.2 * k} ${-3.8 * k})`} />}
                 </g>
               );
             })}
@@ -248,7 +282,7 @@ export const Misbaha = () => {
           </AnimatePresence>
 
           <span className={styles.center}>
-            <span className={`quran-text ${styles.phrase}`} data-len={phrase.ar.length > 44 ? "xl" : phrase.ar.length > 26 ? "l" : undefined}>{phrase.ar}</span>
+            <span className={`quran-text ${styles.phrase}`} data-len={phrase.ar.length > 72 ? "xxl" : phrase.ar.length > 44 ? "xl" : phrase.ar.length > 26 ? "l" : undefined}>{phrase.ar}</span>
             <motion.strong
               key={s.count}
               initial={{ scale: 1.28, opacity: 0.4 }}

@@ -8,7 +8,7 @@ export interface CustomCategory extends AdhkarCategory { custom: true; createdAt
 
 const KEY = "ltd.adhkar.custom";
 
-export const CUSTOM_ICONS: CategoryIcon[] = ["sparkle", "heart", "sunrise", "sunset", "moon", "prayer", "repent", "book", "shield", "home", "alarm"];
+export const CUSTOM_ICONS: CategoryIcon[] = ["sparkle", "heart", "sunrise", "sunset", "moon", "prayer", "repent", "book", "shield", "home", "alarm", "gem", "crescent", "rain", "plane", "pulse", "gift", "mountain"];
 export const CUSTOM_HUES = [42, 140, 160, 190, 205, 230, 280, 345, 20, 100];
 
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
