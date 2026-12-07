@@ -10,10 +10,12 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
-import { MOTION_LEVELS, ReaderPrefs } from "@/lib/readerPrefs";
+import { MOTION_LEVELS, MUSHAF_THEMES, ReaderPrefs } from "@/lib/readerPrefs";
+import { THEME_LOOK } from "../ReaderSettings/ReaderSettings";
 import { PAGE_UNITS } from "@/lib/mushafUnits";
 import { AMBIENT_SOUNDS, AmbientSound } from "@/lib/ambientAudio";
 import styles from "./AtelierBar.module.css";
+import { sd } from "@/lib/reveal";
 
 const AYAH_QUICK = [5, 10, 15, 20, 30];
 const MULTIPAGE_QUICK = [2, 3, 4, 5, 6];
@@ -120,6 +122,29 @@ export const AtelierBar = ({ prefs, onChange, unitHeadline, unitSub, estMinutes 
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
           >
+            {/* 0. Thème: ikhtiyar sri3 (kolchi f saff wa7ed, scroll ofo9i) */}
+            <div className={styles.section}>
+              <div className={styles.secHead}>
+                <span>{t("settings.theme")}</span>
+                <span>{t(`settings.theme.${prefs.theme}` as DictKey)}</span>
+              </div>
+              <div className={styles.themeStrip} role="radiogroup" aria-label={t("settings.theme")}>
+                {MUSHAF_THEMES.map((id) => {
+                  const look = THEME_LOOK[id];
+                  const name = t(`settings.theme.${id}` as DictKey);
+                  return (
+                    <button key={id} type="button" role="radio" aria-checked={prefs.theme === id} title={name} aria-label={name}
+                      className={`${styles.themeChip} ${prefs.theme === id ? styles.themeOn : ""}`}
+                      style={{ background: look.paper, color: look.ink, borderColor: look.frame }}
+                      onClick={() => onChange({ theme: id })}>
+                      <b className="quran-text" aria-hidden>ب</b>
+                      <i style={{ background: look.frame }} aria-hidden />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* 1. Page Unit / Division Grid */}
             <div className={styles.section}>
               <div className={styles.secHead}>
@@ -137,7 +162,7 @@ export const AtelierBar = ({ prefs, onChange, unitHeadline, unitSub, estMinutes 
                       onClick={() => onChange({ pageUnit: u })}
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.025, type: "spring", stiffness: 420, damping: 30 }}
+                      transition={{ delay: sd(idx * 0.025), type: "spring", stiffness: 420, damping: 30 }}
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.97 }}
                     >

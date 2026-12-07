@@ -21,6 +21,7 @@ import { getTemplate } from "@/lib/templates";
 import { CountUp } from "@/components/common/Motion/Motion";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./ProfileDashboard.module.css";
+import { VP, sd } from "@/lib/reveal";
 
 type Metric = "dhikr" | "minutes" | "ayahs";
 const METRICS: Metric[] = ["dhikr", "minutes", "ayahs"];
@@ -198,14 +199,14 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
 
       {/* ===== Niveau + KPIs ===== */}
       <div className={styles.topRow}>
-        <motion.div className={`glass-panel fx-card ${styles.level}`} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, ease: EASE }}>
+        <motion.div className={`glass-panel fx-card ${styles.level}`} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.7, ease: EASE }}>
           <ProgressRing value={lv.pct} size={128} stroke={8}>
             <div className={styles.lvNum}><small>{t("dash.level", { n: "" }).trim()}</small><strong><CountUp value={lv.level} /></strong></div>
           </ProgressRing>
           <div className={styles.lvText}>
             <span className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}</span>
             <span className={`quran-text ${styles.rankAr}`}>{lang === "ar" ? lv.rank.latin : lv.rank.ar}</span>
-            <div className={styles.lvBar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: lv.pct / 100 }} viewport={{ once: true }} transition={{ duration: 1.4, ease: EASE }} /></div>
+            <div className={styles.lvBar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: lv.pct / 100 }} viewport={VP} transition={{ duration: 1.4, ease: EASE }} /></div>
             <small>{t("dash.toNext", { n: lv.toNext.toLocaleString(locale), l: lv.level + 1 })}</small>
           </div>
         </motion.div>
@@ -213,8 +214,8 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
         <div className={`fx-rail2 ${styles.kpis}`}>
           {kpis.map((k, i) => (
             <motion.div key={k.label} className={`glass-panel fx-card ${styles.kpi}`}
-              initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: i * 0.04, ease: EASE }}>
+              initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP}
+              transition={{ duration: 0.6, delay: sd(i * 0.04), ease: EASE }}>
               <k.icon size={18} className="fx-icon" />
               <strong><CountUp value={k.value} />{k.unit && <small> {k.unit}</small>}</strong>
               <span>{k.label}</span>
@@ -262,7 +263,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
                 <span className={`${styles.barVal} ${w.today || w.value === weekMax && w.value > 0 ? styles.barValOn : ""}`}>{w.value.toLocaleString(locale)}</span>
                 <div className={styles.barTrack}>
                   <motion.i className={w.today ? styles.barToday : ""} initial={{ scaleY: 0 }} whileInView={{ scaleY: Math.max(w.value / weekMax, w.value > 0 ? 0.04 : 0) }}
-                    viewport={{ once: true }} transition={{ duration: 0.9, delay: i * 0.05, ease: EASE }} />
+                    viewport={VP} transition={{ duration: 0.9, delay: sd(i * 0.05), ease: EASE }} />
                 </div>
                 <small className={w.today ? styles.barDayOn : ""}>{w.date.toLocaleDateString(locale, { weekday: "short" })}</small>
               </div>
@@ -281,8 +282,8 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
                 const state = delta >= 1 ? "ahead" : delta <= -1 ? "behind" : "onTrack";
                 const Icon = state === "ahead" ? TrendingUp : state === "behind" ? TrendingDown : Check;
                 return (
-                  <motion.li key={k.id} className={styles.paceItem} initial={{ opacity: 0, x: -14 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}
-                    transition={{ duration: 0.6, delay: i * 0.06, ease: EASE }}>
+                  <motion.li key={k.id} className={styles.paceItem} initial={{ opacity: 0, x: -14 }} whileInView={{ opacity: 1, x: 0 }} viewport={VP}
+                    transition={{ duration: 0.6, delay: sd(i * 0.06), ease: EASE }}>
                     <div className={styles.paceTop}>
                       <strong>{tpl.glyph} {k.title}</strong>
                       <span className={`${styles.chip} ${styles[`chip_${state}`]}`}>
@@ -291,7 +292,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
                       </span>
                     </div>
                     <div className={styles.paceTrack} title={`${t("dash.pace.expected")}: ${expectedPct.toFixed(1)}%`}>
-                      <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: pct / 100 }} viewport={{ once: true }} transition={{ duration: 1.2, ease: EASE }} />
+                      <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: pct / 100 }} viewport={VP} transition={{ duration: 1.2, ease: EASE }} />
                       <b style={{ insetInlineStart: `${Math.min(100, expectedPct)}%` }} aria-label={t("dash.pace.expected")} />
                     </div>
                     <div className={styles.paceMeta}>
@@ -327,7 +328,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
                   return (
                     <li key={h.surah} title={`${h.count} / ${s.verses}`}>
                       <span>{surahName(s)}</span>
-                      <div><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: h.count / s.verses }} viewport={{ once: true }} transition={{ duration: 1, delay: i * 0.06, ease: EASE }} /></div>
+                      <div><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: h.count / s.verses }} viewport={VP} transition={{ duration: 1, delay: sd(i * 0.06), ease: EASE }} /></div>
                       <b>{h.count}/{s.verses}</b>
                     </li>
                   );
@@ -351,8 +352,8 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
               const state = featured?.completed || (currentJuz > 0 && j < currentJuz) ? "done" : j === currentJuz ? "current" : "todo";
               return (
                 <motion.span key={j} className={`${styles.juz} ${styles[`juz_${state}`]}`} title={`${t("common.juz")} ${j} · ${t(`dash.juz.${state}` as DictKey)}`}
-                  initial={{ opacity: 0, scale: 0.6 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.015, ease: EASE }}>
+                  initial={{ opacity: 0, scale: 0.6 }} whileInView={{ opacity: 1, scale: 1 }} viewport={VP}
+                  transition={{ duration: 0.4, delay: sd(i * 0.015), ease: EASE }}>
                   {state === "done" ? <Check size={13} /> : j}
                 </motion.span>
               );
@@ -370,7 +371,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
           {insights.length === 0 ? <p className={styles.muted}>{t("dash.insight.none")}</p> : (
             <ul>
               {insights.map((s, i) => (
-                <motion.li key={s} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08, duration: 0.5 }}>{s}</motion.li>
+                <motion.li key={s} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ delay: sd(i * 0.08), duration: 0.5 }}>{s}</motion.li>
               ))}
             </ul>
           )}
@@ -388,7 +389,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
             const on = b.cur >= b.goal;
             return (
               <motion.div key={b.id} className={`fx-card ${styles.badge} ${on ? styles.badgeOn : ""}`}
-                initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.03, ease: EASE }}>
+                initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.5, delay: sd(i * 0.03), ease: EASE }}>
                 <span className={styles.badgeIcon}>{on ? <b.icon size={20} className="fx-icon" /> : <Lock size={16} />}</span>
                 <strong>{t(`dash.badge.${b.id}` as DictKey)}</strong>
                 <div className={styles.badgeBar}><i style={{ transform: `scaleX(${Math.min(1, b.cur / b.goal)})` }} /></div>

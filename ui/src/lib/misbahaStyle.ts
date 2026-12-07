@@ -1,7 +1,8 @@
 "use client";
 
-// Style dyal l-misbaha (3D Sanctuaire + cadran 2D): 4 anwa3 dyal t-tasabi7, w kol nou3 b l-lon dyalo.
+// Style dyal l-misbaha (3D Sanctuaire + cadran 2D): 4 anwa3 dyal t-tasabi7, w kol nou3 b l-lon dyalo, + 8 ambiances.
 // Kay-t-sejjel f l-portable (localStorage) — kol nou3 kay-tfekker l-lon li khtariti lih.
+import type React from "react";
 import { useCallback } from "react";
 import { useLocalState } from "./localStore";
 
@@ -61,10 +62,63 @@ export const BEAD_KINDS: BeadKindDef[] = [
   },
 ];
 
+/* ---------- Ambiances (themes) dyal t-tasbi7: l-jaw dyal l-Sanctuaire 3D w l-cadran 2D ----------
+   Kol theme = l-background, l-hala, w l-alwan dyal d-dow (3D). L-7abbat (nou3 + lon) kay-b9aw kima homa. */
+export type TasbihThemeId = "nour" | "haram" | "rawda" | "fajr" | "sahara" | "bahr" | "qamar" | "yaqut";
+export interface TasbihThemeDef {
+  id: TasbihThemeId;
+  name: { fr: string; en: string; ar: string };
+  /** Background (fo9 -> ta7t) + jouj hala (rgba) */
+  bg: [string, string];
+  glowA: string;
+  glowB: string;
+  /** Cadran 2D: l-7al9a (dow f l-west -> l-tarf) */
+  dial: [string, string];
+  /** Lon dyal n-nass (dikr) w l-accents */
+  accent: string;
+  /** 3D: ambient, key, rim, hala, 7al9at (A/B), l-bab */
+  amb: number; key: number; rim: number; halo: number; ringA: number; ringB: number; gate: number;
+}
+
+export const TASBIH_THEMES: TasbihThemeDef[] = [
+  { id: "nour", name: { fr: "Nour", en: "Nour", ar: "نور" }, bg: ["#02070d", "#010407"],
+    glowA: "rgba(40, 110, 200, 0.22)", glowB: "rgba(23, 137, 90, 0.18)", dial: ["rgba(95, 211, 160, 0.28)", "rgba(7, 42, 29, 0.72)"], accent: "#5fd3a0",
+    amb: 0x2a5f7a, key: 0xffe7b0, rim: 0x5cc8ff, halo: 0x6fb6ff, ringA: 0xecd08a, ringB: 0x6fe8d8, gate: 0xffe299 },
+  { id: "haram", name: { fr: "Kaaba", en: "Kaaba", ar: "الكعبة" }, bg: ["#0b0906", "#030201"],
+    glowA: "rgba(212, 175, 55, 0.22)", glowB: "rgba(130, 84, 18, 0.2)", dial: ["rgba(236, 208, 138, 0.3)", "rgba(40, 28, 6, 0.8)"], accent: "#ecd08a",
+    amb: 0x4a3a20, key: 0xffe2a8, rim: 0xffb648, halo: 0xffc65a, ringA: 0xecd08a, ringB: 0xffd27a, gate: 0xffe299 },
+  { id: "rawda", name: { fr: "Rawda", en: "Rawda", ar: "الروضة" }, bg: ["#03190f", "#010a06"],
+    glowA: "rgba(40, 180, 110, 0.26)", glowB: "rgba(212, 175, 55, 0.15)", dial: ["rgba(110, 230, 160, 0.32)", "rgba(6, 48, 28, 0.8)"], accent: "#7cf0b4",
+    amb: 0x1f6a46, key: 0xfff0c0, rim: 0x5fe3a0, halo: 0x5fe3a0, ringA: 0xecd08a, ringB: 0x7cf0b4, gate: 0xfff0b0 },
+  { id: "fajr", name: { fr: "Aube", en: "Dawn", ar: "الفجر" }, bg: ["#1b1030", "#08050f"],
+    glowA: "rgba(255, 140, 170, 0.24)", glowB: "rgba(120, 90, 255, 0.22)", dial: ["rgba(255, 170, 190, 0.3)", "rgba(46, 22, 70, 0.8)"], accent: "#ffb3c8",
+    amb: 0x4a2f6a, key: 0xffc9a8, rim: 0xb48cff, halo: 0xff9ec0, ringA: 0xffd6a0, ringB: 0xc7a4ff, gate: 0xffd2b0 },
+  { id: "sahara", name: { fr: "Désert", en: "Desert", ar: "الصحراء" }, bg: ["#1d0f05", "#080402"],
+    glowA: "rgba(230, 130, 50, 0.24)", glowB: "rgba(170, 70, 24, 0.2)", dial: ["rgba(255, 170, 90, 0.3)", "rgba(60, 26, 8, 0.82)"], accent: "#f6b26b",
+    amb: 0x5a3418, key: 0xffc27a, rim: 0xff8a4a, halo: 0xffa860, ringA: 0xf2c27a, ringB: 0xff9f5a, gate: 0xffd08a },
+  { id: "bahr", name: { fr: "Océan", en: "Ocean", ar: "البحر" }, bg: ["#021627", "#010812"],
+    glowA: "rgba(30, 150, 255, 0.28)", glowB: "rgba(0, 200, 200, 0.18)", dial: ["rgba(90, 190, 255, 0.32)", "rgba(4, 30, 60, 0.82)"], accent: "#7fd4ff",
+    amb: 0x174a7a, key: 0xd8f0ff, rim: 0x3ac8ff, halo: 0x5ab8ff, ringA: 0xbfe6ff, ringB: 0x4fe3ff, gate: 0xd0f4ff },
+  { id: "qamar", name: { fr: "Clair de lune", en: "Moonlight", ar: "القمر" }, bg: ["#0e121a", "#04060a"],
+    glowA: "rgba(200, 215, 240, 0.2)", glowB: "rgba(120, 140, 180, 0.18)", dial: ["rgba(210, 225, 250, 0.26)", "rgba(28, 34, 48, 0.82)"], accent: "#d6e2ff",
+    amb: 0x3a4458, key: 0xf0f4ff, rim: 0x9fb4d8, halo: 0xdce6ff, ringA: 0xe6ecf8, ringB: 0xaabfe6, gate: 0xffffff },
+  { id: "yaqut", name: { fr: "Rubis", en: "Ruby", ar: "الياقوت" }, bg: ["#1b0409", "#080103"],
+    glowA: "rgba(220, 40, 80, 0.24)", glowB: "rgba(212, 175, 55, 0.15)", dial: ["rgba(255, 90, 120, 0.3)", "rgba(60, 6, 18, 0.82)"], accent: "#ff8fa8",
+    amb: 0x5a1a28, key: 0xffd8b8, rim: 0xff4a70, halo: 0xff6a8a, ringA: 0xecd08a, ringB: 0xff7a96, gate: 0xffd0b0 },
+];
+export const themeDef = (id?: string) => TASBIH_THEMES.find((x) => x.id === id) ?? TASBIH_THEMES[0];
+/** CSS vars dyal l-theme (2D + overlay 3D) */
+export const themeVars = (d: TasbihThemeDef) => ({
+  "--tz-bg1": d.bg[0], "--tz-bg2": d.bg[1], "--tz-glow-a": d.glowA, "--tz-glow-b": d.glowB,
+  "--tz-dial-a": d.dial[0], "--tz-dial-b": d.dial[1], "--tz-accent": d.accent,
+}) as React.CSSProperties;
+
 export interface MisbahaStyle {
   kind: BeadKind;
   /** L-lon li t-khtar l kol nou3 (preset wla custom #rrggbb) */
   colors: Partial<Record<BeadKind, string>>;
+  /** Ambiance (theme) — ila ma kaynach: "nour" (l-asli) */
+  theme?: TasbihThemeId;
 }
 
 const DEFAULT: MisbahaStyle = { kind: "gem", colors: {} };
@@ -84,5 +138,6 @@ export const useMisbahaStyle = () => {
     if (!HEX.test(color)) return;
     setRaw((p) => ({ ...(p ?? DEFAULT), kind, colors: { ...(p?.colors ?? {}), [kind]: color.toLowerCase() } }));
   }, [setRaw]);
-  return { style, color: colorOf(style), setKind, setColor };
+  const setTheme = useCallback((theme: TasbihThemeId) => setRaw((p) => ({ ...(p ?? DEFAULT), theme })), [setRaw]);
+  return { style, color: colorOf(style), theme: themeDef(style.theme), setKind, setColor, setTheme };
 };

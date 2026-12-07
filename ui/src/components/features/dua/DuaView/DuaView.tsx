@@ -17,6 +17,7 @@ import { FARD, timesForDate } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, toPrayerInput, useSalatSettings } from "@/lib/salatStore";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import styles from "./DuaView.module.css";
+import { VP, sd, vp } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
@@ -139,7 +140,7 @@ export const DuaView = () => {
         <div className={`fx-rail ${styles.times}`}>
           {times.map((x, i) => (
             <motion.div key={x.title} className={`glass-panel fx-card ${styles.timeCard} ${x.active ? styles.timeOn : ""}`}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.05, ease: EASE }}>
+              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.5, delay: sd(i * 0.05), ease: EASE }}>
               <span className={styles.timeIcon}><x.icon size={19} className="fx-icon" /></span>
               <strong>{t(x.title)}</strong>
               <small>{x.desc}</small>
@@ -179,7 +180,7 @@ export const DuaView = () => {
               const fav = favs.includes(d.id);
               return (
                 <motion.article key={d.id} className={`glass-panel fx-card ${styles.card}`}
-                  initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.5, delay: (i % 2) * 0.06, ease: EASE }}>
+                  initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={vp("-30px")} transition={{ duration: 0.5, delay: sd((i % 2) * 0.06), ease: EASE }}>
                   <div className={styles.cardTags}>
                     {d.cats.map((c) => <span key={c}>{t(`dua.cat.${c}` as DictKey)}</span>)}
                   </div>
@@ -244,7 +245,7 @@ export const DuaView = () => {
           <header className={styles.panelHead}><h2><ScrollText size={20} /> {t("dua.adab")}</h2></header>
           <ol className={styles.adab}>
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <motion.li key={n} initial={{ opacity: 0, x: 14 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.45, delay: n * 0.05, ease: EASE }}>
+              <motion.li key={n} initial={{ opacity: 0, x: 14 }} whileInView={{ opacity: 1, x: 0 }} viewport={VP} transition={{ duration: 0.45, delay: sd(n * 0.05), ease: EASE }}>
                 <b>{n}</b><span>{t(`dua.adab.${n}` as DictKey)}</span>
               </motion.li>
             ))}

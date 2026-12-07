@@ -24,6 +24,7 @@ import { DEFAULT_IQAMA } from "@/lib/salatStore";
 import { AdhanPanel, AdhanRinging } from "../AdhanPanel/AdhanPanel";
 import { Select } from "@/components/common/Select/Select";
 import styles from "./SalatView.module.css";
+import { VP, sd, vp } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
@@ -310,7 +311,7 @@ export const SalatView = () => {
               const passed = at != null && at <= now;
               return (
                 <motion.li key={id} className={`${styles.time} ${id === current ? styles.timeNow : ""} ${isNext ? styles.timeNext : ""} ${!fard ? styles.timeSoft : ""}`}
-                  initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: i * 0.05, ease: EASE }}>
+                  initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={VP} transition={{ duration: 0.5, delay: sd(i * 0.05), ease: EASE }}>
                   <span className={styles.timeIcon}><Icon size={18} /></span>
                   <strong>{pName(id)}</strong>
                   {isNext && <span className={styles.tag}>{t("salat.next")}</span>}
@@ -450,7 +451,7 @@ export const SalatView = () => {
         <div className={`fx-rail ${styles.hadiths}`}>
           {shownHadiths.map((h, i) => (
             <motion.article key={h.id} className={`glass-panel fx-card ${styles.hadith}`}
-              initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.55, delay: (i % 3) * 0.06, ease: EASE }}>
+              initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={vp("-30px")} transition={{ duration: 0.55, delay: sd((i % 3) * 0.06), ease: EASE }}>
               <p className={`quran-text ${styles.hAr}`}>{h.ar}</p>
               {lang !== "ar" && <p className={styles.hTr}>{lang === "en" ? h.en : h.fr}</p>}
               <footer>

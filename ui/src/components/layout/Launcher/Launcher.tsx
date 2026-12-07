@@ -22,6 +22,7 @@ import { PerfSwitch } from "@/components/common/Perf/Perf";
 import { CATEGORY_ICONS } from "@/components/features/adhkar/AdhkarNow/AdhkarNow";
 import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./Launcher.module.css";
+import { sd } from "@/lib/reveal";
 
 interface Item { id: string; group: "pages" | "actions" | "adhkar"; label: string; hint?: string; icon: React.ElementType; href?: string; run?: () => void; tone?: string }
 
@@ -134,7 +135,7 @@ export const Launcher = ({ open, onClose, me }: { open: boolean; onClose: () => 
                         return (
                           <motion.button key={it.id} data-i={i} type="button" className={`${styles.item} ${hi === i ? styles.hi : ""}`}
                             style={{ ["--tone" as string]: it.tone ?? "var(--gold-300)" }}
-                            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.022 }}
+                            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(Math.min(i, 14) * 0.022) }}
                             onPointerMove={() => { if (hi !== i) setHi(i); }} onClick={() => go(it)}>
                             <span className={styles.ic}><Icon size={19} /></span>
                             <span className={styles.txt}>

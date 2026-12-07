@@ -19,6 +19,7 @@ import { PwaInstallCard } from "@/components/common/PwaRegister/PwaRegister";
 import { ProfileDashboard, levelOf } from "../ProfileDashboard/ProfileDashboard";
 import { TasbihStats } from "@/components/features/adhkar/TasbihStats/TasbihStats";
 import styles from "./ProfileView.module.css";
+import { sd } from "@/lib/reveal";
 
 type Filter = "all" | "mine" | "shared" | "done";
 
@@ -167,7 +168,7 @@ export const ProfileView = () => {
               const s = getSurah(h.surah);
               const pct = (h.count / s.verses) * 100;
               return (
-                <motion.div key={h.surah} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+                <motion.div key={h.surah} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(i * 0.05) }}
                   className={`glass-panel nour-border fx-card ${styles.hifdCard}`}>
                   <ProgressRing value={pct} size={64} stroke={5} color="#5fd3a0">
                     <span className={styles.hPct}>{Math.round(pct)}%</span>
@@ -197,7 +198,7 @@ export const ProfileView = () => {
               {khawatir.map((k, i) => (
                 <motion.article key={k.id} layout className={`glass-panel fx-card ${styles.note}`}
                   initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ delay: Math.min(i, 8) * 0.04 }}>
+                  transition={{ delay: sd(Math.min(i, 8) * 0.04) }}>
                   <header>
                     <span className={styles.noteRef}><PenLine size={13} /> {surahName(getSurah(k.surah))} · {k.ayah}</span>
                     <button className="icon-btn" title={t("profile.delete")} onClick={() => removeKhatira(k.id)}><Trash2 size={15} /></button>

@@ -37,6 +37,14 @@ export const THEME_LOOK: Record<MushafTheme, { paper: string; ink: string; frame
   sahara: { paper: "linear-gradient(160deg,#f6e7cc,#e4c998)", ink: "#2b1a0c", frame: "#b5562b" },
   pearl: { paper: "linear-gradient(160deg,#ffffff,#eef1f6)", ink: "#10141c", frame: "#6f8fbf" },
   eink: { paper: "linear-gradient(160deg,#fafaf7,#f1f0ea)", ink: "#000", frame: "#222" },
+  majorelle: { paper: "linear-gradient(160deg,#12297d,#050d33)", ink: "#f2f5ff", frame: "#f2c230" },
+  zaytoun: { paper: "linear-gradient(160deg,#2b3315,#0c1005)", ink: "#f4f0dc", frame: "#bdb45a" },
+  qamar: { paper: "radial-gradient(70% 50% at 80% 0%,rgba(220,230,255,.3),transparent 70%),linear-gradient(160deg,#1b2331,#070a10)", ink: "#eef3fb", frame: "#b9c6dc" },
+  nuhas: { paper: "linear-gradient(160deg,#3b1f12,#120804)", ink: "#fbe9dc", frame: "#d98a52" },
+  oled: { paper: "#000", ink: "#ece6d4", frame: "#6b5824" },
+  chefchaouen: { paper: "linear-gradient(160deg,#f0f6ff,#d3e3fa)", ink: "#0e1f3d", frame: "#3a6fd8" },
+  fajr: { paper: "radial-gradient(80% 50% at 50% 0%,rgba(255,196,170,.7),transparent 70%),linear-gradient(160deg,#fff3ee,#f1dbe7)", ink: "#2a1730", frame: "#c0708a" },
+  naana: { paper: "linear-gradient(160deg,#f0faf4,#d5eee0)", ink: "#0f2a1d", frame: "#2f9a6c" },
 };
 
 /** Qawa3id t-tajweed (alquran.cloud) — l-alwan f globals.css (.tj-x) */

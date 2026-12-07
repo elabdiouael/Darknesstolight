@@ -11,6 +11,7 @@ import { useToast } from "@/components/common/Toast/Toast";
 import { PRESETS, previewIntervals } from "@/lib/hifdPlans";
 import { HifdMethod, HifdPlan, HifdPreset, hifdService } from "@/services/api/khatmaService";
 import styles from "./HifdPlanModal.module.css";
+import { sd } from "@/lib/reveal";
 
 interface Props { open: boolean; plan: HifdPlan; onClose: () => void; onSaved: (p: HifdPlan) => void }
 
@@ -112,7 +113,7 @@ const PlanForm = ({ plan, onClose, onSaved }: Omit<Props, "open">) => {
         <span className={styles.label}>{t("plan.preview")}</span>
         <div className={styles.ladder}>
           {ladder.map((d, i) => (
-            <motion.span key={`${i}-${d}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+            <motion.span key={`${i}-${d}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(i * 0.05) }}>
               <i>{i + 1}</i>{d}{t("plan.dayShort")}
             </motion.span>
           ))}

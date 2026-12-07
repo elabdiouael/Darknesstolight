@@ -1222,6 +1222,93 @@
     linear-gradient(180deg, var(--paper-1), var(--paper-2));
 }
 
+/* =====================================================================================
+   UPGRADE 6 — 8 thèmes jdad (l-9dam kamlin kay-b9aw)
+   ===================================================================================== */
+/* Majorelle: zre9 Majorelle (Marrakech) b l-asfar dyal l-ghlaf */
+.stage[data-theme="majorelle"] {
+  --paper-1: #12297d; --paper-2: #050d33; --ink: #f2f5ff; --ink-read: #a9b6e8; --ink-gold: #ffd84a;
+  --frame: #f2c230; --frame-soft: rgba(242, 194, 48, 0.36); --marker-fill: rgba(242, 194, 48, 0.14); --hl-bg: rgba(242, 194, 48, 0.11);
+  --sel-bg: linear-gradient(180deg, rgba(242, 194, 48, 0.16), rgba(242, 194, 48, 0.3));
+  --cp-bg: linear-gradient(180deg, rgba(242, 194, 48, 0.12), rgba(242, 194, 48, 0.24));
+  --muted: #95a3d6; --glow-ink: rgba(255, 216, 74, 0.45);
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg fill='none' stroke='%23f2c230' stroke-opacity='.07'%3E%3Cpath d='M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z'/%3E%3C/g%3E%3C/svg%3E");
+}
+.stage[data-theme="majorelle"] .frame { border-width: 2px; }
+/* Zaytoun: khder z-zitoun + dheb mat */
+.stage[data-theme="zaytoun"] {
+  --paper-1: #2b3315; --paper-2: #0c1005; --ink: #f4f0dc; --ink-read: #bcc29a; --ink-gold: #e6d27a;
+  --frame: #bdb45a; --frame-soft: rgba(189, 180, 90, 0.34); --marker-fill: rgba(189, 180, 90, 0.13); --hl-bg: rgba(189, 180, 90, 0.1);
+  --sel-bg: linear-gradient(180deg, rgba(189, 180, 90, 0.16), rgba(230, 210, 122, 0.28));
+  --cp-bg: linear-gradient(180deg, rgba(230, 210, 122, 0.12), rgba(230, 210, 122, 0.24));
+  --muted: #a3a783; --glow-ink: rgba(230, 210, 122, 0.4);
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 8c8 8 8 14 0 22c-8-8-8-14 0-22z' fill='%23bdb45a' fill-opacity='.05'/%3E%3C/svg%3E");
+}
+/* Qamar: dow l-9mar — fddi b zr9a khfifa */
+.stage[data-theme="qamar"] {
+  --paper-1: #1b2331; --paper-2: #070a10; --ink: #eef3fb; --ink-read: #9aa8bd; --ink-gold: #e4ecfa;
+  --frame: #b9c6dc; --frame-soft: rgba(185, 198, 220, 0.32); --marker-fill: rgba(185, 198, 220, 0.12); --hl-bg: rgba(185, 198, 220, 0.1);
+  --sel-bg: linear-gradient(180deg, rgba(185, 198, 220, 0.14), rgba(185, 198, 220, 0.26));
+  --cp-bg: linear-gradient(180deg, rgba(236, 208, 138, 0.1), rgba(236, 208, 138, 0.22));
+  --muted: #8794a8; --glow-ink: rgba(220, 230, 255, 0.45);
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23e4ecfa' fill-opacity='.18'%3E%3Ccircle cx='14' cy='18' r='.8'/%3E%3Ccircle cx='66' cy='10' r='.6'/%3E%3Ccircle cx='78' cy='60' r='.9'/%3E%3Ccircle cx='34' cy='74' r='.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+.stage[data-theme="qamar"] .leaf {
+  background:
+    radial-gradient(55% 30% at 82% 0%, rgba(220, 230, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, var(--paper-1), var(--paper-2));
+}
+/* OLED: k7el kamel (écran OLED = batterie) w 7ber dafi */
+.stage[data-theme="oled"] {
+  --paper-1: #000; --paper-2: #000; --ink: #ece6d4; --ink-read: #6f6a5e; --ink-gold: #d9b553;
+  --frame: #6b5824; --frame-soft: rgba(212, 175, 55, 0.18); --marker-fill: transparent; --hl-bg: rgba(212, 175, 55, 0.08);
+  --sel-bg: linear-gradient(180deg, rgba(212, 175, 55, 0.1), rgba(212, 175, 55, 0.2));
+  --cp-bg: linear-gradient(180deg, rgba(212, 175, 55, 0.08), rgba(212, 175, 55, 0.16));
+  --muted: #77715f; --glow-ink: transparent; --texture: none;
+}
+/* Nu7as: n-n7as l-m-sa9el */
+.stage[data-theme="nuhas"] {
+  --paper-1: #3b1f12; --paper-2: #120804; --ink: #fbe9dc; --ink-read: #d1a68c; --ink-gold: #ffb27a;
+  --frame: #d98a52; --frame-soft: rgba(217, 138, 82, 0.36); --marker-fill: rgba(217, 138, 82, 0.14); --hl-bg: rgba(217, 138, 82, 0.11);
+  --sel-bg: linear-gradient(180deg, rgba(217, 138, 82, 0.16), rgba(255, 178, 122, 0.3));
+  --cp-bg: linear-gradient(180deg, rgba(255, 178, 122, 0.12), rgba(255, 178, 122, 0.24));
+  --muted: #b98b74; --glow-ink: rgba(255, 178, 122, 0.42);
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 20h40M20 0v40' stroke='%23d98a52' stroke-opacity='.05'/%3E%3C/svg%3E");
+}
+.stage[data-theme="nuhas"] .frame { border-width: 2px; }
+/* Chefchaouen: wr9a zer9a fat7a (l-mdina z-zer9a) */
+.stage[data-theme="chefchaouen"] {
+  --paper-1: #f0f6ff; --paper-2: #d3e3fa; --ink: #0e1f3d; --ink-read: #5b7096; --ink-gold: #1f56c8;
+  --frame: #3a6fd8; --frame-soft: rgba(58, 111, 216, 0.32); --marker-fill: rgba(58, 111, 216, 0.08); --hl-bg: rgba(58, 111, 216, 0.09);
+  --sel-bg: linear-gradient(180deg, rgba(58, 111, 216, 0.1), rgba(58, 111, 216, 0.22));
+  --cp-bg: linear-gradient(180deg, rgba(212, 175, 55, 0.14), rgba(212, 175, 55, 0.28));
+  --muted: #5e6f8e; --glow-ink: transparent;
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='none' stroke='%233a6fd8' stroke-opacity='.07'%3E%3Cpath d='M28 6l6.4 15.6L50 28l-15.6 6.4L28 50l-6.4-15.6L6 28l15.6-6.4z'/%3E%3C/g%3E%3C/svg%3E");
+}
+.stage[data-theme="chefchaouen"] .frame { border-width: 2px; }
+/* Fajr: wr9a dyal l-fjer — khoukhi -> banafsaji fate7 */
+.stage[data-theme="fajr"] {
+  --paper-1: #fff3ee; --paper-2: #f1dbe7; --ink: #2a1730; --ink-read: #7a6280; --ink-gold: #b4436a;
+  --frame: #c0708a; --frame-soft: rgba(192, 112, 138, 0.34); --marker-fill: rgba(192, 112, 138, 0.09); --hl-bg: rgba(192, 112, 138, 0.1);
+  --sel-bg: linear-gradient(180deg, rgba(192, 112, 138, 0.1), rgba(150, 110, 200, 0.22));
+  --cp-bg: linear-gradient(180deg, rgba(212, 175, 55, 0.14), rgba(212, 175, 55, 0.28));
+  --muted: #80697f; --glow-ink: transparent; --texture: none;
+}
+.stage[data-theme="fajr"] .leaf {
+  background:
+    radial-gradient(70% 30% at 50% 0%, rgba(255, 196, 170, 0.45), transparent 70%),
+    linear-gradient(180deg, var(--paper-1), var(--paper-2));
+}
+/* Na3na3: wr9a khedra fat7a (mint) */
+.stage[data-theme="naana"] {
+  --paper-1: #f0faf4; --paper-2: #d5eee0; --ink: #0f2a1d; --ink-read: #557a66; --ink-gold: #137a4f;
+  --frame: #2f9a6c; --frame-soft: rgba(47, 154, 108, 0.32); --marker-fill: rgba(47, 154, 108, 0.08); --hl-bg: rgba(47, 154, 108, 0.09);
+  --sel-bg: linear-gradient(180deg, rgba(47, 154, 108, 0.1), rgba(47, 154, 108, 0.22));
+  --cp-bg: linear-gradient(180deg, rgba(212, 175, 55, 0.14), rgba(212, 175, 55, 0.28));
+  --muted: #5d7a6b; --glow-ink: transparent;
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 6c6 6 6 10 0 16c-6-6-6-10 0-16z' fill='%232f9a6c' fill-opacity='.05'/%3E%3C/svg%3E");
+}
+
 /* ---- Cadres ---- */
 .stage[data-frame="royal"] .frame {
   border-width: 3px; border-color: var(--frame);
@@ -1252,6 +1339,8 @@
 @keyframes ayahIn { from { opacity: 0; color: var(--ink-gold); text-shadow: 0 0 18px var(--frame); } }
 @media (prefers-reduced-motion: reduce) { .reveal .ayah { animation: none !important; } }
 :global(html[data-perf="low"]) .reveal .ayah { animation: none !important; }
+/* Lamsa: l-ayat kaybano dghya (cascade + text-shadow animé = repaint dyal n-nass f kol frame -> lag f tilifoun) */
+@media (pointer: coarse) { .reveal .ayah { animation: none !important; } }
 
 
 /* =====================================================================================

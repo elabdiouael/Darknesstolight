@@ -8,15 +8,18 @@ import { AmbientSound } from "./ambientAudio";
 export type MushafTheme =
   | "emerald" | "parchment" | "sepia" | "night"
   | "madina" | "lapis" | "kiswa" | "andalus" | "rose"
-  | "sahara" | "pearl" | "eink" | "firuz" | "amethyst" | "ottoman" | "aurora";
+  | "sahara" | "pearl" | "eink" | "firuz" | "amethyst" | "ottoman" | "aurora"
+  | "majorelle" | "zaytoun" | "qamar" | "oled" | "nuhas" | "chefchaouen" | "fajr" | "naana";
 
 /** Ga3 l-thèmes b t-tartib dyal l-affichage */
 export const MUSHAF_THEMES: MushafTheme[] = [
   "emerald", "lapis", "kiswa", "night", "firuz", "amethyst", "ottoman", "aurora",
+  "majorelle", "zaytoun", "qamar", "nuhas", "oled",
   "madina", "parchment", "sepia", "andalus", "rose", "sahara", "pearl", "eink",
+  "chefchaouen", "fajr", "naana",
 ];
 /** Thèmes b wr9a fat7a (l-alwan dyal tajweed w d-dell kay-tbeddlou) */
-export const LIGHT_THEMES: MushafTheme[] = ["madina", "parchment", "sepia", "andalus", "rose", "sahara", "pearl", "eink"];
+export const LIGHT_THEMES: MushafTheme[] = ["madina", "parchment", "sepia", "andalus", "rose", "sahara", "pearl", "eink", "chefchaouen", "fajr", "naana"];
 export const themeTone = (t: MushafTheme) => (LIGHT_THEMES.includes(t) ? "light" : "dark");
 
 /** Niveau dyal l-7araka f l-mushaf: full (kolchi) / soft (ghir l-khfif) / off (bla animation) */

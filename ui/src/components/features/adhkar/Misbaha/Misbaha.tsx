@@ -3,21 +3,61 @@
 // Misbaha (sub7a) numérique Royale: 33 جوهرة منقوشة بالذهب والزمرد + Mode Sanctuaire 3D Vertical
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { RotateCcw, Infinity as InfinityIcon, Orbit, Sparkles } from "lucide-react";
+import { RotateCcw, Infinity as InfinityIcon, Orbit, Palette, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { buzz, dayKey, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
 import { useTasbihLog } from "@/lib/tasbihStats";
 import { TasbihStats } from "../TasbihStats/TasbihStats";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
-import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
-import { useMisbahaStyle } from "@/lib/misbahaStyle";
+import { FocusSanctuary3D, StylePicker } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
+import { BeadKind, themeVars, useMisbahaStyle } from "@/lib/misbahaStyle";
 import styles from "./Misbaha.module.css";
 
 const TARGETS = [33, 99, 100, 1000, 0]; // 0 = bla 7add
 const BEADS = 33;
 const SIZE = 310;
 const R = 132;
+
+/** #rrggbb + (abyad / k7el) b nisba t */
+const mix = (hex: string, to: number, t: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (to - v) * t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+};
+const OCT = Array.from({ length: 8 }, (_, k) => {
+  const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+  return [Math.cos(a), Math.sin(a)];
+});
+const oct = (r: number) => OCT.map(([x, y]) => `${(x * r).toFixed(2)},${(y * r).toFixed(2)}`).join(" ");
+
+/** Chkel dyal 7abba wa7da (x = m3a l-khit, y = l-barra) 7sab n-nou3 — b7al l-Sanctuaire 3D */
+const BeadShape = ({ kind, fill, sep }: { kind: BeadKind; fill: string; sep: boolean }) => {
+  const line = sep ? "rgba(255, 236, 180, 0.9)" : "rgba(255, 236, 180, 0.28)";
+  if (kind === "amber") return <ellipse rx={11.8} ry={8.4} fill={fill} stroke={line} strokeWidth={0.8} />;
+  if (kind === "wood") return (
+    <>
+      <rect x={-11.2} y={-8.4} width={22.4} height={16.8} rx={6.4} fill={fill} stroke={line} strokeWidth={0.8} />
+      <path d="M-7 -3.2 Q0 -4.6 7 -3.2 M-8 1.4 Q0 0 8 1.4 M-6 5 Q0 4 6 5" fill="none" stroke="rgba(20, 10, 4, 0.32)" strokeWidth={0.7} />
+      <path d="M-8.6 -7.6 V7.6 M8.6 -7.6 V7.6" stroke="#c99a46" strokeWidth={1.3} />
+    </>
+  );
+  if (kind === "crystal") return (
+    <>
+      <polygon points={oct(10.6)} fill={fill} fillOpacity={0.9} stroke="rgba(255, 255, 255, 0.55)" strokeWidth={0.7} />
+      <polygon points={oct(5.4)} fill="rgba(255, 255, 255, 0.22)" stroke="rgba(255, 255, 255, 0.4)" strokeWidth={0.5} />
+      <path d={OCT.map(([x, y]) => `M${(x * 5.4).toFixed(2)} ${(y * 5.4).toFixed(2)} L${(x * 10.6).toFixed(2)} ${(y * 10.6).toFixed(2)}`).join(" ")} stroke="rgba(255, 255, 255, 0.28)" strokeWidth={0.5} />
+    </>
+  );
+  // gem: 7abba mdawra b ghoti9at dhab
+  return (
+    <>
+      <circle r={9.4} fill={fill} stroke={line} strokeWidth={0.8} />
+      <ellipse cx={-10.6} rx={1.5} ry={4.4} fill="#d9b65a" />
+      <ellipse cx={10.6} rx={1.5} ry={4.4} fill="#d9b65a" />
+    </>
+  );
+};
 
 export const Misbaha = () => {
   const { t } = useI18n();
@@ -27,7 +67,8 @@ export const Misbaha = () => {
   const [pulse, setPulse] = useState(0);
   const [focus3D, setFocus3D] = useState(false);
   // L-lon dyal l-misbaha (nafs li f l-Sanctuaire 3D): l-7abbat li mazal
-  const { color: beadColor } = useMisbahaStyle();
+  const { color: beadColor, style: beadStyle, theme } = useMisbahaStyle();
+  const [pick, setPick] = useState(false);
   // Statistiques: kol 7abba kat-tsejjel l t-tasbi7a dyalha (nhar / simana / chhar / 3am)
   const tlog = useTasbihLog();
   const todayLog = tlog.log[dayKey()] ?? {};
@@ -60,7 +101,7 @@ export const Misbaha = () => {
 
   return (
     <>
-    <section id="misbaha" className={`glass-panel nour-border ${styles.wrap}`}>
+    <section id="misbaha" className={`glass-panel nour-border ${styles.wrap}`} style={themeVars(theme)} data-tz={theme.id}>
       <header className={styles.head}>
         <div className={styles.headTxt}>
           <span className={styles.kicker}><Sparkles size={13} /> سَبِّحِ اسْمَ رَبِّكَ الْأَعْلَى</span>
@@ -72,6 +113,9 @@ export const Misbaha = () => {
           <button className={styles.btn3d} onClick={() => setFocus3D(true)}>
             <Orbit size={18} />
             <span>{t("launch.a.misbaha")} · <bdi dir="ltr">3D</bdi> {t("focus.kicker")}</span>
+          </button>
+          <button className="icon-btn" onClick={() => setPick(true)} title={t("misbaha.style")} aria-label={t("misbaha.style")}>
+            <Palette size={16} />
           </button>
           <button className="icon-btn" onClick={reset} title={t("adhkar.reset")} aria-label={t("adhkar.reset")}>
             <RotateCcw size={16} />
@@ -102,21 +146,35 @@ export const Misbaha = () => {
         >
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className={styles.beads} aria-hidden>
             <defs>
-              <radialGradient id="beadLit" cx="35%" cy="30%" r="70%">
-                <stop offset="0%" stopColor="#fff8e6" />
-                <stop offset="50%" stopColor="#d4af37" />
-                <stop offset="100%" stopColor="#7a560d" />
+              {/* Dow f l-west -> dell f t-tarf: ma kay-t-beddelch m3a d-dawran dyal l-7abba */}
+              <radialGradient id="mbK" cx="50%" cy="50%" r="58%">
+                <stop offset="0%" stopColor={mix(beadColor, 255, 0.38)} />
+                <stop offset="58%" stopColor={beadColor} />
+                <stop offset="100%" stopColor={mix(beadColor, 0, 0.55)} />
               </radialGradient>
-              <radialGradient id="beadActive" cx="35%" cy="30%" r="70%">
+              <radialGradient id="mbG" cx="50%" cy="50%" r="58%">
+                <stop offset="0%" stopColor="#fff6d2" />
+                <stop offset="55%" stopColor="#d9b13e" />
+                <stop offset="100%" stopColor="#6e4c0a" />
+              </radialGradient>
+              <radialGradient id="mbN" cx="50%" cy="50%" r="58%">
                 <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="55%" stopColor="#6fe8d8" />
-                <stop offset="100%" stopColor="#17895a" />
+                <stop offset="45%" stopColor="#fff0bd" />
+                <stop offset="100%" stopColor="#c08a22" />
+              </radialGradient>
+              <radialGradient id="mbHalo">
+                <stop offset="0%" stopColor={theme.accent} stopOpacity="0.75" />
+                <stop offset="100%" stopColor={theme.accent} stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="mbGlow">
+                <stop offset="0%" stopColor="#ffd36b" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#ffd36b" stopOpacity="0" />
               </radialGradient>
             </defs>
 
-            {/* Anneau de fil d'or */}
-            <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="rgba(236,208,138,0.22)" strokeWidth="1.8" strokeDasharray="3 5" />
-            <circle cx={SIZE / 2} cy={SIZE / 2} r={R - 22} fill="none" stroke="rgba(111,200,255,0.12)" strokeWidth="1" />
+            {/* L-khit d-dheb + 7al9a dakhliya */}
+            <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="rgba(236,208,138,0.55)" strokeWidth="1.4" />
+            <circle cx={SIZE / 2} cy={SIZE / 2} r={R - 24} fill="none" stroke={theme.accent} strokeOpacity={0.22} strokeWidth="1" />
 
             {Array.from({ length: BEADS }).map((_, i) => {
               const a = (i / BEADS) * Math.PI * 2 - Math.PI / 2;
@@ -125,17 +183,17 @@ export const Misbaha = () => {
               const isSeparator = i === 10 || i === 21 || i === 32;
               const cx = SIZE / 2 + Math.cos(a) * R;
               const cy = SIZE / 2 + Math.sin(a) * R;
+              const k = isCurrent ? 1.22 : isSeparator ? 1.1 : 1;
               return (
-                <g key={i}>
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r={isCurrent ? 9.5 : on ? 7.8 : isSeparator ? 7.2 : 5.8}
-                    fill={isCurrent ? "url(#beadActive)" : on ? "url(#beadLit)" : `${beadColor}a6`}
-                    stroke={isCurrent ? "#fff4d6" : on ? "#fff4d6" : isSeparator ? "rgba(236,208,138,0.55)" : "rgba(236,208,138,0.22)"}
-                    strokeWidth={isCurrent ? 2 : 1.2}
-                    className={on ? styles.beadOn : styles.bead}
-                  />
+                <g key={i} transform={`translate(${cx.toFixed(2)} ${cy.toFixed(2)})`}>
+                  {isCurrent ? <><circle r={22} fill="url(#mbHalo)" /><circle r={15.5} fill="none" stroke={theme.accent} strokeOpacity={0.85} strokeWidth={1.4} /></> : on ? <circle r={15} fill="url(#mbGlow)" /> : null}
+                  {/* Dell */}
+                  <ellipse cx={1.2} cy={2.6} rx={10.5 * k} ry={9 * k} fill="rgba(0, 0, 0, 0.32)" />
+                  <g transform={`rotate(${((a * 180) / Math.PI + 90).toFixed(2)}) scale(${k})`} className={isCurrent ? styles.beadNow : undefined}>
+                    <BeadShape kind={beadStyle.kind} sep={isSeparator} fill={isCurrent ? "url(#mbN)" : on ? "url(#mbG)" : "url(#mbK)"} />
+                  </g>
+                  {/* Lam3a (dima mn l-fo9 l-lisr) */}
+                  <ellipse cx={-3.2 * k} cy={-3.8 * k} rx={3.4 * k} ry={2.2 * k} fill="#fff" opacity={on || isCurrent ? 0.6 : 0.42} transform={`rotate(-30 ${-3.2 * k} ${-3.8 * k})`} />
                 </g>
               );
             })}
@@ -209,6 +267,10 @@ export const Misbaha = () => {
           <p className={styles.hint}>{t("adhkar.misbaha.tap")}</p>
         </div>
       </div>
+
+      <AnimatePresence>
+        {pick && <StylePicker key="style" host onClose={() => setPick(false)} />}
+      </AnimatePresence>
 
       <FocusSanctuary3D
         open={focus3D}

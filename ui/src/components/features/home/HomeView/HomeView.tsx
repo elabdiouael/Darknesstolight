@@ -31,6 +31,7 @@ import { AyahOfDay } from "@/components/features/khatma/AyahOfDay/AyahOfDay";
 import { levelOf } from "@/components/features/profile/ProfileDashboard/ProfileDashboard";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
 import styles from "./HomeView.module.css";
+import { VP, sd, vp } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
@@ -50,7 +51,7 @@ const Reveal = ({ text, className, delay = 0 }: { text: string; className?: stri
   <span className={className}>
     {text.split(" ").map((w, i) => (
       <span key={i} className={styles.word}>
-        <motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: delay + i * 0.08, ease: EASE }}>{w}</motion.span>
+        <motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: sd(delay + i * 0.08), ease: EASE }}>{w}</motion.span>
       </span>
     ))}
   </span>
@@ -142,7 +143,7 @@ export const HomeView = () => {
       value: lang === "ar" ? lv.rank.ar : lv.rank.latin, label: t("home.stat.profile", { n: lv.level }), meter: lv.pct / 100 },
   ];
 
-  const fade = (i: number) => ({ initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-40px" }, transition: { duration: 0.7, delay: i * 0.06, ease: EASE } });
+  const fade = (i: number) => ({ initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: vp("-40px"), transition: { duration: 0.7, delay: sd(i * 0.06), ease: EASE } });
 
   return (
     <div className={styles.page} data-flow>
@@ -266,7 +267,7 @@ export const HomeView = () => {
             <Link href={latest ? `/khatma/${latest.id}` : "/khatma"} className={`glass-panel fx-card ${styles.card} ${styles.col}`}>
               <span className={styles.label}><Target size={13} /> {t("home.wird")}</span>
               <strong className={styles.num}><CountUp value={Math.min(wirdDone, wirdGoal || wirdDone)} /><small> / {wirdGoal || "—"}</small></strong>
-              <div className={styles.bar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: wirdGoal ? Math.min(1, wirdDone / wirdGoal) : 0 }} viewport={{ once: true }} transition={{ duration: 1.2, ease: EASE }} /></div>
+              <div className={styles.bar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: wirdGoal ? Math.min(1, wirdDone / wirdGoal) : 0 }} viewport={VP} transition={{ duration: 1.2, ease: EASE }} /></div>
               <small>{t("home.wird.pages", { done: Math.min(wirdDone, wirdGoal || wirdDone), goal: wirdGoal || "—" })}</small>
             </Link>
           </motion.div>
@@ -292,7 +293,7 @@ export const HomeView = () => {
             <Link href="/profile" className={`glass-panel fx-card ${styles.card} ${styles.col}`}>
               <span className={styles.label}><Sparkles size={13} /> {t("home.level", { n: lv.level })}</span>
               <strong className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}</strong>
-              <div className={styles.bar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: lv.pct / 100 }} viewport={{ once: true }} transition={{ duration: 1.2, ease: EASE }} /></div>
+              <div className={styles.bar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: lv.pct / 100 }} viewport={VP} transition={{ duration: 1.2, ease: EASE }} /></div>
               <div className={styles.mini}>
                 <span><Sparkles size={13} /> <CountUp value={me?.nourPoints ?? 0} /></span>
                 <span><Flame size={13} /> <CountUp value={me?.currentStreak ?? 0} /></span>

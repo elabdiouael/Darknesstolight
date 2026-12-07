@@ -26,6 +26,7 @@ import { ReciterPicker } from "../ReciterPicker/ReciterPicker";
 import { AyahShare } from "../AyahShare/AyahShare";
 import { CornerOrnament } from "../Ornaments/Ornaments";
 import styles from "./AyahActionSheet.module.css";
+import { sd } from "@/lib/reveal";
 
 type Busy = "hifd" | "checkpoint" | "khatira" | null;
 type Panel = "tafsir" | "translations" | "words" | "tasmia" | "khatira" | "share";
@@ -472,7 +473,7 @@ const TranslationsPanel = ({ surah, ayah }: { surah: number; ayah: number }) => 
         <div className={styles.transList}>
           {data.list.map((d, i) => (
             <motion.article key={d.edition.identifier} className={styles.transCard}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(i * 0.05) }}>
               <header><span className={styles.langTag}>{d.edition.language}</span> {d.edition.englishName}</header>
               <p dir={dirOf(d.edition)} className={dirOf(d.edition) === "rtl" ? styles.readingAr : ""}>{d.text}</p>
             </motion.article>
@@ -568,7 +569,7 @@ const WordsPanel = ({ surah, ayah }: { surah: number; ayah: number }) => {
               className={`${styles.word} ${active === i ? styles.wordOn : ""} ${past ? styles.wordPast : ""}`}
               onClick={() => player.current?.playOne(i, speed)}
               initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: active === i ? 1.06 : 1 }}
-              transition={{ delay: active === null ? Math.min(i, 20) * 0.02 : 0, type: "spring", stiffness: 400, damping: 26 }}>
+              transition={{ delay: sd(active === null ? Math.min(i, 20) * 0.02 : 0), type: "spring", stiffness: 400, damping: 26 }}>
               <span className={styles.wNum}>{w.position}</span>
               {fallback.includes(i) && <span className={styles.wFallback} title={t("studio.audioFallback")} />}
               <span className={`quran-text ${styles.wAr}`}>{w.text}</span>

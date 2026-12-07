@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useReciters } from "@/lib/useReciters";
 import { ayahAudioUrl, normalizeReciter, Reciter } from "@/services/quran/quranText";
 import styles from "./ReciterPicker.module.css";
+import { sd } from "@/lib/reveal";
 
 interface Props {
   value: string;
@@ -100,7 +101,7 @@ const PickerBody = ({ reciters, value, onPick }: { reciters: Reciter[]; value: s
         {list.map((r, i) => {
           const on = r.id === value;
           return (
-            <motion.li key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.02 }}>
+            <motion.li key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(Math.min(i, 12) * 0.02) }}>
               <div className={`${styles.item} ${on ? styles.itemOn : ""}`}>
                 <button className={styles.pick} onClick={() => onPick(r.id)}>
                   <span className={styles.avatar} style={{ ["--h" as string]: hueOf(r.id) }}>{initials(r)}</span>

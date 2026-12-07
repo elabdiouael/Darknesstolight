@@ -20,7 +20,7 @@ import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNourParticles,
   createRubElHizbGeometry, disposeScene, goldMaterial,
 } from "@/lib/three/nour3d";
-import { BEAD_KINDS, BeadSwatch, colorOf, kindDef, useMisbahaStyle } from "@/lib/misbahaStyle";
+import { BEAD_KINDS, BeadSwatch, colorOf, kindDef, TASBIH_THEMES, TasbihThemeDef, themeVars, useMisbahaStyle } from "@/lib/misbahaStyle";
 import { DictKey } from "@/i18n/dictionaries";
 import { BEADS, buildMisbaha, RING_R, SLOTS, STEP, slotOf } from "./misbaha3d";
 import { holdNour, triggerWarp } from "@/lib/three/nourMood";
@@ -112,15 +112,16 @@ export const FocusSanctuary3D = ({
   const [styleOpen, setStyleOpen] = useState(false);
 
   // Style dyal l-misbaha: n-nou3 kay-3awd ybni l-7abbat, l-lon kay-tbeddel f blasto (bla ma n-3awdou l-scène)
-  const { style: beadStyle, color: beadColor } = useMisbahaStyle();
-  const styleRef = useRef({ kind: beadStyle.kind, color: beadColor });
-  const misbahaApi = useRef<{ rebuild: () => void; recolor: (hex: string) => void } | null>(null);
+  const { style: beadStyle, color: beadColor, theme } = useMisbahaStyle();
+  const styleRef = useRef({ kind: beadStyle.kind, color: beadColor, theme });
+  const misbahaApi = useRef<{ rebuild: () => void; recolor: (hex: string) => void; retheme: (d: TasbihThemeDef) => void } | null>(null);
   useEffect(() => {
     const prev = styleRef.current;
-    styleRef.current = { kind: beadStyle.kind, color: beadColor };
+    styleRef.current = { kind: beadStyle.kind, color: beadColor, theme };
     if (prev.kind !== beadStyle.kind) misbahaApi.current?.rebuild();
     else if (prev.color !== beadColor) misbahaApi.current?.recolor(beadColor);
-  }, [beadStyle.kind, beadColor]);
+    if (prev.theme.id !== theme.id) misbahaApi.current?.retheme(theme);
+  }, [beadStyle.kind, beadColor, theme]);
 
   // N-nass: scroll dakhel l-codex b fade fo9 / ta7t ghir mli kayn ma y-t9ra
   const textRef = useRef<HTMLDivElement>(null);
@@ -275,13 +276,15 @@ export const FocusSanctuary3D = ({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      // MSAA ghir f écran DPR sghir: f tilifoun (DPR 2-3, résolution 1.25-1.75x) l-7rouf deja mlsin w MSAA ghali
-      renderer = new THREE.WebGLRenderer({ antialias: !lite && window.devicePixelRatio < 1.5, alpha: true, powerPreference: "high-performance" });
+      // MSAA f Max (high): GPU dyal iPhone / Android (tile-based) kay-dirouh f l-puce bla bezzaf d l-kolfa -> 7rouf
+      // l-7abbat w d-dayra mlsin (9bel: bla MSAA f tilifoun + résolution 1.25x = "graphique na9es").
+      // Medium: MSAA ghir f écran DPR sghir (kima kan).
+      renderer = new THREE.WebGLRenderer({ antialias: tier === "high" || (!low && window.devicePixelRatio < 1.5), alpha: true, powerPreference: "high-performance" });
     } catch { mount.parentElement?.classList.add(styles.noGl); return; }
-    // Résolution adaptative (governor): kat-bda b l-a9sa w kat-hbet ghir ila l-fps ta7 (Max: ma kat-hbetch t7t 1.25x)
-    const dprMax = Math.min(window.devicePixelRatio, lite ? 1.25 : 1.75);
+    // Résolution adaptative (governor): Max = 7atta 2.25x (écran Retina = 7add), medium = 1.5x; kat-hbet ghir ila l-fps ta7
+    const dprMax = Math.min(window.devicePixelRatio, lite ? 1.5 : 2.25);
     const phone = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
-    const dprMin = Math.min(dprMax, lite || phone ? 1 : 1.25);
+    const dprMin = Math.min(dprMax, lite ? 1 : phone ? 1.25 : 1.5);
     renderer.setPixelRatio(dprMax);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -292,7 +295,7 @@ export const FocusSanctuary3D = ({
     applyStudioEnvironment(renderer, scene);
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
 
-    scene.add(new THREE.AmbientLight(0x2a5f7a, 0.7));
+    const amb = new THREE.AmbientLight(0x2a5f7a, 0.7); scene.add(amb);
     const key = new THREE.PointLight(0xffe7b0, 120, 40); key.position.set(4, 5, 9); scene.add(key);
     const rim = new THREE.PointLight(0x5cc8ff, 70, 40); rim.position.set(-6, -2, 4); scene.add(rim);
     const gateLight = new THREE.PointLight(0xffd36b, 18, 6); scene.add(gateLight);
@@ -335,6 +338,7 @@ export const FocusSanctuary3D = ({
     misbahaApi.current = {
       rebuild: () => { beadsG.remove(mis.group); mis.dispose(); mis = build(); beadsG.add(mis.group); lastCyc = -1; },
       recolor: (hex) => mis.setColor(hex),
+      retheme: (d) => applyTheme(d),
     };
 
     // L-bab d-dow (fix, l-ta7t dyal d-dayra)
@@ -348,6 +352,16 @@ export const FocusSanctuary3D = ({
     rig.add(gate);
     gateLight.position.set(0, -RING_R, 1.2);
     rig.add(gateLight);
+
+    // Ambiance (theme): alwan dyal d-dow, l-hala w l-7al9at (bla ma n-3awdou l-scène)
+    const applyTheme = (d: TasbihThemeDef) => {
+      amb.color.setHex(d.amb); key.color.setHex(d.key); rim.color.setHex(d.rim);
+      gateLight.color.setHex(d.gate); gateHalo.material.color.setHex(d.gate); halo.material.color.setHex(d.halo);
+      ringA.material.uniforms.uColor.value.setHex(d.ringA); ringB.material.uniforms.uColor.value.setHex(d.ringB);
+      g2.material.uniforms.uColor.value.setHex(d.ringB);
+      if (floor) floor.material.uniforms.uColor.value.setHex(d.ringA === 0xecd08a ? 0xd4af37 : d.ringA);
+    };
+    applyTheme(styleRef.current.theme);
 
     // ---- Kadrage: l-misbaha kat-t7ett f west dyal "stage" (machi l-écran kaml) ----
     let W = 1, H = 1;
@@ -370,7 +384,7 @@ export const FocusSanctuary3D = ({
 
     // ---- Boucle ----
     // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) — 9bel plafond 90 = ghir 60 fps f écran 120 Hz
-    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, start: phone ? 1.25 : undefined, memoKey: lite ? undefined : "ltd.gov.misbaha", setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
+    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, start: phone ? (lite ? 1.25 : 2) : undefined, memoKey: lite ? undefined : "ltd.gov.misbaha.v2", setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
     gov.reset();
     let raf = 0, t = 0, vis = live.current.phase;
     const tick = (now: number) => {
@@ -450,7 +464,7 @@ export const FocusSanctuary3D = ({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div ref={rootRef} className={styles.root} dir={lang === "ar" ? "rtl" : "ltr"} data-long={long ? "" : undefined}
+        <motion.div ref={rootRef} className={styles.root} dir={lang === "ar" ? "rtl" : "ltr"} data-long={long ? "" : undefined} style={themeVars(theme)}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}
           role="dialog" aria-modal="true" aria-label={kicker}>
           <div ref={mountRef} className={styles.canvas} aria-hidden />
@@ -585,10 +599,11 @@ export const FocusSanctuary3D = ({
   );
 };
 
-/* ============ Ikhtiyar dyal l-misbaha: 4 anwa3 + l-lon dyal kol nou3 ============ */
-const StylePicker = ({ onClose }: { onClose: () => void }) => {
+/* ============ Ikhtiyar dyal l-misbaha: 4 anwa3 + l-lon dyal kol nou3 + ambiance ============
+   host: m-7loul mn l-misbaha 2D (portal f body, fixed) — machi dakhel l-Sanctuaire */
+export const StylePicker = ({ onClose, host }: { onClose: () => void; host?: boolean }) => {
   const { t, lang } = useI18n();
-  const { style, setKind, setColor } = useMisbahaStyle();
+  const { style, setKind, setColor, theme, setTheme } = useMisbahaStyle();
   const kind = style.kind;
   const current = colorOf(style);
   const def = kindDef(kind);
@@ -599,7 +614,7 @@ const StylePicker = ({ onClose }: { onClose: () => void }) => {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
-  return (
+  const body = (
     <>
       <motion.div className={styles.pickScrim} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden />
       <motion.div className={styles.picker} role="dialog" aria-label={t("misbaha.styleTitle")}
@@ -629,7 +644,18 @@ const StylePicker = ({ onClose }: { onClose: () => void }) => {
             <input type="color" value={current} onChange={(e) => setColor(kind, e.target.value)} aria-label={t("misbaha.custom")} />
           </label>
         </div>
+        <span className={styles.pickLabel}>{t("misbaha.theme")} · <em>{theme.name[lang] ?? theme.name.fr}</em></span>
+        <div className={styles.themes} role="radiogroup" aria-label={t("misbaha.theme")}>
+          {TASBIH_THEMES.map((d) => (
+            <button key={d.id} role="radio" aria-checked={theme.id === d.id} title={d.name[lang] ?? d.name.fr}
+              className={`${styles.theme} ${theme.id === d.id ? styles.themeOn : ""}`} style={themeVars(d)} onClick={() => setTheme(d.id)}>
+              <span className={styles.themeArt} aria-hidden><i style={{ ["--c" as string]: current }} /></span>
+              <span className={styles.themeName}>{d.name[lang] ?? d.name.fr}</span>
+            </button>
+          ))}
+        </div>
       </motion.div>
     </>
   );
+  return host ? createPortal(<div className={styles.pickHost} dir={lang === "ar" ? "rtl" : "ltr"}>{body}</div>, document.body) : body;
 };

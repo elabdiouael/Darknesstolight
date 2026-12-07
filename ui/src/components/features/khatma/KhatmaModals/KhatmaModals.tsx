@@ -10,6 +10,7 @@ import { TEMPLATE_LIST, TemplateId, getTemplate } from "@/lib/templates";
 import { Khatma, khatmaService } from "@/services/api/khatmaService";
 import { useToast } from "@/components/common/Toast/Toast";
 import styles from "./KhatmaModals.module.css";
+import { sd } from "@/lib/reveal";
 
 /* ===================== Création ===================== */
 export const CreateKhatmaModal = ({ open, onClose, onCreated }: {
@@ -243,7 +244,7 @@ export const ShareKhatmaModal = ({ open, onClose, khatma, onUpdated }: {
       <div className={styles.codeShow} style={{ ["--acc" as string]: tpl.accent, ["--glow" as string]: tpl.glow }} dir="ltr">
         {code ? code.split("").map((c, i) => (
           <motion.span key={i} initial={{ opacity: 0, y: 14, rotateX: -90 }} animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            transition={{ delay: i * 0.06, type: "spring", stiffness: 300, damping: 20 }}>{c}</motion.span>
+            transition={{ delay: sd(i * 0.06), type: "spring", stiffness: 300, damping: 20 }}>{c}</motion.span>
         )) : <Loader2 className={styles.spin} />}
       </div>
 

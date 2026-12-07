@@ -16,11 +16,12 @@ import { TasmiaItem } from "../TasmiaSession/TasmiaSession";
 import { TasmiaModal, loadPlanCached } from "../TasmiaModal/TasmiaModal";
 import { HifdPlanModal } from "../HifdPlanModal/HifdPlanModal";
 import styles from "./HifdView.module.css";
+import { sd } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const fadeUp = {
   hidden: { opacity: 0, y: 26 },
-  show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.8, ease: EASE } }),
+  show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: sd(i * 0.08), duration: 0.8, ease: EASE } }),
 };
 
 const GROUP_TONE: Record<ReviewGroup, string> = { WEAK: "#ff9d8f", DUE: "#ecd08a", SABQI: "#5fd3a0", MANZIL: "#9fc3ff" };
@@ -186,7 +187,7 @@ export const HifdView = () => {
               const list = items.filter((i) => i.group === g);
               return (
                 <motion.article key={g} className={`glass-panel fx-card ${styles.group}`} style={{ ["--tone" as string]: GROUP_TONE[g] }}
-                  initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + gi * 0.08, duration: 0.6, ease: EASE }}>
+                  initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(0.1 + gi * 0.08), duration: 0.6, ease: EASE }}>
                   <header>
                     <span className={styles.gDot} />
                     <div>
@@ -226,7 +227,7 @@ export const HifdView = () => {
               const pct = (h.count / s.verses) * 100;
               return (
                 <motion.div key={h.surah} className={`glass-panel nour-border fx-card ${styles.surahCard}`}
-                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.05 }}>
+                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(Math.min(i, 10) * 0.05) }}>
                   <ProgressRing value={pct} size={62} stroke={5} color="#5fd3a0"><span className={styles.ringPct}>{Math.round(pct)}%</span></ProgressRing>
                   <div className={styles.sInfo}>
                     <strong>{surahName(s)}</strong>

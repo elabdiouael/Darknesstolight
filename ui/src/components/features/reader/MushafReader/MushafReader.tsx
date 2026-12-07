@@ -43,6 +43,7 @@ import { RecitationDock, RecitationHandle } from "../RecitationDock/RecitationDo
 import { ReaderSettings, THEME_LOOK } from "../ReaderSettings/ReaderSettings";
 import { AyahMarker, CornerOrnament, MorphMedallion, SilkBookmarkRibbon, SurahBanner } from "../Ornaments/Ornaments";
 import styles from "./MushafReader.module.css";
+import { VP, sd, vp } from "@/lib/reveal";
 
 type Mode = "mushaf" | "translation";
 type GotoTab = "juz" | "hizb" | "thumn";
@@ -954,7 +955,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
                     className={`quran-text ${styles.basmala}`}
                     initial={{ opacity: 0, y: 8 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
+                    viewport={VP}
                     transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
                   >
                     بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
@@ -1032,8 +1033,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
                           id={`ayah-${seg.surah}-${v.id}`}
                           initial={{ opacity: 0, y: 14 }}
                           whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, margin: "-30px" }}
-                          transition={{ type: "spring", stiffness: 320, damping: 28, delay: Math.min(i, 6) * 0.03 }}
+                          viewport={vp("-30px")}
+                          transition={{ type: "spring", stiffness: 320, damping: 28, delay: sd(Math.min(i, 6) * 0.03) }}
                           className={`fx-card ${styles.card} ${ayahState(seg.surah, v.id)} ${isSel ? styles.isSelected : ""} ${isPl ? styles.isPlaying : ""}`}
                           onClick={(e) => pickAyah(seg.surah, v, e)}
                         >

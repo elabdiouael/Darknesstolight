@@ -19,6 +19,7 @@ import { Misbaha } from "../Misbaha/Misbaha";
 import { AdhkarLibrary } from "../AdhkarLibrary/AdhkarLibrary";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarHome.module.css";
+import { sd, vp } from "@/lib/reveal";
 
 type Tab = "categories" | "library" | "mine";
 
@@ -95,7 +96,7 @@ export const AdhkarHome = () => {
               <div key={w.date} className={styles.barCol} title={`${w.value}`}>
                 <motion.i className={w.date === progress.today ? styles.barToday : ""}
                   initial={{ height: 0 }} animate={{ height: `${Math.max(6, (w.value / maxWeek) * 100)}%` }}
-                  transition={{ duration: 1, delay: 0.3 + i * 0.06, ease: EASE }} />
+                  transition={{ duration: 1, delay: sd(0.3 + i * 0.06), ease: EASE }} />
                 <small>{new Date(`${w.date}T12:00:00`).toLocaleDateString(locale, { weekday: "narrow" })}</small>
               </div>
             ))}
@@ -181,8 +182,8 @@ const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: C
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.6, delay: Math.min(i, 8) * 0.04, ease: EASE }}
+      viewport={vp("-40px")}
+      transition={{ duration: 0.6, delay: sd(Math.min(i, 8) * 0.04), ease: EASE }}
       className={styles.catWrap}
     >
       <Link

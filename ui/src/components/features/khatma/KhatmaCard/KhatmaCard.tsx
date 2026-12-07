@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./KhatmaCard.module.css";
+import { sd, vp } from "@/lib/reveal";
 
 interface Props { khatma: Khatma; index?: number; actions?: React.ReactNode }
 
@@ -52,8 +53,8 @@ export const KhatmaCard = ({ khatma, index = 0, actions }: Props) => {
     <motion.div
       initial={{ opacity: 0, y: 36, scale: 0.95 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: "0px 0px -40px 0px" }}
-      transition={{ delay: Math.min(index, 6) * 0.07, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      viewport={vp("0px 0px -40px 0px")}
+      transition={{ delay: sd(Math.min(index, 6) * 0.07), duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className={styles.lift}>
       <motion.div

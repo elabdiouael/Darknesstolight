@@ -13,10 +13,12 @@
   gap: 14px 28px;
   padding: max(16px, env(safe-area-inset-top)) 28px max(18px, env(safe-area-inset-bottom));
   color: var(--ivory);
+  /* Ambiance (theme): --tz-* mn misbahaStyle (default = Nour) */
   background:
-    radial-gradient(70% 60% at 62% 48%, rgba(40, 110, 200, 0.22), transparent 70%),
-    radial-gradient(60% 50% at 10% 100%, rgba(23, 137, 90, 0.18), transparent 70%),
-    linear-gradient(180deg, #02070d, #010407);
+    radial-gradient(70% 60% at 62% 48%, var(--tz-glow-a, rgba(40, 110, 200, 0.22)), transparent 70%),
+    radial-gradient(60% 50% at 10% 100%, var(--tz-glow-b, rgba(23, 137, 90, 0.18)), transparent 70%),
+    linear-gradient(180deg, var(--tz-bg1, #02070d), var(--tz-bg2, #010407));
+  transition: background 0.6s;
   overflow: clip;
   /* Paint containment: walou mn d-dakhel ma y-wse3 l-viewport dyal tilifoun */
   contain: layout paint;
@@ -232,7 +234,13 @@
   background: linear-gradient(165deg, rgba(10, 30, 44, 0.98), rgba(2, 9, 14, 0.99));
   border: 1px solid rgba(236, 208, 138, 0.3);
   box-shadow: 0 30px 80px -20px #000, inset 0 1px 0 rgba(255, 244, 214, 0.1), 0 0 50px -24px rgba(212, 175, 55, 0.6);
+  max-height: calc(100% - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
+/* Picker m-7loul mn l-misbaha 2D (portal): calque fixe fo9 l-page */
+.pickHost { position: fixed; inset: 0; z-index: 450; pointer-events: none; }
+.pickHost > * { pointer-events: auto; }
+.pickHost .picker { position: fixed !important; }
+.pickHost .pickScrim { position: fixed !important; }
 .pickHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pickHead strong { font-family: var(--font-display); font-size: 1.2rem; color: var(--gold-100); }
 :global(html[dir="rtl"]) .pickHead strong { font-family: var(--font-ar-ui); font-size: 1.05rem; }
@@ -281,6 +289,33 @@
 .custom.swatchOn { background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--c) 35%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 55%, #000)); }
 .custom svg { filter: drop-shadow(0 1px 2px #000); }
 .custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+/* Ambiances: kol wa7da = mini-scène (background + hala + 7abba b l-lon dyalek) */
+.themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.theme {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 6px 4px 8px; border-radius: 16px; cursor: pointer;
+  font: inherit; color: var(--text-muted); background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(120, 190, 255, 0.16);
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.themeOn { color: var(--gold-100); border-color: rgba(236, 208, 138, 0.85); background: rgba(212, 175, 55, 0.1); box-shadow: 0 0 24px -12px rgba(212, 175, 55, 0.9); }
+.themeArt {
+  position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1.6; border-radius: 11px; overflow: hidden;
+  background:
+    radial-gradient(70% 80% at 70% 40%, var(--tz-glow-a), transparent 70%),
+    radial-gradient(60% 70% at 10% 100%, var(--tz-glow-b), transparent 70%),
+    linear-gradient(180deg, var(--tz-bg1), var(--tz-bg2));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.themeArt::before {
+  content: ""; position: absolute; width: 58%; aspect-ratio: 1; border-radius: 50%;
+  border: 1.5px dotted color-mix(in srgb, var(--tz-accent) 70%, transparent);
+  box-shadow: 0 0 14px -2px var(--tz-dial-a), inset 0 0 10px var(--tz-dial-a);
+}
+.themeArt i {
+  position: relative; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--c) 35%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 55%, #000));
+  box-shadow: 0 0 10px var(--tz-accent);
+}
+.themeName { max-width: 100%; font-size: 0.7rem; font-weight: 700; line-height: 1.15; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .noGl .stage { background: radial-gradient(circle, rgba(212, 175, 55, 0.12), transparent 60%); }
 
@@ -316,7 +351,9 @@
   .picker {
     top: auto; left: 10px; right: 10px; inset-inline-end: 10px; width: auto;
     bottom: max(10px, env(safe-area-inset-bottom)); padding: 16px 14px; border-radius: 26px;
+    max-height: calc(100% - max(10px, env(safe-area-inset-bottom)) - max(16px, env(safe-area-inset-top)) - 8px);
   }
+  .picker { gap: 10px; }
   .tr { font-size: 0.86rem; margin-top: 8px; }
   .strip { gap: 2px; }
   .strip i { height: 5px; }
