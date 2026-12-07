@@ -30,11 +30,42 @@ const OCT = Array.from({ length: 8 }, (_, k) => {
   return [Math.cos(a), Math.sin(a)];
 });
 const oct = (r: number) => OCT.map(([x, y]) => `${(x * r).toFixed(2)},${(y * r).toFixed(2)}`).join(" ");
+/** Najma b 8 rous (2D) */
+const STAR = Array.from({ length: 16 }, (_, k) => {
+  const a = (k / 16) * Math.PI * 2, r = k % 2 ? 5.6 : 11.6;
+  return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`;
+}).join(" ");
 
 /** Chkel dyal 7abba wa7da (x = m3a l-khit, y = l-barra) 7sab n-nou3 — b7al l-Sanctuaire 3D */
 const BeadShape = ({ kind, fill, sep }: { kind: BeadKind; fill: string; sep: boolean }) => {
   const line = sep ? "rgba(255, 236, 180, 0.9)" : "rgba(255, 236, 180, 0.28)";
   if (kind === "amber") return <ellipse rx={11.8} ry={8.4} fill={fill} stroke={line} strokeWidth={0.8} />;
+  if (kind === "pearl") return (
+    <>
+      <circle r={9.6} fill={fill} stroke="rgba(255, 255, 255, 0.4)" strokeWidth={0.7} />
+      <circle r={6.6} fill="none" stroke="rgba(255, 220, 235, 0.25)" strokeWidth={2.2} />
+    </>
+  );
+  if (kind === "coral") return <rect x={-11.6} y={-7.4} width={23.2} height={14.8} rx={7.4} fill={fill} stroke={line} strokeWidth={0.8} />;
+  if (kind === "silver") return (
+    <>
+      <circle r={9.8} fill={fill} stroke="rgba(255, 255, 255, 0.45)" strokeWidth={0.7} />
+      <path d="M-5 -8.2 Q-3.6 0 -5 8.2 M0 -9.8 V9.8 M5 -8.2 Q3.6 0 5 8.2" fill="none" stroke="rgba(0, 0, 0, 0.32)" strokeWidth={0.9} />
+    </>
+  );
+  if (kind === "star") return <polygon points={STAR} fill={fill} stroke={sep ? "rgba(255, 236, 180, 0.9)" : "rgba(255, 255, 255, 0.4)"} strokeWidth={0.8} strokeLinejoin="round" />;
+  if (kind === "cube") return (
+    <>
+      <rect x={-9} y={-9} width={18} height={18} rx={3.4} fill={fill} stroke={line} strokeWidth={0.8} transform="rotate(45)" />
+      <rect x={-5} y={-5} width={10} height={10} rx={2} fill="rgba(255, 255, 255, 0.12)" transform="rotate(45)" />
+    </>
+  );
+  if (kind === "glow") return (
+    <>
+      <circle r={15} fill="url(#mbGlowK)" />
+      <circle r={8.8} fill={fill} stroke="rgba(255, 255, 255, 0.5)" strokeWidth={0.7} />
+    </>
+  );
   if (kind === "wood") return (
     <>
       <rect x={-11.2} y={-8.4} width={22.4} height={16.8} rx={6.4} fill={fill} stroke={line} strokeWidth={0.8} />
@@ -166,6 +197,10 @@ export const Misbaha = () => {
                 <stop offset="0%" stopColor={theme.accent} stopOpacity="0.75" />
                 <stop offset="100%" stopColor={theme.accent} stopOpacity="0" />
               </radialGradient>
+              <radialGradient id="mbGlowK">
+                <stop offset="0%" stopColor={beadColor} stopOpacity="0.7" />
+                <stop offset="100%" stopColor={beadColor} stopOpacity="0" />
+              </radialGradient>
               <radialGradient id="mbGlow">
                 <stop offset="0%" stopColor="#ffd36b" stopOpacity="0.45" />
                 <stop offset="100%" stopColor="#ffd36b" stopOpacity="0" />
@@ -213,7 +248,7 @@ export const Misbaha = () => {
           </AnimatePresence>
 
           <span className={styles.center}>
-            <span className={`quran-text ${styles.phrase}`}>{phrase.ar}</span>
+            <span className={`quran-text ${styles.phrase}`} data-len={phrase.ar.length > 44 ? "xl" : phrase.ar.length > 26 ? "l" : undefined}>{phrase.ar}</span>
             <motion.strong
               key={s.count}
               initial={{ scale: 1.28, opacity: 0.4 }}
@@ -283,6 +318,7 @@ export const Misbaha = () => {
         phraseId={s.phrase}
         onPhraseChange={(id) => setS({ ...s, phrase: id, count: 0 })}
         onTargetChange={(target) => setS({ ...s, target, count: 0 })}
+        onChain={(phrase, target) => setS({ ...s, phrase, target, count: 0 })}
         onTap={increment}
         onReset={reset}
         onClose={() => setFocus3D(false)}

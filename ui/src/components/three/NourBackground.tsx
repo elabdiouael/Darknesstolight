@@ -182,6 +182,12 @@ export const NourBackground = () => {
     let floorOn = 0;
     let pulseT = 1;
     let scrollVel = 0;
+    // Lamsa: mli s-scroll khddam, l-background kay-t-rendra frame mn jouj (l-7araka dyalo b9ia9a -> ma kat-banch),
+    // w l-GPU kay-b9a lih ktar l s-scroll dyal l-page (compositor) -> scroll mlés f 60 / 120 Hz.
+    const touchDev = window.matchMedia("(pointer: coarse)").matches;
+    let lastScroll = -1e9;
+    let skipOdd = 0;
+    let carry = 0;
     let scrollY = window.scrollY;
     let warp = 0;
 
@@ -210,6 +216,7 @@ export const NourBackground = () => {
     };
     const onLeave = () => { hasMouse = false; };
     const onScroll = () => {
+      lastScroll = performance.now();
       const y = window.scrollY;
       scrollVel += (y - scrollY) * 0.0015;
       scrollY = y;
@@ -369,8 +376,9 @@ export const NourBackground = () => {
     let raf = 0;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      const dt = gov.tick(now);
-      if (dt > 0) { t += dt; frame(dt, dt * 60); }
+      let dt = gov.tick(now);
+      if (dt > 0 && touchDev && now - lastScroll < 140 && (skipOdd ^= 1)) { carry += dt; return; }
+      if (dt > 0) { dt += carry; carry = 0; t += dt; frame(dt, dt * 60); }
     };
 
     // prefers-reduced-motion: mchhed tabt, kay-t3awd ghir ila tbeddel l-mood (page jdida)

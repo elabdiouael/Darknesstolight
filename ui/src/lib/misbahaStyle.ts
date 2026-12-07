@@ -1,12 +1,12 @@
 "use client";
 
-// Style dyal l-misbaha (3D Sanctuaire + cadran 2D): 4 anwa3 dyal t-tasabi7, w kol nou3 b l-lon dyalo, + 8 ambiances.
+// Style dyal l-misbaha (3D Sanctuaire + cadran 2D): 10 anwa3 dyal t-tasabi7, w kol nou3 b l-lon dyalo, + 8 ambiances.
 // Kay-t-sejjel f l-portable (localStorage) — kol nou3 kay-tfekker l-lon li khtariti lih.
 import type React from "react";
 import { useCallback } from "react";
 import { useLocalState } from "./localStore";
 
-export type BeadKind = "gem" | "amber" | "wood" | "crystal";
+export type BeadKind = "gem" | "amber" | "wood" | "crystal" | "pearl" | "coral" | "silver" | "star" | "cube" | "glow";
 
 export interface BeadSwatch {
   color: string;
@@ -58,6 +58,67 @@ export const BEAD_KINDS: BeadKindDef[] = [
       { color: "#f28fb5", name: { fr: "Rose", en: "Rose", ar: "وردي" } },
       { color: "#8a8fa0", name: { fr: "Fumé", en: "Smoky", ar: "دخاني" } },
       { color: "#e8c45a", name: { fr: "Doré", en: "Gold", ar: "ذهبي" } },
+    ],
+  },
+  {
+    id: "pearl", // Lou2lou2: koura n9iya b lam3a dyal n-nacre
+    swatches: [
+      { color: "#f3ecdf", name: { fr: "Nacre", en: "Nacre", ar: "صدفي" } },
+      { color: "#f2cfd0", name: { fr: "Rosée", en: "Blush", ar: "وردي" } },
+      { color: "#e9d3a1", name: { fr: "Dorée", en: "Golden", ar: "ذهبي" } },
+      { color: "#3b3f4a", name: { fr: "Tahiti", en: "Tahitian", ar: "تاهيتي" } },
+      { color: "#c7d8ee", name: { fr: "Bleutée", en: "Blue", ar: "أزرق" } },
+    ],
+  },
+  {
+    id: "coral", // Marjan: capsules mat
+    swatches: [
+      { color: "#c8402e", name: { fr: "Corail rouge", en: "Red coral", ar: "مرجان أحمر" } },
+      { color: "#ec8a6b", name: { fr: "Saumon", en: "Salmon", ar: "سلموني" } },
+      { color: "#e7a3a8", name: { fr: "Rose", en: "Pink", ar: "وردي" } },
+      { color: "#2a1b1b", name: { fr: "Noir", en: "Black", ar: "أسود" } },
+      { color: "#efe6dc", name: { fr: "Blanc", en: "White", ar: "أبيض" } },
+    ],
+  },
+  {
+    id: "silver", // Fodda m-n9ocha: koura metal b 7l9at
+    swatches: [
+      { color: "#c9ccd3", name: { fr: "Argent", en: "Silver", ar: "فضة" } },
+      { color: "#e0bf62", name: { fr: "Or", en: "Gold", ar: "ذهب" } },
+      { color: "#d9a08a", name: { fr: "Or rose", en: "Rose gold", ar: "ذهب وردي" } },
+      { color: "#9a6a3a", name: { fr: "Bronze", en: "Bronze", ar: "برونز" } },
+      { color: "#3a3d44", name: { fr: "Titane noir", en: "Black titanium", ar: "تيتان أسود" } },
+      { color: "#4a6fa8", name: { fr: "Titane bleu", en: "Blue titanium", ar: "تيتان أزرق" } },
+    ],
+  },
+  {
+    id: "star", // Njoum: najma b 8 rous
+    swatches: [
+      { color: "#e5bf55", name: { fr: "Or", en: "Gold", ar: "ذهبي" } },
+      { color: "#1a8a5e", name: { fr: "Émeraude", en: "Emerald", ar: "زمرد" } },
+      { color: "#2c5fc4", name: { fr: "Saphir", en: "Sapphire", ar: "ياقوت أزرق" } },
+      { color: "#b3243c", name: { fr: "Rubis", en: "Ruby", ar: "ياقوت أحمر" } },
+      { color: "#cfd4dc", name: { fr: "Argent", en: "Silver", ar: "فضي" } },
+    ],
+  },
+  {
+    id: "cube", // Mka3bat laque (moderne)
+    swatches: [
+      { color: "#16181d", name: { fr: "Laque noire", en: "Black lacquer", ar: "أسود لامع" } },
+      { color: "#4f9b7c", name: { fr: "Jade", en: "Jade", ar: "يشم" } },
+      { color: "#ece3cf", name: { fr: "Ivoire", en: "Ivory", ar: "عاجي" } },
+      { color: "#2aa3a3", name: { fr: "Turquoise", en: "Turquoise", ar: "فيروزي" } },
+      { color: "#6e1b2a", name: { fr: "Bordeaux", en: "Burgundy", ar: "عنابي" } },
+    ],
+  },
+  {
+    id: "glow", // Fosfori: kay-dwi f d-dlam
+    swatches: [
+      { color: "#6dff9a", name: { fr: "Vert", en: "Green", ar: "أخضر" } },
+      { color: "#5fe8ff", name: { fr: "Cyan", en: "Cyan", ar: "سماوي" } },
+      { color: "#b48cff", name: { fr: "Violet", en: "Violet", ar: "بنفسجي" } },
+      { color: "#ff7ac8", name: { fr: "Rose", en: "Pink", ar: "وردي" } },
+      { color: "#ffb547", name: { fr: "Ambre", en: "Amber", ar: "كهرماني" } },
     ],
   },
 ];
@@ -126,13 +187,13 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 export const kindDef = (k: BeadKind) => BEAD_KINDS.find((x) => x.id === k) ?? BEAD_KINDS[0];
 export const colorOf = (s: MisbahaStyle, k: BeadKind = s.kind) => {
-  const c = s.colors[k];
+  const c = s.colors?.[k];
   return c && HEX.test(c) ? c : kindDef(k).swatches[0].color;
 };
 
 export const useMisbahaStyle = () => {
   const [raw, setRaw] = useLocalState<MisbahaStyle>("ltd.misbaha.style", DEFAULT);
-  const style: MisbahaStyle = BEAD_KINDS.some((k) => k.id === raw?.kind) ? raw : DEFAULT;
+  const style: MisbahaStyle = BEAD_KINDS.some((k) => k.id === raw?.kind) ? { ...raw, colors: raw.colors ?? {} } : DEFAULT;
   const setKind = useCallback((kind: BeadKind) => setRaw((p) => ({ ...(p ?? DEFAULT), kind })), [setRaw]);
   const setColor = useCallback((kind: BeadKind, color: string) => {
     if (!HEX.test(color)) return;

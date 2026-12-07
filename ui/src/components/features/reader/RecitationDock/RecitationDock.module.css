@@ -14,7 +14,6 @@
   background: linear-gradient(120deg, rgba(16, 54, 39, 0.96), rgba(4, 14, 10, 0.97));
   border: 1px solid var(--border-gold);
   box-shadow: 0 0 40px -10px rgba(212, 175, 55, 0.45), var(--shadow-deep);
-  backdrop-filter: blur(18px);
 }
 
 .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255, 244, 214, 0.06); }

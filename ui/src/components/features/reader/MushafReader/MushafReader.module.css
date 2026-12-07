@@ -1773,3 +1773,72 @@
 .wrap[data-motion="off"] *, .wrap[data-motion="off"] *::before, .wrap[data-motion="off"] *::after {
   animation: none !important; transition-duration: 0s !important;
 }
+
+/* ===== UPGRADE 7: l-wr9a (texture), l-7ber (effet), chkel dyal l-aya l-mkhtara, zwaya, 3ard l-3amoud =====
+   Kolchi CSS tabt (bla animation) -> kay-trassem mra wa7da f kol page, 0 coût f s-scroll. */
+.stage[data-paper="plain"], .stage[data-paper="lines"] { --texture: none; }
+.stage[data-paper="grain"] {
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.stage[data-paper="linen"] {
+  --texture:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 4%, transparent) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 3.5%, transparent) 0 1px, transparent 1px 4px);
+}
+.stage[data-paper="dots"] {
+  --texture: radial-gradient(circle, color-mix(in srgb, var(--frame) 30%, transparent) 1px, transparent 1.7px) 0 0 / 22px 22px;
+}
+.stage[data-paper="khatam"] {
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.07'%3E%3Crect x='20' y='20' width='24' height='24'/%3E%3Crect x='20' y='20' width='24' height='24' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3Cpath d='M0 0l20 20M64 0L44 20M0 64l20-20M64 64L44 44'/%3E%3C/g%3E%3C/svg%3E");
+}
+.stage[data-paper="khatam"][data-tone="light"] {
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.075'%3E%3Crect x='20' y='20' width='24' height='24'/%3E%3Crect x='20' y='20' width='24' height='24' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3Cpath d='M0 0l20 20M64 0L44 20M0 64l20-20M64 64L44 44'/%3E%3C/g%3E%3C/svg%3E");
+}
+.stage[data-paper="marble"] {
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .028' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23m)' opacity='.11'/%3E%3C/svg%3E");
+}
+.stage[data-paper="marble"][data-tone="light"] {
+  --texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .028' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23m)' opacity='.13'/%3E%3C/svg%3E");
+}
+/* Mastar: stour mkhattin m3a l-ster dyal n-nass (1lh = line-height) */
+.stage[data-paper="lines"] .mushaf {
+  background: repeating-linear-gradient(180deg, transparent 0 calc(1lh - 1px), color-mix(in srgb, var(--frame) 26%, transparent) calc(1lh - 1px) 1lh);
+}
+
+/* 3ard dyal l-3amoud */
+.mushaf { max-width: var(--measure, none); margin-inline: auto; }
+
+/* Effet dyal l-7ber */
+.stage[data-ink="emboss"] .mushaf { text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.13); }
+.stage[data-ink="emboss"][data-tone="light"] .mushaf { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), 0 -1px 0 rgba(0, 0, 0, 0.14); }
+.stage[data-ink="engrave"] .mushaf { color: color-mix(in srgb, var(--ink) 86%, var(--paper-2)); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.1), 0 -1px 1px rgba(0, 0, 0, 0.85); }
+.stage[data-ink="engrave"][data-tone="light"] .mushaf { color: color-mix(in srgb, var(--ink) 80%, var(--paper-2)); text-shadow: 0 1px 1px rgba(255, 255, 255, 0.95), 0 -1px 0 rgba(0, 0, 0, 0.1); }
+.stage[data-ink="gold"] .mushaf { color: var(--ink-gold); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 0 14px color-mix(in srgb, var(--frame) 22%, transparent); }
+.stage[data-ink="gold"][data-tone="light"] .mushaf { color: color-mix(in srgb, var(--frame) 70%, #000); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
+.stage[data-ink="shadow"] .mushaf { text-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
+.stage[data-ink="shadow"][data-tone="light"] .mushaf { text-shadow: 0 3px 7px rgba(70, 45, 10, 0.24); }
+
+/* Chkel dyal l-aya l-mkhtara / li kat-t9ra */
+.stage[data-hl="underline"] :is(.isSelected, .isPlaying) {
+  background: none !important; box-shadow: none !important; text-shadow: none;
+  text-decoration: underline 2px var(--frame); text-underline-offset: 0.55em; text-decoration-skip-ink: none;
+}
+.stage[data-hl="marker"] :is(.isSelected, .isPlaying) {
+  background: linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--frame) 40%, transparent) 50% 86%, transparent 86%) !important;
+  box-shadow: none !important; text-shadow: none; border-radius: 3px;
+}
+.stage[data-hl="box"] :is(.isSelected, .isPlaying) {
+  background: color-mix(in srgb, var(--frame) 7%, transparent) !important;
+  box-shadow: 0 0 0 1.5px var(--frame) !important; text-shadow: none; border-radius: 12px;
+}
+
+/* Zwaya dyal l-wr9a */
+.stage[data-corner="soft"] :is(.page, .book, .leaf) { border-radius: 14px; }
+.stage[data-corner="soft"] .leaf_right { border-radius: 14px 4px 4px 14px; }
+.stage[data-corner="soft"] .leaf_left { border-radius: 4px 14px 14px 4px; }
+.stage[data-corner="soft"] .frame { border-radius: 9px; }
+.stage[data-corner="square"] :is(.page, .book, .leaf) { border-radius: 3px; }
+.stage[data-corner="square"] :is(.leaf_right, .leaf_left) { border-radius: 3px; }
+.stage[data-corner="square"] .frame { border-radius: 1px; }
+.stage[data-corner="soft"] .frame::before { border-radius: 6px; }
+.stage[data-corner="square"] .frame::before { border-radius: 0; }

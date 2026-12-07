@@ -70,7 +70,12 @@
 .arcBg { fill: none; stroke: rgba(255, 244, 214, 0.07); stroke-width: 1.3; }
 .arcFg {
   fill: none; stroke: var(--gold-300); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 100;
-  transition: stroke-dashoffset 0.6s var(--ease-lux); filter: drop-shadow(0 0 3px rgba(236, 208, 138, 0.9));
+  transition: stroke-dashoffset 0.6s var(--ease-lux);
+}
+/* Hala dyal l-9aws: stroke 3rid chffaf (bla filter: drop-shadow = bla re-rasterisation f kol frame dyal l-transition) */
+.arcGlow {
+  fill: none; stroke: rgba(236, 208, 138, 0.22); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100;
+  transition: stroke-dashoffset 0.6s var(--ease-lux);
 }
 :global(html[dir="rtl"]) .arc { scale: -1 1; rotate: 90deg; }
 .num {
@@ -107,6 +112,11 @@
 .styleDot[data-kind="amber"] { width: 26px; height: 18px; border-radius: 50%; }
 .styleDot[data-kind="wood"] { width: 24px; height: 20px; border-radius: 7px; }
 .styleDot[data-kind="crystal"] { width: 18px; height: 18px; border-radius: 3px; rotate: 45deg; margin: 2px; }
+.styleDot[data-kind="coral"] { width: 26px; height: 16px; border-radius: 9px; }
+.styleDot[data-kind="cube"] { width: 18px; height: 18px; border-radius: 4px; rotate: 45deg; margin: 2px; }
+.styleDot[data-kind="star"] { border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 61% 27%, 85% 15%, 73% 39%, 100% 50%, 73% 61%, 85% 85%, 61% 73%, 50% 100%, 39% 73%, 15% 85%, 27% 61%, 0 50%, 27% 39%, 15% 15%, 39% 27%); }
+.styleDot[data-kind="glow"] { box-shadow: 0 0 12px 2px var(--c); }
+.styleDot[data-kind="silver"] { background: repeating-linear-gradient(90deg, transparent 0 5px, rgba(0, 0, 0, 0.3) 5px 6px), radial-gradient(circle at 34% 30%, #fff, var(--c) 55%, color-mix(in srgb, var(--c) 50%, #000)); }
 .breath {
   position: absolute; top: 4px; left: 50%; translate: -50% 0; z-index: 2; display: inline-flex; align-items: center; gap: 10px;
   padding: 9px 18px; border-radius: 999px; white-space: nowrap; pointer-events: none;
@@ -250,14 +260,14 @@
 }
 .pickLabel { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); }
 .pickLabel em { font-style: normal; letter-spacing: 0.04em; text-transform: none; color: var(--gold-300); }
-.kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .kind {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 10px 2px 8px; border-radius: 15px; cursor: pointer;
   color: var(--text-muted); font: inherit; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(120, 190, 255, 0.18);
   transition: border-color 0.2s, background 0.2s, color 0.2s;
 }
 .kindOn { color: var(--gold-100); border-color: rgba(236, 208, 138, 0.85); background: rgba(212, 175, 55, 0.1); box-shadow: 0 0 24px -12px rgba(212, 175, 55, 0.9); }
-.kindName { max-width: 100%; font-size: 0.74rem; font-weight: 700; line-height: 1.2; text-align: center; }
+.kindName { max-width: 100%; font-size: 0.7rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .kindArt { display: flex; align-items: center; justify-content: center; gap: 1px; height: 26px; }
 .kindArt::before, .kindArt::after { content: ""; width: 5px; height: 2px; background: var(--gold-300); opacity: 0.7; }
 .kindArt i {
@@ -277,6 +287,27 @@
 .kindArt[data-kind="crystal"] i {
   width: 12px; height: 12px; border-radius: 2px; rotate: 45deg; margin: 0 2px;
   background: conic-gradient(from 45deg, color-mix(in srgb, var(--c) 30%, #fff), var(--c), color-mix(in srgb, var(--c) 55%, #000), var(--c), color-mix(in srgb, var(--c) 30%, #fff));
+}
+.kindArt[data-kind="pearl"] i {
+  width: 14px; height: 14px; margin-inline: 0.5px;
+  background: radial-gradient(circle at 34% 30%, #fff, color-mix(in srgb, var(--c) 80%, #fff) 35%, var(--c) 70%, color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.25), 0 0 6px -1px color-mix(in srgb, var(--c) 60%, #fff);
+}
+.kindArt[data-kind="coral"] i { width: 17px; height: 10px; border-radius: 6px; margin-inline: 0.5px; }
+.kindArt[data-kind="silver"] i {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3.5px, rgba(0, 0, 0, 0.35) 3.5px 4.5px),
+    radial-gradient(circle at 34% 30%, #fff, color-mix(in srgb, var(--c) 70%, #fff) 30%, var(--c) 60%, color-mix(in srgb, var(--c) 50%, #000));
+}
+.kindArt[data-kind="star"] i {
+  width: 16px; height: 16px; border-radius: 0; margin-inline: -1px; box-shadow: none;
+  clip-path: polygon(50% 0, 61% 27%, 85% 15%, 73% 39%, 100% 50%, 73% 61%, 85% 85%, 61% 73%, 50% 100%, 39% 73%, 15% 85%, 27% 61%, 0 50%, 27% 39%, 15% 15%, 39% 27%);
+}
+.kindArt[data-kind="cube"] i { width: 12px; height: 12px; border-radius: 3px; rotate: 45deg; margin: 0 2.5px; }
+.kindArt[data-kind="glow"] i {
+  width: 12px; height: 12px; margin-inline: 1.5px;
+  background: radial-gradient(circle at 40% 35%, #fff, var(--c) 55%);
+  box-shadow: 0 0 8px 1px var(--c), 0 0 2px var(--c);
 }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch {
@@ -374,9 +405,9 @@
 }
 @media (max-width: 380px) {
   .kpis { display: none; }
-  .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kind { flex-direction: row; justify-content: flex-start; padding: 10px; }
-  .kindName { text-align: start; }
+  .kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kindArt { transform: scale(0.82); }
+  .kindName { font-size: 0.64rem; }
   .swatch { width: 36px; height: 36px; }
 }
 /* Tilifoun 9sir (iPhone SE, Android sghar): l-misbaha kat-sghar chwiya bach n-nass w les boutons y-b9aw bayninin kamlin */
@@ -423,3 +454,65 @@
 @media (prefers-reduced-motion: reduce) {
   .ripple, .bIn, .bOut, .moreBtn { animation: none; }
 }
+
+/* =====================================================================================
+   OPTIONS dyal l-Sanctuaire: pénombre, guide dyal r-rythme, mode Zen, panneau
+   ===================================================================================== */
+.dim { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #000; transition: opacity 0.3s; }
+/* Guide de rythme: 7al9a kat-tnaffes 3la r-rythme li khtariti (compositor) */
+.pace {
+  position: absolute; inset: -4%; border-radius: 50%; pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--tz-accent, #6fe8d8) 70%, transparent);
+  box-shadow: 0 0 24px -4px var(--tz-accent, #6fe8d8);
+  animation: pacePulse 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes pacePulse { 0% { scale: 0.9; opacity: 0; } 18% { opacity: 0.85; } 100% { scale: 1.12; opacity: 0; } }
+.chainTag { color: #1b1305; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)); border-color: transparent; }
+
+/* Mode Zen: ghir l-misbaha w l-3add (l-misbaha kat-kber) — lamsa f ay blasa = +1 */
+.root[data-zen] :is(.codex, .dock) { display: none; }
+.root[data-zen] .stage { grid-area: 2 / 1 / -1 / -1; }
+.root[data-zen] :is(.titles, .hint, .styleBtn) { opacity: 0; pointer-events: none; }
+.root[data-zen] .tools > :not(.optBtn) { display: none; }
+.root[data-zen] .top { transition: opacity 0.4s; opacity: 0.5; }
+.root[data-zen] .top:hover, .root[data-zen] .top:focus-within { opacity: 1; }
+
+/* Panneau */
+.opts { gap: 10px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button {
+  flex: 1 1 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 0.78rem; font-weight: 700;
+  color: var(--text-muted); background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(120, 190, 255, 0.18);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.seg .segOn { color: #1b1305; border-color: transparent; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)); box-shadow: 0 0 18px -6px rgba(212, 175, 55, 0.9); }
+.swGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sw {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 16px; cursor: pointer;
+  font: inherit; text-align: start; color: var(--ivory); background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(120, 190, 255, 0.16);
+}
+.swTxt { display: grid; gap: 2px; min-width: 0; }
+.swTxt b { font-size: 0.82rem; font-weight: 700; line-height: 1.25; }
+.swTxt small { font-size: 0.68rem; line-height: 1.35; color: var(--text-dim); }
+.sw > i {
+  position: relative; flex-shrink: 0; width: 38px; height: 22px; border-radius: 999px; background: rgba(160, 210, 255, 0.16);
+  border: 1px solid rgba(160, 210, 255, 0.2); transition: background 0.2s;
+}
+.sw > i::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #cfd9e6;
+  transition: translate 0.25s var(--ease-lux), background 0.2s;
+}
+.sw > i.swOn { background: linear-gradient(135deg, var(--gold-100), var(--gold-500)); border-color: transparent; }
+.sw > i.swOn::after { translate: 16px 0; background: #fff; }
+:global(html[dir="rtl"]) .sw > i.swOn::after { translate: 16px 0; }
+.goalForm { display: flex; align-items: center; gap: 8px; }
+.goalForm label { flex: 1 1 auto; font-size: 0.82rem; font-weight: 700; }
+.goalForm input {
+  width: 92px; height: 38px; padding: 0 10px; border-radius: 12px; font: inherit; font-weight: 700; color: var(--ivory);
+  background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(120, 190, 255, 0.24);
+}
+.goalForm button { min-height: 38px; padding: 0 14px; }
+.range { display: grid; gap: 8px; }
+.range input { width: 100%; accent-color: var(--gold-300); }
+@media (max-width: 380px) { .swGrid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .pace { animation-duration: 0s !important; opacity: 0.5; } }

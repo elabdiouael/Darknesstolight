@@ -17,7 +17,6 @@
     linear-gradient(170deg, rgba(16, 54, 39, 0.97), rgba(4, 14, 10, 0.985));
   border: 1px solid var(--border-gold);
   box-shadow: 0 -10px 60px -10px rgba(212, 175, 55, 0.3), var(--shadow-deep), inset 0 1px 0 rgba(255, 244, 214, 0.08);
-  backdrop-filter: blur(22px);
   scrollbar-width: thin;
   scrollbar-color: rgba(212, 175, 55, 0.35) transparent;
 }

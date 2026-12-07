@@ -7,12 +7,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  SlidersHorizontal, Check, RotateCcw, Palette, Type, BookOpen, Sparkles, Brain, Moon, Crown, GraduationCap, Glasses, Rainbow, Waves, Layers,
+  SlidersHorizontal, Check, RotateCcw, Palette, Type, BookOpen, Sparkles, Brain, Moon, Crown, GraduationCap, Glasses, Rainbow, Waves, Layers, Eye, Shuffle,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import {
-  ACCENTS, AccentId, FRAME_STYLES, HideMode, MARKER_STYLES, MOTION_LEVELS, MUSHAF_THEMES, MushafFont, MushafTheme, PAGE_FLIPS, READER_PRESETS, ReaderPrefs, themeTone,
+  ACCENTS, AccentId, CORNER_STYLES, FRAME_STYLES, HL_STYLES, HideMode, INK_FX, MARKER_STYLES, MOTION_LEVELS, MUSHAF_FONTS, MUSHAF_THEMES, MushafFont, MushafTheme,
+  PAGE_FLIPS, PAPER_STYLES, READER_PRESETS, ReaderPrefs, themeTone,
 } from "@/lib/readerPrefs";
 import { PAGE_UNITS } from "@/lib/mushafUnits";
 import { AMBIENT_SOUNDS } from "@/lib/ambientAudio";
@@ -74,6 +75,32 @@ const TABS: { id: Tab; icon: React.ElementType; label: DictKey }[] = [
   { id: "comfort", icon: Waves, label: "settings.section.fx" },
 ];
 
+/** Aperçu live: mini-page b t-thème, l-khatt, l-7ber, l-wr9a, l-3alama w chkel l-aya l-mkhtara.
+ *  Kat-tbeddel f l-7in (w f PC b survol dyal chi thème, 9bel ma t-khtaro). */
+const ThemePreview = ({ prefs, theme, hovering }: { prefs: ReaderPrefs; theme: MushafTheme; hovering: boolean }) => {
+  const look = THEME_LOOK[theme];
+  const frame = prefs.accent !== "auto" ? ACCENTS[prefs.accent] : look.frame;
+  const ink = prefs.inkFx === "gold" ? (themeTone(theme) === "light" ? `color-mix(in srgb, ${frame} 70%, #000)` : frame) : look.ink;
+  return (
+    <div className={styles.pv} data-tone={themeTone(theme)} data-paper={prefs.grain === false ? "plain" : prefs.paper} data-ink={prefs.inkFx === "flat" && prefs.inkGlow ? "glow" : prefs.inkFx}
+      data-hl={prefs.hlStyle} data-frame={prefs.frame} data-corner={prefs.corner} data-hover={hovering || undefined}
+      style={{
+        background: look.paper, color: ink, opacity: prefs.brightness,
+        ["--ink" as string]: look.ink, ["--frame" as string]: frame, ["--marker-fill" as string]: `color-mix(in srgb, ${frame} 16%, transparent)`,
+        ["--paper-1" as string]: themeTone(theme) === "light" ? "#fff8ea" : "#0a1712", ["--font-quran" as string]: MUSHAF_FONTS[prefs.font],
+      }} aria-hidden>
+      <span className={styles.pvTex} />
+      {prefs.ornaments && prefs.frame !== "minimal" && <span className={styles.pvFrame} />}
+      <span className={styles.pvBanner}>سُورَةُ النُّورِ</span>
+      <p className={`quran-text ${styles.pvText}`} style={{ textAlign: prefs.align, wordSpacing: prefs.wordSpacing ? `${prefs.wordSpacing}em` : undefined }}>
+        ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۚ <mark className={styles.pvHl}>مَثَلُ نُورِهِۦ</mark>
+        {prefs.ayahNumbers && <AyahMarker n={35} shape={prefs.marker} className={styles.pvMk} latin={prefs.digits === "latin"} />}
+      </p>
+      {prefs.warmFilter > 0 && <span className={styles.pvWarm} style={{ opacity: prefs.warmFilter }} />}
+    </div>
+  );
+};
+
 type BoolKey = { [K in keyof ReaderPrefs]: ReaderPrefs[K] extends boolean ? K : never }[keyof ReaderPrefs];
 type Toggle = { key: BoolKey; label: DictKey; hidden?: boolean };
 
@@ -86,6 +113,10 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("page");
   const [shift, setShift] = useState(0);
+  /** Thème li t7t souris (PC): kay-ban f l-aperçu bla ma y-t-khtar */
+  const [hoverTheme, setHoverTheme] = useState<MushafTheme | null>(null);
+  /** "Chouf" (kat-dghet w kat-chedd): l-panneau kay-wli chffaf bach tchouf l-mushaf l-7a9i9i mor menno */
+  const [peek, setPeek] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const toggle = () => {
     if (!open && box.current) {
@@ -96,6 +127,16 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
     }
     setOpen((v) => !v);
   };
+
+  useEffect(() => {
+    if (!peek) return;
+    const off = () => setPeek(false);
+    window.addEventListener("pointerup", off);
+    window.addEventListener("pointercancel", off);
+    window.addEventListener("blur", off);
+    return () => { window.removeEventListener("pointerup", off); window.removeEventListener("pointercancel", off); window.removeEventListener("blur", off); };
+  }, [peek]);
+  useEffect(() => { if (!open) { setPeek(false); setHoverTheme(null); } }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -142,7 +183,9 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
   const themeCard = (id: MushafTheme) => {
     const look = THEME_LOOK[id], on = prefs.theme === id;
     return (
-      <button key={id} type="button" className={`${styles.theme} ${on ? styles.themeOn : ""}`} onClick={() => onChange({ theme: id })} aria-pressed={on}
+      <button key={id} type="button" className={`${styles.theme} ${on ? styles.themeOn : ""}`} onClick={() => { setHoverTheme(null); onChange({ theme: id }); }} aria-pressed={on}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") setHoverTheme(id); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHoverTheme(null); }}
+        onFocus={() => setHoverTheme(id)} onBlur={() => setHoverTheme(null)}
         style={{ background: look.paper, color: look.ink, borderColor: look.frame, ["--tf" as string]: look.frame }}>
         <span className="quran-text">بِسْمِ ٱللَّهِ</span>
         <b className={styles.tLines} aria-hidden><u /><u /><u /></b>
@@ -152,9 +195,30 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
     );
   };
 
+  const shuffleTheme = () => {
+    const pool = MUSHAF_THEMES.filter((x) => x !== prefs.theme);
+    onChange({ theme: pool[Math.floor(Math.random() * pool.length)] });
+  };
+  const shown = hoverTheme ?? prefs.theme;
+
   const body = {
     theme: (
       <>
+        <div className={styles.pvWrap}>
+          <ThemePreview prefs={prefs} theme={shown} hovering={!!hoverTheme && hoverTheme !== prefs.theme} />
+          <div className={styles.pvMeta}>
+            <span>
+              <strong>{t(`settings.theme.${shown}` as DictKey)}</strong>
+              <small>{hoverTheme && hoverTheme !== prefs.theme ? t("settings.preview.hover") : t("settings.preview.live")}</small>
+            </span>
+            <button type="button" className={styles.pvBtn} onClick={shuffleTheme} title={t("settings.shuffle")} aria-label={t("settings.shuffle")}><Shuffle size={15} /></button>
+            <button type="button" className={`${styles.pvBtn} ${styles.peekBtn}`} title={t("settings.peek")} aria-label={t("settings.peek")} aria-pressed={peek}
+              onPointerDown={(e) => { e.preventDefault(); setPeek(true); }} onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setPeek(true); } }} onKeyUp={() => setPeek(false)}>
+              <Eye size={15} /><span>{t("settings.peekShort")}</span>
+            </button>
+          </div>
+        </div>
         <span className={styles.label}>{t("settings.presets")}</span>
         <div className={styles.presets}>
           {READER_PRESETS.map((p) => {
@@ -192,9 +256,39 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
             ))}
           </div>
         </div>
+        <span className={styles.label}>{t("settings.section.paperInk")}</span>
+        <div className={styles.choice}>
+          <span>{t("settings.paper")}</span>
+          <div className={styles.papers}>
+            {PAPER_STYLES.map((pp) => (
+              <button key={pp} type="button" className={`${styles.paperSw} ${prefs.paper === pp ? styles.paperOn : ""}`} data-paper={pp} data-tone={themeTone(prefs.theme)}
+                onClick={() => onChange({ paper: pp, ...(prefs.grain === false && pp !== "plain" ? { grain: true } : null) })} aria-pressed={prefs.paper === pp}
+                style={{ background: THEME_LOOK[prefs.theme].paper, ["--ink" as string]: THEME_LOOK[prefs.theme].ink, ["--frame" as string]: THEME_LOOK[prefs.theme].frame }}>
+                <i />
+                <small>{t(`settings.paper.${pp}` as DictKey)}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+        {chips("settings.inkFx", "settings.inkFx", INK_FX, prefs.inkFx, (inkFx) => onChange({ inkFx }))}
+        {chips("settings.hlStyle", "settings.hlStyle", HL_STYLES, prefs.hlStyle, (hlStyle) => onChange({ hlStyle }))}
+        {chips("settings.corner", "settings.corner", CORNER_STYLES, prefs.corner, (corner) => onChange({ corner }))}
+        <span className={styles.label}>{t("settings.section.light")}</span>
         {slider("settings.brightness", prefs.brightness, 0.45, 1, 0.05, `${Math.round(prefs.brightness * 100)}%`, (brightness) => onChange({ brightness }))}
         {slider("settings.warmFilter", prefs.warmFilter, 0, 0.45, 0.05, `${Math.round((prefs.warmFilter / 0.45) * 100)}%`, (warmFilter) => onChange({ warmFilter }))}
         {toggles([{ key: "autoNight", label: "settings.autoNight" }])}
+        {prefs.autoNight && (
+          <div className={styles.choice}>
+            <span>{t("settings.nightTheme")}</span>
+            <div className={styles.nightRow}>
+              {MUSHAF_THEMES.filter((id) => themeTone(id) === "dark").map((id) => (
+                <button key={id} type="button" className={prefs.nightTheme === id ? styles.nightOn : ""} onClick={() => onChange({ nightTheme: id })} aria-pressed={prefs.nightTheme === id}
+                  title={t(`settings.theme.${id}` as DictKey)} aria-label={t(`settings.theme.${id}` as DictKey)}
+                  style={{ background: THEME_LOOK[id].paper, borderColor: THEME_LOOK[id].frame }} />
+              ))}
+            </div>
+          </div>
+        )}
       </>
     ),
     text: (
@@ -204,6 +298,7 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
         {slider("settings.size", prefs.fontSize, 1.4, 3.6, 0.1, `${Math.round(prefs.fontSize * 16)}px`, (fontSize) => onChange({ fontSize }))}
         {slider("settings.lineHeight", prefs.lineHeight, 1.8, 3.2, 0.05, prefs.lineHeight.toFixed(2), (lineHeight) => onChange({ lineHeight }))}
         {slider("settings.wordSpacing", prefs.wordSpacing, 0, 0.6, 0.05, `${prefs.wordSpacing.toFixed(2)} em`, (wordSpacing) => onChange({ wordSpacing }))}
+        {slider("settings.measure", prefs.measure, 0.6, 1, 0.05, `${Math.round(prefs.measure * 100)}%`, (measure) => onChange({ measure }))}
         {toggles([
           { key: "ayahNumbers", label: "settings.ayahNumbers" },
           { key: "ayahLines", label: "settings.ayahLines" },
@@ -322,6 +417,7 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
       <AnimatePresence>
         {open && (
           <motion.div className={`${styles.panel} ${rail ? rail.panel : ""}`} role="dialog" aria-label={t("settings.title")} style={rail ? undefined : { left: shift, right: "auto" }}
+            data-peek={peek || undefined}
             initial={{ opacity: 0, scale: 0.94, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96, y: 4 }}
             transition={{ type: "spring", stiffness: 380, damping: 30 }}>
             <header className={styles.head}>

@@ -810,7 +810,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
   const wirdLit = wirdGoal > 0 ? Math.round((Math.min(wirdDone, wirdGoal) / wirdGoal) * wirdSegs) : 0;
   const prevLabel = t("reader.prevPage");
   const nextLabel = t("reader.nextPage");
-  const theme = prefs.autoNight && night ? "night" : prefs.theme;
+  const theme = prefs.autoNight && night ? (prefs.nightTheme ?? "night") : prefs.theme;
   const accent = prefs.accent !== "auto" ? ACCENTS[prefs.accent] : null;
   const effectiveParallax = !prefs.classicLook && prefs.parallax && motionLevel !== "off";
   const effectiveTilt = !prefs.classicLook && prefs.tilt3d && prefs.depth && motionLevel === "full";
@@ -964,7 +964,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
 
                 {viewMode === "mushaf" ? (
                   <p
-                    className={`quran-text ${styles.mushaf} ${prefs.wordHover && !segTj ? styles.wordMode : ""} ${prefs.ayahLines ? styles.ayahLines : ""} ${prefs.spotlight ? styles.spot : ""} ${prefs.dimRead ? styles.dimRead : ""} ${prefs.ayahNumbers ? "" : styles.noNums} ${effectiveReveal ? styles.reveal : ""} ${prefs.inkGlow ? styles.inkGlow : ""}`}
+                    className={`quran-text ${styles.mushaf} ${prefs.wordHover && !segTj ? styles.wordMode : ""} ${prefs.ayahLines ? styles.ayahLines : ""} ${prefs.spotlight ? styles.spot : ""} ${prefs.dimRead ? styles.dimRead : ""} ${prefs.ayahNumbers ? "" : styles.noNums} ${effectiveReveal ? styles.reveal : ""} ${prefs.inkFx === "glow" || (prefs.inkGlow && prefs.inkFx === "flat") ? styles.inkGlow : ""}`}
                     style={{
                       fontSize: `calc(${spreadOn ? prefs.fontSize * 0.86 : prefs.fontSize}rem * var(--fs-k, 1))`,
                       lineHeight: prefs.lineHeight,
@@ -1317,6 +1317,10 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
             data-frame={prefs.frame}
             data-depth={prefs.depth ? "on" : "off"}
             data-grain={prefs.grain === false ? "off" : "on"}
+            data-paper={prefs.grain === false ? "plain" : prefs.paper}
+            data-ink={prefs.inkGlow && prefs.inkFx === "flat" ? "glow" : prefs.inkFx}
+            data-hl={prefs.hlStyle}
+            data-corner={prefs.corner}
             onPointerMove={onStageMove}
             onPointerDown={onStageMove}
             onPointerLeave={onStageLeave}
@@ -1325,6 +1329,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
               opacity: prefs.brightness,
               ["--font-quran" as string]: MUSHAF_FONTS[prefs.font],
               maxWidth: prefs.narrow && !spreadOn ? 880 : undefined,
+              ["--measure" as string]: prefs.measure < 1 ? `${Math.round(prefs.measure * 100)}%` : undefined,
               width: "100%",
               marginInline: "auto",
             }}

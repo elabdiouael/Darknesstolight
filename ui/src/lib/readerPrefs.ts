@@ -83,7 +83,24 @@ export interface ReaderPrefs {
   ambientSound: AmbientSound; // off / rain / wind / sanctuary
   ambientVolume: number;    // 0.1 .. 1.0
   classicLook: boolean;     // mode classique simplifié en 1 clic
+
+  // ===== UPGRADE 7: l-wr9a, l-7ber, l-3amoud =====
+  paper: PaperStyle;        // texture dyal l-wr9a (theme = dyal t-thème)
+  inkFx: InkFx;             // effet dyal l-7ber (flat / relief / mahfour / dhahab / dell)
+  hlStyle: HlStyle;         // chkel dyal l-aya l-mkhtara / li kat-t9ra
+  corner: CornerStyle;      // zwaya dyal l-wr9a
+  measure: number;          // 3ard dyal l-3amoud dyal n-nass (0.6 .. 1)
+  nightTheme: MushafTheme;  // thème li kay-t7at f l-lil (autoNight)
 }
+
+export type PaperStyle = "theme" | "plain" | "grain" | "linen" | "dots" | "khatam" | "marble" | "lines";
+export const PAPER_STYLES: PaperStyle[] = ["theme", "plain", "grain", "linen", "dots", "khatam", "marble", "lines"];
+export type InkFx = "flat" | "emboss" | "engrave" | "gold" | "shadow" | "glow";
+export const INK_FX: InkFx[] = ["flat", "emboss", "engrave", "gold", "shadow", "glow"];
+export type HlStyle = "glow" | "underline" | "marker" | "box";
+export const HL_STYLES: HlStyle[] = ["glow", "underline", "marker", "box"];
+export type CornerStyle = "round" | "soft" | "square";
+export const CORNER_STYLES: CornerStyle[] = ["round", "soft", "square"];
 
 export type MarkerStyle = "star" | "circle" | "flower" | "hex";
 export const MARKER_STYLES: MarkerStyle[] = ["star", "circle", "flower", "hex"];
@@ -117,6 +134,7 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   pageUnit: "mushaf", pagesPerView: 2, ayahsPerPage: 10, thumnMarkers: true,
   motion: "full", showHud: true, grain: true, ambience: true, parallax: true, tilt3d: true, bookmarkRibbon: true, morphBar: true,
   warmFilter: 0, ambientSound: "off", ambientVolume: 0.45, classicLook: false,
+  paper: "theme", inkFx: "flat", hlStyle: "glow", corner: "round", measure: 1, nightTheme: "night",
 };
 
 /** "Ambiances": réglages kamlin b click wa7ed */

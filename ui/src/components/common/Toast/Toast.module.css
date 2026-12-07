@@ -23,7 +23,6 @@
   background: linear-gradient(135deg, rgba(20, 60, 42, 0.92), rgba(8, 26, 18, 0.95));
   border: 1px solid var(--border-gold);
   box-shadow: var(--glow-gold), var(--shadow-deep);
-  backdrop-filter: blur(14px);
   white-space: nowrap;
 }
 
