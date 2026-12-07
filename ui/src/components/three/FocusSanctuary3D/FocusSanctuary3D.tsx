@@ -6,17 +6,23 @@
 //  - L-3add kbir f qalb l-misbaha (HTML), l-ktaba f "codex" 3la jenb (PC) wla l-ta7t (tilifoun).
 //  - Tasbi7: click / lamsa f l-misbaha · swipe l-ta7t · molette · Espace / Entrée / ↓
 //  - Tanaffous (4s / 4s), sawt, plein écran, wake lock, taille dyal l-khatt.
+//  - 4 anwa3 dyal tasabi7 (jawhar / kahraman / khachab / billawr) w kol nou3 b l-lon dyalo (misbahaStyle).
+//  - Tilifoun: n-nass t-twil (Ayat al-Kursi...) kay-khod blassa kbira w l-misbaha kat-sghar; scroll b fade + sahm.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import * as THREE from "three";
 import {
-  ChevronLeft, ChevronRight, Infinity as InfinityIcon, Maximize2, Minimize2, Minus, Plus, RotateCcw, Volume2, VolumeX, Wind, X,
+  ChevronDown, ChevronLeft, ChevronRight, Infinity as InfinityIcon, Maximize2, Minimize2, Minus, Palette, Plus, RotateCcw, ScrollText,
+  Volume2, VolumeX, Wind, X,
 } from "lucide-react";
 import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNourParticles,
   createRubElHizbGeometry, disposeScene, goldMaterial,
 } from "@/lib/three/nour3d";
+import { BEAD_KINDS, BeadSwatch, colorOf, kindDef, useMisbahaStyle } from "@/lib/misbahaStyle";
+import { DictKey } from "@/i18n/dictionaries";
+import { BEADS, buildMisbaha, RING_R, SLOTS, STEP, slotOf } from "./misbaha3d";
 import { holdNour, triggerWarp } from "@/lib/three/nourMood";
 import { usePerf } from "@/lib/perf";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -27,15 +33,9 @@ import { createFrameGovernor } from "@/lib/three/frameGovernor";
 import styles from "./FocusSanctuary3D.module.css";
 
 
-const BEADS = 33;
 const TARGETS = [33, 99, 100, 1000, 0];
-// Slots 3la d-dayra: 33 7abba + fasil ba3d 11 + fasil ba3d 22 + chahid = 36
-const SLOTS = 36;
-const STEP = (Math.PI * 2) / SLOTS;
-const slotOf = (j: number) => j + (j >= 11 ? 1 : 0) + (j >= 22 ? 1 : 0);
 /** Phase (b slots) li khassha tkoun f l-bab l-count hada */
 const phaseOf = (count: number) => Math.floor(count / BEADS) * SLOTS + slotOf(count % BEADS);
-const RING_R = 3;
 
 // ---------- Sawt: "takka" dyal 7abba + naghma khfifa ----------
 const SCALE_HZ = [293.66, 329.63, 349.23, 440.0, 466.16, 587.33, 659.25, 880.0];
@@ -109,6 +109,38 @@ export const FocusSanctuary3D = ({
   const [breathIn, setBreathIn] = useState(true);
   const [fontScale, setFontScale] = useState(1);
   const [full, setFull] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(false);
+
+  // Style dyal l-misbaha: n-nou3 kay-3awd ybni l-7abbat, l-lon kay-tbeddel f blasto (bla ma n-3awdou l-scène)
+  const { style: beadStyle, color: beadColor } = useMisbahaStyle();
+  const styleRef = useRef({ kind: beadStyle.kind, color: beadColor });
+  const misbahaApi = useRef<{ rebuild: () => void; recolor: (hex: string) => void } | null>(null);
+  useEffect(() => {
+    const prev = styleRef.current;
+    styleRef.current = { kind: beadStyle.kind, color: beadColor };
+    if (prev.kind !== beadStyle.kind) misbahaApi.current?.rebuild();
+    else if (prev.color !== beadColor) misbahaApi.current?.recolor(beadColor);
+  }, [beadStyle.kind, beadColor]);
+
+  // N-nass: scroll dakhel l-codex b fade fo9 / ta7t ghir mli kayn ma y-t9ra
+  const textRef = useRef<HTMLDivElement>(null);
+  const textInRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ up: false, down: false });
+  useEffect(() => {
+    const el = textRef.current;
+    if (!open || !el) return;
+    el.scrollTop = 0;
+    const upd = () => {
+      const up = el.scrollTop > 4, down = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
+      setMore((m) => (m.up === up && m.down === down ? m : { up, down }));
+    };
+    upd();
+    el.addEventListener("scroll", upd, { passive: true });
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    if (textInRef.current) ro.observe(textInRef.current);
+    return () => { el.removeEventListener("scroll", upd); ro.disconnect(); };
+  }, [open, arText, trText, fontScale]);
 
   // Pont m3a l-boucle 3D (bla re-render)
   const live = useRef({ phase: phaseOf(count), cyc: count % BEADS, pulse: 0, round: 0, breath: false, breathT: 0 });
@@ -243,7 +275,8 @@ export const FocusSanctuary3D = ({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: "high-performance" });
+      // MSAA ghir f écran DPR sghir: f tilifoun (DPR 2-3, résolution 1.25-1.75x) l-7rouf deja mlsin w MSAA ghali
+      renderer = new THREE.WebGLRenderer({ antialias: !lite && window.devicePixelRatio < 1.5, alpha: true, powerPreference: "high-performance" });
     } catch { mount.parentElement?.classList.add(styles.noGl); return; }
     // Résolution adaptative (governor): kat-bda b l-a9sa w kat-hbet ghir ila l-fps ta7 (Max: ma kat-hbetch t7t 1.25x)
     const dprMax = Math.min(window.devicePixelRatio, lite ? 1.25 : 1.75);
@@ -285,55 +318,23 @@ export const FocusSanctuary3D = ({
     ringB.material.uniforms.uSpeed.value = -0.05;
     rig.add(ringA.mesh, ringB.mesh);
 
-    // L-misbaha (kat-dour 7awl Z)
+    // L-misbaha (kat-dour 7awl Z): 7abbat b InstancedMesh (misbaha3d.ts) — n-nou3 w l-lon mn styleRef
     const beadsG = new THREE.Group();
     rig.add(beadsG);
-    const cord = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.028, 8, 220),
+    const cord = new THREE.Mesh(new THREE.TorusGeometry(RING_R, 0.028, 8, low ? 120 : 220),
       new THREE.MeshStandardMaterial({ color: 0xe6c15a, metalness: 0.95, roughness: 0.25, emissive: 0x3a2604, emissiveIntensity: 0.6 }));
     beadsG.add(cord);
 
     const matDone = goldMaterial(); matDone.emissive = new THREE.Color(0x7a540c); matDone.emissiveIntensity = 0.75;
-    const matNext = new THREE.MeshStandardMaterial({ color: 0x0f6b4c, metalness: 0.55, roughness: 0.16, emissive: 0x05301f, emissiveIntensity: 0.65 });
     const matNow = new THREE.MeshStandardMaterial({ color: 0xfffaf0, metalness: 0.85, roughness: 0.08, emissive: 0xffc94a, emissiveIntensity: 1.9 });
-    const matSep = new THREE.MeshStandardMaterial({ color: 0x9efcf0, metalness: 0.9, roughness: 0.12, emissive: 0x1e8779, emissiveIntensity: 1.2 });
-    const matCap = goldMaterial();
-
-    const beadGeo = new THREE.SphereGeometry(0.235, 26, 20); beadGeo.scale(1, 0.84, 1);
-    const capGeo = new THREE.CylinderGeometry(0.07, 0.13, 0.05, 12);
-    const sepGeo = new THREE.OctahedronGeometry(0.22, 0); sepGeo.scale(0.8, 1.5, 0.8);
-
-    const beads: { g: THREE.Group; body: THREE.Mesh; slot: number }[] = [];
-    for (let j = 0; j < BEADS; j++) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(beadGeo, matNext);
-      g.add(body);
-      if (!low) {
-        const c1 = new THREE.Mesh(capGeo, matCap); c1.position.y = 0.2;
-        const c2 = new THREE.Mesh(capGeo, matCap); c2.position.y = -0.2; c2.rotation.z = Math.PI;
-        g.add(c1, c2);
-      }
-      beadsG.add(g);
-      beads.push({ g, body, slot: slotOf(j) });
-    }
-    const place = (o: THREE.Object3D, slot: number) => {
-      const a = -Math.PI / 2 + slot * STEP;
-      o.position.set(Math.cos(a) * RING_R, Math.sin(a) * RING_R, 0);
-      o.rotation.set(0, 0, a);
+    const build = () => buildMisbaha(styleRef.current.kind, styleRef.current.color, { low, matDone, matNow });
+    let mis = build();
+    beadsG.add(mis.group);
+    let lastCyc = -1;
+    misbahaApi.current = {
+      rebuild: () => { beadsG.remove(mis.group); mis.dispose(); mis = build(); beadsG.add(mis.group); lastCyc = -1; },
+      recolor: (hex) => mis.setColor(hex),
     };
-    beads.forEach((b) => place(b.g, b.slot));
-    for (const s of [11, 23]) { const m = new THREE.Mesh(sepGeo, matSep); place(m, s); beadsG.add(m); }
-    // Chahid (l-imam) + sh-chrachef: kay-khrej l-berra mn d-dayra
-    const imam = new THREE.Group();
-    place(imam, 35);
-    const imamBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.62, 16), matCap);
-    imamBody.rotation.z = -Math.PI / 2; imamBody.position.x = 0.38;
-    const imamTip = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 16), matSep);
-    imamTip.rotation.z = -Math.PI / 2; imamTip.position.x = 0.85;
-    const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.9, 18, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x1b8a64, metalness: 0.3, roughness: 0.55, emissive: 0x0a3a2a, emissiveIntensity: 0.5, side: THREE.DoubleSide }));
-    tassel.rotation.z = Math.PI / 2; tassel.position.x = 1.42;
-    imam.add(imamBody, imamTip, tassel);
-    beadsG.add(imam);
 
     // L-bab d-dow (fix, l-ta7t dyal d-dayra)
     const gate = new THREE.Group();
@@ -370,7 +371,7 @@ export const FocusSanctuary3D = ({
     // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) — 9bel plafond 90 = ghir 60 fps f écran 120 Hz
     const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
     gov.reset();
-    let raf = 0, t = 0, vis = live.current.phase, lastCyc = -1;
+    let raf = 0, t = 0, vis = live.current.phase;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       if (document.hidden) { gov.reset(now); return; }
@@ -383,16 +384,11 @@ export const FocusSanctuary3D = ({
       vis += (L.phase - vis) * (1 - Math.exp(-(reduce ? 30 : 11) * dt));
       beadsG.rotation.z = -vis * STEP;
 
-      // Alwan: li t-sebb7ou = dheb · daba = jawhara · jayin = zmerrod
-      if (L.cyc !== lastCyc) {
-        lastCyc = L.cyc;
-        beads.forEach((b, j) => { b.body.material = j < L.cyc ? matDone : j === L.cyc ? matNow : matNext; });
-      }
+      // Alwan: li t-sebb7ou = dheb · daba = jawhara · jayin = l-lon dyal n-nou3
+      if (L.cyc !== lastCyc) { lastCyc = L.cyc; mis.setCycle(L.cyc); }
       L.pulse *= Math.exp(-5 * dt);
       L.round *= Math.exp(-1.6 * dt);
-      const cur = beads[L.cyc];
-      beads.forEach((b) => b.g.scale.setScalar(1));
-      if (cur) cur.g.scale.setScalar(1.35 + L.pulse * 0.28);
+      mis.now.scale.setScalar(1.35 + L.pulse * 0.28);
       matDone.emissiveIntensity = 0.75 + L.round * 2.2;
 
       // Breath: d-dayra kat-tnaffes
@@ -426,6 +422,10 @@ export const FocusSanctuary3D = ({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      misbahaApi.current = null;
+      beadsG.remove(mis.group);
+      mis.dispose();
+      matDone.dispose(); matNow.dispose();
       disposeScene(scene);
       glowTex.dispose();
       renderer.dispose();
@@ -443,11 +443,13 @@ export const FocusSanctuary3D = ({
   const round = goal ? Math.floor(count / goal) : Math.floor(count / BEADS);
   const textSize = (arText.length < 40 ? 2.7 : arText.length < 120 ? 2.15 : arText.length < 260 ? 1.75 : 1.5) * fontScale;
   const kicker = mode === "tasbih" ? t("adhkar.misbaha") : title ?? t("dua.title");
+  // N-nass twil (Ayat al-Kursi, ad3iya...): f tilifoun l-codex kay-khod l-ktar mn l-écran w l-misbaha kat-sghar
+  const long = arText.length + (trText?.length ?? 0) * 0.5 > 140;
 
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div ref={rootRef} className={styles.root} dir={lang === "ar" ? "rtl" : "ltr"}
+        <motion.div ref={rootRef} className={styles.root} dir={lang === "ar" ? "rtl" : "ltr"} data-long={long ? "" : undefined}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}
           role="dialog" aria-modal="true" aria-label={kicker}>
           <div ref={mountRef} className={styles.canvas} aria-hidden />
@@ -496,25 +498,38 @@ export const FocusSanctuary3D = ({
               {count > 0 && <span key={`r${count}`} className={styles.ripple} aria-hidden />}
             </div>
             <p className={styles.hint}>{t("focus.hint")}</p>
+            <button className={styles.styleBtn} onClick={() => setStyleOpen(true)} aria-label={t("misbaha.style")} title={t("misbaha.style")}>
+              <i className={styles.styleDot} data-kind={beadStyle.kind} style={{ ["--c" as string]: beadColor }} aria-hidden />
+              <Palette size={16} />
+            </button>
           </div>
 
           {/* ---- Codex: n-nass ---- */}
           <motion.section className={styles.codex} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
             <div className={styles.codexHead}>
-              {source ? <span className={styles.src}>{source}</span> : <span className={styles.src}>{kicker}</span>}
-              {position && <span className={styles.pos}>{t("focus.of", { i: position.i, n: position.n })}</span>}
+              {position ? <span className={styles.pos}>{t("focus.of", { i: position.i, n: position.n })}</span> : <span className={styles.src}>{kicker}</span>}
               <div className={styles.font} title={t("focus.text")}>
                 <button onClick={() => setFontScale((s) => Math.max(0.7, +(s - 0.1).toFixed(2)))} aria-label="A-"><Minus size={13} /></button>
                 <button onClick={() => setFontScale((s) => Math.min(1.6, +(s + 0.1).toFixed(2)))} aria-label="A+"><Plus size={13} /></button>
               </div>
             </div>
-            <div className={styles.text}>
-              <AnimatePresence mode="wait">
-                <motion.div key={arText} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} transition={{ duration: 0.4 }}>
-                  <p className={`quran-text ${styles.ar}`} style={{ fontSize: `calc(${textSize}rem * var(--fk, 1))` }}>{arText}</p>
-                  {trText && <p className={styles.tr}>{trText}</p>}
-                </motion.div>
-              </AnimatePresence>
+            <div className={styles.textWrap} data-up={more.up ? "" : undefined} data-down={more.down ? "" : undefined}>
+              <div ref={textRef} className={styles.text}>
+                <div ref={textInRef}>
+                  <AnimatePresence mode="wait">
+                    <motion.div key={arText} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} transition={{ duration: 0.4 }}>
+                      <p className={`quran-text ${styles.ar}`} style={{ fontSize: `calc(${textSize}rem * var(--fk, 1))` }}>{arText}</p>
+                      {trText && <p className={styles.tr}>{trText}</p>}
+                      {source && <p className={styles.srcLine} dir="auto"><ScrollText size={13} aria-hidden /> <span>{source}</span></p>}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </div>
+              {more.down && (
+                <button className={styles.moreBtn} onClick={() => textRef.current?.scrollBy({ top: textRef.current.clientHeight * 0.7, behavior: "smooth" })} aria-label={t("focus.more")}>
+                  <ChevronDown size={16} />
+                </button>
+              )}
             </div>
             {mode === "tasbih" && onPhraseChange && (
               <div className={styles.phrases} dir="rtl">
@@ -523,9 +538,11 @@ export const FocusSanctuary3D = ({
                 ))}
               </div>
             )}
-            <div className={styles.strip} aria-hidden>
-              {Array.from({ length: BEADS }, (_, i) => <i key={i} className={`${i < bead ? styles.sOn : ""} ${i === bead - 1 ? styles.sNow : ""} ${i === 10 || i === 21 ? styles.sSep : ""}`} />)}
-            </div>
+            {mode === "tasbih" && (
+              <div className={styles.strip} aria-hidden>
+                {Array.from({ length: BEADS }, (_, i) => <i key={i} className={`${i < bead ? styles.sOn : ""} ${i === bead - 1 ? styles.sNow : ""} ${i === 10 || i === 21 ? styles.sSep : ""}`} />)}
+              </div>
+            )}
           </motion.section>
 
           {/* ---- L-ta7t: objectif, compteurs, boutons ---- */}
@@ -556,9 +573,62 @@ export const FocusSanctuary3D = ({
               {(onPrev || onNext) && <button className={styles.nav} onClick={onNext} disabled={!onNext} aria-label={t("adhkar.next")}><ChevronRight size={22} className={styles.flip} /></button>}
             </div>
           </motion.footer>
+
+          <AnimatePresence>
+            {styleOpen && <StylePicker key="style" onClose={() => setStyleOpen(false)} />}
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>,
     document.body,
+  );
+};
+
+/* ============ Ikhtiyar dyal l-misbaha: 4 anwa3 + l-lon dyal kol nou3 ============ */
+const StylePicker = ({ onClose }: { onClose: () => void }) => {
+  const { t, lang } = useI18n();
+  const { style, setKind, setColor } = useMisbahaStyle();
+  const kind = style.kind;
+  const current = colorOf(style);
+  const def = kindDef(kind);
+  const nm = (sw: BeadSwatch) => sw.name[lang] ?? sw.name.fr;
+  const isPreset = def.swatches.some((sw) => sw.color === current);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return (
+    <>
+      <motion.div className={styles.pickScrim} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden />
+      <motion.div className={styles.picker} role="dialog" aria-label={t("misbaha.styleTitle")}
+        initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}>
+        <div className={styles.pickHead}>
+          <strong>{t("misbaha.styleTitle")}</strong>
+          <button className={styles.pickClose} onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
+        </div>
+        <span className={styles.pickLabel}>{t("misbaha.kind")}</span>
+        <div className={styles.kinds} role="radiogroup" aria-label={t("misbaha.kind")}>
+          {BEAD_KINDS.map((k) => (
+            <button key={k.id} role="radio" aria-checked={kind === k.id} className={`${styles.kind} ${kind === k.id ? styles.kindOn : ""}`} onClick={() => setKind(k.id)}>
+              <span className={styles.kindArt} data-kind={k.id} style={{ ["--c" as string]: colorOf(style, k.id) }} aria-hidden><i /><i /><i /></span>
+              <span className={styles.kindName}>{t(`misbaha.kind.${k.id}` as DictKey)}</span>
+            </button>
+          ))}
+        </div>
+        <span className={styles.pickLabel}>{t("misbaha.color")} · <em>{isPreset ? nm(def.swatches.find((sw) => sw.color === current)!) : t("misbaha.custom")}</em></span>
+        <div className={styles.swatches} role="radiogroup" aria-label={t("misbaha.color")}>
+          {def.swatches.map((sw) => (
+            <button key={sw.color} role="radio" aria-checked={current === sw.color} title={nm(sw)} aria-label={nm(sw)}
+              className={`${styles.swatch} ${current === sw.color ? styles.swatchOn : ""}`} style={{ ["--c" as string]: sw.color }}
+              onClick={() => setColor(kind, sw.color)} />
+          ))}
+          <label className={`${styles.swatch} ${styles.custom} ${!isPreset ? styles.swatchOn : ""}`} style={!isPreset ? { ["--c" as string]: current } : undefined} title={t("misbaha.custom")}>
+            <Plus size={15} aria-hidden />
+            <input type="color" value={current} onChange={(e) => setColor(kind, e.target.value)} aria-label={t("misbaha.custom")} />
+          </label>
+        </div>
+      </motion.div>
+    </>
   );
 };

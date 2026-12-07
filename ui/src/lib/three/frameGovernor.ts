@@ -7,6 +7,27 @@
 
 const STEP = 0.125;
 
+// Intervalle dyal l-écran (s) li t3allemnah mrra wa7da: kay-t-partaga bin ga3 les canvas (background, misbaha, orb)
+// -> canvas jdid ma kay-3awdch y-probi (9bel: 12 frame ~0.2s bla rendu = l-background "kay-ghber w y-rje3").
+let sharedVsync = 0;
+/** Probe mn berra l-boucle dyal r-rendu: 12 rAF khawyin (bla rasm) -> l-intervalle dyal l-écran */
+let probing = false;
+const probeDisplay = () => {
+  if (probing || sharedVsync) return;
+  probing = true;
+  const d: number[] = [];
+  let last = 0;
+  const f = (now: number) => {
+    if (last) { const r = (now - last) / 1000; if (r > 0.004 && r < 0.05) d.push(r); }
+    last = now;
+    if (d.length < 12) { requestAnimationFrame(f); return; }
+    d.sort((a, b) => a - b);
+    sharedVsync = d[2]; // 9rib mn l-a9all, bla outliers
+    probing = false;
+  };
+  requestAnimationFrame(f);
+};
+
 export interface FrameGovernorOptions {
   maxFps: number;
   dprMax: number;
@@ -19,11 +40,12 @@ export interface FrameGovernorOptions {
 
 export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf = true, onSlow }: FrameGovernorOptions) => {
   let dpr = dprMax;
-  // Intervalle dyal l-écran: kay-t3ellem mn ~12 frames bla rendu f l-bdya (ila l-GPU t9il mn l-frame l-loula, l-intervalles
-  // kay-wliw 2x w ma kan-3erfouch 90 / 120 Hz). Kay-hbet dghya, w ma kay-tla3 (écran wlla ghadi b chwiya) ghir mli
-  // n-9esna kolchi (a9all résolution + frame mn jouj) -> ma kan-tkhaybouch "l-écran 45 Hz" mli l-GPU howa li t9il.
-  let vsync = 1 / 60;
-  let probe = 12;
+  // Intervalle dyal l-écran: mn l-probe (12 rAF khawyin, kay-douz t7t s-splash) — ila l-GPU t9il mn l-frame l-loula,
+  // l-intervalles dyal l-boucle kay-wliw 2x w ma kan-3erfouch 90 / 120 Hz. Kay-hbet dghya, w ma kay-tla3 (écran wlla
+  // ghadi b chwiya) ghir mli n-9esna kolchi (a9all résolution + frame mn jouj).
+  probeDisplay();
+  let vsync = sharedVsync || 1 / 60;
+  let synced = !!sharedVsync;
   let last = 0;
   let acc = 0;
   let half = 0;
@@ -37,6 +59,7 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
     const raw = (now - last) / 1000;
     last = now;
     if (raw <= 0) return 0;
+    if (!synced && sharedVsync) { synced = true; vsync = Math.min(vsync, sharedVsync); }
     // Ch7al mn vsync bin jouj rendus: 1 f 60 / 90 / 120 Hz (Max), 2 f 144 Hz+, 2-4 f Équilibré (30 fps)
     const base = Math.max(1, Math.ceil(1 / (vsync * maxFps) - 0.15));
     // "Frame mn jouj" ghir f 60-120 Hz: f 144 Hz+ (wla 30 fps) deja kan-rendriw frame mn jouj
@@ -45,7 +68,6 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
       if (raw < vsync) vsync += (raw - vsync) * 0.25;
       else if (dpr <= dprMin + 1e-3 && (half || !canHalf)) vsync += (raw - vsync) * 0.01;
     }
-    if (probe > 0) { probe--; return 0; }
     const div = base * (half + 1);
     acc += Math.min(raw, 0.05);
     let dt = 0;

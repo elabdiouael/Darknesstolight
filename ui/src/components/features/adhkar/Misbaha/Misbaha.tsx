@@ -9,6 +9,7 @@ import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { buzz, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
+import { useMisbahaStyle } from "@/lib/misbahaStyle";
 import styles from "./Misbaha.module.css";
 
 const TARGETS = [33, 99, 100, 1000, 0]; // 0 = bla 7add
@@ -23,6 +24,8 @@ export const Misbaha = () => {
   const celebrate = useCelebrate();
   const [pulse, setPulse] = useState(0);
   const [focus3D, setFocus3D] = useState(false);
+  // L-lon dyal l-misbaha (nafs li f l-Sanctuaire 3D): l-7abbat li mazal
+  const { color: beadColor } = useMisbahaStyle();
 
   const phrase = MISBAHA_PHRASES.find((p) => p.id === s.phrase) ?? MISBAHA_PHRASES[0];
   // 7abbat mcha3lin: dayra dyal 33 (kat3awed)
@@ -120,7 +123,7 @@ export const Misbaha = () => {
                     cx={cx}
                     cy={cy}
                     r={isCurrent ? 9.5 : on ? 7.8 : isSeparator ? 7.2 : 5.8}
-                    fill={isCurrent ? "url(#beadActive)" : on ? "url(#beadLit)" : "rgba(18, 65, 48, 0.55)"}
+                    fill={isCurrent ? "url(#beadActive)" : on ? "url(#beadLit)" : `${beadColor}a6`}
                     stroke={isCurrent ? "#fff4d6" : on ? "#fff4d6" : isSeparator ? "rgba(236,208,138,0.55)" : "rgba(236,208,138,0.22)"}
                     strokeWidth={isCurrent ? 2 : 1.2}
                     className={on ? styles.beadOn : styles.bead}

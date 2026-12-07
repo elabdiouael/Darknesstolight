@@ -26,21 +26,20 @@ interface MeCtx {
 const MeContext = createContext<MeCtx>({ me: null, refreshMe: async () => {} });
 export const useMe = () => useContext(MeContext);
 
-export const AppShell = ({
-  children,
-  calm = false,
-  star = true,
-  still = false,
-}: {
-  children: React.ReactNode;
-  calm?: boolean;
-  star?: boolean;
-  /** Background 3D wa9ef (0 GPU) — l l-pages d l-9raya */
-  still?: boolean;
-}) => {
+/** Mood dyal l-background 3la 7sab l-page (l-AppShell wa7ed f layout -> ma b9atch kol page t-3tih props)
+ *  still = background 3D wa9ef (0 GPU) l l-pages d l-9raya · star = najma kbira (home / khatma 3endhom 3D dyalhom) */
+const moodFor = (p: string) => {
+  if (p === "/quran" || p.startsWith("/khatma/")) return { calm: true, star: true, still: true };
+  if (p === "/home" || p === "/khatma") return { calm: false, star: false, still: false };
+  if (p === "/salat" || p === "/profile" || p === "/dua" || p.startsWith("/adhkar/")) return { calm: true, star: true, still: false };
+  return { calm: false, star: true, still: false };
+};
+
+export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
+  const { calm, star, still } = moodFor(pathname);
 
   const [me, setMeState] = useState<Me | null>(meCache);
   const setMe = useCallback((m: Me) => {
@@ -181,13 +180,12 @@ export const AppShell = ({
             </Link>
 
             {/* Tilifoun: smiyt l-page l-7aliya f blasst l-menu */}
+            {/* Bla exit "wait": l-3onwan l-jdid kayban dghya (9bel: 0.25s khawi + 0.25s dkhla f kol navigation) */}
             {current && (
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={current.href} className={styles.pageTitle}
-                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
-                  <current.icon size={15} /> {current.label}
-                </motion.span>
-              </AnimatePresence>
+              <motion.span key={current.href} className={styles.pageTitle}
+                initial={{ opacity: 0.35, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+                <current.icon size={15} /> {current.label}
+              </motion.span>
             )}
             {/* Navigation Centrale avec Hover Magnétique & Expansion Dynamique */}
             <nav className={styles.nav} onPointerLeave={() => setHovered(null)}>

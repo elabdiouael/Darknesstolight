@@ -354,3 +354,13 @@
   .catFoot { font-size: 0.66rem !important; padding-top: 8px !important; }
   .catGo { width: 26px !important; height: 26px !important; }
 }
+
+/* Tilifoun sghir (≤ 400px): stats m-jem3in — icon sghira, label ma yt9ssemch 3la 3 stour */
+@media (max-width: 400px) {
+  .stats { gap: 8px; }
+  .stat { column-gap: 10px; padding: 12px; border-radius: 18px; }
+  .statIcon { width: 36px; height: 36px; border-radius: 12px; }
+  .statIcon svg { width: 16px; height: 16px; }
+  .stat strong { font-size: 1.6rem; }
+  .stat > span:last-child { font-size: 0.7rem; line-height: 1.25; }
+}

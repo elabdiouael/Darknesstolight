@@ -566,9 +566,15 @@ html[data-perf="low"] .fx-tap { display: none; }
 /* ---- (1) Transitions: l-page kat-dkhol (time-based, mrra wa7da f kol navigation) ----
    "backwards" ghir: mn ba3d l-animation ma kay-b9a 7ta transform (position: fixed dyal l-modals ma kat-tkhserch) */
 @media (prefers-reduced-motion: no-preference) {
-  main[data-enter] > * { animation: pageIn 0.75s var(--spring-soft) backwards; }
+  main[data-enter] > :not([data-scan]) { animation: pageIn 0.75s var(--spring-soft) backwards; }
 }
 @keyframes pageIn { from { opacity: 0; translate: 0 28px; scale: 0.985; } }
+/* Tilifoun: dkhla 9siira w bla "écran khawi" (opacity mn 0.45, machi 0) -> ma kat-banch b7al glitch / flash */
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  main[data-enter] > :not([data-scan]) { animation: pageInSoft 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+}
+@keyframes pageInSoft { from { opacity: 0.45; translate: 0 12px; } }
+@media (pointer: coarse) { .page-scan { display: none; } }
 
 /* ---- (2) Staggered: l-3anasir dyal l-hero kay-dkhlou wa7ed mor wa7ed ---- */
 [data-hero] { position: relative; isolation: isolate; }
@@ -578,6 +584,11 @@ html[data-perf="low"] .fx-tap { display: none; }
 [data-hero] > :nth-child(2) { --si: 0; } [data-hero] > :nth-child(3) { --si: 1; } [data-hero] > :nth-child(4) { --si: 2; }
 [data-hero] > :nth-child(5) { --si: 3; } [data-hero] > :nth-child(n+6) { --si: 4; }
 @keyframes heroIn { from { opacity: 0; translate: 0 22px; scale: 0.97; } }
+/* Tilifoun: l-hero ma kay-b9ach khawi (delay 120ms+ w opacity 0 = "l-page kat-ghber w t-rje3" f kol navigation) */
+@media (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  [data-hero] > :not(.fx-morph) { animation: heroInSoft 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(var(--si, 0) * 35ms); }
+}
+@keyframes heroInSoft { from { opacity: 0.45; translate: 0 10px; } }
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -679,6 +690,12 @@ html[data-perf="low"] .fx-tap { display: none; }
 /* ---- Performance: "low" / reduced-motion -> bla had l-7araka kamla ---- */
 html[data-perf="low"] :is(main[data-enter] > *, [data-hero], [data-hero] > *, [data-flow] > *, [data-stagger] > *, .fx-morph, .morph-medal > svg) { animation: none !important; }
 html[data-perf="low"] .fx-morph { display: none; }
+/* iOS (WebKit): les animations mrboutin b scroll (view() / scroll()) kay-flashiw f Safari: l-3onsor kayban,
+   kay-ghber mli t-t-attacha l-timeline, w y-rje3 -> "kolchi kaymchi w yerje3". F iOS: bla scroll-driven
+   (l-dkhla dyal l-page w l-hero b l-we9t kay-b9aw). -webkit-touch-callout = WebKit dyal iOS ghir. */
+@supports (-webkit-touch-callout: none) {
+  :is(main [data-hero], [data-flow] > :not([data-hero]), [data-stagger] > *, .fx-morph, .morph-medal > svg) { animation: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   :is([data-hero], [data-flow] > *, [data-stagger] > *, .fx-morph, .morph-medal > svg) { animation: none !important; }
 }
