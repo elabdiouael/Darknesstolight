@@ -81,7 +81,7 @@
 :global(html[dir="rtl"]) .arc { scale: -1 1; rotate: 90deg; }
 .num {
   font-family: var(--font-display); font-weight: 700; line-height: 0.95; font-variant-numeric: tabular-nums;
-  font-size: clamp(1.6rem, 13cqmin, 7.2rem); color: #fff8e6;
+  font-size: calc(clamp(1.6rem, 13cqmin, 7.2rem) * var(--numk, 1)); color: #fff8e6;
   text-shadow: 0 0 34px rgba(236, 208, 138, 0.65), 0 0 2px rgba(255, 255, 255, 0.6);
 }
 .goal { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); font-size: clamp(0.72rem, 3.2cqmin, 1.4rem); font-weight: 700; color: var(--gold-300); }
@@ -93,6 +93,15 @@
 /* Stage sghir (tilifoun 9sir + n-nass twil): l-HUD kay-sghar m3a d-dayra, "Perle" kat-tkhbba bach ma t-khrejch 3la l-7abbat */
 @container (max-height: 230px) { .beadLbl { display: none; } .core { gap: 0; } }
 @keyframes ripple { from { scale: 0.86; opacity: 0.9; } to { scale: 1.35; opacity: 0; } }
+/* Ichara f kol 33: mouja dhahbiya kbira */
+.rippleMark { border-width: 3px; border-color: rgba(255, 214, 120, 0.95); box-shadow: 0 0 30px rgba(236, 190, 90, 0.55); animation-duration: 1.2s; }
+/* Chrono dyal l-jalsa (ta7t l-3add) */
+.chrono {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+  font-family: var(--font-display); font-size: clamp(0.62rem, 2.2cqmin, 0.82rem); font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--gold-100); background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(236, 208, 138, 0.28);
+}
+@container (max-height: 230px) { .chrono { display: none; } }
 .hint {
   position: absolute; bottom: 4px; left: 50%; translate: -50% 0; white-space: nowrap; pointer-events: none;
   font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--text-dim);
@@ -502,6 +511,12 @@
 
 /* Panneau */
 .opts { gap: 10px; }
+.optSec {
+  margin: 8px 0 -2px; padding-top: 10px; border-top: 1px solid rgba(236, 208, 138, 0.14);
+  font-family: var(--font-display); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-100);
+}
+.optSec:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+:global(html[dir="rtl"]) .optSec { letter-spacing: 0; font-size: 0.9rem; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg button {
   flex: 1 1 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 0.78rem; font-weight: 700;

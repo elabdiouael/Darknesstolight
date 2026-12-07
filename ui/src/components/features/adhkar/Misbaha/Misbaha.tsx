@@ -3,15 +3,16 @@
 // Misbaha (sub7a) numérique Royale: 33 جوهرة منقوشة بالذهب والزمرد + Mode Sanctuaire 3D Vertical
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { RotateCcw, Infinity as InfinityIcon, Orbit, Palette, Sparkles } from "lucide-react";
+import { RotateCcw, Infinity as InfinityIcon, Orbit, Palette, SlidersHorizontal, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
-import { buzz, dayKey, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
+import { dayKey, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
+import { useFocusPrefs, vibrateFor } from "@/lib/focusPrefs";
 import { useTasbihLog } from "@/lib/tasbihStats";
 import { TasbihStats } from "../TasbihStats/TasbihStats";
 import { PhraseFilter, PhraseGroups, phrasesOf, useCenterActive } from "../PhraseGroups/PhraseGroups";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
-import { FocusSanctuary3D, StylePicker } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
+import { FocusSanctuary3D, OptionsPanel, StylePicker } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import { BeadKind, themeVars, useMisbahaStyle } from "@/lib/misbahaStyle";
 import styles from "./Misbaha.module.css";
 
@@ -129,6 +130,12 @@ export const Misbaha = () => {
   // L-lon dyal l-misbaha (nafs li f l-Sanctuaire 3D): l-7abbat li mazal
   const { color: beadColor, style: beadStyle, theme } = useMisbahaStyle();
   const [pick, setPick] = useState(false);
+  const [opts, setOpts] = useState(false);
+  // Options dyal t-tasbi7 (nafs li f l-Sanctuaire): vibration, ichara 33, anti double-tap, 3add tanazouli, 7ajm, ar9am
+  const { prefs: fp } = useFocusPrefs();
+  const lastTap = React.useRef(0);
+  const [mark, setMark] = useState(0);
+  const fmt = (n: number) => (fp.arDigits ? n.toLocaleString("ar-EG") : String(n));
   // Statistiques: kol 7abba kat-tsejjel l t-tasbi7a dyalha (nhar / simana / chhar / 3am)
   const tlog = useTasbihLog();
   const todayLog = tlog.log[dayKey()] ?? {};
@@ -151,14 +158,23 @@ export const Misbaha = () => {
   };
 
   const tap = (e: React.MouseEvent | React.KeyboardEvent) => {
+    // Anti double-tap (option): lamsa f a9all mn 180 ms mn l-lakhra = ghalat
+    if (fp.guard && e.timeStamp - lastTap.current < 180) return;
+    lastTap.current = e.timeStamp;
+    const next = s.count + 1;
     const round = increment();
     setPulse(e.timeStamp);
     if (round) {
-      buzz([30, 60, 30]);
+      vibrateFor(fp, "round");
       const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
       celebrate({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    } else buzz(10);
+    } else if (fp.mark33 && next % 33 === 0) {
+      vibrateFor(fp, "mark");
+      setMark(e.timeStamp);
+    } else vibrateFor(fp, "tap");
   };
+  // 3add tanazouli (option): ch7al ba9i l l-objectif
+  const left = fp.countdown && s.target > 0 ? s.target - s.count : null;
 
   const reset = () => setS({ ...s, count: 0, rounds: 0 });
 
@@ -179,6 +195,9 @@ export const Misbaha = () => {
           </button>
           <button className="icon-btn" onClick={() => setPick(true)} title={t("misbaha.style")} aria-label={t("misbaha.style")}>
             <Palette size={16} />
+          </button>
+          <button className="icon-btn" onClick={() => setOpts(true)} title={t("misbaha.opts")} aria-label={t("misbaha.opts")}>
+            <SlidersHorizontal size={16} />
           </button>
           <button className="icon-btn" onClick={reset} title={t("adhkar.reset")} aria-label={t("adhkar.reset")}>
             <RotateCcw size={16} />
@@ -280,18 +299,21 @@ export const Misbaha = () => {
               />
             )}
           </AnimatePresence>
+          {/* Ichara f kol 33 (option): mouja dhahbiya kbira */}
+          {mark > 0 && <span key={`m${mark}`} className={styles.mark33} aria-hidden />}
 
           <span className={styles.center}>
             <span className={`quran-text ${styles.phrase}`} data-len={phrase.ar.length > 72 ? "xxl" : phrase.ar.length > 44 ? "xl" : phrase.ar.length > 26 ? "l" : undefined}>{phrase.ar}</span>
             <motion.strong
               key={s.count}
+              style={{ ["--numk" as string]: fp.numSize }}
               initial={{ scale: 1.28, opacity: 0.4 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 520, damping: 22 }}
             >
-              {s.count}
+              {fmt(left ?? s.count)}
             </motion.strong>
-            <small>{s.target ? `/ ${s.target}` : "∞"}</small>
+            <small>{left != null ? t("focus.left") : s.target ? `/ ${fmt(s.target)}` : "∞"}</small>
           </span>
         </button>
 
@@ -339,6 +361,7 @@ export const Misbaha = () => {
 
       <AnimatePresence>
         {pick && <StylePicker key="style" host onClose={() => setPick(false)} />}
+        {opts && <OptionsPanel key="opts" host onClose={() => setOpts(false)} />}
       </AnimatePresence>
 
       <FocusSanctuary3D

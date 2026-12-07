@@ -5,7 +5,7 @@
 //    Kol tasbi7a = l-misbaha kat-dour b 7abba (spring) w l-7abba kat-douz mn "l-bab" d-dow l-ta7t.
 //  - L-3add kbir f qalb l-misbaha (HTML), l-ktaba f "codex" 3la jenb (PC) wla l-ta7t (tilifoun).
 //  - Tasbi7: click / lamsa f l-misbaha · swipe l-ta7t · molette · Espace / Entrée / ↓
-//  - Tanaffous (4s / 4s), sawt, plein écran, wake lock, taille dyal l-khatt.
+//  - Tanaffous (4s / 4s), plein écran, wake lock, taille dyal l-khatt. Bla sawt (t-tasbi7 sakit).
 //  - 4 anwa3 dyal tasabi7 (jawhar / kahraman / khachab / billawr) w kol nou3 b l-lon dyalo (misbahaStyle).
 //  - Tilifoun: n-nass t-twil (Ayat al-Kursi...) kay-khod blassa kbira w l-misbaha kat-sghar; scroll b fade + sahm.
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -14,10 +14,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import * as THREE from "three";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Infinity as InfinityIcon, Maximize2, Minimize2, Minus, Palette, Plus, RotateCcw, ScrollText,
-  SlidersHorizontal, Volume2, VolumeX, Wind, X,
+  SlidersHorizontal, Timer, Wind, X,
 } from "lucide-react";
 import {
-  BEAD_SOUNDS, BeadSound, CAM_VIEWS, FATIMA_SEQ, FOCUS_MOTIONS, FocusMotion, CamView, PACES, useFocusPrefs,
+  CAM_VIEWS, FATIMA_SEQ, FOCUS_MOTIONS, FocusMotion, CamView, NUM_SIZES, PACES, VIB_LEVELS, VibLevel, useFocusPrefs, vibLevel, vibrateFor,
 } from "@/lib/focusPrefs";
 import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNourParticles,
@@ -31,7 +31,6 @@ import { usePerf } from "@/lib/perf";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { PhraseFilter, PhraseGroups, phrasesOf, useCenterActive } from "@/components/features/adhkar/PhraseGroups/PhraseGroups";
-import { buzz } from "@/lib/adhkarStore";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { createFrameGovernor } from "@/lib/three/frameGovernor";
 import styles from "./FocusSanctuary3D.module.css";
@@ -40,60 +39,6 @@ import styles from "./FocusSanctuary3D.module.css";
 const TARGETS = [33, 99, 100, 1000, 0];
 /** Phase (b slots) li khassha tkoun f l-bab l-count hada */
 const phaseOf = (count: number) => Math.floor(count / BEADS) * SLOTS + slotOf(count % BEADS);
-
-// ---------- Sawt: "takka" dyal 7abba + naghma khfifa ----------
-const SCALE_HZ = [293.66, 329.63, 349.23, 440.0, 466.16, 587.33, 659.25, 880.0];
-let sharedAudioCtx: AudioContext | null = null;
-/** Nghma wa7da (sine) b attack / decay */
-const tone = (ctx: AudioContext, f: number, t0: number, peak: number, dur: number, type: OscillatorType = "sine", f2?: number) => {
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f, t0);
-  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + Math.min(dur, 0.08));
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(peak, t0 + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(t0); o.stop(t0 + dur + 0.05);
-};
-const playBead = (step: number, round: boolean, kind: BeadSound = "bead") => {
-  if (kind === "off") return;
-  try {
-    if (!sharedAudioCtx) sharedAudioCtx = new AudioContext();
-    const ctx = sharedAudioCtx;
-    if (ctx.state === "suspended") void ctx.resume();
-    const now = ctx.currentTime;
-    if (kind !== "bead") {
-      // Sawt khor: khachab (wood block) · billawr (ding) · jaras (cloche) · qatra (goutte)
-      if (kind === "wood") { tone(ctx, 820, now, 0.32, 0.07); tone(ctx, 410, now, 0.18, 0.1, "triangle"); }
-      else if (kind === "crystal") { const f = SCALE_HZ[step % SCALE_HZ.length] * 4; tone(ctx, f, now, 0.07, 1.3); tone(ctx, f * 1.5, now, 0.03, 0.9); }
-      else if (kind === "bell") { const f = SCALE_HZ[step % SCALE_HZ.length] * 1.5; [1, 2.01, 3.02, 4.2].forEach((m, i) => tone(ctx, f * m, now, 0.08 / (i + 1), 2 - i * 0.35)); }
-      else if (kind === "drop") tone(ctx, 420, now, 0.2, 0.16, "sine", 1250);
-      if (round) [293.66, 440.0, 587.33, 880.0].forEach((f, i) => tone(ctx, f, now + 0.05 + i * 0.07, 0.1, 2.2));
-      return;
-    }
-    const click = ctx.createOscillator(), cg = ctx.createGain();
-    click.type = "triangle";
-    click.frequency.setValueAtTime(220, now);
-    click.frequency.exponentialRampToValueAtTime(55, now + 0.045);
-    cg.gain.setValueAtTime(0.22, now);
-    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-    click.connect(cg).connect(ctx.destination);
-    click.start(now); click.stop(now + 0.06);
-    const freqs = round ? [293.66, 440.0, 587.33, 880.0] : [SCALE_HZ[step % SCALE_HZ.length]];
-    freqs.forEach((f, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine";
-      o.frequency.setValueAtTime(f, now);
-      const peak = round ? 0.12 : 0.06, dur = round ? 2.4 : 0.8, t0 = now + (round ? i * 0.07 : 0.01);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g).connect(ctx.destination);
-      o.start(t0); o.stop(t0 + dur + 0.05);
-    });
-  } catch { /* WebAudio bloqué */ }
-};
 
 export interface FocusSanctuaryProps {
   open: boolean;
@@ -132,14 +77,13 @@ export const FocusSanctuary3D = ({
   const stageRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const [soundOn, setSoundOn] = useState(true);
   const [breathOn, setBreathOn] = useState(false);
   const [breathIn, setBreathIn] = useState(true);
   const [fontScale, setFontScale] = useState(1);
   const [full, setFull] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
   const [optsOpen, setOptsOpen] = useState(false);
-  // Options dyal l-Sanctuaire (persistés): sawt, vibration, tasbi7 Fatima, rythme, camera, effets, Zen...
+  // Options dyal l-Sanctuaire (persistés): vibration, ichara 33, lamsa f ay blassa, 3add tanazouli, chrono, tasbi7 Fatima, rythme, camera, effets, Zen...
   const { prefs: fp, set: setFp } = useFocusPrefs();
   const chainOn = fp.chain && mode === "tasbih" && !!onChain;
   const fmt = (n: number) => n.toLocaleString(fp.arDigits ? "ar-EG" : "fr-FR");
@@ -251,21 +195,40 @@ export const FocusSanctuary3D = ({
     return () => clearInterval(id);
   }, [open, breathOn]);
 
+  // Jalsa: chrono + 3add dyal had l-jalsa (l-rythme) — kay-bda mn l-lamsa l-loula
+  const sess = useRef({ t0: 0, n: 0, lastAt: 0 });
+  const [, setSessTick] = useState(0);
+  useEffect(() => { if (open) sess.current = { t0: 0, n: 0, lastAt: 0 }; }, [open]);
+  useEffect(() => {
+    if (!open || !fp.timer) return;
+    const id = setInterval(() => { if (sess.current.t0) setSessTick((v) => v + 1); }, 1000);
+    return () => clearInterval(id);
+  }, [open, fp.timer]);
+
   const step = useCallback(() => {
+    const S = sess.current, nowT = performance.now();
+    // Anti double-tap: lamsa tanya f a9all mn 180 ms = ghalat
+    if (fp.guard && nowT - S.lastAt < 180) return;
+    S.lastAt = nowT;
+    if (!S.t0) S.t0 = Date.now();
+    S.n++;
     const next = count + 1;
     const round = (target > 0 && next % target === 0) || (target === 0 && next % BEADS === 0);
+    const mark = !round && fp.mark33 && next % 33 === 0;
     const L = live.current;
-    L.pulse = round ? 2.2 : 1.2;
+    L.pulse = round ? 2.2 : mark ? 1.9 : 1.2;
     if (round) L.round = 1;
-    if (soundOn) playBead(next, round, fp.sound);
     if (round) {
-      if (fp.haptic) buzz([30, 60, 40]);
+      vibrateFor(fp, "round");
       const r = stageRef.current?.getBoundingClientRect();
       celebrate(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : {});
       triggerWarp(0.6);
-    } else if (fp.haptic) buzz(12);
+    } else if (mark) {
+      vibrateFor(fp, "mark");
+      triggerWarp(0.25);
+    } else vibrateFor(fp, "tap");
     onTap();
-  }, [count, target, soundOn, celebrate, onTap, fp.sound, fp.haptic]);
+  }, [count, target, celebrate, onTap, fp]);
   const stepRef = useRef(step);
   useEffect(() => { stepRef.current = step; }, [step]);
 
@@ -286,6 +249,27 @@ export const FocusSanctuary3D = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose, onNext, onPrev, lang]);
 
+  // Option "lamsa f ay blassa": click f l-écran kamel = +1 (bla l-boutons / l-panneaux / l-misbaha li 3endha l-handler dyalha)
+  const panelOpen = useRef(false);
+  panelOpen.current = optsOpen || styleOpen;
+  useEffect(() => {
+    if (!open || !fp.tapAnywhere) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const onClick = (e: MouseEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || panelOpen.current || window.getSelection()?.toString()) return;
+      if (el.closest("button, a, input, select, textarea, label, header, [role='tablist']")) return;
+      // Panneau (options / style) dakhel l-Sanctuaire (l-Sanctuaire b rasso role=dialog)
+      const d = el.closest("[role='dialog']");
+      if (d && d !== root && root.contains(d)) return;
+      if (stageRef.current?.contains(el)) return;
+      stepRef.current();
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [open, fp.tapAnywhere]);
+
   // Interaction f l-misbaha: lamsa = +1, swipe l-ta7t = +1, swipe ofo9i = kat-dour, molette = +1
   const drag = useRef({ rot: 0, vel: 0 });
   useEffect(() => {
@@ -296,7 +280,7 @@ export const FocusSanctuary3D = ({
     const onDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("button")) return;
       down = true; lx = e.clientX; ly = e.clientY; accY = 0; moved = 0;
-      el.setPointerCapture?.(e.pointerId);
+      try { el.setPointerCapture?.(e.pointerId); } catch { /* pointer machi actif */ }
     };
     const onMove = (e: PointerEvent) => {
       if (!down) return;
@@ -525,6 +509,11 @@ export const FocusSanctuary3D = ({
   const inGoal = goal ? (count % goal === 0 && count > 0 ? goal : count % goal) : count;
   const pct = goal ? inGoal / goal : bead / BEADS;
   const round = goal ? Math.floor(count / goal) : Math.floor(count / BEADS);
+  // 3add tanazouli: ch7al ba9i f had d-dawra (0 = kmelt)
+  const left = fp.countdown && goal ? goal - inGoal : null;
+  const sEl = sess.current.t0 ? Math.max(0, Math.floor((Date.now() - sess.current.t0) / 1000)) : 0;
+  const sessClock = `${Math.floor(sEl / 60)}:${String(sEl % 60).padStart(2, "0")}`;
+  const sessRate = sEl >= 10 ? Math.round((sess.current.n / sEl) * 60) : null;
   const textSize = (arText.length < 40 ? 2.7 : arText.length < 120 ? 2.15 : arText.length < 260 ? 1.75 : 1.5) * fontScale;
   const kicker = mode === "tasbih" ? t("adhkar.misbaha") : title ?? t("dua.title");
   // N-nass twil (Ayat al-Kursi, ad3iya...): f tilifoun l-codex kay-khod l-ktar mn l-écran w l-misbaha kat-sghar
@@ -551,10 +540,9 @@ export const FocusSanctuary3D = ({
               <button className={`${styles.tool} ${breathOn ? styles.toolOn : ""}`} onClick={() => setBreathOn((v) => !v)} aria-pressed={breathOn} title={t("focus.breath")}>
                 <Wind size={17} /><span>{t("focus.breath")}</span>
               </button>
-              <button className={`${styles.tool} ${soundOn && fp.sound !== "off" ? styles.toolOn : ""}`}
-                onClick={() => { if (fp.sound === "off") { setFp({ sound: "bead" }); setSoundOn(true); } else setSoundOn((v) => !v); }}
-                aria-pressed={soundOn && fp.sound !== "off"} title={t("focus.sound")} aria-label={t("focus.sound")}>
-                {soundOn && fp.sound !== "off" ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              <button className={`${styles.tool} ${fp.timer ? styles.toolOn : ""}`} onClick={() => setFp({ timer: !fp.timer })}
+                aria-pressed={fp.timer} title={t("focus.opt.timer")} aria-label={t("focus.opt.timer")}>
+                <Timer size={17} />
               </button>
               {onReset && <button className={styles.tool} onClick={onReset} title={t("adhkar.reset")} aria-label={t("adhkar.reset")}><RotateCcw size={17} /></button>}
               <button className={`${styles.tool} ${styles.hideSm}`} onClick={toggleFull} title={t("focus.full")} aria-label={t("focus.full")}>
@@ -582,12 +570,17 @@ export const FocusSanctuary3D = ({
                 <circle cx="50" cy="50" r="46" className={styles.arcFg} pathLength={100} style={{ strokeDashoffset: 100 - pct * 100 }} />
               </svg>
               {fp.pace > 0 && <i className={styles.pace} style={{ animationDuration: `${fp.pace}s` }} aria-hidden />}
-              <motion.strong key={count} className={styles.num} initial={{ scale: 1.22, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 24 }}>
-                {fmt(count)}
+              <motion.strong key={count} className={styles.num} style={{ ["--numk" as string]: fp.numSize }} initial={{ scale: 1.22, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 24 }}>
+                {fmt(left ?? count)}
               </motion.strong>
-              <span className={styles.goal} dir="ltr">{goal ? <>/ {fmt(goal)}</> : <InfinityIcon size={16} />}</span>
+              <span className={styles.goal} dir="ltr">{left != null ? <>{t("focus.left")}</> : goal ? <>/ {fmt(goal)}</> : <InfinityIcon size={16} />}</span>
               <small className={styles.beadLbl}>{t("focus.bead", { i: bead })}{round > 0 && <> · {t("focus.round", { n: round + 1 })}</>}</small>
-              {count > 0 && <span key={`r${count}`} className={styles.ripple} aria-hidden />}
+              {fp.timer && (
+                <span className={styles.chrono} dir="ltr" aria-live="off">
+                  <Timer size={12} aria-hidden /> {sessClock}{sessRate != null && <> · {fmt(sessRate)}{t("focus.perMin")}</>}
+                </span>
+              )}
+              {count > 0 && <span key={`r${count}`} className={`${styles.ripple} ${fp.mark33 && goal > 33 && count % 33 === 0 && count % goal !== 0 ? styles.rippleMark : ""}`} aria-hidden />}
             </div>
             <p className={styles.hint}>{t("focus.hint")}</p>
             <button className={styles.styleBtn} onClick={() => setStyleOpen(true)} aria-label={t("misbaha.style")} title={t("misbaha.style")}>
@@ -613,7 +606,7 @@ export const FocusSanctuary3D = ({
                   <AnimatePresence mode="wait">
                     <motion.div key={arText} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.02 }} transition={{ duration: 0.4 }}>
                       <p className={`quran-text ${styles.ar}`} style={{ fontSize: `calc(${textSize}rem * var(--fk, 1))` }}>{arText}</p>
-                      {trText && <p className={styles.tr}>{trText}</p>}
+                      {trText && fp.showTr && <p className={styles.tr}>{trText}</p>}
                       {source && <p className={styles.srcLine} dir="auto"><ScrollText size={13} aria-hidden /> <span>{source}</span></p>}
                     </motion.div>
                   </AnimatePresence>
@@ -686,7 +679,7 @@ export const FocusSanctuary3D = ({
 };
 
 /* ============ Options dyal l-Sanctuaire ============ */
-const Seg = <T extends string | number>({ value, items, onPick, label }: { value: T; items: { v: T; l: string }[]; onPick: (v: T) => void; label: string }) => (
+const Seg = <T extends string | number | boolean>({ value, items, onPick, label }: { value: T; items: { v: T; l: string }[]; onPick: (v: T) => void; label: string }) => (
   <div className={styles.seg} role="radiogroup" aria-label={label}>
     {items.map((it) => (
       <button key={String(it.v)} type="button" role="radio" aria-checked={value === it.v} className={value === it.v ? styles.segOn : ""} onClick={() => onPick(it.v)}>{it.l}</button>
@@ -699,34 +692,60 @@ const Switch = ({ on, onToggle, label, hint }: { on: boolean; onToggle: () => vo
     <i className={on ? styles.swOn : ""} aria-hidden />
   </button>
 );
-const OptionsPanel = ({ onClose, canChain, onToggleChain, target, onTargetChange }: {
-  onClose: () => void; canChain: boolean; onToggleChain: () => void; target: number; onTargetChange?: (n: number) => void;
+/** Panneau dyal l-options. host = m-7loul mn l-misbaha 2D (portal f body): ghir options dyal t-tasbi7 (bla l-mchhed 3D) */
+export const OptionsPanel = ({ onClose, canChain = false, onToggleChain, target = 0, onTargetChange, host }: {
+  onClose: () => void; canChain?: boolean; onToggleChain?: () => void; target?: number; onTargetChange?: (n: number) => void; host?: boolean;
 }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { prefs: fp, set } = useFocusPrefs();
   const [goal, setGoal] = useState(target > 0 ? String(target) : "");
+  const scene = !host;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
-  return (
+  const pickVib = (v: VibLevel) => {
+    const next = v === "off" ? { haptic: false } : { haptic: true, vib: v };
+    set(next);
+    if (v !== "off") vibrateFor({ ...fp, ...next }, "mark");
+  };
+  const body = (
     <>
       <motion.div className={styles.pickScrim} onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden />
-      <motion.div className={`${styles.picker} ${styles.opts}`} role="dialog" aria-label={t("focus.opts")}
+      <motion.div className={`${styles.picker} ${styles.opts}`} role="dialog" aria-label={t(host ? "misbaha.opts" : "focus.opts")}
         initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}>
         <div className={styles.pickHead}>
-          <strong>{t("focus.opts")}</strong>
+          <strong>{t(host ? "misbaha.opts" : "focus.opts")}</strong>
           <button className={styles.pickClose} onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
         </div>
 
-        <span className={styles.pickLabel}>{t("focus.opt.sound")}</span>
-        <Seg label={t("focus.opt.sound")} value={fp.sound} onPick={(v) => { set({ sound: v }); playBead(3, false, v); }}
-          items={BEAD_SOUNDS.map((v) => ({ v, l: t(`focus.snd.${v}` as DictKey) }))} />
-        <Switch on={fp.haptic} onToggle={() => set({ haptic: !fp.haptic })} label={t("focus.opt.haptic")} />
+        {/* ---- Lamsa & vibration ---- */}
+        <h4 className={styles.optSec}>{t("focus.sec.touch")}</h4>
+        <span className={styles.pickLabel}>{t("focus.opt.vib")}</span>
+        <Seg label={t("focus.opt.vib")} value={vibLevel(fp)} onPick={pickVib} items={VIB_LEVELS.map((v) => ({ v, l: t(`focus.vib.${v}` as DictKey) }))} />
+        <div className={styles.swGrid}>
+          <Switch on={fp.mark33} onToggle={() => set({ mark33: !fp.mark33 })} label={t("focus.opt.mark33")} hint={t("focus.opt.mark33Hint")} />
+          <Switch on={fp.guard} onToggle={() => set({ guard: !fp.guard })} label={t("focus.opt.guard")} hint={t("focus.opt.guardHint")} />
+          {scene && <Switch on={fp.tapAnywhere} onToggle={() => set({ tapAnywhere: !fp.tapAnywhere })} label={t("focus.opt.anywhere")} hint={t("focus.opt.anywhereHint")} />}
+        </div>
 
-        {canChain && <Switch on={fp.chain} onToggle={onToggleChain} label={t("focus.opt.chain")} hint={t("focus.opt.chainHint")} />}
-        {onTargetChange && (
+        {/* ---- L-3addad ---- */}
+        <h4 className={styles.optSec}>{t("focus.sec.counter")}</h4>
+        <span className={styles.pickLabel}>{t("focus.opt.display")}</span>
+        <Seg label={t("focus.opt.display")} value={fp.countdown} onPick={(v) => set({ countdown: v })}
+          items={[{ v: false, l: t("focus.disp.up") }, { v: true, l: t("focus.disp.left") }]} />
+        <span className={styles.pickLabel}>{t("focus.opt.numSize")}</span>
+        <Seg label={t("focus.opt.numSize")} value={fp.numSize} onPick={(v) => set({ numSize: v })}
+          items={NUM_SIZES.map((v, i) => ({ v: v as number, l: t((["focus.size.s", "focus.size.m", "focus.size.l"] as DictKey[])[i]) }))} />
+        <div className={styles.swGrid}>
+          <Switch on={fp.arDigits} onToggle={() => set({ arDigits: !fp.arDigits })} label={t("focus.opt.digits")} hint="٠١٢٣ · ٣٣" />
+          {scene && <Switch on={fp.timer} onToggle={() => set({ timer: !fp.timer })} label={t("focus.opt.timer")} hint={t("focus.opt.timerHint")} />}
+          {scene && <Switch on={fp.showTr} onToggle={() => set({ showTr: !fp.showTr })} label={t("focus.opt.tr")} />}
+        </div>
+
+        {scene && canChain && onToggleChain && <Switch on={fp.chain} onToggle={onToggleChain} label={t("focus.opt.chain")} hint={t("focus.opt.chainHint")} />}
+        {scene && onTargetChange && (
           <form className={styles.goalForm} onSubmit={(e) => { e.preventDefault(); const n = Math.round(Number(goal)); if (n > 0 && n <= 100000) onTargetChange(n); }}>
             <label htmlFor="focus-goal">{t("focus.opt.goal")}</label>
             <input id="focus-goal" type="number" inputMode="numeric" min={1} max={100000} value={goal} placeholder="70" onChange={(e) => setGoal(e.target.value)} />
@@ -734,29 +753,35 @@ const OptionsPanel = ({ onClose, canChain, onToggleChain, target, onTargetChange
           </form>
         )}
 
-        <span className={styles.pickLabel}>{t("focus.opt.pace")}</span>
-        <Seg label={t("focus.opt.pace")} value={fp.pace} onPick={(v) => set({ pace: v })}
-          items={PACES.map((v, i) => ({ v: v as number, l: t((["focus.pace.off", "focus.pace.slow", "focus.pace.mid", "focus.pace.fast"] as DictKey[])[i]) }))} />
+        {scene && (
+          <>
+            <span className={styles.pickLabel}>{t("focus.opt.pace")}</span>
+            <Seg label={t("focus.opt.pace")} value={fp.pace} onPick={(v) => set({ pace: v })}
+              items={PACES.map((v, i) => ({ v: v as number, l: t((["focus.pace.off", "focus.pace.slow", "focus.pace.mid", "focus.pace.fast"] as DictKey[])[i]) }))} />
 
-        <span className={styles.pickLabel}>{t("focus.opt.view")}</span>
-        <Seg label={t("focus.opt.view")} value={fp.view} onPick={(v) => set({ view: v })} items={CAM_VIEWS.map((v) => ({ v, l: t(`focus.view.${v}` as DictKey) }))} />
-        <span className={styles.pickLabel}>{t("focus.opt.motion")}</span>
-        <Seg label={t("focus.opt.motion")} value={fp.motion} onPick={(v) => set({ motion: v })} items={FOCUS_MOTIONS.map((v) => ({ v, l: t(`focus.motion.${v}` as DictKey) }))} />
+            {/* ---- L-mchhed ---- */}
+            <h4 className={styles.optSec}>{t("focus.sec.scene")}</h4>
+            <span className={styles.pickLabel}>{t("focus.opt.view")}</span>
+            <Seg label={t("focus.opt.view")} value={fp.view} onPick={(v) => set({ view: v })} items={CAM_VIEWS.map((v) => ({ v, l: t(`focus.view.${v}` as DictKey) }))} />
+            <span className={styles.pickLabel}>{t("focus.opt.motion")}</span>
+            <Seg label={t("focus.opt.motion")} value={fp.motion} onPick={(v) => set({ motion: v })} items={FOCUS_MOTIONS.map((v) => ({ v, l: t(`focus.motion.${v}` as DictKey) }))} />
 
-        <div className={styles.swGrid}>
-          <Switch on={fp.particles} onToggle={() => set({ particles: !fp.particles })} label={t("focus.opt.particles")} />
-          <Switch on={fp.floor} onToggle={() => set({ floor: !fp.floor })} label={t("focus.opt.floor")} />
-          <Switch on={fp.zen} onToggle={() => set({ zen: !fp.zen })} label={t("focus.opt.zen")} hint={t("focus.opt.zenHint")} />
-          <Switch on={fp.arDigits} onToggle={() => set({ arDigits: !fp.arDigits })} label={t("focus.opt.digits")} hint="٠١٢٣ · ٣٣" />
-        </div>
+            <div className={styles.swGrid}>
+              <Switch on={fp.particles} onToggle={() => set({ particles: !fp.particles })} label={t("focus.opt.particles")} />
+              <Switch on={fp.floor} onToggle={() => set({ floor: !fp.floor })} label={t("focus.opt.floor")} />
+              <Switch on={fp.zen} onToggle={() => set({ zen: !fp.zen })} label={t("focus.opt.zen")} hint={t("focus.opt.zenHint")} />
+            </div>
 
-        <label className={styles.range}>
-          <span className={styles.pickLabel}>{t("focus.opt.dim")} · <em>{Math.round(fp.dim * 100)}%</em></span>
-          <input type="range" min={0} max={0.7} step={0.05} value={fp.dim} onChange={(e) => set({ dim: Number(e.target.value) })} />
-        </label>
+            <label className={styles.range}>
+              <span className={styles.pickLabel}>{t("focus.opt.dim")} · <em>{Math.round(fp.dim * 100)}%</em></span>
+              <input type="range" min={0} max={0.7} step={0.05} value={fp.dim} onChange={(e) => set({ dim: Number(e.target.value) })} />
+            </label>
+          </>
+        )}
       </motion.div>
     </>
   );
+  return host ? createPortal(<div className={styles.pickHost} dir={lang === "ar" ? "rtl" : "ltr"}>{body}</div>, document.body) : body;
 };
 
 /* ============ Ikhtiyar dyal l-misbaha: 4 anwa3 + l-lon dyal kol nou3 + ambiance ============
