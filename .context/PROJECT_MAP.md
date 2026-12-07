@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-04 17:37 · 48 files · ~14,704 tokens_
+_llm_extractor v3.0 · 2026-12-07 13:30 · 48 files · ~14,629 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 68, css 44, ts 43, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** tsx 69, ts 45, css 44, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -89,26 +89,18 @@ Darknesstolight/
     public/ (2 files omitted)
     src/
       app/
-        adhkar/ (2 files omitted)
+        (app)/ (12 files omitted)
         api/v1/[...path]/
           route.ts [sig]
         auth/ (1 files omitted)
-        dua/ (1 files omitted)
-        hifd/ (1 files omitted)
-        home/ (1 files omitted)
-        khatma/ (2 files omitted)
-        profile/ (1 files omitted)
-        quran/ (1 files omitted)
-        salat/ (1 files omitted)
         layout.tsx
         page.tsx
         globals.css [omitted]
         manifest.ts [omitted]
         providers.tsx [omitted]
-        template.tsx [omitted]
-      components/ (94 files omitted)
+      components/ (95 files omitted)
       i18n/ (2 files omitted)
-      lib/ (35 files omitted)
+      lib/ (36 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -1655,4 +1647,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 165 files — see `[omitted]` in Structure
+- omitted (budget): 168 files — see `[omitted]` in Structure
