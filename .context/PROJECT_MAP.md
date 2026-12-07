@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-07 13:30 · 48 files · ~14,629 tokens_
+_llm_extractor v3.0 · 2026-12-07 14:02 · 47 files · ~14,672 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 69, ts 45, css 44, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** tsx 72, ts 47, css 46, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -89,18 +89,17 @@ Darknesstolight/
     public/ (2 files omitted)
     src/
       app/
-        (app)/ (12 files omitted)
-        api/v1/[...path]/
-          route.ts [sig]
+        (app)/ (13 files omitted)
+        api/v1/[...path]/ (1 files omitted)
         auth/ (1 files omitted)
         layout.tsx
         page.tsx
         globals.css [omitted]
         manifest.ts [omitted]
         providers.tsx [omitted]
-      components/ (95 files omitted)
+      components/ (99 files omitted)
       i18n/ (2 files omitted)
-      lib/ (36 files omitted)
+      lib/ (38 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -1399,6 +1398,21 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "DarkToLight",
+    startupImage: [
+      { url: "/splash/launch-640x1136.png", media: "(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
+      { url: "/splash/launch-750x1334.png", media: "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
+      { url: "/splash/launch-1242x2208.png", media: "(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1125x2436.png", media: "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-828x1792.png", media: "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" },
+      { url: "/splash/launch-1242x2688.png", media: "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1170x2532.png", media: "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1284x2778.png", media: "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1179x2556.png", media: "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1290x2796.png", media: "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1206x2622.png", media: "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1320x2868.png", media: "(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" },
+      { url: "/splash/launch-1260x2736.png", media: "(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" }
+    ],
   },
   icons: {
     icon: [
@@ -1422,7 +1436,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" dir="ltr" suppressHydrationWarning>
+    <html lang="fr" dir="ltr" suppressHydrationWarning style={{ backgroundColor: "#020807" }}>
       <body>
         <Providers>
           {}
@@ -1441,68 +1455,6 @@ import { redirect } from "next/navigation";
 export default function Home() {
   redirect("/home");
 }
-```
-
-### ui/src/app/api/v1/[...path]/route.ts · signatures only
-```ts
-import crypto from "crypto";
-import { NextRequest, NextResponse, connection } from "next/server";
-import { ApiError, checkPassword, handleApiError, hashPassword, requireUser, signToken } from "@/lib/server/auth";
-import { getDb, toDateStr, todayDateStr, toIso } from "@/lib/server/db";
-import { awardPointsAndCheckStreak } from "@/lib/server/gamification";
-import { planFor, reviewAyah, startFromSurahBeginning, summary, tasmia, today, updatePlan } from "@/lib/server/hifd";
-import {
-  activityKhatma,
-  checkpointKhatma,
-  createKhatma,
-  getKhatma,
-  joinKhatma,
-  leaveOrDeleteKhatma,
-  listMine,
-  shareKhatma,
-} from "@/lib/server/khatma";
-import {
-  getAllSurahs,
-  getAudioReciters,
-  getAyahEditions,
-  getAyahWordByWord,
-  getEditions,
-  getPopularReciters,
-  getRandomAyah,
-  getSpecificAyah,
-  getSurahWithAudio,
-  getSurahWithTafsir,
-  searchQuran,
-} from "@/lib/server/quran";
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Auth-Token",
-};
-
-function withCors(res: NextResponse): NextResponse { … }
-
-function jsonRes(data: unknown, status = 200): NextResponse { … }
-
-function textRes(text: string, status = 200): NextResponse { … }
-
-function emptyRes(status = 204): NextResponse { … }
-
-async function readJson<T = Record<string, unknown>>(req: NextRequest): Promise<T> { … }
-
-async function dispatch(req: NextRequest, path: string[]): Promise<NextResponse> { … }
-
-type RouteCtx = { params: Promise<{ path: string[] }> };
-
-async function handle(req: NextRequest, ctx: RouteCtx): Promise<NextResponse> { … }
-
-export async function GET(req: NextRequest, ctx: RouteCtx) { … }
-export async function POST(req: NextRequest, ctx: RouteCtx) { … }
-export async function PUT(req: NextRequest, ctx: RouteCtx) { … }
-export async function PATCH(req: NextRequest, ctx: RouteCtx) { … }
-export async function DELETE(req: NextRequest, ctx: RouteCtx) { … }
-export async function OPTIONS() { … }
 ```
 
 ### ui/src/services/api/authService.ts · signatures only
@@ -1647,4 +1599,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 168 files — see `[omitted]` in Structure
+- omitted (budget): 176 files — see `[omitted]` in Structure
