@@ -1,20 +1,16 @@
-"use client";
-
 import { Suspense } from "react";
-import { useParams, useSearchParams } from "next/navigation";
-import { AdhkarSession } from "@/components/features/adhkar/AdhkarSession/AdhkarSession";
+import { ADHKAR } from "@/lib/adhkar";
+import { RouteSkeleton } from "@/components/common/RouteSkeleton/RouteSkeleton";
+import { SessionRoute } from "./SessionRoute";
 
-// useParams / useSearchParams khasshom Suspense
-const Session = () => {
-  const { id } = useParams<{ id: string }>();
-  const i = useSearchParams().get("i");
-  return <AdhkarSession key={`${id}:${i ?? ""}`} id={id} start={i != null ? Number(i) : null} />;
-};
+// Catégories dyal l-app: prerender (statique) -> navigation fawriya bla ma n-tsennaw s-serveur (ma kaybanch blanc).
+// Catégories perso (localStorage): dynamiques, b skeleton.
+export const generateStaticParams = () => ADHKAR.map((c) => ({ id: c.id }));
 
 export default function AdhkarSessionPage() {
   return (
-    <Suspense fallback={null}>
-      <Session />
+    <Suspense fallback={<RouteSkeleton />}>
+      <SessionRoute />
     </Suspense>
   );
 }

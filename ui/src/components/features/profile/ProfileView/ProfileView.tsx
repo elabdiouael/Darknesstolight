@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Trash2, LogOut as Leave, Share2, PenLine, Mic } from "lucide-react";
+import { Trash2, LogOut as Leave, Share2, PenLine, Mic, LayoutDashboard, Sparkles, BookOpen, Brain, NotebookPen, Settings2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { useMe } from "@/components/layout/AppShell/AppShell";
@@ -17,9 +17,19 @@ import { getSurah } from "@/lib/quran";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
 import { PwaInstallCard } from "@/components/common/PwaRegister/PwaRegister";
 import { ProfileDashboard, levelOf } from "../ProfileDashboard/ProfileDashboard";
+import { TasbihStats } from "@/components/features/adhkar/TasbihStats/TasbihStats";
 import styles from "./ProfileView.module.css";
 
 type Filter = "all" | "mine" | "shared" | "done";
+
+const JUMPS: { id: string; label: DictKey; icon: typeof Sparkles }[] = [
+  { id: "p-overview", label: "dash.title", icon: LayoutDashboard },
+  { id: "p-tasbih", label: "tstats.title", icon: Sparkles },
+  { id: "p-khatmas", label: "nav.short.khatmas", icon: BookOpen },
+  { id: "p-hifd", label: "nav.hifd", icon: Brain },
+  { id: "p-notes", label: "profile.khawatir", icon: NotebookPen },
+  { id: "p-settings", label: "profile.settings", icon: Settings2 },
+];
 
 export const ProfileView = () => {
   const { t, lang, surahName, formatDate } = useI18n();
@@ -91,14 +101,25 @@ export const ProfileView = () => {
         </div>
       </motion.section>
 
-      <PerfSwitch />
-      <PwaInstallCard />
+      {/* ===== Sommaire: l-profil twil f tilifoun -> kol 9ism b click ===== */}
+      <nav className={styles.jump} aria-label={t("nav.menu")}>
+        {JUMPS.map((j) => (
+          <a key={j.id} href={`#${j.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(j.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+            <j.icon size={14} /> {t(j.label)}
+          </a>
+        ))}
+      </nav>
 
       {/* ===== Dashboard: stats + analyse ===== */}
-      <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} />
+      <div id="p-overview" className={styles.anchor}>
+        <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} />
+      </div>
+
+      {/* ===== Tasbih: 7sab b l-période (nhar / simana / chhar / 3am) w kol tasbi7a ===== */}
+      <TasbihStats id="p-tasbih" defaultPeriod="week" withLink />
 
       {/* ===== Templates ===== */}
-      <section>
+      <section id="p-khatmas" className={styles.anchor}>
         <div className={styles.sectionHead}>
           <h2>{t("profile.templates")}</h2>
           <div className={styles.filters}>
@@ -133,7 +154,7 @@ export const ProfileView = () => {
       </section>
 
       {/* ===== Hifd ===== */}
-      <section>
+      <section id="p-hifd" className={styles.anchor}>
         <div className={styles.sectionHead}>
           <h2>{t("profile.hifd")}</h2>
           <Link href="/hifd" className="btn-ghost"><Mic size={15} /> {t("profile.hifd.program")}</Link>
@@ -166,7 +187,7 @@ export const ProfileView = () => {
       </section>
 
       {/* ===== Khawatir ===== */}
-      <section>
+      <section id="p-notes" className={styles.anchor}>
         <div className={styles.sectionHead}><h2>{t("profile.khawatir")}</h2></div>
         {khawatir.length === 0 ? (
           <p className={styles.empty}>{t("profile.khawatir.empty")}</p>
@@ -188,6 +209,13 @@ export const ProfileView = () => {
             </AnimatePresence>
           </div>
         )}
+      </section>
+
+      {/* ===== Réglages dyal l-app (qualité 3D + installation) ===== */}
+      <section id="p-settings" className={`${styles.settings} ${styles.anchor}`}>
+        <div className={styles.sectionHead}><h2>{t("profile.settings")}</h2></div>
+        <PerfSwitch />
+        <PwaInstallCard />
       </section>
 
       <HifdReviewModal item={review} onClose={() => setReview(null)} onDone={loadHifd} />

@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+// 9bel ay animation: bla WAAPI f iOS/Safari (flash d frame wa7d f l-akhir dyal l-animations)
+import "@/lib/motionWebkit";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { ToastProvider } from "@/components/common/Toast/Toast";
 import { CelebrationProvider } from "@/components/common/Celebration/Celebration";

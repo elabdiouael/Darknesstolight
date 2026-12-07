@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Heart, LayoutList, RotateCcw, Settings2, Share2, Sparkles, Square, BookOpenText, Pencil, Orbit,
+  ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, LayoutList, RotateCcw, Settings2, Share2, Sparkles, Square, BookOpenText, Pencil, Orbit,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/components/common/Toast/Toast";
@@ -283,11 +283,30 @@ const DhikrCard = ({ cat, d, index, total, prefs, value, fav, onFav, onCount, co
   const [taps, setTaps] = useState<{ id: number; x: number; y: number }[]>([]);
   const done = value >= d.count;
   const pct = Math.min(100, (value / d.count) * 100);
+  // N-nass twil (Ayat al-Kursi...): l-zone kat-scrolli -> fade + sahm "Lire la suite" bach ma ybanch m9tou3
+  const zone = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ up: false, down: false });
+  useEffect(() => {
+    const el = zone.current;
+    if (!el) return;
+    el.scrollTop = 0;
+    const upd = () => {
+      const up = el.scrollTop > 4, down = el.scrollHeight - el.scrollTop - el.clientHeight > 6;
+      setMore((m) => (m.up === up && m.down === down ? m : { up, down }));
+    };
+    upd();
+    el.addEventListener("scroll", upd, { passive: true });
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => { el.removeEventListener("scroll", upd); ro.disconnect(); };
+  }, [d.id, prefs.fontSize, prefs.showTr]);
 
   const tap = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const id = e.timeStamp;
-    setTaps((l) => [...l.slice(-4), { id, x: e.clientX - r.left, y: e.clientY - r.top }]);
+    // L-ripple dakhel l-contenu li kay-scrolli: n-zidou scrollTop
+    setTaps((l) => [...l.slice(-4), { id, x: e.clientX - r.left, y: e.clientY - r.top + e.currentTarget.scrollTop }]);
     setTimeout(() => setTaps((l) => l.filter((x) => x.id !== id)), 700);
     onCount({ clientX: e.clientX, clientY: e.clientY });
   };
@@ -317,10 +336,21 @@ const DhikrCard = ({ cat, d, index, total, prefs, value, fav, onFav, onCount, co
       </div>
 
       {/* Zone dyal l-comptage: touch f ay blasa */}
-      <div className={styles.tapZone} onClick={tap} role="button" tabIndex={-1} aria-label={t("adhkar.tapToCount")}>
-        {taps.map((x) => <span key={x.id} className={styles.tapRipple} style={{ left: x.x, top: x.y }} aria-hidden />)}
-        <p className={`quran-text ${styles.ar}`} style={{ fontSize: `${compact ? prefs.fontSize * 0.82 : prefs.fontSize}rem` }}>{d.ar}</p>
-        {tr && prefs.showTr && <p className={styles.tr}>{tr}</p>}
+      <div className={styles.tapWrap}>
+        <div ref={zone} className={styles.tapZone} onClick={tap} role="button" tabIndex={-1} aria-label={t("adhkar.tapToCount")}
+          data-up={more.up ? "" : undefined} data-down={more.down ? "" : undefined}>
+          <div>
+            {taps.map((x) => <span key={x.id} className={styles.tapRipple} style={{ left: x.x, top: x.y }} aria-hidden />)}
+            <p className={`quran-text ${styles.ar}`} style={{ fontSize: `${compact ? prefs.fontSize * 0.82 : prefs.fontSize}rem` }}>{d.ar}</p>
+            {tr && prefs.showTr && <p className={styles.tr}>{tr}</p>}
+          </div>
+        </div>
+        {more.down && (
+          <button className={styles.moreBtn} onClick={() => zone.current?.scrollBy({ top: zone.current.clientHeight * 0.7, behavior: "smooth" })}
+            aria-label={t("focus.more")} title={t("focus.more")}>
+            <ChevronDown size={18} />
+          </button>
+        )}
       </div>
 
       <div className={styles.cardBottom}>

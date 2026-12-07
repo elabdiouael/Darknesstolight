@@ -6,7 +6,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { RotateCcw, Infinity as InfinityIcon, Orbit, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
-import { buzz, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
+import { buzz, dayKey, useAdhkarProgress, useMisbaha } from "@/lib/adhkarStore";
+import { useTasbihLog } from "@/lib/tasbihStats";
+import { TasbihStats } from "../TasbihStats/TasbihStats";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import { useMisbahaStyle } from "@/lib/misbahaStyle";
@@ -26,6 +28,9 @@ export const Misbaha = () => {
   const [focus3D, setFocus3D] = useState(false);
   // L-lon dyal l-misbaha (nafs li f l-Sanctuaire 3D): l-7abbat li mazal
   const { color: beadColor } = useMisbahaStyle();
+  // Statistiques: kol 7abba kat-tsejjel l t-tasbi7a dyalha (nhar / simana / chhar / 3am)
+  const tlog = useTasbihLog();
+  const todayLog = tlog.log[dayKey()] ?? {};
 
   const phrase = MISBAHA_PHRASES.find((p) => p.id === s.phrase) ?? MISBAHA_PHRASES[0];
   // 7abbat mcha3lin: dayra dyal 33 (kat3awed)
@@ -37,6 +42,7 @@ export const Misbaha = () => {
     const round = s.target > 0 && next >= s.target;
     setS({ ...s, count: round ? 0 : next, rounds: s.rounds + (round ? 1 : 0), total: s.total + 1 });
     progress.addFree(1);
+    tlog.add(s.phrase);
     return round;
   };
 
@@ -53,6 +59,7 @@ export const Misbaha = () => {
   const reset = () => setS({ ...s, count: 0, rounds: 0 });
 
   return (
+    <>
     <section id="misbaha" className={`glass-panel nour-border ${styles.wrap}`}>
       <header className={styles.head}>
         <div className={styles.headTxt}>
@@ -80,6 +87,7 @@ export const Misbaha = () => {
             onClick={() => setS({ ...s, phrase: p.id, count: 0 })}
           >
             {p.ar}
+            {(todayLog[p.id] ?? 0) > 0 && <em className={styles.today} dir="ltr">{todayLog[p.id]}</em>}
           </button>
         ))}
       </div>
@@ -218,5 +226,7 @@ export const Misbaha = () => {
         onClose={() => setFocus3D(false)}
       />
     </section>
+    <TasbihStats id="tasbih-stats" selected={s.phrase} />
+    </>
   );
 };

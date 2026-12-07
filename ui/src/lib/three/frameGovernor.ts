@@ -36,10 +36,30 @@ export interface FrameGovernorOptions {
   allowHalf?: boolean;
   /** 7ta b a9all résolution (w frame mn jouj) l-page ta7t t7t ~38 fps */
   onSlow?: () => void;
+  /** Résolution d l-bdya (tilifoun: mtwassta -> kat-tla3 ila l-GPU 9ad, bla lag f l-bdya) */
+  start?: number;
+  /** localStorage: kay-fekker r-résolution li stabilizat f had l-jihaz -> l-merra j-jaya kay-bda mn tma */
+  memoKey?: string;
 }
 
-export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf = true, onSlow }: FrameGovernorOptions) => {
-  let dpr = dprMax;
+const readMemo = (k?: string) => {
+  if (!k) return null;
+  try { const v = Number(localStorage.getItem(k)); return v > 0 ? v : null; } catch { return null; }
+};
+const writeMemo = (k: string | undefined, v: number) => {
+  if (!k) return;
+  try { localStorage.setItem(k, String(v)); } catch { /* ignore */ }
+};
+
+export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf = true, onSlow, start, memoKey }: FrameGovernorOptions) => {
+  const clampDpr = (v: number) => Math.min(dprMax, Math.max(dprMin, v));
+  const memo = readMemo(memoKey);
+  let dpr = clampDpr(memo ?? start ?? dprMax);
+  // L-valeur d l-bdya mat-tsawich dprMax: n-tbeqouha (l-canvas kay-t-crea b dprMax)
+  if (dpr !== dprMax) queueMicrotask(() => setDpr(dpr));
+  let saved = memo ?? 0;
+  let stableT = 0;
+  // Bdya: ~10 s fin r-résolution kat-tla3 dghya (ila kolchi mzyan) -> l-jihaz l-9wi kay-wsel l-a9sa bla ma y-tsenna
   // Intervalle dyal l-écran: mn l-probe (12 rAF khawyin, kay-douz t7t s-splash) — ila l-GPU t9il mn l-frame l-loula,
   // l-intervalles dyal l-boucle kay-wliw 2x w ma kan-3erfouch 90 / 120 Hz. Kay-hbet dghya, w ma kay-tla3 (écran wlla
   // ghadi b chwiya) ghir mli n-9esna kolchi (a9all résolution + frame mn jouj).
@@ -52,7 +72,8 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
   let avg = 1 / 60;
   let warm = 0, winT = 0, winN = 0, late = 0, okT = 0, cool = 0, backoff = 4;
 
-  const apply = (v: number) => { dpr = v; setDpr(v); };
+  let bootT = 0;
+  const apply = (v: number) => { dpr = v; stableT = 0; setDpr(v); };
 
   /** Kol rAF: kay-rejje3 dt (s) ila khass had l-frame t-t-rendra, wla 0 */
   const tick = (now: number) => {
@@ -82,7 +103,12 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
     if (raw > vsync * 1.45) late++;
     if (winT < 0.5) return dt;
     const ratio = late / winN;
+    bootT += winT;
+    stableT += winT;
     winT = 0; winN = 0; late = 0;
+    // R-résolution tabta 4 s -> n-sejjlouha (l-bdya j-jaya mn hna)
+    if (stableT >= 4 && Math.abs(saved - dpr) > 1e-3) { saved = dpr; writeMemo(memoKey, dpr); }
+    const boot = bootT < 10;
     if (ratio > 0.25) {
       okT = 0;
       cool = backoff;
@@ -93,11 +119,11 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
     } else if (ratio < 0.05) {
       okT += 0.5;
       if (okT >= 20) backoff = 4;
-      if (okT >= 3 && cool <= 0 && (half || dpr < dprMax - 1e-3)) {
+      if (okT >= (boot ? 1 : 3) && cool <= 0 && (half || dpr < dprMax - 1e-3)) {
         if (half) half = 0;
         else apply(Math.min(dprMax, dpr + STEP));
         okT = 0;
-        cool = 1;
+        cool = boot ? 0.5 : 1;
       }
     } else okT = 0;
     return dt;

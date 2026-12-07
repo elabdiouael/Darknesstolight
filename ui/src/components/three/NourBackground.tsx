@@ -42,7 +42,9 @@ export const NourBackground = () => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Résolution: kat-bda b l-a9sa, w l-boucle kat-n9es / kat-zid 7sab l-fps l-7a9i9i (Max f tilifoun: ma kat-hbetch t7t 1x)
     const dprMax = Math.min(window.devicePixelRatio, lite ? 1 : MAX_DPR);
-    const dprMin = Math.min(dprMax, !lite && window.devicePixelRatio >= 2 ? 1 : MIN_DPR);
+    // Tilifoun (iPhone 7 / 8 / SE...): Max kay-9der y-hbet 7ta 0.75x ila l-GPU ma l79ch (bla lag), PC / tablette: 1x
+    const phone = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+    const dprMin = Math.min(dprMax, !lite && window.devicePixelRatio >= 2 && !phone ? 1 : MIN_DPR);
     let dpr = dprMax;
     let renderer: THREE.WebGLRenderer;
     try {
@@ -359,6 +361,8 @@ export const NourBackground = () => {
     // ---- Boucle: fps dyal l-écran (Max: 7ta 120 fps, Équilibré: 30) + résolution adaptative f j-jouj jihat ----
     const gov = createFrameGovernor({
       maxFps: lite ? 30 : 120, dprMax, dprMin, allowHalf: !lite,
+      // Tilifoun: kay-bda b 1x w kay-tla3 ila l-GPU 9ad; r-résolution li stabilizat kat-t-sejjel l l-merra j-jaya
+      start: phone ? 1 : undefined, memoKey: lite ? undefined : "ltd.gov.bg",
       setDpr: (v) => { dpr = v; renderer.setPixelRatio(v); pMat.uniforms.uPixelRatio.value = v; },
       onSlow: () => { reportSlowFrames(); }, // auto: high -> medium -> low (l-effect kay-t3awd b niveau jdid)
     });

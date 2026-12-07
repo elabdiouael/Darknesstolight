@@ -108,3 +108,25 @@
   .filters::-webkit-scrollbar { display: none; }
   .filters button { flex-shrink: 0; white-space: nowrap; }
 }
+
+/* Réglages (l-te7t dyal l-profil) */
+.settings { display: grid; gap: 12px; }
+
+/* Sommaire (chips) */
+.jump {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-block: -18px;
+  padding: 4px 2px; mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+.jump::-webkit-scrollbar { display: none; }
+.jump a {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 700; color: var(--gold-100); text-decoration: none; white-space: nowrap;
+  background: rgba(4, 14, 26, 0.62); border: 1px solid rgba(236, 208, 138, 0.24);
+  transition: border-color 0.25s, background 0.25s;
+}
+.jump a:hover { border-color: rgba(236, 208, 138, 0.7); background: rgba(40, 30, 8, 0.4); }
+.jump a svg { color: var(--gold-300); }
+:global(html[dir="rtl"]) .jump { mask-image: linear-gradient(270deg, #000 88%, transparent); }
+/* Header fixe: l-9ism ma y-tkhbach ta7to mli n-sautiw lih */
+.anchor { scroll-margin-top: 96px; }
+@media (max-width: 640px) { .page { gap: 30px; } .jump { margin-block: -10px; } }

@@ -123,6 +123,13 @@
   border-color: var(--border-gold);
   background: rgba(212, 175, 55, 0.08);
 }
+/* 3add dyal l-yawm 3la kol tasbi7a */
+.today {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; margin-inline-start: 8px; padding: 0 6px;
+  border-radius: 999px; vertical-align: 2px; font-family: var(--font-display); font-style: normal; font-size: 0.74rem; font-weight: 700;
+  color: var(--gold-100); background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(236, 208, 138, 0.35);
+}
+.on .today { color: #1b1305; background: rgba(255, 255, 255, 0.45); border-color: transparent; }
 .on {
   color: #1b1305 !important;
   background: linear-gradient(135deg, var(--gold-100), var(--gold-500)) !important;

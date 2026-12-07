@@ -1,0 +1,20 @@
+.wrap { display: grid; gap: 14px; width: 100%; max-width: 980px; margin-inline: auto; animation: skIn 0.25s ease-out 0.08s backwards; }
+@keyframes skIn { from { opacity: 0; } }
+.head { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 24px; }
+.icon { width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0; }
+.lines { display: grid; gap: 9px; flex: 1; }
+.lines i:first-child { width: 55%; height: 18px; }
+.lines i:last-child { width: 80%; height: 11px; }
+.body { display: grid; gap: 14px; padding: 26px 20px; border-radius: 24px; min-height: 46vh; align-content: start; justify-items: end; }
+.body i { height: 22px; width: 92%; }
+.body i:nth-child(2) { width: 100%; }
+.body i:nth-child(3) { width: 84%; }
+.body i:nth-child(4) { width: 60%; }
+.wrap i {
+  display: block; border-radius: 10px;
+  background: linear-gradient(100deg, rgba(160, 210, 255, 0.06) 30%, rgba(236, 208, 138, 0.14) 50%, rgba(160, 210, 255, 0.06) 70%) 0 0 / 300% 100%;
+  animation: sk 1.4s linear infinite;
+}
+.wrap[data-variant="reader"] .body { min-height: 60vh; }
+@keyframes sk { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .wrap i { animation: none; } }

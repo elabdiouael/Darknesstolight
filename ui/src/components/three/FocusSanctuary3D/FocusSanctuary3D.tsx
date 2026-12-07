@@ -280,7 +280,8 @@ export const FocusSanctuary3D = ({
     } catch { mount.parentElement?.classList.add(styles.noGl); return; }
     // Résolution adaptative (governor): kat-bda b l-a9sa w kat-hbet ghir ila l-fps ta7 (Max: ma kat-hbetch t7t 1.25x)
     const dprMax = Math.min(window.devicePixelRatio, lite ? 1.25 : 1.75);
-    const dprMin = Math.min(dprMax, lite ? 1 : 1.25);
+    const phone = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+    const dprMin = Math.min(dprMax, lite || phone ? 1 : 1.25);
     renderer.setPixelRatio(dprMax);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -369,7 +370,7 @@ export const FocusSanctuary3D = ({
 
     // ---- Boucle ----
     // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) — 9bel plafond 90 = ghir 60 fps f écran 120 Hz
-    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
+    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, start: phone ? 1.25 : undefined, memoKey: lite ? undefined : "ltd.gov.misbaha", setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
     gov.reset();
     let raf = 0, t = 0, vis = live.current.phase;
     const tick = (now: number) => {
