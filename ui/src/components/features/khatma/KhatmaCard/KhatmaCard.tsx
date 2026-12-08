@@ -11,11 +11,10 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./KhatmaCard.module.css";
-import { sd, vp } from "@/lib/reveal";
 
 interface Props { khatma: Khatma; index?: number; actions?: React.ReactNode }
 
-export const KhatmaCard = ({ khatma, index = 0, actions }: Props) => {
+export const KhatmaCard = ({ khatma, actions }: Props) => {
   const { t, surahName } = useI18n();
   const tpl = getTemplate(khatma.template);
   const surah = getSurah(khatma.currentSurah);
@@ -50,12 +49,7 @@ export const KhatmaCard = ({ khatma, index = 0, actions }: Props) => {
   const onLeave = () => { rect.current = null; mx.set(0.5); my.set(0.5); };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 36, scale: 0.95 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={vp("0px 0px -40px 0px")}
-      transition={{ delay: sd(Math.min(index, 6) * 0.07), duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div data-reveal="">
       <div className={styles.lift}>
       <motion.div
         ref={ref}
@@ -117,6 +111,6 @@ export const KhatmaCard = ({ khatma, index = 0, actions }: Props) => {
         {actions && <div className={styles.actions}>{actions}</div>}
       </motion.div>
       </div>
-    </motion.div>
+    </div>
   );
 };

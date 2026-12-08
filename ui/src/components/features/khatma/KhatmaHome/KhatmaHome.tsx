@@ -20,8 +20,9 @@ import styles from "./KhatmaHome.module.css";
 import { sd } from "@/lib/reveal";
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 26 },
-  show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: sd(i * 0.08), duration: 0.8, ease: [0.22, 1, 0.36, 1] as const } }),
+  // transform b string -> framer kay-animi b WAAPI (compositor), machi JS f kol frame
+  hidden: { opacity: 0, transform: "translateY(26px)" },
+  show: (i: number) => ({ opacity: 1, transform: "translateY(0px)", transition: { delay: sd(i * 0.08), duration: 0.8, ease: [0.22, 1, 0.36, 1] as const } }),
 };
 
 export const KhatmaHome = () => {
@@ -94,8 +95,8 @@ export const KhatmaHome = () => {
 
       <motion.div
         className={styles.orbCol}
-        initial={{ opacity: 0, scale: 0.8, rotate: -8 }}
-        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        initial={{ opacity: 0, transform: "scale(0.8) rotate(-8deg)" }}
+        animate={{ opacity: 1, transform: "scale(1) rotate(0deg)" }}
         transition={{ duration: 1.4, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
       >
         <KhatmaOrb3D progress={featuredProgress} juz={featuredJuz} accent={getTemplate(featured?.template).accent}>

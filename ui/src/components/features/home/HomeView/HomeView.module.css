@@ -11,7 +11,20 @@
 :global(html[dir="rtl"]) .greet { letter-spacing: 0; font-size: 1rem; }
 .title { margin-top: 12px; display: flex; flex-direction: column; font-family: var(--font-display); font-weight: 700; line-height: 0.98; letter-spacing: -0.015em; }
 .word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; }
-.word > span { display: inline-block; }
+.word > span { display: inline-block; animation: homeWord 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
+/* Dkhla dyal l-hero b CSS (compositor) — 9bel framer (JS f kol frame f we9t l-hydration) */
+.in { animation: homeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
+.inFade { animation: homeFade 1.4s ease var(--d, 0s) backwards; }
+@keyframes homeWord { from { transform: translate3d(0, 110%, 0); } }
+@keyframes homeIn { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes homeFade { from { opacity: 0; } }
+/* Tilifoun: nefs l-7araka, gher asra3 (bla tsennaya twila) */
+@media (pointer: coarse) {
+  .word > span, .in { animation-duration: 0.6s; animation-delay: calc(var(--d, 0s) * 0.4); }
+  .inFade { animation-duration: 0.8s; animation-delay: calc(var(--d, 0s) * 0.4); }
+}
+:global(html[data-perf="low"]) :is(.word > span, .in, .inFade) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .word > span, .in, .inFade { animation: none; } }
 /* "Darknesses" ghamqa, "to Light" kat-dwi: l-ma3na dyal s-smiya f l-3onwan nfso */
 .dark { font-size: clamp(2.3rem, 5.2vw, 4.4rem); color: transparent; -webkit-text-stroke: 1px rgba(245, 238, 219, 0.32); }
 .light { font-size: clamp(3.6rem, 8.6vw, 7.4rem); filter: drop-shadow(0 0 34px rgba(212, 175, 55, 0.45)); }

@@ -199,7 +199,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
 
       {/* ===== Niveau + KPIs ===== */}
       <div className={styles.topRow}>
-        <motion.div className={`glass-panel fx-card ${styles.level}`} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.7, ease: EASE }}>
+        <div className={`glass-panel fx-card ${styles.level}`}>
           <ProgressRing value={lv.pct} size={128} stroke={8}>
             <div className={styles.lvNum}><small>{t("dash.level", { n: "" }).trim()}</small><strong><CountUp value={lv.level} /></strong></div>
           </ProgressRing>
@@ -209,17 +209,15 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
             <div className={styles.lvBar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: lv.pct / 100 }} viewport={VP} transition={{ duration: 1.4, ease: EASE }} /></div>
             <small>{t("dash.toNext", { n: lv.toNext.toLocaleString(locale), l: lv.level + 1 })}</small>
           </div>
-        </motion.div>
+        </div>
 
         <div className={`fx-rail2 ${styles.kpis}`}>
-          {kpis.map((k, i) => (
-            <motion.div key={k.label} className={`glass-panel fx-card ${styles.kpi}`}
-              initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP}
-              transition={{ duration: 0.6, delay: sd(i * 0.04), ease: EASE }}>
+          {kpis.map((k) => (
+            <div key={k.label} className={`glass-panel fx-card ${styles.kpi}`}>
               <k.icon size={18} className="fx-icon" />
               <strong><CountUp value={k.value} />{k.unit && <small> {k.unit}</small>}</strong>
               <span>{k.label}</span>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -278,12 +276,11 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
           <header className={styles.panelHead}><h3>{t("dash.pace")}</h3></header>
           {pace.length === 0 ? <p className={styles.muted}>{t("dash.pace.empty")}</p> : (
             <ul className={styles.paceList}>
-              {pace.map(({ k, pct, expectedPct, delta, need, eta, tpl }, i) => {
+              {pace.map(({ k, pct, expectedPct, delta, need, eta, tpl }) => {
                 const state = delta >= 1 ? "ahead" : delta <= -1 ? "behind" : "onTrack";
                 const Icon = state === "ahead" ? TrendingUp : state === "behind" ? TrendingDown : Check;
                 return (
-                  <motion.li key={k.id} className={styles.paceItem} initial={{ opacity: 0, x: -14 }} whileInView={{ opacity: 1, x: 0 }} viewport={VP}
-                    transition={{ duration: 0.6, delay: sd(i * 0.06), ease: EASE }}>
+                  <li key={k.id} className={styles.paceItem} data-reveal="side">
                     <div className={styles.paceTop}>
                       <strong>{tpl.glyph} {k.title}</strong>
                       <span className={`${styles.chip} ${styles[`chip_${state}`]}`}>
@@ -299,7 +296,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
                       <span>{pct.toFixed(1)}% · {t("dash.pace.need", { n: need })}</span>
                       {eta && <span>{t("dash.pace.eta", { date: formatDate(eta) })}</span>}
                     </div>
-                  </motion.li>
+                  </li>
                 );
               })}
             </ul>
@@ -346,16 +343,14 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
             <h3>{t("dash.juz")}</h3>
             {featured && <small>{featured.title}</small>}
           </header>
-          <div className={styles.juzGrid}>
+          <div className={styles.juzGrid} data-reveal="group">
             {Array.from({ length: 30 }, (_, i) => {
               const j = i + 1;
               const state = featured?.completed || (currentJuz > 0 && j < currentJuz) ? "done" : j === currentJuz ? "current" : "todo";
               return (
-                <motion.span key={j} className={`${styles.juz} ${styles[`juz_${state}`]}`} title={`${t("common.juz")} ${j} · ${t(`dash.juz.${state}` as DictKey)}`}
-                  initial={{ opacity: 0, scale: 0.6 }} whileInView={{ opacity: 1, scale: 1 }} viewport={VP}
-                  transition={{ duration: 0.4, delay: sd(i * 0.015), ease: EASE }}>
+                <span key={j} className={`${styles.juz} ${styles[`juz_${state}`]}`} title={`${t("common.juz")} ${j} · ${t(`dash.juz.${state}` as DictKey)}`}>
                   {state === "done" ? <Check size={13} /> : j}
-                </motion.span>
+                </span>
               );
             })}
           </div>
@@ -370,8 +365,8 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
           <header className={styles.panelHead}><h3><Lightbulb size={18} /> {t("dash.insights")}</h3></header>
           {insights.length === 0 ? <p className={styles.muted}>{t("dash.insight.none")}</p> : (
             <ul>
-              {insights.map((s, i) => (
-                <motion.li key={s} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ delay: sd(i * 0.08), duration: 0.5 }}>{s}</motion.li>
+              {insights.map((s) => (
+                <li key={s} data-reveal="soft">{s}</li>
               ))}
             </ul>
           )}
@@ -385,16 +380,15 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
           <small>{t("dash.badges.count", { n: unlocked, t: badges.length })}</small>
         </header>
         <div className={`fx-rail2 ${styles.badges}`}>
-          {badges.map((b, i) => {
+          {badges.map((b) => {
             const on = b.cur >= b.goal;
             return (
-              <motion.div key={b.id} className={`fx-card ${styles.badge} ${on ? styles.badgeOn : ""}`}
-                initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.5, delay: sd(i * 0.03), ease: EASE }}>
+              <div key={b.id} className={`fx-card ${styles.badge} ${on ? styles.badgeOn : ""}`}>
                 <span className={styles.badgeIcon}>{on ? <b.icon size={20} className="fx-icon" /> : <Lock size={16} />}</span>
                 <strong>{t(`dash.badge.${b.id}` as DictKey)}</strong>
                 <div className={styles.badgeBar}><i style={{ transform: `scaleX(${Math.min(1, b.cur / b.goal)})` }} /></div>
                 <small>{Math.min(b.cur, b.goal).toLocaleString(locale)} / {b.goal.toLocaleString(locale)}</small>
-              </motion.div>
+              </div>
             );
           })}
         </div>

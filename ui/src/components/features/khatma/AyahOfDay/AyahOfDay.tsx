@@ -9,7 +9,6 @@ import { ayahAudioUrl, DEFAULT_RECITER, fetchChapter, Verse } from "@/services/q
 import { khawatirService } from "@/services/api/khatmaService";
 import { useToast } from "@/components/common/Toast/Toast";
 import styles from "./AyahOfDay.module.css";
-import { VP } from "@/lib/reveal";
 
 /** Aya wa7da kol nhar (nfsha l-ga3 n-nass f nfs n-nhar) — deterministic mn t-tarikh */
 const ayahForToday = () => {
@@ -68,13 +67,7 @@ export const AyahOfDay = () => {
   };
 
   return (
-    <motion.section
-      className={`glass-panel nour-border ${styles.card}`}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VP}
-      transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <section className={`glass-panel nour-border ${styles.card}`} data-reveal="">
       <span className={styles.ornament} aria-hidden>۞</span>
       <header className={styles.head}>
         <span className={styles.kicker}><Sparkles size={14} /> {t("home.ayahOfDay")}</span>
@@ -110,6 +103,6 @@ export const AyahOfDay = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.section>
+    </section>
   );
 };

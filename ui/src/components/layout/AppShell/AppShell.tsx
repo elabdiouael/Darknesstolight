@@ -11,6 +11,7 @@ import { Me, userService } from "@/services/api/khatmaService";
 import { NourMood } from "@/components/three/NourMood";
 import { useHydrated } from "@/lib/useHydrated";
 import { PageLoader } from "@/components/common/NourLoader/NourLoader";
+import { RevealEngine, startReveal } from "@/lib/revealEngine";
 import { NextPrayerChip } from "./NextPrayerChip";
 import { Launcher } from "../Launcher/Launcher";
 import styles from "./AppShell.module.css";
@@ -35,6 +36,15 @@ const moodFor = (p: string) => {
   return { calm: false, star: true, still: false };
 };
 
+/** Khett dyal l-progress dyal scroll: CSS scroll-timeline (compositor) ila kan, sinon framer (spring) */
+const SDA = typeof CSS !== "undefined" && !!CSS.supports?.("animation-timeline: scroll()");
+const ScrollProgressJs = () => {
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.4 });
+  return <motion.span className={styles.barProgress} style={{ scaleX: progress }} aria-hidden />;
+};
+const ScrollProgress = () => (SDA ? <span className={`${styles.barProgress} ${styles.barProgressCss}`} aria-hidden /> : <ScrollProgressJs />);
+
 export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { t } = useI18n();
   const router = useRouter();
@@ -51,12 +61,28 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const ready = hydrated && !!getToken();
 
   // Gestion dyal scroll: kat-red l-navbar compact + kat-3emmer l-progress bar l-ta7taniya
-  const { scrollY, scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 26, mass: 0.4 });
+  const { scrollY } = useScroll();
   const [compact, setCompact] = useState(false);
   // Bouton "haut de page" kay-ban ghir mli kan-hbtou bezzaf
   const [far, setFar] = useState(false);
-  useMotionValueEvent(scrollY, "change", (y) => { setCompact(y > 40); setFar(y > 1400); });
+  // Nour Reveal: l-fade-in dyal ga3 l-pages (wa7ed, kay-b9a 7ay m3a navigation)
+  const mainRef = useRef<HTMLElement>(null);
+  const reveal = useRef<RevealEngine | null>(null);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    try { reveal.current = startReveal(el); } catch { /* ila ma khdemch: kolchi kayban 3adi */ }
+    return () => { reveal.current?.stop(); reveal.current = null; };
+  }, []);
+  useEffect(() => { reveal.current?.nav(); }, [pathname]);
+
+  // setState ghir mli l-9ima kat-tbeddel (9bel: kol frame dyal scroll -> render dyal l-AppShell kamel)
+  const flags = useRef({ compact: false, far: false });
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const cur = flags.current, c = cur.compact ? y > 16 : y > 40, f = y > 1400; // hysteresis: bla clignotement 7da l-3tba
+    if (c !== cur.compact) { cur.compact = c; setCompact(c); }
+    if (f !== cur.far) { cur.far = f; setFar(f); }
+  });
   // Launcher: Ctrl / ⌘ + K (PC) w l-bouton d-dawra f d-dock (tilifoun)
   const [launch, setLaunch] = useState(false);
   useEffect(() => {
@@ -151,7 +177,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
             <span className={styles.barGlow} aria-hidden />
             <span className={styles.barPattern} aria-hidden />
             <span className={styles.barSpot} aria-hidden />
-            <motion.span className={styles.barProgress} style={{ scaleX: progress }} aria-hidden />
+            <ScrollProgress />
 
             {/* Brand / Logo Rub el Hizb 3D */}
             <Link href="/home" className={styles.brand}>
@@ -278,7 +304,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         </header>
       )}
 
-      <main className={`${styles.main} ${showDock ? styles.withDock : ""}`} data-enter={still ? undefined : ""}>
+      <main ref={mainRef} className={`${styles.main} ${showDock ? styles.withDock : ""}`} data-enter={still ? undefined : ""}>
         {ready ? children : <PageLoader />}
       </main>
 
@@ -293,9 +319,11 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               {i === 2 && (
                 <button className={`${styles.orb} ${orbPage ? styles.orbOn : ""}`} onClick={() => { tap(); setLaunch(true); }} aria-label={t("launch.open")} aria-expanded={launch}>
                   <span className={styles.orbRing} aria-hidden />
-                  <svg viewBox="0 0 40 40" className={styles.orbStar} aria-hidden>
-                    <path d="M20 2l5 8.5 9.5-2.5-2.5 9.5L40 20l-8 2.5 2.5 9.5-9.5-2.5L20 38l-5-8.5-9.5 2.5 2.5-9.5L0 20l8-2.5L5.5 8 15 10.5z" />
-                  </svg>
+                  <span className={styles.orbStar} aria-hidden>
+                    <svg viewBox="0 0 40 40">
+                      <path d="M20 2l5 8.5 9.5-2.5-2.5 9.5L40 20l-8 2.5 2.5 9.5-9.5-2.5L20 38l-5-8.5-9.5 2.5 2.5-9.5L0 20l8-2.5L5.5 8 15 10.5z" />
+                    </svg>
+                  </span>
                   <span className={styles.orbIcon}>{orbPage ? <orbPage.icon size={20} /> : <Sparkles size={20} />}</span>
                 </button>
               )}

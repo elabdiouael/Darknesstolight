@@ -19,7 +19,7 @@ import { Misbaha } from "../Misbaha/Misbaha";
 import { AdhkarLibrary } from "../AdhkarLibrary/AdhkarLibrary";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarHome.module.css";
-import { sd, vp } from "@/lib/reveal";
+import { sd } from "@/lib/reveal";
 
 type Tab = "categories" | "library" | "mine";
 
@@ -64,18 +64,18 @@ export const AdhkarHome = () => {
       <section className={styles.hero} data-hero>
         <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
-          <motion.span className={`quran-text ${styles.kicker}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
+          <span className={`quran-text ${styles.kicker} hero-in`} style={{ "--hy": "10px" } as React.CSSProperties}>
             فَاذْكُرُونِي أَذْكُرْكُمْ
-          </motion.span>
-          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>
+          </span>
+          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, transform: "translateY(16px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>
             {t("adhkar.title")}
           </motion.h1>
-          <motion.p className={styles.sub} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.16, ease: EASE }}>
+          <p className={`${styles.sub} hero-in`} style={{ "--d": "0.16s" } as React.CSSProperties}>
             {t("adhkar.subtitle")}
-          </motion.p>
+          </p>
         </div>
 
-        <motion.div className={styles.stats} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.24, ease: EASE }}>
+        <div className={`${styles.stats} hero-in`} style={{ "--d": "0.24s" } as React.CSSProperties}>
           {stats.map((s) => (
             <div key={s.label} className={`glass-panel fx-card ${styles.stat}`} data-fx-flat>
               <span className={styles.statIcon}><s.icon size={19} /></span>
@@ -83,7 +83,7 @@ export const AdhkarHome = () => {
               <span>{s.label}</span>
             </div>
           ))}
-        </motion.div>
+        </div>
       </section>
 
       <div className={styles.nowRow}>
@@ -116,7 +116,7 @@ export const AdhkarHome = () => {
         </div>
 
         <AnimatePresence mode="wait">
-          <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: EASE }}>
+          <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}>
             {tab === "categories" && (
               <div className={styles.grid} data-stagger>
                 {ADHKAR.map((c, i) => <CatCard key={c.id} c={c} i={i} onEdit={openEdit} />)}
@@ -170,7 +170,7 @@ export const AdhkarHome = () => {
 };
 
 /** Carte dyal catégorie (Design Mihrab Impérial, Zero Glitch f Hover!) */
-const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: CustomCategory) => void }) => {
+const CatCard = ({ c, onEdit }: { c: AdhkarCategory; i?: number; onEdit: (c: CustomCategory) => void }) => {
   const { t, lang } = useI18n();
   const progress = useAdhkarProgress();
   const p = progress.catProgress(c);
@@ -179,13 +179,7 @@ const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: C
   const mine = isCustom(c);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={vp("-40px")}
-      transition={{ duration: 0.6, delay: sd(Math.min(i, 8) * 0.04), ease: EASE }}
-      className={styles.catWrap}
-    >
+    <div className={styles.catWrap} data-reveal="">
       <Link
         href={`/adhkar/${c.id}`}
         className={`fx-card ${styles.cat} ${done ? styles.catDone : ""}`}
@@ -239,7 +233,7 @@ const CatCard = ({ c, i, onEdit }: { c: AdhkarCategory; i: number; onEdit: (c: C
           <Pencil size={14} />
         </button>
       )}
-    </motion.div>
+    </div>
   );
 };
 

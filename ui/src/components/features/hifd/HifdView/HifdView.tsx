@@ -20,8 +20,9 @@ import { sd } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const fadeUp = {
-  hidden: { opacity: 0, y: 26 },
-  show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: sd(i * 0.08), duration: 0.8, ease: EASE } }),
+  // transform b string -> framer kay-animi b WAAPI (compositor), machi JS f kol frame
+  hidden: { opacity: 0, transform: "translateY(26px)" },
+  show: (i: number) => ({ opacity: 1, transform: "translateY(0px)", transition: { delay: sd(i * 0.08), duration: 0.8, ease: EASE } }),
 };
 
 const GROUP_TONE: Record<ReviewGroup, string> = { WEAK: "#ff9d8f", DUE: "#ecd08a", SABQI: "#5fd3a0", MANZIL: "#9fc3ff" };
@@ -139,7 +140,7 @@ export const HifdView = () => {
           </motion.div>
         </div>
 
-        <motion.div className={styles.orbCol} initial={{ opacity: 0, scale: 0.8, rotate: 8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        <motion.div className={styles.orbCol} initial={{ opacity: 0, transform: "scale(0.8) rotate(8deg)" }} animate={{ opacity: 1, transform: "scale(1) rotate(0deg)" }}
           transition={{ duration: 1.4, delay: 0.2, ease: EASE }}>
           <KhatmaOrb3D progress={dailyPct} juz={Math.round((dailyPct / 100) * 30)} accent="#5fd3a0">
             <div className={styles.orbPct}><CountUp value={today.doneToday} /><small>/{goal}</small></div>
@@ -183,11 +184,10 @@ export const HifdView = () => {
           </motion.div>
         ) : (
           <div className={styles.groups}>
-            {groups.map((g, gi) => {
+            {groups.map((g) => {
               const list = items.filter((i) => i.group === g);
               return (
-                <motion.article key={g} className={`glass-panel fx-card ${styles.group}`} style={{ ["--tone" as string]: GROUP_TONE[g] }}
-                  initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(0.1 + gi * 0.08), duration: 0.6, ease: EASE }}>
+                <article key={g} className={`glass-panel fx-card ${styles.group}`} style={{ ["--tone" as string]: GROUP_TONE[g] }}>
                   <header>
                     <span className={styles.gDot} />
                     <div>
@@ -210,7 +210,7 @@ export const HifdView = () => {
                     onClick={() => setSession({ items: list.map((i) => ({ surah: i.surah, ayah: i.ayah })), title: t(`hifd.group.${g}` as DictKey) })}>
                     <Mic size={15} /> {t("hifd.group.review")}
                   </button>
-                </motion.article>
+                </article>
               );
             })}
           </div>
@@ -222,12 +222,11 @@ export const HifdView = () => {
         <section>
           <div className={styles.sectionHead}><h2>{t("hifd.surahs")}</h2></div>
           <div className={styles.surahGrid}>
-            {surahs.map((h, i) => {
+            {surahs.map((h) => {
               const s = getSurah(h.surah);
               const pct = (h.count / s.verses) * 100;
               return (
-                <motion.div key={h.surah} className={`glass-panel nour-border fx-card ${styles.surahCard}`}
-                  initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(Math.min(i, 10) * 0.05) }}>
+                <div key={h.surah} className={`glass-panel nour-border fx-card ${styles.surahCard}`}>
                   <ProgressRing value={pct} size={62} stroke={5} color="#5fd3a0"><span className={styles.ringPct}>{Math.round(pct)}%</span></ProgressRing>
                   <div className={styles.sInfo}>
                     <strong>{surahName(s)}</strong>
@@ -242,7 +241,7 @@ export const HifdView = () => {
                     onClick={() => setSession({ items: range(h.surah, h.fromAyah, h.toAyah), title: surahName(s) })}>
                     <Mic size={17} />
                   </button>
-                </motion.div>
+                </div>
               );
             })}
           </div>

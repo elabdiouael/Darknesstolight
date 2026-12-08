@@ -43,7 +43,6 @@ import { RecitationDock, RecitationHandle } from "../RecitationDock/RecitationDo
 import { ReaderSettings, THEME_LOOK } from "../ReaderSettings/ReaderSettings";
 import { AyahMarker, CornerOrnament, MorphMedallion, SilkBookmarkRibbon, SurahBanner } from "../Ornaments/Ornaments";
 import styles from "./MushafReader.module.css";
-import { VP, sd, vp } from "@/lib/reveal";
 
 type Mode = "mushaf" | "translation";
 type GotoTab = "juz" | "hizb" | "thumn";
@@ -951,15 +950,9 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
                   </motion.header>
                 )}
                 {startsSurah && seg.surah !== 1 && seg.surah !== 9 && (
-                  <motion.p
-                    className={`quran-text ${styles.basmala}`}
-                    initial={{ opacity: 0, y: 8 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={VP}
-                    transition={{ duration: 0.6, delay: 0.08, ease: EASE }}
-                  >
+                  <p className={`quran-text ${styles.basmala}`} data-reveal="soft">
                     بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
-                  </motion.p>
+                  </p>
                 )}
 
                 {viewMode === "mushaf" ? (
@@ -1023,18 +1016,15 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
                   </p>
                 ) : (
                   <ol className={styles.list}>
-                    {verses.map((v, i) => {
+                    {verses.map((v) => {
                       const vKey = `${seg.surah}:${v.id}`;
                       const isSel = selected?.surah === seg.surah && selected.verse.id === v.id;
                       const isPl = playingAyah === v.id && reciteSurah === seg.surah;
                       return (
-                        <motion.li
+                        <li
                           key={vKey}
                           id={`ayah-${seg.surah}-${v.id}`}
-                          initial={{ opacity: 0, y: 14 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={vp("-30px")}
-                          transition={{ type: "spring", stiffness: 320, damping: 28, delay: sd(Math.min(i, 6) * 0.03) }}
+                          data-reveal="soft"
                           className={`fx-card ${styles.card} ${ayahState(seg.surah, v.id)} ${isSel ? styles.isSelected : ""} ${isPl ? styles.isPlaying : ""}`}
                           onClick={(e) => pickAyah(seg.surah, v, e)}
                         >
@@ -1046,7 +1036,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
                           </div>
                           <p className="quran-text" style={{ fontSize: `calc(${prefs.fontSize * 0.9}rem * var(--fs-k, 1))` }}>{ayahText(seg.surah, v)}</p>
                           {v.translation && <p className={styles.trans}>{v.translation}</p>}
-                        </motion.li>
+                        </li>
                       );
                     })}
                   </ol>

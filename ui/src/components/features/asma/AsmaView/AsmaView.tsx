@@ -179,7 +179,7 @@ export const AsmaView = () => {
           <p className={`quran-text ${styles.heroAya}`}>{HERO_AYA}</p>
         </div>
 
-        <div className={styles.skyCard} style={{ "--p": pct } as React.CSSProperties}>
+        <div className={styles.skyCard} style={{ "--p": pct } as React.CSSProperties} data-reveal="">
           <div className={styles.skyHead}>
             <span className={styles.label}><Sparkles size={13} /> {P(S.sky)}</span>
             <span className={styles.skyCount}><b>{num(litCount)}</b>/{num(99)} <small>{P(S.lit)}</small></span>
@@ -232,7 +232,7 @@ export const AsmaView = () => {
       </section>
 
       {/* ===== Smiya dyal n-nhar ===== */}
-      <section className={styles.today} onClick={() => openName(today.n)} role="button" tabIndex={0}
+      <section className={styles.today} onClick={() => openName(today.n)} role="button" tabIndex={0} data-reveal=""
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && openName(today.n)}>
         <span className={styles.todayGlow} aria-hidden />
         <span className={styles.label}><Sun size={13} /> {P(S.today)} · {num(today.n)}</span>
@@ -265,7 +265,7 @@ export const AsmaView = () => {
         {shown.length === 0 ? <p className={styles.empty}>{P(S.empty)}</p> : (
           <div className={styles.grid}>
             {shown.map((a) => (
-              <button key={a.n} className={`${styles.card} ${learned.has(a.n) ? styles.cardOn : ""}`} onClick={() => openName(a.n)}>
+              <button key={a.n} className={`${styles.card} ${learned.has(a.n) ? styles.cardOn : ""}`} onClick={() => openName(a.n)} data-reveal="">
                 <span className={styles.cardNum}>{num(a.n)}</span>
                 {learned.has(a.n) && <Star size={13} className={styles.cardStar} fill="currentColor" />}
                 <strong className="quran-text">{a.ar}</strong>
@@ -334,7 +334,7 @@ const NameDetail = ({ a, P, lang, num, count, onTap, on, onToggle, onPrev, onNex
   return (
     <motion.div ref={ref} className={styles.detail} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
       drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} dragSnapToOrigin
-      onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 70) ((i.offset.x < 0) !== rtl ? onNext() : onPrev()); }}>
+      onDragEnd={(_, i) => { if (Math.abs(i.offset.x) <= 70) return; if ((i.offset.x < 0) !== rtl) onNext(); else onPrev(); }}>
       <div className={styles.dNav}>
         <button className="icon-btn" onClick={onPrev} aria-label={P(S.prev)}>{rtl ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}</button>
         <span>{num(a.n)} / {num(99)}</span>

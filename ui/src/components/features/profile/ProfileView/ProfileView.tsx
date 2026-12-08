@@ -85,10 +85,10 @@ export const ProfileView = () => {
   return (
     <div className={styles.page} data-flow>
       {/* ===== Carte identité ===== */}
-      <motion.section initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+      <motion.section initial={{ opacity: 0, transform: "translateY(24px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         className={`glass-panel ${styles.idCard}`}>
         <div className={styles.avatarWrap}>
-          <motion.div className={styles.avatarHalo} animate={{ rotate: 360 }} transition={{ duration: 18, repeat: Infinity, ease: "linear" }} />
+          <div className={styles.avatarHalo} />
           <span className={styles.avatar}>{me?.username?.slice(0, 1).toUpperCase() ?? "·"}</span>
         </div>
         <div className={styles.idText}>
@@ -164,12 +164,11 @@ export const ProfileView = () => {
           <p className={styles.empty}>{t("profile.hifd.empty")}</p>
         ) : (
           <div className={`fx-rail ${styles.hifdGrid}`}>
-            {hifd.map((h, i) => {
+            {hifd.map((h) => {
               const s = getSurah(h.surah);
               const pct = (h.count / s.verses) * 100;
               return (
-                <motion.div key={h.surah} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(i * 0.05) }}
-                  className={`glass-panel nour-border fx-card ${styles.hifdCard}`}>
+                <div key={h.surah} className={`glass-panel nour-border fx-card ${styles.hifdCard}`}>
                   <ProgressRing value={pct} size={64} stroke={5} color="#5fd3a0">
                     <span className={styles.hPct}>{Math.round(pct)}%</span>
                   </ProgressRing>
@@ -180,7 +179,7 @@ export const ProfileView = () => {
                   </div>
                   <span className={`quran-text ${styles.hAr}`}>{s.ar}</span>
                   <button className="btn-ghost" onClick={() => setReview(h)}>{t("profile.hifd.review")}</button>
-                </motion.div>
+                </div>
               );
             })}
           </div>

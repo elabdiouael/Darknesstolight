@@ -19,7 +19,6 @@ import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanct
 import { CATEGORY_ICONS } from "../AdhkarNow/AdhkarNow";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarSession.module.css";
-import { vp } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -241,12 +240,11 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
       ) : (
         <div className={styles.list}>
           {items.map((d, i) => (
-            <motion.div key={d.id} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={vp("-30px")}
-              transition={{ duration: 0.5, ease: EASE }}>
+            <div key={d.id} data-reveal="soft">
               <DhikrCard cat={cat} d={d} index={i} total={n} prefs={prefs} compact
                 value={progress.get(cat.id, d.id)} fav={fav.has(cat.id, d.id)}
                 onFav={() => fav.toggle(cat.id, d.id)} onCount={(e) => count(i, e)} />
-            </motion.div>
+            </div>
           ))}
         </div>
       )}

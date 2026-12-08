@@ -17,7 +17,6 @@ import { FARD, timesForDate } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, toPrayerInput, useSalatSettings } from "@/lib/salatStore";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import styles from "./DuaView.module.css";
-import { VP, sd, vp } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
@@ -113,11 +112,11 @@ export const DuaView = () => {
       <section className={styles.hero} data-hero>
         <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
-          <motion.span className={`quran-text ${styles.kicker}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>{t("dua.kicker")}</motion.span>
-          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>{t("dua.title")}</motion.h1>
-          <motion.p className={styles.sub} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.16, ease: EASE }}>{t("dua.subtitle")}</motion.p>
+          <span className={`quran-text ${styles.kicker} hero-in`} style={{ "--hy": "10px" } as React.CSSProperties}>{t("dua.kicker")}</span>
+          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, transform: "translateY(16px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>{t("dua.title")}</motion.h1>
+          <p className={`${styles.sub} hero-in`} style={{ "--d": "0.16s" } as React.CSSProperties}>{t("dua.subtitle")}</p>
         </div>
-        <motion.article className={`glass-panel nour-border ${styles.moment}`} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.2, ease: EASE }}>
+        <motion.article className={`glass-panel nour-border ${styles.moment}`} initial={{ opacity: 0, transform: "scale(0.95)" }} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: 1, delay: 0.2, ease: EASE }}>
           <span className={styles.momentGlow} aria-hidden />
           <span className={styles.label}><Sparkles size={13} /> {t("dua.moment")}</span>
           <p className={`quran-text ${styles.momentAr}`}>{moment.ar}</p>
@@ -138,14 +137,13 @@ export const DuaView = () => {
       <section>
         <h2 className={styles.h2}>{t("dua.times")}</h2>
         <div className={`fx-rail ${styles.times}`}>
-          {times.map((x, i) => (
-            <motion.div key={x.title} className={`glass-panel fx-card ${styles.timeCard} ${x.active ? styles.timeOn : ""}`}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.5, delay: sd(i * 0.05), ease: EASE }}>
+          {times.map((x) => (
+            <div key={x.title} className={`glass-panel fx-card ${styles.timeCard} ${x.active ? styles.timeOn : ""}`}>
               <span className={styles.timeIcon}><x.icon size={19} className="fx-icon" /></span>
               <strong>{t(x.title)}</strong>
               <small>{x.desc}</small>
               {x.active && <span className={styles.nowTag}>{t("dua.times.now")}</span>}
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
@@ -179,8 +177,7 @@ export const DuaView = () => {
             {shown.map((d, i) => {
               const fav = favs.includes(d.id);
               return (
-                <motion.article key={d.id} className={`glass-panel fx-card ${styles.card}`}
-                  initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={vp("-30px")} transition={{ duration: 0.5, delay: sd((i % 2) * 0.06), ease: EASE }}>
+                <article key={d.id} className={`glass-panel fx-card ${styles.card}`}>
                   <div className={styles.cardTags}>
                     {d.cats.map((c) => <span key={c}>{t(`dua.cat.${c}` as DictKey)}</span>)}
                   </div>
@@ -199,7 +196,7 @@ export const DuaView = () => {
                       <button className="icon-btn" onClick={() => setFocus(i)} aria-label={t("dua.focus")} title={t("dua.focus")}><Maximize2 size={15} /></button>
                     </div>
                   </footer>
-                </motion.article>
+                </article>
               );
             })}
           </div>
@@ -245,9 +242,9 @@ export const DuaView = () => {
           <header className={styles.panelHead}><h2><ScrollText size={20} /> {t("dua.adab")}</h2></header>
           <ol className={styles.adab}>
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <motion.li key={n} initial={{ opacity: 0, x: 14 }} whileInView={{ opacity: 1, x: 0 }} viewport={VP} transition={{ duration: 0.45, delay: sd(n * 0.05), ease: EASE }}>
+              <li key={n} data-reveal="side">
                 <b>{n}</b><span>{t(`dua.adab.${n}` as DictKey)}</span>
-              </motion.li>
+              </li>
             ))}
           </ol>
         </section>

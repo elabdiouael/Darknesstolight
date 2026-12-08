@@ -9,14 +9,16 @@
   /* iPad / PWA plein écran (status bar translucide): l-bar ma kat-dkhol t7t l-status bar */
   padding-top: max(16px, env(safe-area-inset-top));
   background: linear-gradient(to bottom, rgba(2, 8, 12, 0.92) 40%, rgba(2, 8, 12, 0));
-  transition: padding 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Compact = transform ghir (compositor). 9bel: padding kay-tbeddel -> l-header (sticky, f l-flow) kay-sghar b 22px
+     -> l-page kat-tla3 w t-hbet (scroll anchoring) 3and ~40px w layout f kol frame dyal l-transition */
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s var(--ease-lux, ease);
   /* L-bordure li kat-dour (barBorder i) ma t-wse3ch l-page f tilifoun */
   overflow-x: clip;
 }
 
-.compact {
-  padding-top: max(8px, env(safe-area-inset-top));
-  padding-bottom: 10px;
+/* PC: l-bar kat-tla3 l-fo9 (16px -> 8px mn l-fo9, b7al 9bel) bla ma y-tbeddel l-7ajm dyal l-header f l-page */
+@media (min-width: 901px) {
+  .compact { transform: translate3d(0, calc(max(8px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-top))), 0); }
 }
 
 .bar {
@@ -56,11 +58,6 @@
     inset 0 1px 0 rgba(255, 244, 214, 0.22);
 }
 
-.compact .bar {
-  max-width: 1160px;
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
 
 /* ==========================================================================
    EFFETS LUMINEUX & GÉOMÉTRIE ISLAMIQUE (BACKGROUND LAYERS)
@@ -177,6 +174,12 @@
 :global(html[dir="rtl"]) .barProgress {
   transform-origin: right;
 }
+/* Navigateurs li kay-fehmou scroll-timeline: l-progress kay-t3mmer f l-compositor (0 JS f kol frame dyal scroll) */
+.barProgressCss { transform: scaleX(0); }
+@supports (animation-timeline: scroll()) {
+  .barProgressCss { animation: barFill linear both; animation-timeline: scroll(root); }
+}
+@keyframes barFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* ==========================================================================
    BRAND / LOGO RUB EL HIZB (۞)
@@ -764,7 +767,9 @@ body:global(.ltd-focus) .toTop { display: none; }
     transition: scale 0.18s var(--ease-lux);
   }
   .orb:active { scale: 0.92; }
-  .orbStar { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); fill: none; stroke: rgba(27, 19, 5, 0.38); stroke-width: 1.4; animation: orbSpin 24s linear infinite; }
+  /* L-njma katdour 3la span (HTML) machi 3la l-svg: Chrome ma kay-compositich animations dyal SVG -> 60 recalc/s f kol page */
+  .orbStar { position: absolute; inset: 7px; display: block; pointer-events: none; animation: orbSpin 24s linear infinite; }
+  .orbStar svg { display: block; width: 100%; height: 100%; fill: none; stroke: rgba(27, 19, 5, 0.38); stroke-width: 1.4; }
   .orbRing { position: absolute; inset: -11px; border-radius: 50%; border: 1px solid rgba(111, 200, 255, 0.35); animation: orbPulse 3.2s ease-out infinite; pointer-events: none; }
   .orbIcon { position: relative; display: grid; place-items: center; }
   .orbOn { background: radial-gradient(circle at 35% 28%, #e8fbff, var(--cyan) 50%, #2a6fd0); color: #021018; }
@@ -778,7 +783,7 @@ body:global(.ltd-focus) .toTop { display: none; }
   /* Page fiha dock dyalha l-ta7t (rail dyal l-mushaf): l-bouton ma y-ghettich l-outils */
   :global(body:has([data-bottom-dock])) .toTop { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
-@keyframes orbSpin { to { rotate: 360deg; } }
+@keyframes orbSpin { to { transform: rotate(360deg); } }
 @keyframes orbPulse { 0% { scale: 0.86; opacity: 0.9; } 100% { scale: 1.25; opacity: 0; } }
 :global(html:is([data-perf="medium"], [data-perf="low"])) .orbRing { animation: none; opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) { .orbStar, .orbRing { animation: none; } }
@@ -792,7 +797,6 @@ body:global(.ltd-focus) .toTop { display: none; }
   display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px !important;
   max-width: 1360px; padding: 8px 8px 8px 14px !important;
 }
-.compact .bar { max-width: 1360px; padding-top: 6px !important; padding-bottom: 6px !important; }
 :global(html[dir="rtl"]) .bar { padding: 8px 14px 8px 8px !important; }
 .brand { min-width: 0; }
 .brandText strong { white-space: nowrap; }

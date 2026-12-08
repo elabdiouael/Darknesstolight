@@ -24,7 +24,6 @@ import { DEFAULT_IQAMA } from "@/lib/salatStore";
 import { AdhanPanel, AdhanRinging } from "../AdhanPanel/AdhanPanel";
 import { Select } from "@/components/common/Select/Select";
 import styles from "./SalatView.module.css";
-import { VP, sd, vp } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
@@ -147,7 +146,7 @@ export const SalatView = () => {
     { label: "salat.extra.zawal", value: fmt(times.dhuhr), icon: Sun },
     { label: "salat.extra.midnight", value: fmt(maghrib && night ? maghrib + night / 2 : null), icon: Moon },
     { label: "salat.extra.lastThird", value: fmt(maghrib && night ? maghrib + (night * 2) / 3 : null), icon: MoonStar },
-    { label: "salat.extra.dayLength", value: dayLen ? `${Math.floor(dayLen / 3_600_000)} h ${pad(Math.round((dayLen % 3_600_000) / 60_000))}` : "—", icon: Sunset },
+    { label: "salat.extra.dayLength", value: dayLen ? `${Math.floor(Math.round(dayLen / 60_000) / 60)} h ${pad(Math.round(dayLen / 60_000) % 60)}` : "—", icon: Sunset },
   ];
 
   // ---------- Chrit dyal n-nhar (00:00 -> 24:00) ----------
@@ -182,31 +181,31 @@ export const SalatView = () => {
       <section className={styles.hero} data-hero>
         <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
-          <motion.span className={`quran-text ${styles.kicker}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
+          <span className={`quran-text ${styles.kicker} hero-in`} style={{ "--hy": "10px" } as React.CSSProperties}>
             {t("salat.kicker")}
-          </motion.span>
-          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>
+          </span>
+          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, transform: "translateY(16px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>
             {t("salat.title")}
           </motion.h1>
-          <motion.p className={styles.sub} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.16, ease: EASE }}>
+          <p className={`${styles.sub} hero-in`} style={{ "--d": "0.16s" } as React.CSSProperties}>
             {t("salat.subtitle")}
-          </motion.p>
-          <motion.div className={styles.meta} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.24, ease: EASE }}>
+          </p>
+          <div className={`${styles.meta} hero-in`} style={{ "--d": "0.24s" } as React.CSSProperties}>
             <button className={styles.chip} onClick={() => setPanel(true)}><MapPin size={14} /> {place}</button>
             <span className={styles.chip}>{gregorian}</span>
             {hijri && <span className={`${styles.chip} ${styles.chipGold}`}>{hijri}</span>}
-          </motion.div>
-          <motion.div className={styles.heroBtns} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: EASE }}>
+          </div>
+          <div className={`${styles.heroBtns} hero-in`} style={{ "--d": "0.3s" } as React.CSSProperties}>
             <button className={settings.alert ? "btn-gold" : "btn-ghost"} onClick={toggleAlert} aria-pressed={settings.alert}>
               {settings.alert ? <Bell size={16} /> : <BellOff size={16} />} {t("salat.alert")}
             </button>
             <button className={`btn-ghost ${panel ? styles.on : ""}`} onClick={() => setPanel((v) => !v)} aria-expanded={panel}>
               <Settings2 size={16} /> {t("salat.settings")}
             </button>
-          </motion.div>
+          </div>
         </div>
 
-        <motion.div className={`glass-panel nour-border ${styles.nextCard}`} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1, delay: 0.2, ease: EASE }}>
+        <motion.div className={`glass-panel nour-border ${styles.nextCard}`} initial={{ opacity: 0, transform: "scale(0.94)" }} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: 1, delay: 0.2, ease: EASE }}>
           <span className={styles.nextGlow} aria-hidden />
           <span className={styles.nextLabel}>{t("salat.next")}</span>
           {next ? (
@@ -302,7 +301,7 @@ export const SalatView = () => {
             <small>{t("salat.tracker.today", { n: doneToday })}</small>
           </header>
           <ul className={styles.times}>
-            {PRAYERS.map((id, i) => {
+            {PRAYERS.map((id) => {
               const Icon = ICONS[id];
               const at = times[id]?.getTime();
               const isNext = next?.id === id && next.at === at;
@@ -310,8 +309,7 @@ export const SalatView = () => {
               const prayed = fard && salatLog.has(today, id);
               const passed = at != null && at <= now;
               return (
-                <motion.li key={id} className={`${styles.time} ${id === current ? styles.timeNow : ""} ${isNext ? styles.timeNext : ""} ${!fard ? styles.timeSoft : ""}`}
-                  initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={VP} transition={{ duration: 0.5, delay: sd(i * 0.05), ease: EASE }}>
+                <li key={id} className={`${styles.time} ${id === current ? styles.timeNow : ""} ${isNext ? styles.timeNext : ""} ${!fard ? styles.timeSoft : ""}`} data-reveal="side">
                   <span className={styles.timeIcon}><Icon size={18} /></span>
                   <strong>{pName(id)}</strong>
                   {isNext && <span className={styles.tag}>{t("salat.next")}</span>}
@@ -325,7 +323,7 @@ export const SalatView = () => {
                       <Check size={15} />
                     </motion.button>
                   ) : <span className={styles.checkGap} />}
-                </motion.li>
+                </li>
               );
             })}
           </ul>
@@ -449,9 +447,8 @@ export const SalatView = () => {
         </div>
         {shownHadiths.length === 0 && <p className={styles.note}>{t("hadith.none")}</p>}
         <div className={`fx-rail ${styles.hadiths}`}>
-          {shownHadiths.map((h, i) => (
-            <motion.article key={h.id} className={`glass-panel fx-card ${styles.hadith}`}
-              initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={vp("-30px")} transition={{ duration: 0.55, delay: sd((i % 3) * 0.06), ease: EASE }}>
+          {shownHadiths.map((h) => (
+            <article key={h.id} className={`glass-panel fx-card ${styles.hadith}`}>
               <p className={`quran-text ${styles.hAr}`}>{h.ar}</p>
               {lang !== "ar" && <p className={styles.hTr}>{lang === "en" ? h.en : h.fr}</p>}
               <footer>
@@ -459,7 +456,7 @@ export const SalatView = () => {
                 <span className={styles.hTag}>{t(`hadith.topic.${h.topic}` as DictKey)}</span>
                 <button className="icon-btn" onClick={() => copyHadith(h)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={14} /></button>
               </footer>
-            </motion.article>
+            </article>
           ))}
         </div>
       </section>

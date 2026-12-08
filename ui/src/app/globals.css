@@ -455,21 +455,7 @@ html[dir="rtl"] :is(.btn-gold, .btn-ghost) { font-family: var(--font-ar-ui); fon
 @media (hover: hover) { .fx-card:hover::after { background-position: 0 0, -30% 0; } }
 @media (hover: none) { .fx-card:active::after { opacity: 1; transition-duration: 0.08s; } }
 
-/* (4) Scroll: kol carte kat-tla3 mn l-ta7t b mil 3D (animation mrbouta b scroll, machi b l-wa9t).
-   :where() -> ay animation dyal l-module kat-ghleb. backwards -> mn ba3d d-dkhoul ma kat-7kemch f walou. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :where(.fx-card:not([data-fx-still])) {
-      animation: fxRise linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 90%;
-    }
-  }
-}
-@keyframes fxRise {
-  from { transform: perspective(1100px) rotateX(11deg) translateY(34px) scale(0.94); opacity: 0.35; }
-  to { transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1); opacity: 1; }
-}
+/* (4) Dkhla dyal les cartes m3a scroll: "Nour Reveal" (ta7t, lib/revealEngine.ts) — machi animation-timeline */
 
 /* (5) Mobile: .fx-rail = s-saff dyal les cartes kay-wlli carrousel 3D (coverflow) b l-lamsa.
    .fx-rail2 = nefs l-7aja b jouj stour (l les cartes sghar). */
@@ -536,14 +522,7 @@ html[data-perf="low"] .fx-card[data-fx-hot] { transform: none !important; }
 }
 @keyframes fxTap { to { scale: 6; opacity: 0; } }
 
-/* 3anawin dyal les sections: kay-tel3ou w khett d-dheb kay-tmedd m3a scroll */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    main :is(h2):not([class*="sr"]) { animation: h2Rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 70%; }
-  }
-}
-@keyframes h2Rise { from { opacity: 0; translate: 0 18px; } }
-html[data-perf="low"] main h2 { animation: none !important; }
+/* 3anawin dyal les sections: kay-dkhlou b "Nour Reveal" (rvHead) */
 html[data-perf="low"] .fx-tap { display: none; }
 
 
@@ -598,30 +577,12 @@ html[data-perf="low"] .fx-tap { display: none; }
       animation-timeline: scroll(root);
       animation-range: 0 80vh;
     }
-    /* ---- (4) Scroll-Triggered: kol section dyal l-page kat-tla3 mli kat-dkhol l l-ecran ---- */
-    :where([data-flow] > :not([data-hero]):not(:has(> [data-hero]))) {
-      animation: flowIn linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% cover 22%;
-    }
-    /* ---- (5) Staggered + Scroll: les cartes kay-tel3ou b cascade (kol wa7da m3atla chwiya 3la li 9bel) ---- */
-    [data-stagger] > * {
-      animation: staggerIn linear backwards;
-      animation-timeline: view();
-      animation-range: entry calc(var(--si, 0) * 7%) cover calc(20% + var(--si, 0) * 5%);
-    }
+    /* (4) [data-flow] w (5) [data-stagger]: kay-dkhlou b "Nour Reveal" (IntersectionObserver + compositor) */
   }
 }
-[data-stagger] > :nth-child(2) { --si: 1; } [data-stagger] > :nth-child(3) { --si: 2; } [data-stagger] > :nth-child(4) { --si: 3; }
-[data-stagger] > :nth-child(5) { --si: 4; } [data-stagger] > :nth-child(6) { --si: 5; } [data-stagger] > :nth-child(n+7) { --si: 6; }
 @keyframes heroParallax { to { translate: 0 var(--hero-par, 90px); opacity: 0.3; } }
 /* Tilifoun: l-hero kay-hbet 9lil (90px kan kay-tle3 fo9 s-section li mouraha: boutons m-ghettyin) */
 @media (max-width: 700px) { main [data-hero] { --hero-par: 22px; } }
-@keyframes flowIn { from { opacity: 0; translate: 0 46px; scale: 0.97; } }
-@keyframes staggerIn {
-  from { opacity: 0; transform: perspective(1100px) rotateX(14deg) translateY(44px) scale(0.92); }
-  to { opacity: 1; transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1); }
-}
 
 /* ---- (6) Shape-Shifting / Morphing: halo f l-hero — chkel kay-tbeddel m3a scroll, w kaydour (compositor) ---- */
 .fx-morph {
@@ -646,11 +607,13 @@ html[data-perf="low"] .fx-tap { display: none; }
     .fx-morph { animation: morphShape linear both; animation-timeline: scroll(root); animation-range: 0 120vh; }
   }
 }
+/* Chkel "blob" tabet + dawra/zoom (compositor) — 9bel border-radius kan kay-t-rsem 3awd f kol frame dyal scroll */
+.fx-morph { border-radius: 58% 42% 50% 50% / 46% 56% 44% 54%; }
 @keyframes morphShape {
-  0% { border-radius: 50%; scale: 1; rotate: 0deg; }
-  35% { border-radius: 62% 38% 46% 54% / 44% 58% 42% 56%; scale: 1.06; rotate: 50deg; }
-  70% { border-radius: 30% 70% 64% 36% / 58% 34% 66% 42%; scale: 0.96; rotate: 110deg; }
-  100% { border-radius: 18%; scale: 0.9; rotate: 180deg; }
+  0% { scale: 1; rotate: 0deg; }
+  35% { scale: 1.06; rotate: 50deg; }
+  70% { scale: 0.96; rotate: 110deg; }
+  100% { scale: 0.9; rotate: 180deg; }
 }
 @media (max-width: 700px) { .fx-morph { width: 62vw; top: -4%; inset-inline-end: -18%; opacity: 0.7; } }
 
@@ -667,9 +630,10 @@ html[data-perf="low"] .fx-tap { display: none; }
     .morph-medal-ring { animation-name: medalRing; }
   }
 }
-@keyframes medalA { 0% { opacity: 1; rotate: 0deg; scale: 1; } 50% { opacity: 0; rotate: 22.5deg; scale: 0.94; } 100% { opacity: 1; rotate: 45deg; scale: 1; } }
-@keyframes medalB { 0% { opacity: 0; rotate: -22.5deg; scale: 1.05; } 50% { opacity: 1; rotate: 0deg; scale: 1; } 100% { opacity: 0; rotate: 22.5deg; scale: 1.05; } }
-@keyframes medalRing { to { rotate: -120deg; } }
+/* transform (machi rotate/scale): Chrome ma kay-compositich SVG b les propriétés individuelles */
+@keyframes medalA { 0% { opacity: 1; transform: rotate(0deg) scale(1); } 50% { opacity: 0; transform: rotate(22.5deg) scale(0.94); } 100% { opacity: 1; transform: rotate(45deg) scale(1); } }
+@keyframes medalB { 0% { opacity: 0; transform: rotate(-22.5deg) scale(1.05); } 50% { opacity: 1; transform: rotate(0deg) scale(1); } 100% { opacity: 0; transform: rotate(22.5deg) scale(1.05); } }
+@keyframes medalRing { from { transform: rotate(0deg); } to { transform: rotate(-120deg); } }
 
 /* ---- (7) Physics / Spring + Micro-interactions ---- */
 :where(button, [role="button"], .btn-gold, .btn-ghost, .icon-btn) { transition: scale 0.5s var(--spring); }
@@ -694,14 +658,62 @@ html[data-perf="low"] .fx-morph { display: none; }
    kay-ghber mli t-t-attacha l-timeline, w y-rje3 -> "kolchi kaymchi w yerje3". F iOS: bla scroll-driven
    (l-dkhla dyal l-page w l-hero b l-we9t kay-b9aw). -webkit-touch-callout = WebKit dyal iOS ghir. */
 @supports (-webkit-touch-callout: none) {
-  :is(main [data-hero], [data-flow] > :not([data-hero]), [data-stagger] > *, .fx-morph, .morph-medal > svg, .fx-rail > *) { animation: none !important; }
+  :is(main [data-hero], [data-flow] > :not([data-hero]), [data-stagger] > *, .fx-morph, .morph-medal > svg, .fx-rail > *):not([data-rv="in"]) { animation: none !important; }
 }
-/* Lamsa (tilifoun / tablette): l-contenu kayban dghya — bla reveals m3a scroll (cartes, 3anawin, sections)
-   w bla cascade f l-hero. 9bel: "kolchi kay-tla3 wa7ed mor wa7ed b lag" mli kat-scrolli wla kat-dkhol l page.
-   Kat-b9a ghir dkhla wa7da sghira dyal l-page (pageInSoft, 0.3s) — compositor. */
+/* Lamsa (tilifoun / tablette): bla cascade f l-hero w bla animations dyal d-décor 3la les cartes.
+   9bel: "kolchi kay-tla3 wa7ed mor wa7ed b lag" mli kat-scrolli wla kat-dkhol l page.
+   Kat-b9a dkhla sghira dyal l-page (pageInSoft, 0.3s) + "Nour Reveal" (ghir li ta7t l-écran, compositor). */
 @media (pointer: coarse) {
-  :is(.fx-card, main h2, [data-hero] > *, [data-flow] > *, [data-stagger] > *) { animation: none !important; }
+  :is(.fx-card, main h2, [data-hero] > *, [data-flow] > *, [data-stagger] > *):not([data-rv="in"]) { animation: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   :is([data-hero], [data-flow] > *, [data-stagger] > *, .fx-morph, .morph-medal > svg) { animation: none !important; }
 }
+
+/* =====================================================================================
+   NOUR REVEAL — l-fade-in dyal ga3 l-pages (lib/revealEngine.ts), PC + tilifoun
+   [data-rv="w"]  : ta7t l-écran, kay-tsenna (mkhbi b opacity, blasto f l-layout ma tbeddlatch -> 0 décalage)
+   [data-rv="in"] : dakhel daba -> keyframes b opacity + transform ghir (compositor), cascade b --rv-d
+   Bla had l-CSS (reduced-motion / perf low) kolchi kayban 3adi.
+   ===================================================================================== */
+:root { --rv-ease: cubic-bezier(0.23, 1, 0.32, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf="low"]) :is([data-rv="w"]:not([data-reveal="group"]), [data-rv="w"][data-reveal="group"] > *) { opacity: 0; }
+  html:not([data-perf="low"]) [data-rv="in"]:not([data-reveal="group"]) {
+    animation: var(--rv-k, var(--rv-k0, rvRise)) var(--rv-t, var(--rv-t0, 0.85s)) var(--rv-ease) var(--rv-d, 0ms) backwards;
+  }
+  html:not([data-perf="low"]) [data-rv="in"][data-reveal="group"] > * {
+    animation: rvPop 0.6s var(--rv-ease) calc(var(--rv-d, 0ms) + var(--rv-i, 0) * 28ms) backwards;
+  }
+}
+[data-rv][data-reveal="soft"] { --rv-k: rvSoft; --rv-t: 0.6s; }
+[data-rv][data-reveal="side"] { --rv-k: rvSide; --rv-t: 0.6s; }
+h2[data-rv] { --rv-k: rvHead; --rv-t: 0.7s; }
+/* PC: tla3a b mil 3D khfif (b7al l-9dim) */
+@keyframes rvRise {
+  from { opacity: 0; transform: perspective(1100px) translate3d(0, 42px, 0) rotateX(9deg) scale(0.955); }
+  55% { opacity: 1; }
+}
+/* Tilifoun: 2D, mesafa 9siira w we9t 9sir -> khfif 3la l-GPU dyal tilifounat d3af */
+@keyframes rvRiseM {
+  from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.965); }
+  60% { opacity: 1; }
+}
+@keyframes rvSoft { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes rvSide { from { opacity: 0; transform: translate3d(var(--rv-x, -22px), 0, 0); } }
+html[dir="rtl"] { --rv-x: 22px; }
+@keyframes rvHead { from { opacity: 0; transform: translate3d(0, 18px, 0); } 65% { opacity: 1; } }
+@keyframes rvPop { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.86); } 60% { opacity: 1; } }
+@media (pointer: coarse) {
+  :root { --rv-k0: rvRiseM; --rv-t0: 0.62s; }
+  [data-rv][data-reveal="soft"] { --rv-t: 0.5s; }
+  h2[data-rv] { --rv-t: 0.55s; }
+}
+
+/* Dkhla dyal 3anasir l-hero (CSS = compositor; 9bel framer y: JS f kol frame f we9t l-hydration).
+   .hero-in + style --d (delay). Tilifoun: nefs l-7araka, asra3. */
+.hero-in { animation: heroItemIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
+@keyframes heroItemIn { from { opacity: 0; transform: translate3d(0, var(--hy, 16px), 0); } }
+@media (pointer: coarse) { .hero-in { animation-duration: 0.6s; animation-delay: calc(var(--d, 0s) * 0.4); } }
+html[data-perf="low"] .hero-in { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }

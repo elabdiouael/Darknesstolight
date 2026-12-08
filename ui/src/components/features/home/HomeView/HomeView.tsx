@@ -31,9 +31,12 @@ import { AyahOfDay } from "@/components/features/khatma/AyahOfDay/AyahOfDay";
 import { levelOf } from "@/components/features/profile/ProfileDashboard/ProfileDashboard";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
 import styles from "./HomeView.module.css";
-import { VP, sd, vp } from "@/lib/reveal";
+import { VP } from "@/lib/reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const COARSE = typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
+/** Delay dyal l-dkhla f l-hero (CSS: .in / .inFade / .word) */
+const D = (d: number) => ({ "--d": `${d}s` }) as React.CSSProperties;
 const DAY = 86_400_000;
 const ICONS: Record<PrayerId, React.ElementType> = { fajr: MoonStar, sunrise: Sunrise, dhuhr: Sun, asr: CloudSun, maghrib: Sunset, isha: Moon };
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -51,7 +54,7 @@ const Reveal = ({ text, className, delay = 0 }: { text: string; className?: stri
   <span className={className}>
     {text.split(" ").map((w, i) => (
       <span key={i} className={styles.word}>
-        <motion.span initial={{ y: "110%" }} animate={{ y: 0 }} transition={{ duration: 0.9, delay: sd(delay + i * 0.08), ease: EASE }}>{w}</motion.span>
+        <span style={{ "--d": `${delay + i * 0.08}s` } as React.CSSProperties}>{w}</span>
       </span>
     ))}
   </span>
@@ -143,37 +146,35 @@ export const HomeView = () => {
       value: lang === "ar" ? lv.rank.ar : lv.rank.latin, label: t("home.stat.profile", { n: lv.level }), meter: lv.pct / 100 },
   ];
 
-  const fade = (i: number) => ({ initial: { opacity: 0, y: 26 }, whileInView: { opacity: 1, y: 0 }, viewport: vp("-40px"), transition: { duration: 0.7, delay: sd(i * 0.06), ease: EASE } });
-
   return (
     <div className={styles.page} data-flow>
       {/* ===================== HERO ===================== */}
       <section className={styles.hero} data-hero>
         <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
-          <motion.p className={styles.greet} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
+          <p className={`${styles.greet} ${styles.in}`}>
             {greet}{me?.username ? `, ${me.username}` : ""}
-          </motion.p>
+          </p>
           <h1 className={styles.title} dir="ltr">
             <Reveal text="From Darknesses" className={styles.dark} />
             <Reveal text="to Light" className={`${styles.light} gold-text`} delay={0.25} />
           </h1>
-          <motion.span className={`quran-text ${styles.ayah}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4, delay: 0.7 }}>
+          <span className={`quran-text ${styles.ayah} ${styles.inFade}`} style={D(0.7)}>
             يُخْرِجُهُم مِّنَ ٱلظُّلُمَٰتِ إِلَى ٱلنُّورِ
-          </motion.span>
-          <motion.p className={styles.sub} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.5, ease: EASE }}>{t("home.tagline")}</motion.p>
-          <motion.div className={styles.chips} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.6, ease: EASE }}>
+          </span>
+          <p className={`${styles.sub} ${styles.in}`} style={D(0.5)}>{t("home.tagline")}</p>
+          <div className={`${styles.chips} ${styles.in}`} style={D(0.6)}>
             <span>{gregorian}</span>
             {hijri && <span className={styles.chipGold}>{hijri}</span>}
-          </motion.div>
-          <motion.div className={styles.ctas} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.7, ease: EASE }}>
+          </div>
+          <div className={`${styles.ctas} ${styles.in}`} style={D(0.7)}>
             <Link href={latest ? `/khatma/${latest.id}` : "/khatma"} className="btn-gold"><BookOpen size={17} /> {latest ? t("home.continue") : t("home.noKhatma")}</Link>
             <Link href="/salat" className="btn-ghost"><Clock size={16} /> {t("nav.salat")}</Link>
-          </motion.div>
+          </div>
         </div>
 
         {/* ---- Astrolabe 3D ---- */}
-        <motion.div className={`${styles.astro} ${isNight ? styles.night : ""}`} ref={astro} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.3, delay: 0.2, ease: EASE }}>
+        <motion.div className={`${styles.astro} ${isNight ? styles.night : ""}`} ref={astro} initial={{ opacity: 0, transform: "scale(0.85)" }} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: COARSE ? 0.8 : 1.3, delay: COARSE ? 0.08 : 0.2, ease: EASE }}>
           <div className={styles.scene}>
             <span className={styles.disc} aria-hidden style={{
               background: `conic-gradient(from 180deg, rgba(4,16,11,0.42) 0deg, rgba(4,16,11,0.42) ${angle(times.fajr?.getTime() ?? dayStart) - 90}deg, rgba(212,175,55,0.22) ${angle(times.sunrise?.getTime() ?? dayStart) - 90}deg, rgba(243,220,154,0.3) 180deg, rgba(212,175,55,0.22) ${angle(times.maghrib?.getTime() ?? dayStart) - 90}deg, rgba(4,16,11,0.42) ${angle(times.isha?.getTime() ?? dayStart) - 90}deg, rgba(4,16,11,0.42) 360deg)`,
@@ -235,7 +236,7 @@ export const HomeView = () => {
       <section>
         <h2 className={styles.h2}>{t("home.today")}</h2>
         <div className={styles.bento}>
-          <motion.div {...fade(0)} className={styles.span2}>
+          <div className={styles.span2} data-reveal="">
             <Link href={latest ? `/khatma/${latest.id}` : "/khatma"} className={`glass-panel nour-border fx-card ${styles.card} ${styles.continue}`} style={{ ["--acc" as string]: tpl.accent }}>
               <ProgressRing value={progress} size={104} stroke={7} color={tpl.accent}>
                 <div className={styles.pct}>{Math.floor(progress)}<small>%</small></div>
@@ -248,9 +249,9 @@ export const HomeView = () => {
               {latest && <span className={`quran-text ${styles.contAr}`}>{getSurah(latest.currentSurah).ar}</span>}
               <span className={styles.go}><ArrowRight size={18} /></span>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(1)}>
+          <div data-reveal="">
             <Link href="/salat" className={`glass-panel fx-card ${styles.card} ${styles.col}`}>
               <span className={styles.label}><Clock size={13} /> {t("home.prayers")}</span>
               <div className={styles.dots}>
@@ -261,35 +262,35 @@ export const HomeView = () => {
               </div>
               <strong className={styles.big}>{t("home.prayers.done", { n: prayed })}</strong>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(2)}>
+          <div data-reveal="">
             <Link href={latest ? `/khatma/${latest.id}` : "/khatma"} className={`glass-panel fx-card ${styles.card} ${styles.col}`}>
               <span className={styles.label}><Target size={13} /> {t("home.wird")}</span>
               <strong className={styles.num}><CountUp value={Math.min(wirdDone, wirdGoal || wirdDone)} /><small> / {wirdGoal || "—"}</small></strong>
               <div className={styles.bar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: wirdGoal ? Math.min(1, wirdDone / wirdGoal) : 0 }} viewport={VP} transition={{ duration: 1.2, ease: EASE }} /></div>
               <small>{t("home.wird.pages", { done: Math.min(wirdDone, wirdGoal || wirdDone), goal: wirdGoal || "—" })}</small>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(3)} className={styles.span2}>
+          <div className={styles.span2} data-reveal="">
             <Link href="/dua" className={`glass-panel fx-card ${styles.card} ${styles.quote}`}>
               <span className={styles.label}><HeartHandshake size={13} /> {t("home.dua")}</span>
               <p className={`quran-text ${styles.quoteAr}`}>{dua.ar}</p>
               {lang !== "ar" && <p className={styles.quoteTr}>{lang === "en" ? dua.en : dua.fr}</p>}
               <cite>{lang === "ar" ? dua.srcAr : dua.src}</cite>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(4)}>
+          <div data-reveal="">
             <Link href="/hifd" className={`glass-panel fx-card ${styles.card} ${styles.col}`}>
               <span className={styles.label}><RotateCcw size={13} /> {t("home.hifd")}</span>
               <strong className={styles.num}><CountUp value={due} /></strong>
               <small>{due > 0 ? t("home.hifd.due", { n: due }) : t("home.hifd.none")}</small>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(5)}>
+          <div data-reveal="">
             <Link href="/profile" className={`glass-panel fx-card ${styles.card} ${styles.col}`}>
               <span className={styles.label}><Sparkles size={13} /> {t("home.level", { n: lv.level })}</span>
               <strong className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}</strong>
@@ -299,18 +300,18 @@ export const HomeView = () => {
                 <span><Flame size={13} /> <CountUp value={me?.currentStreak ?? 0} /></span>
               </div>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(6)} className={styles.span2}>
+          <div className={styles.span2} data-reveal="">
             <Link href="/salat" className={`glass-panel fx-card ${styles.card} ${styles.quote}`}>
               <span className={styles.label}><Quote size={13} /> {t("home.hadith")}</span>
               <p className={`quran-text ${styles.quoteAr}`}>{hadith.ar}</p>
               {lang !== "ar" && <p className={styles.quoteTr}>{lang === "en" ? hadith.en : hadith.fr}</p>}
               <cite>{lang === "ar" ? hadith.srcAr : hadith.src}</cite>
             </Link>
-          </motion.div>
+          </div>
 
-          <motion.div {...fade(7)} className={styles.span2}><AdhkarNow compact /></motion.div>
+          <div className={styles.span2} data-reveal=""><AdhkarNow compact /></div>
         </div>
       </section>
 
@@ -319,7 +320,7 @@ export const HomeView = () => {
         <h2 className={styles.h2}>{t("home.explore")}</h2>
         <div className={styles.tiles} data-stagger>
           {tiles.map((x, i) => (
-            <motion.div key={x.href} className={styles.tileWrap} {...fade(i)}>
+            <div key={x.href} className={styles.tileWrap}>
               <Link href={x.href} className={`fx-card ${styles.tile}`} style={{ ["--h" as string]: x.hue, ["--m" as string]: x.meter }}>
                 <span className={styles.tBg} aria-hidden />
                 <x.icon className={styles.tGhost} strokeWidth={1} aria-hidden />
@@ -341,7 +342,7 @@ export const HomeView = () => {
                   <i className={styles.tMeter}><u /></i>
                 </div>
               </Link>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>

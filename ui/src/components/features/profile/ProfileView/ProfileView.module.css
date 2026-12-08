@@ -18,7 +18,11 @@
   border-radius: 50%;
   background: conic-gradient(from 0deg, var(--gold-500), transparent 30%, var(--emerald-300) 50%, transparent 70%, var(--gold-500));
   filter: blur(1px);
+  /* CSS (compositor) — 9bel framer rotate: JS f kol frame dima */
+  animation: haloSpin 18s linear infinite;
 }
+@keyframes haloSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .avatarHalo { animation: none; } }
 .avatar {
   position: absolute;
   inset: 0;

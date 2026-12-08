@@ -6,7 +6,7 @@
 //   - Sheet: l-qissa, l-ayat (rasm 'uthmani + tarjama), l-3ibar, sabi9 / lli mor
 // Tilifoun: khat 3la jenb (start), cartes 3ard kamel. PC: khat f l-west, cartes bdal bdal.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { motion } from "framer-motion";
 import { BookOpenCheck, ChevronLeft, ChevronRight, Crown, Lightbulb, MapPin, ScrollText, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Sheet } from "@/components/common/Sheet/Sheet";
@@ -16,9 +16,9 @@ import { ERAS, PROPHETS, Prophet } from "@/lib/qissas";
 import { ayaOf } from "@/lib/ayatText";
 import { stripTashkil } from "@/lib/asma";
 import { SURAHS, toArabicDigits } from "@/lib/quran";
-import { VP, sd } from "@/lib/reveal";
 import styles from "./QissasView.module.css";
 
+const FILL0: React.CSSProperties = { transform: "scaleY(0)" };
 const S = {
   kicker: { fr: "Récits des prophètes", en: "Stories of the prophets", ar: "قصص الأنبياء" },
   title: { fr: "Qiṣaṣ al-Anbiyâ'", en: "Qisas al-Anbiya'", ar: "قصص الأنبياء" },
@@ -62,9 +62,35 @@ export const QissasView = () => {
   const lineRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
 
-  // Khat d n-nour: kay-t3mmer 3la 7sab chHal tqrit mn t-timeline
-  const { scrollYProgress } = useScroll({ target: lineRef, offset: ["start 70%", "end 60%"] });
-  const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 28, mass: 0.4 });
+  // Khat d n-nour: kay-t3mmer 3la 7sab chHal tqrit mn t-timeline.
+  // 9bel: useScroll({ target }) + useSpring (framer) = layout + JS f kol frame. Daba: géométrie m-cachia
+  // (ResizeObserver) + transform wa7ed f rAF -> bla layout, bla render React.
+  const fillRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const line = lineRef.current, fill = fillRef.current;
+    if (!line || !fill) return;
+    let top = 0, h = 0, raf = 0;
+    const measure = () => {
+      let y = 0;
+      for (let n: HTMLElement | null = line; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+      top = y; h = line.offsetHeight;
+    };
+    const paint = () => {
+      raf = 0;
+      const vh = window.innerHeight, y0 = top - vh * 0.7, y1 = top + h - vh * 0.6;
+      const p = Math.min(1, Math.max(0, (window.scrollY - y0) / Math.max(1, y1 - y0)));
+      fill.style.transform = `scaleY(${p.toFixed(4)})`;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    const onResize = () => { measure(); onScroll(); };
+    const ro = new ResizeObserver(onResize);
+    ro.observe(line);
+    if (line.parentElement) ro.observe(line.parentElement);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    onResize();
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onResize); };
+  }, []);
 
   // Scroll-spy: l-7e9ba li f west l-écran
   useEffect(() => {
@@ -133,18 +159,17 @@ export const QissasView = () => {
 
       {/* ===== Timeline ===== */}
       <div className={styles.timeline} ref={lineRef}>
-        <span className={styles.line} aria-hidden><motion.i style={{ scaleY: fill }} /></span>
+        <span className={styles.line} aria-hidden><i ref={fillRef} style={FILL0} /></span>
         {groups.map(({ e, items }, gi) => (
           <section key={e.id} id={`era-${e.id}`} className={styles.era} style={{ "--h": e.hue } as React.CSSProperties}>
-            <motion.h2 className={styles.eraHead} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.5 }}>
+            <h2 className={styles.eraHead}>
               <span className={styles.eraNum}>{num(gi + 1)}</span>
               <span>{P(e.t)}</span>
-            </motion.h2>
+            </h2>
             {items.map(({ p, i }) => {
               const done = read.includes(p.id);
               return (
-                <motion.article key={p.id} className={`${styles.item} ${i % 2 ? styles.right : ""}`}
-                  initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={VP} transition={{ duration: 0.55, delay: sd(0.05), ease: [0.22, 1, 0.36, 1] }}>
+                <article key={p.id} className={`${styles.item} ${i % 2 ? styles.right : ""}`} data-reveal="">
                   <span className={`${styles.node} ${done ? styles.nodeDone : ""} ${p.ulul ? styles.nodeUlul : ""}`} aria-hidden>
                     <b className="quran-text">{stripTashkil(p.ar).replace("ال", "")[0]}</b>
                   </span>
@@ -164,7 +189,7 @@ export const QissasView = () => {
                     <span className={styles.teaser}>{P(p.story)}</span>
                     <span className={styles.go}>{P(S.open)} {lang === "ar" ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}</span>
                   </button>
-                </motion.article>
+                </article>
               );
             })}
           </section>

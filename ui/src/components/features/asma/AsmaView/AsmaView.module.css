@@ -97,7 +97,6 @@
   background:
     radial-gradient(100% 70% at 50% 0%, rgba(212, 175, 55, 0.1), transparent 65%),
     linear-gradient(170deg, rgba(9, 30, 40, 0.9), rgba(3, 10, 15, 0.95));
-  content-visibility: auto; contain-intrinsic-size: auto 150px;
   transition: transform 0.2s var(--ease-lux), border-color 0.25s;
 }
 .card:active { transform: scale(0.97); }

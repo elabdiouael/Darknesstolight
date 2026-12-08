@@ -50,7 +50,7 @@
 .timeline { --x: 22px; position: relative; padding-bottom: 10px; }
 .line { position: absolute; top: 0; bottom: 30px; inset-inline-start: calc(var(--x) - 1px); width: 2px; border-radius: 2px; background: rgba(236, 208, 138, 0.1); }
 .line i {
-  position: absolute; inset: 0; transform-origin: 50% 0; border-radius: inherit;
+  position: absolute; inset: 0; transform-origin: 50% 0; border-radius: inherit; will-change: transform;
   background: linear-gradient(180deg, #fff4d6, #d4af37 30%, #5fd3a0 55%, #7fb2ff 75%, #ecd08a);
   box-shadow: 0 0 10px rgba(255, 230, 160, 0.7);
 }
