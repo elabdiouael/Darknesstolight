@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import {
   ArrowUp, BookOpen, BookOpenText, Brain, Clock, Compass, CornerDownLeft, Flame, HandHeart, HeartHandshake, Home, LogOut, Quote, Search,
-  Sparkles, User, X, Orbit, ScrollText,
+  Sparkles, User, X, Orbit, ScrollText, Sparkle, Landmark,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -34,6 +34,8 @@ export const PAGES: { href: string; key: DictKey; icon: React.ElementType; tone:
   { href: "/salat", key: "nav.salat", icon: Clock, tone: "#7fb2ff", desc: "launch.d.salat" },
   { href: "/adhkar", key: "nav.adhkar", icon: HandHeart, tone: "#c79bff", desc: "launch.d.adhkar" },
   { href: "/dua", key: "nav.dua", icon: HeartHandshake, tone: "#ff9fb8", desc: "launch.d.dua" },
+  { href: "/asma", key: "nav.asma", icon: Sparkle, tone: "#ffe08a", desc: "launch.d.asma" },
+  { href: "/qissas", key: "nav.qissas", icon: Landmark, tone: "#9fd0ff", desc: "launch.d.qissas" },
   { href: "/profile", key: "nav.profile", icon: User, tone: "#ffc27a", desc: "launch.d.profile" },
 ];
 

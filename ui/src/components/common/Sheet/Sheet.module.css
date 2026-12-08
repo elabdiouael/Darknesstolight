@@ -1,0 +1,32 @@
+.root { position: fixed; inset: 0; z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
+.backdrop { position: absolute; inset: 0; background: rgba(1, 6, 10, 0.72); }
+.panel {
+  --tone: #d4af37;
+  position: relative;
+  width: 100%;
+  max-height: calc(100dvh - 44px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px 26px 0 0;
+  border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent);
+  border-bottom: none;
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent 62%),
+    linear-gradient(180deg, rgba(8, 24, 32, 0.985), rgba(3, 10, 14, 0.995));
+  box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.9), 0 -1px 0 rgba(255, 244, 214, 0.08) inset;
+  padding-bottom: env(safe-area-inset-bottom);
+  touch-action: pan-y;
+}
+.grabZone { flex: none; display: grid; place-items: center; height: 26px; cursor: grab; touch-action: none; }
+.grabZone span { width: 46px; height: 5px; border-radius: 5px; background: color-mix(in srgb, var(--tone) 55%, rgba(255, 255, 255, 0.2)); }
+.close { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 2; width: 36px; height: 36px; }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 22px; -webkit-overflow-scrolling: touch; }
+
+@media (min-width: 760px) {
+  .root { align-items: center; padding: 24px; }
+  .panel { width: min(620px, 100%); max-height: min(86vh, 860px); border-radius: 28px; border-bottom: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); }
+  .wide { width: min(760px, 100%); }
+  .grabZone { height: 14px; }
+  .grabZone span { display: none; }
+  .body { padding: 8px 28px 28px; }
+}

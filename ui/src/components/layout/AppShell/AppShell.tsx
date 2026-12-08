@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
-import { BookOpen, BookOpenText, Brain, User, Sparkles, Flame, HandHeart, Clock, HeartHandshake, Home, Command, ArrowUp } from "lucide-react";
+import { BookOpen, BookOpenText, Brain, User, Sparkles, Flame, HandHeart, Clock, HeartHandshake, Home, Command, ArrowUp, Sparkle, Landmark } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getToken } from "@/services/api/axiosConfig";
 import { Me, userService } from "@/services/api/khatmaService";
@@ -31,7 +31,7 @@ export const useMe = () => useContext(MeContext);
 const moodFor = (p: string) => {
   if (p === "/quran" || p.startsWith("/khatma/")) return { calm: true, star: true, still: true };
   if (p === "/home" || p === "/khatma") return { calm: false, star: false, still: false };
-  if (p === "/salat" || p === "/profile" || p === "/dua" || p.startsWith("/adhkar/")) return { calm: true, star: true, still: false };
+  if (p === "/salat" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas" || p.startsWith("/adhkar/")) return { calm: true, star: true, still: false };
   return { calm: false, star: true, still: false };
 };
 
@@ -121,6 +121,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
     { href: "/salat", label: t("nav.salat"), icon: Clock },
     { href: "/adhkar", label: t("nav.adhkar"), icon: HandHeart },
     { href: "/dua", label: t("nav.dua"), icon: HeartHandshake },
+    { href: "/asma", label: t("nav.asma"), icon: Sparkle },
+    { href: "/qissas", label: t("nav.qissas"), icon: Landmark },
     { href: "/profile", label: t("nav.profile"), icon: User },
   ];
 
