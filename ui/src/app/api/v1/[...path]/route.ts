@@ -3,7 +3,20 @@ import { NextRequest, NextResponse, connection } from "next/server";
 import { ApiError, checkPassword, handleApiError, hashPassword, requireUser, signToken } from "@/lib/server/auth";
 import { getDb, toDateStr, todayDateStr, toIso } from "@/lib/server/db";
 import { awardPointsAndCheckStreak } from "@/lib/server/gamification";
-import { planFor, reviewAyah, startFromSurahBeginning, summary, tasmia, today, updatePlan } from "@/lib/server/hifd";
+import {
+  deleteAllHifd,
+  deleteSurah,
+  planFor,
+  resetPlan,
+  resetSurah,
+  reviewAyah,
+  setSurahRange,
+  startFromSurahBeginning,
+  summary,
+  tasmia,
+  today,
+  updatePlan,
+} from "@/lib/server/hifd";
 import {
   activityKhatma,
   checkpointKhatma,
@@ -229,6 +242,22 @@ async function dispatch(req: NextRequest, path: string[]): Promise<NextResponse>
     if (path.length === 2 && s1 === "plan" && method === "PUT") {
       const body = await readJson(req);
       return jsonRes(await updatePlan(me.id, body));
+    }
+    if (path.length === 2 && s1 === "plan" && method === "DELETE") {
+      return jsonRes(await resetPlan(me.id));
+    }
+    if (path.length === 1 && method === "DELETE") {
+      return jsonRes(await deleteAllHifd(me.id));
+    }
+    if (path.length === 3 && s1 === "surah" && method === "PUT") {
+      const body = await readJson<{ fromAyah: number; toAyah: number }>(req);
+      return jsonRes(await setSurahRange(me.id, Number(s2), Number(body.fromAyah), Number(body.toAyah)));
+    }
+    if (path.length === 3 && s1 === "surah" && method === "DELETE") {
+      return jsonRes(await deleteSurah(me.id, Number(s2)));
+    }
+    if (path.length === 4 && s1 === "surah" && path[3] === "reset" && method === "POST") {
+      return jsonRes(await resetSurah(me.id, Number(s2)));
     }
   }
 

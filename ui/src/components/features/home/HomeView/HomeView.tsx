@@ -30,6 +30,7 @@ import { AdhkarNow } from "@/components/features/adhkar/AdhkarNow/AdhkarNow";
 import { AyahOfDay } from "@/components/features/khatma/AyahOfDay/AyahOfDay";
 import { levelOf } from "@/components/features/profile/ProfileDashboard/ProfileDashboard";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
+import { QuickSurahsButton, QuickSurahsShelf } from "@/components/features/home/QuickSurahs/QuickSurahs";
 import styles from "./HomeView.module.css";
 import { VP } from "@/lib/reveal";
 
@@ -169,6 +170,7 @@ export const HomeView = () => {
           </div>
           <div className={`${styles.ctas} ${styles.in}`} style={D(0.7)}>
             <Link href={latest ? `/khatma/${latest.id}` : "/khatma"} className="btn-gold"><BookOpen size={17} /> {latest ? t("home.continue") : t("home.noKhatma")}</Link>
+            <QuickSurahsButton />
             <Link href="/salat" className="btn-ghost"><Clock size={16} /> {t("nav.salat")}</Link>
           </div>
         </div>
@@ -231,6 +233,9 @@ export const HomeView = () => {
           ))}
         </div>
       </div>
+
+      {/* ===================== Accès rapide: souwar ===================== */}
+      <QuickSurahsShelf />
 
       {/* ===================== Bento dyal l-yawm ===================== */}
       <section>

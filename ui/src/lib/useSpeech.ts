@@ -27,6 +27,28 @@ const getCtor = (): RecCtor | null => {
 
 const noopSubscribe = () => () => {};
 
+/** Tilifoun / tablette: l-mic ma kay-t-9semch bin getUserMedia w SpeechRecognition
+ *  (iOS: l-reconnaissance ma kat-sma3 walo; Android: erreur "audio-capture") -> bla meter f tilifoun */
+const isTouchDevice = () =>
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+
+const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+
+/** Android Chrome (continuous): kol résultat kay-3awd l-ktaba li 9bel ("a", "a b", "a b c") -> n-dmjo bla tikrar */
+const mergeResults = (parts: string[]) => {
+  let acc = "";
+  for (const raw of parts) {
+    const tr = norm(raw);
+    if (!tr) continue;
+    if (!acc) { acc = tr; continue; }
+    if (tr.startsWith(acc)) acc = tr;          // résultat jdid kay-kemmel l-9dim
+    else if (acc.endsWith(tr)) continue;       // nefs l-9it3a m3awda
+    else acc = `${acc} ${tr}`;
+  }
+  return acc;
+};
+
 /** Wach l-navigateur kay-supporti l-reconnaissance vocale (Chrome, Edge, Safari) */
 export const useSpeechSupported = () => useSyncExternalStore(noopSubscribe, () => !!getCtor(), () => false);
 
@@ -47,6 +69,12 @@ export const useSpeech = ({ lang = "ar-SA", onText, onEnd }: Options) => {
   const raf = useRef(0);
   const levelEl = useRef<HTMLElement | null>(null);
   const handlers = useRef({ onText, onEnd });
+  /** L-user wqef b yeddo (machi silence) */
+  const userStop = useRef(false);
+  /** Ktaba dyal les sessions li salaw (restart automatique) */
+  const base = useRef("");
+  const restarts = useRef(0);
+  const pulse = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { handlers.current = { onText, onEnd }; });
 
@@ -87,50 +115,95 @@ export const useSpeech = ({ lang = "ar-SA", onText, onEnd }: Options) => {
   }, []);
 
   const stop = useCallback(() => {
+    userStop.current = true;
     rec.current?.stop();
     stopMeter();
   }, [stopMeter]);
 
-  const start = useCallback(() => {
+  // Tilifoun: bla meter 7a9i -> "nabda" sghira f kol kelma tsem3at
+  const bump = useCallback(() => {
+    const el = levelEl.current;
+    if (!el) return;
+    el.style.setProperty("--lvl", "0.7");
+    if (pulse.current) clearTimeout(pulse.current);
+    pulse.current = setTimeout(() => el.style.setProperty("--lvl", "0.12"), 260);
+  }, []);
+
+  const relaunch = useRef<(first: boolean) => void>(() => {});
+  const launch = useCallback((first: boolean) => {
     const Ctor = getCtor();
-    if (!Ctor) { setError("other"); return; }
-    rec.current?.abort();
-    setError(null);
+    if (!Ctor) { setError("other"); handlers.current.onEnd(); return; }
+    const touch = isTouchDevice();
     const r = new Ctor();
     r.lang = lang;
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
+    let fatal = false;
+    let gotText = false;
     r.onresult = (e) => {
-      let text = "";
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript + " ";
-      handlers.current.onText(text.trim());
+      const parts: string[] = [];
+      for (let i = 0; i < e.results.length; i++) parts.push(e.results[i][0].transcript);
+      const cur = mergeResults(parts);
+      if (cur) gotText = true;
+      handlers.current.onText(norm(`${base.current} ${cur}`));
+      if (touch) bump();
+      // Session jdida (ba3d restart) kat-bda mn s-sifr: n-7fdo ach tsem3 f base f onend
+      (r as unknown as { _txt?: string })._txt = cur;
     };
     r.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "network" || e.error === "audio-capture") fatal = true;
       setError(e.error === "not-allowed" || e.error === "service-not-allowed" ? "denied"
         : e.error === "network" ? "network" : e.error === "no-speech" ? "nospeech" : e.error === "aborted" ? null : "other");
     };
     r.onend = () => {
+      if (rec.current !== r) return;
+      const txt = (r as unknown as { _txt?: string })._txt ?? "";
+      if (txt) base.current = norm(`${base.current} ${txt}`);
+      // Tilifoun (Android / iOS) kay-wqef l-reconnaissance mor chwiya d s-silence wakha continuous:
+      // ila l-user ma wqefch b yeddo -> n-kemlo f nefs t-tasmi3 (max 6 merrat)
+      if (!userStop.current && !fatal && restarts.current < 6 && (gotText || restarts.current < 2)) {
+        restarts.current += 1;
+        try { relaunch.current(false); return; } catch { /* kan-sdo t7t */ }
+      }
+      rec.current = null;
       setListening(false);
       stopMeter();
-      if (rec.current === r) rec.current = null;
       handlers.current.onEnd();
     };
     rec.current = r;
-    try {
-      r.start();
+    r.start();
+    if (first) {
       setListening(true);
-      startMeter();
+      // Meter 7a9i ghir f PC (f tilifoun kay-khte9 l-mic mn l-reconnaissance)
+      if (!touch) startMeter();
+      else levelEl.current?.style.setProperty("--lvl", "0.12");
+    }
+  }, [lang, startMeter, stopMeter, bump]);
+  useEffect(() => { relaunch.current = launch; }, [launch]);
+
+  const start = useCallback(() => {
+    const old = rec.current;
+    rec.current = null;
+    if (old) { old.onend = null; old.abort(); }
+    setError(null);
+    userStop.current = false;
+    base.current = "";
+    restarts.current = 0;
+    try {
+      launch(true);
     } catch {
       setError("other");
+      setListening(false);
     }
-  }, [lang, startMeter, stopMeter]);
+  }, [launch]);
 
   // Cleanup mli l-composant kaytsedd
   useEffect(() => () => {
     const r = rec.current;
     rec.current = null;
     if (r) { r.onend = null; r.abort(); }
+    if (pulse.current) clearTimeout(pulse.current);
     stopMeter();
   }, [stopMeter]);
 

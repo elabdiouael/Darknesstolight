@@ -3,7 +3,7 @@
 // Configuration dyal l-programme dyal l-mouraja3a: tari9a (SM-2 / Manzil), preset, w kol réglage b slider
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Brain, Check, Layers, Loader2 } from "lucide-react";
+import { Brain, Check, Layers, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { Modal } from "@/components/common/Modal/Modal";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -13,14 +13,14 @@ import { HifdMethod, HifdPlan, HifdPreset, hifdService } from "@/services/api/kh
 import styles from "./HifdPlanModal.module.css";
 import { sd } from "@/lib/reveal";
 
-interface Props { open: boolean; plan: HifdPlan; onClose: () => void; onSaved: (p: HifdPlan) => void }
+interface Props { open: boolean; plan: HifdPlan; onClose: () => void; onSaved: (p: HifdPlan) => void; onWiped?: () => void }
 
-export const HifdPlanModal = ({ open, plan, onClose, onSaved }: Props) => {
+export const HifdPlanModal = ({ open, plan, onClose, onSaved, onWiped }: Props) => {
   const { t } = useI18n();
   return (
     <Modal open={open} onClose={onClose} title={t("plan.title")} width={680}>
       {/* key: form jdida b l-plan l-7ali kol merra t-t7el */}
-      {open && <PlanForm key={JSON.stringify(plan)} plan={plan} onClose={onClose} onSaved={onSaved} />}
+      {open && <PlanForm key={JSON.stringify(plan)} plan={plan} onClose={onClose} onSaved={onSaved} onWiped={onWiped} />}
     </Modal>
   );
 };
@@ -38,7 +38,7 @@ const SLIDERS: { key: NumKey; min: number; max: number; step: number; only?: Hif
   { key: "manzilDays", min: 3, max: 30, step: 1, only: "MANZIL" },
 ];
 
-const PlanForm = ({ plan, onClose, onSaved }: Omit<Props, "open">) => {
+const PlanForm = ({ plan, onClose, onSaved, onWiped }: Omit<Props, "open">) => {
   const { t } = useI18n();
   const toast = useToast();
   const [p, setP] = useState<HifdPlan>(plan);
@@ -62,6 +62,28 @@ const PlanForm = ({ plan, onClose, onSaved }: Omit<Props, "open">) => {
     } finally {
       setBusy(false);
     }
+  };
+
+  // Zone sensible: rjou3 l-i3dadat l-asliya, w m7i l-7ifd kaml (b jouj d l-clics)
+  const [armed, setArmed] = useState(false);
+  const resetDefaults = async () => {
+    setBusy(true);
+    try {
+      const fresh = await hifdService.resetPlan();
+      onSaved(fresh);
+      toast(t("plan.reset.done"));
+      onClose();
+    } catch { toast(t("common.error"), "error"); } finally { setBusy(false); }
+  };
+  const wipe = async () => {
+    if (!armed) { setArmed(true); return; }
+    setBusy(true);
+    try {
+      await hifdService.removeAll();
+      toast(t("plan.wipe.done"));
+      onWiped?.();
+      onClose();
+    } catch { toast(t("common.error"), "error"); } finally { setBusy(false); setArmed(false); }
   };
 
   const ladder = previewIntervals(p);
@@ -123,6 +145,20 @@ const PlanForm = ({ plan, onClose, onSaved }: Omit<Props, "open">) => {
       <button className="btn-gold" onClick={save} disabled={busy} style={{ width: "100%" }}>
         {busy ? <Loader2 size={18} className="spin-anim" /> : <Check size={18} />} {t("common.save")}
       </button>
+
+      <div className={styles.danger}>
+        <span className={styles.label}>{t("plan.danger")}</span>
+        <div className={styles.dRow}>
+          <div><strong>{t("plan.reset")}</strong><small>{t("plan.reset.desc")}</small></div>
+          <button type="button" className="btn-ghost" onClick={resetDefaults} disabled={busy}><RotateCcw size={15} /> {t("plan.reset")}</button>
+        </div>
+        <div className={styles.dRow}>
+          <div><strong>{t("plan.wipe")}</strong><small>{t("plan.wipe.desc")}</small></div>
+          <button type="button" className={`${styles.wipe} ${armed ? styles.armed : ""}`} onClick={wipe} disabled={busy} onBlur={() => setArmed(false)}>
+            <Trash2 size={15} /> {armed ? t("plan.wipe.confirm") : t("plan.wipe")}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

@@ -123,7 +123,8 @@
 .more { font-size: 0.75rem; color: var(--text-dim); align-self: center; }
 
 .surahGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.surahCard { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: var(--radius-lg); }
+.surahCard { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: var(--radius-lg); align-self: start; }
+.cardMain { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ringPct { font-size: 0.78rem; font-weight: 800; color: var(--ivory); }
 .sInfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .sInfo strong { color: var(--ivory); }
@@ -161,4 +162,79 @@
 @media (max-width: 640px) {
   .groups { grid-template-columns: 1fr; gap: 10px; }
   .chips { max-height: 132px; }
+}
+
+/* ---------- Entraînements ---------- */
+.workouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.work {
+  --tone: #5fd3a0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; text-align: start;
+  border-radius: var(--radius-lg); color: var(--ivory);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 14%, transparent), rgba(0, 0, 0, 0.25));
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  transition: transform 0.3s var(--ease-lux), border-color 0.3s;
+}
+.work strong { font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.work strong em { font-style: normal; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); }
+.work small { font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+.work:disabled { opacity: 0.45; cursor: not-allowed; }
+.wIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); margin-bottom: 4px; }
+.workAdd { border-style: dashed; }
+@media (hover: hover) and (pointer: fine) {
+  .work:not(:disabled):hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--tone) 60%, transparent); }
+}
+.work:not(:disabled):active { transform: scale(0.98); }
+
+/* ---------- Liste: couverture, ba7t, filtres ---------- */
+.headCount { font-size: 0.9rem; font-family: var(--font-ui, inherit); color: var(--text-dim); margin-inline-start: 6px; }
+.coverage { display: flex; align-items: center; gap: 12px; margin: -6px 0 14px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.covBar { position: relative; flex: 0 0 140px; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.07); }
+.covBar i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #5fd3a0, #ecd08a); }
+:global(html[dir="rtl"]) .covBar i { transform-origin: right; }
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.search {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 44px; border-radius: 14px;
+  color: var(--text-muted); background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-glass);
+}
+.search:focus-within { border-color: var(--border-gold); }
+.search input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; color: var(--ivory); font-size: 16px; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--text-muted); background: rgba(255, 255, 255, 0.06); }
+.sortSel { flex: 0 0 210px; }
+.filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; padding-bottom: 2px; }
+.filters::-webkit-scrollbar { display: none; }
+.fChip {
+  flex-shrink: 0; padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-glass); transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.fOn { color: #0b1a12; background: #5fd3a0; border-color: transparent; }
+.noMatch { padding: 22px; text-align: center; color: var(--text-muted); border-radius: var(--radius-lg); }
+
+/* ---------- Actions dyal kol sourate ---------- */
+.cardOpen { border-color: var(--border-gold); }
+.moreOn { color: var(--gold-100); border-color: var(--border-gold); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-glass); animation: actIn 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes actIn { from { opacity: 0; transform: translateY(-4px); } }
+.act, .danger {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; min-height: 38px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+  color: var(--ivory); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-glass); transition: background-color 0.2s, border-color 0.2s;
+}
+@media (hover: hover) and (pointer: fine) { .act:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--border-gold); } }
+.actDanger { color: #ffb4a8; border-color: rgba(255, 157, 143, 0.35); }
+.danger { color: #1a0703; background: #ff9d8f; border-color: transparent; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+.confirm > span { flex: 1 1 100%; font-size: 0.85rem; font-weight: 700; color: #ffb4a8; }
+@media (prefers-reduced-motion: reduce) { .actions { animation: none; } .work { transition: none; } }
+
+@media (max-width: 960px) { .workouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .workouts { gap: 10px; }
+  .work { padding: 14px; }
+  .work small { font-size: 0.74rem; }
+  .toolbar { flex-wrap: wrap; }
+  .search, .sortSel { flex: 1 1 100%; }
+  .covBar { flex-basis: 90px; }
+  /* L-bouton "zid" kayn deja f Entraînements, foq mbachra */
+  .addHead { display: none; }
+  .cardMain { gap: 12px; }
 }

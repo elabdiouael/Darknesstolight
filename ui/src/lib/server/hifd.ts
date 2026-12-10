@@ -30,6 +30,8 @@ export interface HifdSurahDto {
   count: number;
   due: number;
   avgScore: number | null;
+  /** Ayat li l-score l-akhir dyalhom ta7t 80% (bach n-rkzo 3lihom) */
+  weak: number[];
 }
 
 export interface ReviewResultDto {
@@ -171,7 +173,8 @@ export async function summary(userId: number): Promise<HifdSurahDto[]> {
     const due = list.filter((r) => r.nextReviewDate <= today).length;
     const scored = list.filter((r) => r.lastScore != null).map((r) => r.lastScore as number);
     const avgScore = scored.length > 0 ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null;
-    out.push({ surah, fromAyah, toAyah, count: list.length, due, avgScore });
+    const weak = list.filter((r) => r.lastScore != null && r.lastScore < 80).map((r) => r.ayahNumber);
+    out.push({ surah, fromAyah, toAyah, count: list.length, due, avgScore, weak });
   }
   return out;
 }
@@ -417,4 +420,69 @@ export async function tasmia(
     points,
     totalPoints: updatedUser.nourPoints,
   };
+}
+
+/* ── Gestion dyal l-programme: 7ded / beddel / 3awed / m7i ── */
+
+/** Kay-7ded l-ayat dyal sourate f [fromAyah..toAyah]: kay-m7i li bra w kay-zid li na9sin (l-ta9dim dyal li b9aw kaytsjjel). */
+export async function setSurahRange(userId: number, surah: number, fromAyah: number, toAyah: number): Promise<HifdSurahDto> {
+  checkAyah(surah, fromAyah);
+  checkAyah(surah, toAyah);
+  if (fromAyah > toAyah) throw new ApiError(400, "Invalid range");
+  const sql = await getDb();
+  const today = todayDateStr();
+  await sql`
+    DELETE FROM hifd_records
+    WHERE user_id = ${userId} AND surah_number = ${surah}
+      AND (ayah_number < ${fromAyah} OR ayah_number > ${toAyah})
+  `;
+  await sql`
+    INSERT INTO hifd_records (user_id, surah_number, ayah_number, next_review_date, memorized_at)
+    SELECT ${userId}, ${surah}, g.a, ${today}::date, ${today}::date
+    FROM generate_series(${fromAyah}, ${toAyah}) AS g(a)
+    ON CONFLICT (user_id, surah_number, ayah_number) DO NOTHING
+  `;
+  const found = (await summary(userId)).find((s) => s.surah === surah);
+  if (!found) throw new ApiError(500, "Failed to update surah");
+  return found;
+}
+
+/** Kay-m7i sourate kamla mn l-7ifd. */
+export async function deleteSurah(userId: number, surah: number): Promise<{ deleted: number }> {
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) throw new ApiError(400, "Invalid surah");
+  const sql = await getDb();
+  const rows = await sql`
+    DELETE FROM hifd_records WHERE user_id = ${userId} AND surah_number = ${surah} RETURNING id
+  `;
+  return { deleted: rows.length };
+}
+
+/** Kay-rejje3 l-moraja3a dyal sourate mn l-bdya (kolchi due lyoum), bla ma ytmse7 l-7ifd. */
+export async function resetSurah(userId: number, surah: number): Promise<HifdSurahDto> {
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114) throw new ApiError(400, "Invalid surah");
+  const sql = await getDb();
+  const today = todayDateStr();
+  await sql`
+    UPDATE hifd_records
+    SET repetitions = 0, ease_factor = 2.5, interval_days = 0,
+        next_review_date = ${today}::date, last_score = NULL
+    WHERE user_id = ${userId} AND surah_number = ${surah}
+  `;
+  const found = (await summary(userId)).find((s) => s.surah === surah);
+  if (!found) throw new ApiError(404, "Surah not found");
+  return found;
+}
+
+/** Kay-rejje3 l-programme l-i3dadat l-asliya. */
+export async function resetPlan(userId: number): Promise<HifdPlanDto> {
+  const sql = await getDb();
+  await sql`DELETE FROM hifd_plans WHERE user_id = ${userId}`;
+  return planFor(userId);
+}
+
+/** Kay-m7i l-7ifd kamel (ga3 s-souwar). */
+export async function deleteAllHifd(userId: number): Promise<{ deleted: number }> {
+  const sql = await getDb();
+  const rows = await sql`DELETE FROM hifd_records WHERE user_id = ${userId} RETURNING id`;
+  return { deleted: rows.length };
 }

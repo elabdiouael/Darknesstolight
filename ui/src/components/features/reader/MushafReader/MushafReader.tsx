@@ -1,5 +1,6 @@
 "use client";
 
+import { GOTO_KEY } from "@/lib/quranGoto";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -192,10 +193,22 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
   const [freeStart] = useState<Pos | null>(() => {
     if (khatmaId) return null;
     try {
+      // Lien direct (/quran?s=67&a=1, mn l-accès rapide f l-accueil) kay-ghleb 3la l-blassa l-9dima
+      const goto = validPos(JSON.parse(sessionStorage.getItem(GOTO_KEY) ?? "null"));
+      if (goto) return goto;
+      const q = new URLSearchParams(window.location.search);
+      const fromUrl = q.has("s") ? validPos({ surah: Number(q.get("s")), ayah: Number(q.get("a") ?? 1) }) : null;
+      if (fromUrl) return fromUrl;
       const pos = (JSON.parse(localStorage.getItem("ltd.reader.pos") ?? "{}") as typeof NO_POS)[FREE_KEY];
       return validPos(pos) ?? validPos(JSON.parse(localStorage.getItem(MARK_KEY) ?? "null")) ?? { surah: 1, ayah: 1 };
     } catch { return { surah: 1, ayah: 1 }; }
   });
+  // N-n9iw l-URL mn ba3d ma 9rinah: refresh ykemmel mn l-blassa l-jdida, machi mn l-lien
+  useEffect(() => {
+    if (khatmaId) return;
+    try { sessionStorage.removeItem(GOTO_KEY); } catch { /* ignore */ }
+    if (window.location.search.includes("s=")) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [khatmaId]);
   const { t, lang, surahName, surahMeaning } = useI18n();
   const { refreshMe } = useMe();
   const toast = useToast();

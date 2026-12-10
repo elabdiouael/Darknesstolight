@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, LayoutList, RotateCcw, Settings2, Share2, Sparkles, Square, BookOpenText, Pencil, Orbit,
+  ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Heart, LayoutList, RotateCcw, Settings2, Share2, Sparkles, Square, BookOpenText, Pencil, Orbit, Plus,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/components/common/Toast/Toast";
@@ -64,7 +64,9 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
   const all = useAllCategories();
   const p = progress.catProgress(cat);
   const allDone = p.pct >= 100;
-  const Icon = CATEGORY_ICONS[cat.icon];
+  const Icon = CATEGORY_ICONS[cat.icon] ?? Sparkles;
+  // Catégorie perso khawya (ba9i ma tzad fiha 7ta dhikr): 9bel kant kat-crashi l-page (items[0] undefined)
+  const empty = n === 0;
 
   const go = (to: number) => {
     if (to < 0 || to >= n || to === idx) return;
@@ -146,7 +148,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
         <div className={styles.headRow}>
           <Link href="/adhkar" className={styles.back}><ArrowLeft size={16} /> {t("adhkar.back")}</Link>
           <div className={styles.headTools}>
-            <button className={`btn-gold ${styles.focus3d}`} onClick={() => setSanctuaryOpen(true)} title={t("focus.kicker")}>
+            <button className={`btn-gold ${styles.focus3d}`} onClick={() => setSanctuaryOpen(true)} title={t("focus.kicker")} disabled={empty}>
               <Orbit size={15} /> <span><bdi dir="ltr">3D</bdi> {t("focus.kicker")}</span>
             </button>
             <div className={styles.seg}>
@@ -204,7 +206,15 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
         )}
       </AnimatePresence>
 
-      {prefs.view === "focus" ? (
+      {empty ? (
+        <div className={`glass-panel ${styles.notFound}`}>
+          <BookOpenText size={28} />
+          <p>{t("custom.emptyCat")}</p>
+          {isCustom(cat) && (
+            <button className="btn-gold" onClick={() => setEditing(true)}><Plus size={16} /> {t("custom.addDhikr")}</button>
+          )}
+        </div>
+      ) : prefs.view === "focus" ? (
         <>
           {/* Chips: dhikr b dhikr */}
           <div className={styles.chips}>
@@ -250,7 +260,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
       )}
 
       {/* ===== Sanctuaire 3D Focus ===== */}
-      <FocusSanctuary3D
+      {!empty && <FocusSanctuary3D
         open={sanctuaryOpen}
         mode="dua"
         title={pick(cat.title, lang)}
@@ -265,7 +275,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
         onPrev={idx > 0 ? () => go(idx - 1) : undefined}
         onNext={idx < n - 1 ? () => go(idx + 1) : undefined}
         onClose={() => setSanctuaryOpen(false)}
-      />
+      />}
     </div>
   );
 };

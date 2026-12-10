@@ -28,7 +28,7 @@ export interface Activity {
   createdAt: string;
 }
 
-export interface HifdSurah { surah: number; fromAyah: number; toAyah: number; count: number; due: number; avgScore: number | null }
+export interface HifdSurah { surah: number; fromAyah: number; toAyah: number; count: number; due: number; avgScore: number | null; weak?: number[] }
 
 export type HifdMethod = "SM2" | "MANZIL";
 export type HifdPreset = "INTENSIVE" | "BALANCED" | "LIGHT" | "CUSTOM";
@@ -82,6 +82,12 @@ export const hifdService = {
   today: async () => (await apiClient.get<HifdToday>("/hifd/today")).data,
   plan: async () => (await apiClient.get<HifdPlan>("/hifd/plan")).data,
   updatePlan: async (plan: HifdPlan) => (await apiClient.put<HifdPlan>("/hifd/plan", plan)).data,
+  resetPlan: async () => (await apiClient.delete<HifdPlan>("/hifd/plan")).data,
+  setRange: async (surah: number, fromAyah: number, toAyah: number) =>
+    (await apiClient.put<HifdSurah>(`/hifd/surah/${surah}`, { fromAyah, toAyah })).data,
+  removeSurah: async (surah: number) => { await apiClient.delete(`/hifd/surah/${surah}`); },
+  resetSurah: async (surah: number) => (await apiClient.post<HifdSurah>(`/hifd/surah/${surah}/reset`)).data,
+  removeAll: async () => { await apiClient.delete("/hifd"); },
 };
 
 export interface Khatira { id: number; surah: number; ayah: number; content: string; createdAt: string }

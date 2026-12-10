@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useNourHold } from "@/lib/three/useNourHold";
@@ -14,7 +15,11 @@ interface ModalProps {
   width?: number;
 }
 
+const noopSub = () => () => {};
+
 export const Modal = ({ open, onClose, title, children, width = 520 }: ModalProps) => {
+  // Portal f body: bla hakka l-dock dyal t-tilifoun (z-index 60, barra l-contexte dyal <main>) kay-ghetti l-pied dyal l-modal
+  const mounted = useSyncExternalStore(noopSub, () => true, () => false);
   useNourHold(open);
   useEffect(() => {
     if (!open) return;
@@ -25,7 +30,8 @@ export const Modal = ({ open, onClose, title, children, width = 520 }: ModalProp
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [open, onClose]);
 
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -57,6 +63,7 @@ export const Modal = ({ open, onClose, title, children, width = 520 }: ModalProp
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };
