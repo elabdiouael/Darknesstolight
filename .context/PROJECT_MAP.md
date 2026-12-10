@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-08 17:28 · 47 files · ~14,679 tokens_
+_llm_extractor v3.0 · 2026-12-10 18:36 · 46 files · ~13,560 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 78, ts 55, css 50, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** tsx 81, ts 56, css 52, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -49,8 +49,8 @@ Darknesstolight/
             KhatmaController.java [sig]
             KhawatirController.java [sig]
             MeController.java [sig]
-            ProgressController.java [sig]
             QuranController.java [sig]
+            ProgressController.java [omitted]
           dto/
             KhatmaDtos.java
             QuranResponseDto.java
@@ -89,7 +89,7 @@ Darknesstolight/
     public/ (2 files omitted)
     src/
       app/
-        (app)/ (15 files omitted)
+        (app)/ (16 files omitted)
         api/v1/[...path]/ (1 files omitted)
         auth/ (1 files omitted)
         layout.tsx
@@ -97,9 +97,9 @@ Darknesstolight/
         globals.css [omitted]
         manifest.ts [omitted]
         providers.tsx [omitted]
-      components/ (107 files omitted)
+      components/ (111 files omitted)
       i18n/ (2 files omitted)
-      lib/ (46 files omitted)
+      lib/ (47 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -435,148 +435,6 @@ public class MeController {
 
     @GetMapping
     public MeDto me() { … }
-}
-```
-
-### api/src/main/java/com/darktolight/api/controllers/ProgressController.java · signatures only
-```java
-@RestController
-@RequestMapping("/api/v1/progress")
-@RequiredArgsConstructor
-public class ProgressController {
-
-    private final ProgressService progressService;
-    private final HifdService hifdService;
-    private final UserRepository userRepository;
-    private final KhatmaRepository khatmaRepository;
-    private final DuoKhatmaRoomRepository duoRoomRepository;
-    private final KhawatirRepository khawatirRepository;
-    private final HifdRecordRepository hifdRecordRepository;
-
-    private User getAuthenticatedUser(Authentication auth) { … }
-
-    @GetMapping("/me")
-    public ResponseEntity<DashboardResponseDto> getMyDashboard(Authentication auth) { … }
-
-    @PostMapping("/khatma/update")
-    public ResponseEntity<String> updatePersonalKhatma(
-            Authentication auth,
-            @RequestBody UpdateKhatmaRequest req) { … }
-
-    @PostMapping("/duo/create")
-    public ResponseEntity<String> createDuoRoom(Authentication auth) { … }
-
-    @PostMapping("/duo/join")
-    public ResponseEntity<String> joinDuoRoom(Authentication auth, @RequestBody JoinDuoRequest req) { … }
-
-    @PostMapping("/duo/{roomCode}/update")
-    public ResponseEntity<String> updateDuoProgress(
-            Authentication auth,
-            @PathVariable String roomCode,
-            @RequestBody UpdateKhatmaRequest req) { … }
-
-    @PostMapping("/khawatir/add")
-    public ResponseEntity<KhawatirDto> addKhawatir(
-            Authentication auth,
-            @RequestBody AddKhawatirRequest req) { … }
-
-    @DeleteMapping("/khawatir/{id}")
-    public ResponseEntity<String> deleteKhawatir(Authentication auth, @PathVariable Long id) { … }
-
-    @PostMapping("/hifd/review")
-    public ResponseEntity<HifdDto> reviewHifd(
-            Authentication auth,
-            @RequestBody ReviewHifdRequest req) { … }
-
-    @DeleteMapping("/hifd/{id}")
-    public ResponseEntity<String> deleteHifd(Authentication auth, @PathVariable Long id) { … }
-
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class DashboardResponseDto {
-        private Long userId;
-        private String username;
-        private Integer nourPoints;
-        private Integer currentStreak;
-        private KhatmaDto activeKhatma;
-        private List<DuoRoomDto> duoRooms;
-        private List<KhawatirDto> khawatir;
-        private List<HifdDto> hifdRecords;
-    }
-
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class KhatmaDto {
-        private Long id;
-        private Integer currentSurah;
-        private Integer currentAyah;
-    }
-
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class DuoRoomDto {
-        private Long id;
-        private String roomCode;
-        private String creatorUsername;
-        private String partnerUsername;
-        private Integer currentSurah;
-        private Integer currentAyah;
-        private String lastReadBy;
-    }
-
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class KhawatirDto {
-        private Long id;
-        private Integer surahNumber;
-        private Integer ayahNumber;
-        private String content;
-        private LocalDateTime createdAt;
-    }
-
-    @Data
-    @AllArgsConstructor
-    @NoArgsConstructor
-    public static class HifdDto {
-        private Long id;
-        private Integer surahNumber;
-        private Integer ayahNumber;
-        private Integer repetitions;
-        private Integer intervalDays;
-        private Float easeFactor;
-        private LocalDate nextReviewDate;
-        private boolean dueToday;
-    }
-
-    @Data
-    public static class UpdateKhatmaRequest {
-        private int surah;
-        private int ayah;
-        private int ayahsRead;
-    }
-
-    @Data
-    public static class JoinDuoRequest {
-        private String roomCode;
-    }
-
-    @Data
-    public static class AddKhawatirRequest {
-        private int surah;
-        private int ayah;
-        private String content;
-    }
-
-    @Data
-    public static class ReviewHifdRequest {
-        private int surah;
-        private int ayah;
-        private int quality;
-    }
 }
 ```
 
@@ -1529,7 +1387,7 @@ export interface Activity {
   createdAt: string;
 }
 
-export interface HifdSurah { surah: number; fromAyah: number; toAyah: number; count: number; due: number; avgScore: number | null }
+export interface HifdSurah { surah: number; fromAyah: number; toAyah: number; count: number; due: number; avgScore: number | null; weak?: number[] }
 
 export type HifdMethod = "SM2" | "MANZIL";
 export type HifdPreset = "INTENSIVE" | "BALANCED" | "LIGHT" | "CUSTOM";
@@ -1583,6 +1441,12 @@ export const hifdService = {
   today: async () => ( … ).data,
   plan: async () => ( … ).data,
   updatePlan: async (plan: HifdPlan) => ( … ).data,
+  resetPlan: async () => ( … ).data,
+  setRange: async (surah: number, fromAyah: number, toAyah: number) =>
+    ( … ).data,
+  removeSurah: async (surah: number) => { … },
+  resetSurah: async (surah: number) => ( … ).data,
+  removeAll: async () => { … },
 };
 
 export interface Khatira { id: number; surah: number; ayah: number; content: string; createdAt: string }
@@ -1599,4 +1463,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 194 files — see `[omitted]` in Structure
+- omitted (budget): 201 files — see `[omitted]` in Structure
