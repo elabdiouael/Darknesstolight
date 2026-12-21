@@ -1,12 +1,15 @@
 "use client";
 
-// Style dyal l-misbaha (3D Sanctuaire + cadran 2D): 10 anwa3 dyal t-tasabi7, w kol nou3 b l-lon dyalo, + 8 ambiances.
+// Style dyal l-misbaha (3D Sanctuaire + cadran 2D): 21 nou3 dyal t-tasabi7, w kol nou3 b l-lon dyalo, + 8 ambiances.
 // Kay-t-sejjel f l-portable (localStorage) — kol nou3 kay-tfekker l-lon li khtariti lih.
 import type React from "react";
 import { useCallback } from "react";
 import { useLocalState } from "./localStore";
+import { POSES, type StrandPose } from "./misbaha/strand";
+import { SURFACES, type SurfaceId } from "./misbaha/surfaces";
 
-export type BeadKind = "gem" | "amber" | "wood" | "crystal" | "pearl" | "coral" | "silver" | "star" | "cube" | "glow" | "hilal" | "kawkab" | "almas";
+export type BeadKind = "gem" | "amber" | "wood" | "crystal" | "pearl" | "coral" | "silver" | "star" | "cube" | "glow" | "hilal" | "kawkab" | "almas"
+  | "aqeeq" | "melon" | "zellige" | "qubba" | "fanous" | "ward" | "qatra" | "filigree";
 
 export interface BeadSwatch {
   color: string;
@@ -152,6 +155,86 @@ export const BEAD_KINDS: BeadKindDef[] = [
       { color: "#9b6bff", name: { fr: "Améthyste", en: "Amethyst", ar: "جمشت" } },
     ],
   },
+  {
+    id: "aqeeq", // 3a9i9: barmil m-sqol b tabaqat
+    swatches: [
+      { color: "#a8341a", name: { fr: "Cornaline", en: "Carnelian", ar: "عقيق أحمر" } },
+      { color: "#5a3a86", name: { fr: "Violette", en: "Violet", ar: "بنفسجي" } },
+      { color: "#2f6f5e", name: { fr: "Mousse", en: "Moss", ar: "أخضر" } },
+      { color: "#c98a3c", name: { fr: "Miel", en: "Honey", ar: "عسلي" } },
+      { color: "#3a4250", name: { fr: "Grise", en: "Grey", ar: "رمادي" } },
+    ],
+  },
+  {
+    id: "melon", // 7abba m-fel9a b dlou3
+    swatches: [
+      { color: "#1f7fa8", name: { fr: "Turquoise", en: "Turquoise", ar: "فيروزي" } },
+      { color: "#1a7a4a", name: { fr: "Jade", en: "Jade", ar: "يشم" } },
+      { color: "#b0283c", name: { fr: "Grenade", en: "Pomegranate", ar: "رماني" } },
+      { color: "#d9a441", name: { fr: "Safran", en: "Saffron", ar: "زعفراني" } },
+      { color: "#ece4d4", name: { fr: "Ivoire", en: "Ivory", ar: "عاجي" } },
+    ],
+  },
+  {
+    id: "zellige", // Mwechour m-tmen b njoum dhab
+    swatches: [
+      { color: "#1450a0", name: { fr: "Bleu Fès", en: "Fez blue", ar: "أزرق فاسي" } },
+      { color: "#0c7a55", name: { fr: "Vert Meknès", en: "Meknes green", ar: "أخضر مكناسي" } },
+      { color: "#e8dfca", name: { fr: "Blanc", en: "White", ar: "أبيض" } },
+      { color: "#7a1f2a", name: { fr: "Bordeaux", en: "Burgundy", ar: "خمري" } },
+      { color: "#1b1d24", name: { fr: "Noir", en: "Black", ar: "أسود" } },
+    ],
+  },
+  {
+    id: "qubba", // Qobba dyal l-masjid
+    swatches: [
+      { color: "#168a5c", name: { fr: "Dôme vert", en: "Green dome", ar: "القبة الخضراء" } },
+      { color: "#1f8fb0", name: { fr: "Turquoise", en: "Turquoise", ar: "فيروزية" } },
+      { color: "#c9962e", name: { fr: "Dorée", en: "Golden", ar: "ذهبية" } },
+      { color: "#e6e2da", name: { fr: "Marbre", en: "Marble", ar: "رخامية" } },
+      { color: "#24408e", name: { fr: "Nuit", en: "Night", ar: "ليلية" } },
+    ],
+  },
+  {
+    id: "fanous", // Fanous kay-dwi
+    swatches: [
+      { color: "#ff9a2e", name: { fr: "Flamme", en: "Flame", ar: "لهب" } },
+      { color: "#ff4a4a", name: { fr: "Rubis", en: "Ruby", ar: "ياقوتي" } },
+      { color: "#36d69a", name: { fr: "Menthe", en: "Mint", ar: "نعناعي" } },
+      { color: "#4aa8ff", name: { fr: "Azur", en: "Azure", ar: "سماوي" } },
+      { color: "#c07aff", name: { fr: "Lilas", en: "Lilac", ar: "ليلكي" } },
+    ],
+  },
+  {
+    id: "ward", // Warda b wra9
+    swatches: [
+      { color: "#e0476f", name: { fr: "Damas", en: "Damask", ar: "دمشقي" } },
+      { color: "#f3e6e0", name: { fr: "Jasmin", en: "Jasmine", ar: "ياسمين" } },
+      { color: "#f0a86a", name: { fr: "Pêche", en: "Peach", ar: "خوخي" } },
+      { color: "#8f1d3a", name: { fr: "Velours", en: "Velvet", ar: "مخملي" } },
+      { color: "#8a6fd0", name: { fr: "Lavande", en: "Lavender", ar: "خزامى" } },
+    ],
+  },
+  {
+    id: "qatra", // Qatra dyal l-ma
+    swatches: [
+      { color: "#5cc0f0", name: { fr: "Zamzam", en: "Zamzam", ar: "زمزم" } },
+      { color: "#4fe0c0", name: { fr: "Lagon", en: "Lagoon", ar: "بحيرة" } },
+      { color: "#f2b8d0", name: { fr: "Rosée", en: "Dew", ar: "ندى" } },
+      { color: "#e8eef8", name: { fr: "Pluie", en: "Rain", ar: "مطر" } },
+      { color: "#f2a53a", name: { fr: "Miel", en: "Honey", ar: "عسل" } },
+    ],
+  },
+  {
+    id: "filigree", // Sel9 dhab 7awl jawhara
+    swatches: [
+      { color: "#0f7a56", name: { fr: "Émeraude", en: "Emerald", ar: "زمرد" } },
+      { color: "#a3152f", name: { fr: "Rubis", en: "Ruby", ar: "ياقوت" } },
+      { color: "#1c46a6", name: { fr: "Saphir", en: "Sapphire", ar: "ياقوت أزرق" } },
+      { color: "#17181d", name: { fr: "Onyx", en: "Onyx", ar: "جزع" } },
+      { color: "#6b2fa0", name: { fr: "Améthyste", en: "Amethyst", ar: "جمشت" } },
+    ],
+  },
 ];
 
 /* ---------- Ambiances (themes) dyal t-tasbi7: l-jaw dyal l-Sanctuaire 3D w l-cadran 2D ----------
@@ -264,6 +347,10 @@ export interface MisbahaStyle {
   colors: Partial<Record<BeadKind, string>>;
   /** Ambiance (theme) — ila ma kaynach: "nour" (l-asli) */
   theme?: TasbihThemeId;
+  /** Kifach m7tout: laid (3la l-ard) · hang (m3ell9) · ring · lotus */
+  pose?: StrandPose;
+  /** Fin m7tout: sejjada, rkham, khchab, rmel, fada2 */
+  surface?: SurfaceId;
 }
 
 const DEFAULT: MisbahaStyle = { kind: "gem", colors: {} };
@@ -284,5 +371,9 @@ export const useMisbahaStyle = () => {
     setRaw((p) => ({ ...(p ?? DEFAULT), kind, colors: { ...(p?.colors ?? {}), [kind]: color.toLowerCase() } }));
   }, [setRaw]);
   const setTheme = useCallback((theme: TasbihThemeId) => setRaw((p) => ({ ...(p ?? DEFAULT), theme })), [setRaw]);
-  return { style, color: colorOf(style), theme: themeDef(style.theme), setKind, setColor, setTheme };
+  const setPose = useCallback((pose: StrandPose) => setRaw((p) => ({ ...(p ?? DEFAULT), pose })), [setRaw]);
+  const setSurface = useCallback((surface: SurfaceId) => setRaw((p) => ({ ...(p ?? DEFAULT), surface })), [setRaw]);
+  const pose: StrandPose = POSES.includes(style.pose as StrandPose) ? style.pose! : "laid";
+  const surface: SurfaceId = SURFACES.includes(style.surface as SurfaceId) ? style.surface! : "sajjada";
+  return { style, pose, surface, setPose, setSurface, color: colorOf(style), theme: themeDef(style.theme), setKind, setColor, setTheme };
 };

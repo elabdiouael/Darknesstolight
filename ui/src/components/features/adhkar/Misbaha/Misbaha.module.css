@@ -141,63 +141,31 @@
 
 .body {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(300px, 460px) minmax(0, 1fr);
   gap: clamp(24px, 4vw, 44px);
   align-items: center;
 }
 
-/* Cadran 33 Perles */
+/* T-tasbi7 7a9i9i (canvas) m7tout 3la l-blassa dyalo */
 .dial {
-  position: relative;
-  display: grid;
-  place-items: center;
-  /* 100%: f tilifoun sghir (320px) 78vw kan kay-khrej mn l-panel (dial m9ttou3 w machi f l-west) */
-  width: min(310px, 78vw, 100%);
-  aspect-ratio: 1;
-  touch-action: manipulation;
-  border: 0;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(2, 9, 13, 0.96) 0 54%, transparent 55%),
-    radial-gradient(circle at 35% 30%, var(--tz-dial-a, rgba(95, 211, 160, 0.28)), var(--tz-dial-b, rgba(7, 42, 29, 0.72)) 72%);
-  box-shadow:
-    0 0 0 1px rgba(236, 208, 138, 0.42),
-    0 32px 65px -18px rgba(0, 0, 0, 0.9),
-    0 0 45px -18px rgba(212, 175, 55, 0.5),
-    inset 0 0 45px rgba(0, 0, 0, 0.75);
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.16s var(--ease-lux), box-shadow 0.3s;
+  position: relative; display: grid; place-items: center; justify-self: center;
+  width: 100%; max-width: 460px; aspect-ratio: 1; padding: 0; overflow: hidden;
+  /* L-3amoudi = scroll, l-ofo9i = jer l-7abba */
+  touch-action: pan-y;
+  border: 0; border-radius: 30px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle at 45% 40%, var(--tz-dial-a, rgba(95, 211, 160, 0.28)), var(--tz-dial-b, rgba(7, 42, 29, 0.72)) 72%), #03070b;
+  box-shadow: 0 0 0 1px rgba(236, 208, 138, 0.4), 0 32px 65px -18px rgba(0, 0, 0, 0.9);
+  transition: transform 0.16s var(--ease-lux);
 }
-/* Hover ghir b souris: f tilifoun l-hover kay-b9a "lasse9" mor kol lamsa */
-@media (hover: hover) {
-  .dial:hover {
-    box-shadow:
-      0 0 0 1px var(--gold-300),
-      0 36px 75px -18px rgba(0, 0, 0, 0.95),
-      0 0 60px -14px rgba(212, 175, 55, 0.7),
-      inset 0 0 45px rgba(0, 0, 0, 0.75);
-  }
-}
-.dial:active {
-  transform: scale(0.96);
-}
-
-.beads {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-/* 7abba d-daba: "pop" sghir (compositor; bla filter drop-shadow = rapide f iPhone) */
-.beadNow { transform-box: fill-box; transform-origin: center; animation: beadPop 0.42s cubic-bezier(0.22, 1.4, 0.36, 1); }
-@keyframes beadPop { from { scale: 0.6; } }
-@media (prefers-reduced-motion: reduce) { .beadNow { animation: none; } }
+@media (hover: hover) { .dial:hover { box-shadow: 0 0 0 1px var(--gold-300), 0 36px 75px -18px rgba(0, 0, 0, 0.95); } }
+.dial:active { transform: scale(0.988); }
+.dial:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .dial { transition: none; } .dial:active { transform: none; } }
+.ground, .beads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 .ripple {
   position: absolute;
-  inset: 20%;
+  inset: 27%;
   border-radius: 50%;
   border: 2px solid var(--gold-300);
   pointer-events: none;
@@ -217,8 +185,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 0 18px;
+  width: 52%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  /* Dlam khfif mor l-3add: kay-t9ra fo9 ay blassa */
+  background: radial-gradient(circle, rgba(2, 8, 13, 0.82) 25%, rgba(2, 8, 13, 0.5) 52%, transparent 71%);
 }
 .phrase {
   font-size: 1.25rem;
@@ -384,7 +357,7 @@
 @media (max-width: 820px) {
   .body {
     grid-template-columns: 1fr;
-    justify-items: center;
+    justify-items: stretch;
   }
   .side {
     width: 100%;

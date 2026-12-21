@@ -42,7 +42,7 @@
   transition: rotate 0.4s var(--ease-lux), border-color 0.3s, box-shadow 0.3s;
 }
 .close:hover { rotate: 90deg; border-color: rgba(236, 208, 138, 0.8); box-shadow: 0 0 22px -4px rgba(212, 175, 55, 0.8); }
-.titles { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.15; }
+.titles { overflow: hidden; display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.15; }
 .titles span { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase; color: var(--cyan); }
 .titles strong { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: var(--gold-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :global(html[dir="rtl"]) .titles strong { font-family: var(--font-ar-ui); font-size: 1.1rem; }
@@ -270,7 +270,7 @@
 }
 .pickLabel { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cyan); }
 .pickLabel em { font-style: normal; letter-spacing: 0.04em; text-transform: none; color: var(--gold-300); }
-.kinds { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .kind {
   display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 10px 2px 8px; border-radius: 15px; cursor: pointer;
   color: var(--text-muted); font: inherit; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(120, 190, 255, 0.18);
@@ -382,6 +382,27 @@
 
 .noGl .stage { background: radial-gradient(circle, rgba(212, 175, 55, 0.12), transparent 60%); }
 
+/* ---------- Round 10: rsem 7a9i9i dyal l-anwa3, suivi ---------- */
+.thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 192 / 88; }
+.thumb canvas { width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s ease; }
+.thumb[data-ok] canvas { opacity: 1; }
+.thumb .kindArt { position: absolute; inset: 0; height: 100%; }
+.statBtn b { font-family: var(--font-display); font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--gold-100); }
+.statBtn.toolOn b { color: inherit; }
+.kpiDay {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit;
+  text-decoration: underline; text-decoration-color: rgba(236, 208, 138, 0.35); text-underline-offset: 4px;
+}
+/* 3add dyal l-yawm 3la kol tasbi7a (b7al 2D) */
+.phDay {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; margin-inline-start: 8px; padding: 0 6px; border-radius: 999px; vertical-align: 2px;
+  font-family: var(--font-display); font-style: normal; font-size: 0.74rem; font-weight: 700; color: var(--gold-100); background: rgba(212, 175, 55, 0.16);
+}
+.on .phDay { color: #1b1305; background: rgba(255, 255, 255, 0.45); }
+.statsPanel header > div:first-child { display: none; }
+.statsPanel { width: min(560px, calc(100% - 24px)); }
+.statsPanel > section { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; }
+
 /* ---------- PC motawassit ---------- */
 @media (max-width: 1180px) {
   .root { grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.2fr); gap: 12px 18px; padding-inline: 18px; }
@@ -403,6 +424,10 @@
   .titles strong { font-size: 1.1rem; }
   .core { width: 50cqmin; }
   .hint { display: none; }
+  .tools { gap: 6px; }
+  .statsPanel { width: auto; }
+  .kpis { gap: 10px; white-space: nowrap; }
+  .kpiTot { display: none !important; }
   .codex { align-self: stretch; max-height: 38dvh; gap: 10px; padding: 14px 16px; border-radius: 22px; }
   .codex { --fk: 0.78; }
   /* N-nass twil: l-codex kay-3emmer s-saff dyalo (60%) w l-misbaha kat-sghar (40%) -> ktar mn n-nass bayn */
@@ -436,8 +461,8 @@
   .tap b { font-size: 1.45rem; }
 }
 @media (max-width: 380px) {
-  .kpis { display: none; }
-  .kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .titles > * { display: none; }
+  .kpis > span { display: none; }
   .kindArt { transform: scale(0.82); }
   .kindName { font-size: 0.64rem; }
   .swatch { width: 36px; height: 36px; }
