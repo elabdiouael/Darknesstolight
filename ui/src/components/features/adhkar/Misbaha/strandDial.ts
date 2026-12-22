@@ -1,13 +1,15 @@
 // T-tasbi7 2D (canvas): nefs l-khit w nefs l-7abbat dyal 3D (atlas m-tboukh f bake.ts), b drawImage bark.
 // L-boucle kat-dour GHIR mli chi 7aja kat-t7errek (~0.5 s mor kol lamsa) -> 0 khdma mli l-page wa9fa.
 import { ANGLES, bakeBeads, type Atlas, type BeadAtlas } from "@/components/three/FocusSanctuary3D/bake";
-import { BEADS, SEP_SLOTS, SLOTS, createPhase, createStrand, slotOfBead, type StrandPoint, type StrandPose } from "@/lib/misbaha/strand";
+import { BEADS, SEP_SLOTS, SLOTS, beadGlow, createFlow, createStrand, slotOfBead, type StrandPoint, type StrandPose } from "@/lib/misbaha/strand";
 import { SURFACE_SIZE, paintSurface, type SurfaceId } from "@/lib/misbaha/surfaces";
 import type { BeadKind, TasbihThemeDef } from "@/lib/misbahaStyle";
 
 const TAU = Math.PI * 2;
 /** Nos l-3erd dyal l-canvas b l-we7da dyal l-khit (ring = 3) */
-const HALF = 4.15;
+const HALF = 4.05;
+/** Nos l-3erd, nos l-3elw, centre (chahid + chorraba kay-khassehom blassa l-ta7t) */
+const POSE_BOX: Record<StrandPose, [number, number, number]> = { laid: [3.16, 2.94, 0.5], ring: [3, 3, 0.5], lotus: [2.94, 2.94, 0.5], hang: [2.56, 2.62, 1] };
 
 const blob = (rgb: string) => {
   const c = document.createElement("canvas"); c.width = c.height = 64;
@@ -22,11 +24,11 @@ const shade = (hex: string, k: number) => { const c = rgbOf(hex).map((v) => Math
 export interface DialStyle { kind: BeadKind; color: string; theme: TasbihThemeDef; pose: StrandPose; surface: SurfaceId }
 
 export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasElement, first: DialStyle, count0: number) => {
-  const g = top.getContext("2d")!, strand = createStrand(), phase = createPhase(count0);
+  const g = top.getContext("2d")!, strand = createStrand(), flow = createFlow(count0);
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dark = blob("0,0,0"), p: StrandPoint = { x: 0, y: 0, z: 0, tx: 1, ty: 0 };
-  let st = first, glow = blob(rgbOf(st.theme.accent).join(",")), skin: BeadAtlas | null = null, lit = 0, size = 0, dpr = 1, k = 1, seen = false, raf = 0, last = 0, bakeT = 0;
-  let dirA = 0, dirV = 0, dirT = 0, swing = 0, swingV = 0, fresh = true;
+  let st = first, glow = blob(rgbOf(st.theme.accent).join(",")), skin: BeadAtlas | null = null, size = 0, dpr = 1, k = 1, seen = false, raf = 0, last = 0, bakeT = 0;
+  let dirA = 0, dirV = 0, dirT = 0, swing = 0, swingV = 0, fresh = true, flash = 0, flashAt = 0;
 
   const sprite = (a: Atlas, x: number, y: number, ang: number, s = 1) => {
     // Zawya l-9riba f l-atlas + l-ba9i b rotate (<= 5.6 daraja)
@@ -42,21 +44,27 @@ export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasEleme
   };
 
   const draw = () => {
-    const c = size * dpr / 2, P = strand.pitch * k, hang = st.pose === "hang", vis = phase.vis, X = (x: number) => c + x * k, Y = (y: number) => c - y * k;
+    const c = size * dpr / 2, P = strand.pitch * k, hang = st.pose === "hang", X = (x: number) => c + x * k, Y = (y: number) => c - y * k;
     g.clearRect(0, 0, top.width, top.height);
+    strand.lift(flow);
     // Dell
     const sx = (hang ? 0.4 : 0.2) * P, sy = (hang ? 0.6 : 0.28) * P, sw = P * 1.62;
-    g.globalAlpha = st.surface === "space" ? 0 : hang ? 0.4 : 0.62;
-    for (let s = 0; s < SLOTS; s++) { strand.at(strand.along(s, vis), p); g.drawImage(dark, X(p.x) + sx - sw / 2, Y(p.y) + sy - sw / 2, sw, sw); }
+    const deep = st.surface === "space" ? 0 : hang ? 0.4 : 0.62;
+    for (let s = 0; s < SLOTS; s++) {
+      strand.at(strand.along(s, flow.p[s]), p);
+      // L-7abba li tel3at: dellha kay-b3ed, kay-kber w kay-chfaf
+      const up = Math.min(1, p.z / (0.42 * strand.pitch)), w = sw * (1 + up * 0.22), off = 1 + up * 1.7;
+      g.globalAlpha = deep * (1 - up * 0.3); g.drawImage(dark, X(p.x) + sx * off - w / 2, Y(p.y) + sy * off - w / 2, w, w);
+    }
     g.globalAlpha = 1;
     // Khit
     g.beginPath();
     for (let i = 0; i <= 120; i++) { strand.at((i / 120) * strand.length, p); g.lineTo(X(p.x), Y(p.y)); }
     g.lineJoin = "round"; g.strokeStyle = shade(st.color, -0.55); g.lineWidth = P * 0.15; g.stroke(); g.strokeStyle = shade(st.color, 0.3); g.lineWidth = P * 0.05; g.stroke();
     // Chahid + chorraba
-    strand.at(strand.along(0, vis), p);
+    strand.at(0, p);
     const ix = p.x, iy = p.y, a0 = Math.atan2(p.ty, p.tx) - Math.PI / 2;
-    dirT = hang ? Math.atan2(Math.sin(a0) * 0.55 - 1, Math.cos(a0) * 0.55) : a0 - 0.7;
+    dirT = hang ? Math.atan2(Math.sin(a0) * 0.55 - 1, Math.cos(a0) * 0.55) : a0 - 0.88;
     if (fresh) { dirA = dirT; fresh = false; }
     const u = strand.pitch, l = 2.66 * u, ca = Math.cos(dirA), sa = Math.sin(dirA), bx = ix + ca * l, by = iy + sa * l;
     let hb = (-Math.PI / 2 - dirA) % TAU; if (hb < -Math.PI) hb += TAU; if (hb > Math.PI) hb -= TAU;
@@ -80,23 +88,47 @@ export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasEleme
       g.stroke();
     }
     if (skin) sprite(skin.imam, X(ix), Y(iy), dirA); else plain(X(ix), Y(iy), "#d9a93e", P * 0.45);
-    // Dow ta7t l-7abba d daba
-    if (lit > 0) { strand.at(strand.along(slotOfBead(lit - 1), vis), p); const w = P * 3.8; g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.4; g.drawImage(glow, X(p.x) - w / 2, Y(p.y) - w / 2, w, w); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
-    const put = (slot: number, a: Atlas | undefined, color: string) => {
-      strand.at(strand.along(slot, vis), p);
-      if (a) sprite(a, X(p.x), Y(p.y), Math.atan2(p.ty, p.tx) - Math.PI / 2, 1 + p.z * 0.25); else plain(X(p.x), Y(p.y), color, P * 0.48);
+    // Dow ta7t l-7abba d daba (kay-tbe3ha) + dayl dyal nour mor l-7abba li kat-zle9
+    g.globalCompositeOperation = "lighter";
+    const shine = (s: number, w: number, al: number) => { strand.at(s, p); g.globalAlpha = Math.min(1, al); g.drawImage(glow, X(p.x) - w / 2, Y(p.y) - w / 2, w, w); };
+    for (let j = 0; j < BEADS; j++) {
+      const s = slotOfBead(j), v = flow.p[s];
+      if (flow.turning) break;
+      const now = beadGlow(flow, s)[0];
+      if (now > 0.02) shine(strand.along(s, v), P * 3.6, 0.42 * now);
+      if (v > 0.02 && v < 0.98) for (let i = 1; i <= 5; i++) { const b = v - i * 0.085; if (b > 0) shine(strand.along(s, b), P * (1.9 - i * 0.2), 0.42 * Math.sin(Math.PI * v) * (1 - i / 6)); }
+    }
+    if (flash > 0.02) { // wsoul: 7al9a sghira kat-t7ell
+      strand.at(strand.along(flashAt, 1), p);
+      g.globalAlpha = flash * 0.5; g.strokeStyle = st.theme.accent; g.lineWidth = P * 0.1 * flash; g.beginPath(); g.arc(X(p.x), Y(p.y), P * (0.62 + (1 - flash) * 0.95), 0, TAU); g.stroke();
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    const put = (slot: number, sep: boolean) => {
+      strand.at(strand.along(slot, flow.p[slot]), p);
+      const x = X(p.x), y = Y(p.y) - p.z * k * 0.3, ang = Math.atan2(p.ty, p.tx) - Math.PI / 2, sc = 1 + p.z * 0.55;
+      if (sep) { if (skin) sprite(skin.sep, x, y, ang, sc); else plain(x, y, "#d9a93e", P * 0.48); return; }
+      // L-lon kay-dkhol b chwiya m3a tri9 (mazal -> daba -> dazt)
+      const [now, done] = beadGlow(flow, slot);
+      if (!skin) { plain(x, y, now + done > 0.5 ? "#e0b04a" : st.color, P * 0.48 * sc); return; }
+      if (now + done < 0.98) sprite(skin.bead, x, y, ang, sc);
+      if (done > 0.02) { g.globalAlpha = now + done < 0.98 ? done : 1; sprite(skin.done, x, y, ang, sc); }
+      if (now > 0.02) { g.globalAlpha = now; sprite(skin.now, x, y, ang, sc); }
+      g.globalAlpha = 1;
     };
-    for (const s of SEP_SLOTS) put(s, skin?.sep, "#d9a93e");
-    for (let j = 0; j < BEADS; j++) put(slotOfBead(j), j === lit - 1 ? skin?.now : j < lit ? skin?.done : skin?.bead, j < lit ? "#e0b04a" : st.color);
+    for (const s of SEP_SLOTS) put(s, true);
+    // L-7abbat li tel3in fo9 l-khrin: kay-t-rsmou l-lekher
+    for (let q = 0; q < 2; q++) for (let j = 0; j < BEADS; j++) { const s = slotOfBead(j), v = flow.p[s]; if ((v > 0.01 && v < 0.99) === (q === 1)) put(s, false); }
   };
 
   const frame = (now: number) => {
     raf = 0;
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
-    const hit = phase.step(dt);
-    if (hit) {
-      const s = strand.along(phase.phase % SLOTS, phase.phase); strand.at(s, p);
-      strand.kick(s, (-p.tx * 1.5 + p.ty * 1.1) * hit, (-p.ty * 1.5 - p.tx * 1.1) * hit, 0.8 * hit, 2);
+    const hit = flow.step(dt);
+    flash *= Math.exp(-6.5 * dt);
+    if (hit) { // L-lamsa: mouja sghira bark (chahid ma kay-t7errekch)
+      flash = 1; flashAt = hit;
+      const s = strand.along(hit, 1); strand.at(s, p);
+      strand.kick(s, -p.tx * 0.5 + p.ty * 0.45, -p.ty * 0.5 - p.tx * 0.45, 0.25, 1.8);
     }
     const a = strand.step(dt), hang = st.pose === "hang";
     let e = (dirT - dirA) % TAU; if (e < -Math.PI) e += TAU; if (e > Math.PI) e -= TAU;
@@ -106,12 +138,12 @@ export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasEleme
       dirV += acc * h; dirA += dirV * h; e -= dirV * h; swingV += (-46 * swing - 5.5 * swingV - acc * 0.16) * h; swing = Math.max(-1.1, Math.min(1.1, swing + swingV * h));
     }
     draw();
-    if (seen && (a || !phase.resting || Math.abs(dirV) + Math.abs(swingV) + Math.abs(e) + Math.abs(swing) > 0.02)) raf = requestAnimationFrame(frame); else last = 0;
+    if (seen && (a || !flow.resting || flash > 0.02 || Math.abs(dirV) + Math.abs(swingV) + Math.abs(e) + Math.abs(swing) > 0.02)) raf = requestAnimationFrame(frame); else last = 0;
   };
   /** Kay-fay9 l-boucle; ila reduced-motion: kolchi nichan l l-blassa dyalo */
   const wake = () => {
     if (!size || !seen) return;
-    if (still) { if (!phase.held) for (let i = 0; i < 6; i++) phase.step(0.4); fresh = true; draw(); return; }
+    if (still) { if (flow.held) flow.step(0.1); else flow.jump(); flash = 0; fresh = true; draw(); return; }
     if (!raf) raf = requestAnimationFrame(frame);
   };
   const bake = (wait: number) => {
@@ -135,7 +167,7 @@ export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasEleme
     v.addColorStop(0, "rgba(255,226,170,0.12)"); v.addColorStop(0.55, "rgba(0,0,0,0.14)"); v.addColorStop(1, "rgba(0,0,0,0.72)");
     q.fillStyle = v; q.fillRect(0, 0, px, px);
   };
-  const place = () => { strand.setPose(st.pose, st.pose === "hang" ? 2.5 : st.pose === "laid" ? 2.95 : 2.9, st.pose === "hang" ? 3.05 : st.pose === "laid" ? 2.82 : 2.9); fresh = true; };
+  const place = () => { const [hx, hy, cy] = POSE_BOX[st.pose]; strand.setPose(st.pose, hx, hy, cy); fresh = true; };
   place();
 
   const ro = new ResizeObserver(() => {
@@ -157,7 +189,7 @@ export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasEleme
   /** Pixel dakhel l-canvas -> we7dat dyal l-khit */
   const local = (x: number, y: number): [number, number] => { const r = top.getBoundingClientRect(); return [((x - r.left) / r.width * 2 - 1) * HALF, (1 - (y - r.top) / r.height * 2) * HALF]; };
   return {
-    setCount(count: number, forward: boolean) { phase.set(count, forward); lit = count <= 0 ? 0 : ((count - 1) % BEADS) + 1; wake(); },
+    setCount(count: number, forward: boolean) { flow.set(count, forward); wake(); },
     setStyle(s: DialStyle) {
       const o = st; st = s;
       if (o.theme.id !== s.theme.id) glow = blob(rgbOf(s.theme.accent).join(","));
@@ -166,8 +198,9 @@ export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasEleme
       if (o.kind !== s.kind || o.color !== s.color) bake(o.kind !== s.kind ? 0 : 110);
       wake();
     },
-    pull(v: number) { phase.pull(v); wake(); },
-    release() { phase.release(); wake(); },
+    pull(v: number) { flow.pull(v); wake(); },
+    release() { flow.release(); wake(); },
+    commit() { flow.commit(); wake(); },
     strum(x: number, y: number, dx: number, dy: number) {
       const [lx, ly] = local(x, y), [s, d] = strand.nearest(lx, ly);
       if (d < 0.8 && !still) { strand.kick(s, Math.max(-14, Math.min(14, dx)) * 0.16, Math.max(-14, Math.min(14, -dy)) * 0.16, 0.2, 2.4); wake(); }

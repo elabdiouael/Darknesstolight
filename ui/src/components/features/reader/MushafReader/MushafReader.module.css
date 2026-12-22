@@ -1207,6 +1207,21 @@
 }
 .stage[data-theme="ottoman"] .frame { border-width: 2px; }
 /* Aurore: sma dyal ch-chamal (l-thème dyal "3alam akhor") */
+/* Riya7 3D: wr9a zjajiya fo9 chbabik li dayhom r-ri7 (WindLattice). L-wr9a ghamqa kfaya bach l-7ber y-b9a sahel */
+.stage[data-theme="riyah"] {
+  --paper-1: rgba(4, 20, 27, 0.52); --paper-2: rgba(2, 10, 15, 0.62); --ink: #f6fcfa; --ink-read: #a9cfcb; --ink-gold: #ffe0a0;
+  --frame: #7fe0d0; --frame-soft: rgba(127, 224, 208, 0.34); --marker-fill: rgba(127, 224, 208, 0.14); --hl-bg: rgba(127, 224, 208, 0.13);
+  --sel-bg: linear-gradient(180deg, rgba(127, 224, 208, 0.2), rgba(240, 207, 134, 0.3));
+  --cp-bg: linear-gradient(180deg, rgba(240, 207, 134, 0.14), rgba(240, 207, 134, 0.28));
+  --muted: #9cc3c0; --glow-ink: rgba(127, 224, 208, 0.5); --texture: none;
+}
+.stage[data-theme="riyah"] :is(.cover, .stack, .aura) { display: none; }
+.stage[data-theme="riyah"] .leaf {
+  background: var(--texture), linear-gradient(180deg, var(--paper-1), var(--paper-2));
+  box-shadow: 0 30px 70px -30px #000, inset 0 0 60px rgba(2, 10, 15, 0.55), inset 0 1px 0 rgba(220, 255, 248, 0.2);
+}
+.stage[data-theme="riyah"] .mushaf { text-shadow: 0 0 5px rgba(1, 8, 12, 0.95), 0 1px 2px rgba(1, 8, 12, 0.9); }
+
 .stage[data-theme="aurora"] {
   --paper-1: #071a2e; --paper-2: #020812; --ink: #eaf6ff; --ink-read: #9fc4dc; --ink-gold: #8ff5d0;
   --frame: #5fd8ff; --frame-soft: rgba(95, 216, 255, 0.32); --marker-fill: rgba(95, 216, 255, 0.12); --hl-bg: rgba(95, 216, 255, 0.1);

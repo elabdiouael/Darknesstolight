@@ -24,7 +24,7 @@ import {
 } from "@/lib/three/nour3d";
 import { BEAD_KINDS, BeadKind, BeadSwatch, colorOf, kindDef, TASBIH_THEMES, TasbihThemeDef, themeVars, useMisbahaStyle } from "@/lib/misbahaStyle";
 import { DictKey } from "@/i18n/dictionaries";
-import { BEADS, POSES, SLOTS, createPhase, createStrand } from "@/lib/misbaha/strand";
+import { BEADS, POSES, createFlow, createStrand } from "@/lib/misbaha/strand";
 import { SURFACES, SURFACE_SIZE, SurfaceId, paintSurface } from "@/lib/misbaha/surfaces";
 import { useTasbihLog } from "@/lib/tasbihStats";
 import { dayKey } from "@/lib/adhkarStore";
@@ -68,7 +68,6 @@ const surfaceTexture = (id: Exclude<SurfaceId, "space">, th: TasbihThemeDef, sca
 };
 
 /** Ch7al mn 7abba t-sebb7at f had d-dawra */
-const litOf = (count: number) => (count <= 0 ? 0 : ((count - 1) % BEADS) + 1);
 
 export interface FocusSanctuaryProps {
   open: boolean;
@@ -125,6 +124,8 @@ export const FocusSanctuary3D = ({
     rebuild: () => void; recolor: (hex: string) => void; retheme: (d: TasbihThemeDef) => void; replace: () => void;
     /** Pixel (client) -> no9ta 3la l-blassa; kay-rejje3 l-masafa mn l-khit */
     touch: (x: number, y: number) => number;
+    /** Masafa l l-7abba l-jaya */
+    grab: (x: number, y: number) => number;
     /** Kan-7errkou l-khit f blasst l-asbe3 (daf3a b px) */
     strum: (x: number, y: number, dx: number, dy: number) => void;
   } | null>(null);
@@ -174,8 +175,8 @@ export const FocusSanctuary3D = ({
   }, [open, arText, trText, fontScale]);
 
   // Pont m3a l-boucle 3D (bla re-render)
-  const [phase] = useState(() => createPhase(count));
-  const live = useRef({ lit: litOf(count), stepped: false, pulse: 0, round: 0, breath: false, breathT: 0,
+  const [flow] = useState(() => createFlow(count));
+  const live = useRef({ stepped: false, pulse: 0, round: 0, breath: false, breathT: 0,
     view: fp.view as CamView, motion: fp.motion as FocusMotion, particles: fp.particles, floor: fp.floor });
   useEffect(() => {
     const L = live.current;
@@ -199,10 +200,9 @@ export const FocusSanctuary3D = ({
   };
   useEffect(() => {
     const L = live.current;
-    phase.set(count, L.stepped); // tasbi7a = dima l-9eddam; reset / tbeddil = kat-rje3
+    flow.set(count, L.stepped); // tasbi7a = dima l-9eddam; reset / tbeddil = kat-rje3
     L.stepped = false;
-    L.lit = litOf(count);
-  }, [count, phase]);
+  }, [count, flow]);
   useEffect(() => { live.current.breath = breathOn; }, [breathOn]);
 
   // Plein écran "app": nkhbbiw l-header, bla scroll, warp, wake lock
@@ -256,7 +256,7 @@ export const FocusSanctuary3D = ({
   const step = useCallback(() => {
     const S = sess.current, nowT = performance.now();
     // Anti double-tap: lamsa tanya f a9all mn 180 ms = ghalat
-    if (fp.guard && nowT - S.lastAt < 180) return;
+    if (fp.guard && nowT - S.lastAt < 180) return false;
     S.lastAt = nowT;
     if (!S.t0) S.t0 = Date.now();
     S.n++;
@@ -277,6 +277,7 @@ export const FocusSanctuary3D = ({
     } else vibrateFor(fp, "tap");
     L.stepped = true;
     onTap();
+    return true;
   }, [count, target, celebrate, onTap, fp]);
   const stepRef = useRef(step);
   useEffect(() => { stepRef.current = step; }, [step]);
@@ -322,16 +323,17 @@ export const FocusSanctuary3D = ({
 
   // Interaction: lamsa = +1 · jer l-7abba (l-ta7t) = kat-tbe3 l-asbe3 · 3la l-khit = mouja · ofo9i = kat-dour
   const drag = useRef({ rot: 0, vel: 0 });
+  const grabY = useRef(0);
   useEffect(() => {
     if (!open) return;
     const el = stageRef.current;
     if (!el) return;
     const PULL = 74; // px dyal l-jer l 7abba wa7da
-    let down = false, how: "" | "pull" | "turn" = "", x0 = 0, y0 = 0, lx = 0, ly = 0, acc = 0, near = false, wheelAt = 0;
+    let down = false, how: "" | "pull" | "turn" = "", x0 = 0, y0 = 0, lx = 0, ly = 0, acc = 0, ux = 0, uy = 1, near = false, onBead = false, wheelAt = 0;
     const onDown = (e: PointerEvent) => {
       if (down || (e.target as HTMLElement).closest("button")) return;
       down = true; how = ""; x0 = lx = e.clientX; y0 = ly = e.clientY; acc = 0;
-      near = (misbahaApi.current?.touch(lx, ly) ?? 9) < 0.62;
+      near = (misbahaApi.current?.touch(lx, ly) ?? 9) < 0.62; onBead = (misbahaApi.current?.grab(lx, ly) ?? 9) < 0.95;
       try { el.setPointerCapture?.(e.pointerId); } catch { /* pointer machi actif */ }
     };
     const onMove = (e: PointerEvent) => {
@@ -340,20 +342,22 @@ export const FocusSanctuary3D = ({
       lx = e.clientX; ly = e.clientY;
       if (!how) {
         if (Math.hypot(tx, ty) < 9) return;
-        how = Math.abs(ty) > Math.abs(tx) * 0.8 ? "pull" : "turn";
+        // Chedditi l-7abba l-jaya: jerrha f ay jiha. Blassa khra: 3amoudi = jer, ofo9i = kat-dour
+        how = onBead || Math.abs(ty) > Math.abs(tx) * 0.8 ? "pull" : "turn";
+        const n = Math.hypot(tx, ty);
+        if (onBead) { ux = tx / n; uy = ty / n; } else { ux = 0; uy = ty < 0 ? -1 : 1; }
       }
       if (near) misbahaApi.current?.strum(lx, ly, dx, dy);
       if (how === "turn") { if (!near) drag.current.vel = dx * 0.006; return; }
-      acc = Math.max(-0.25, acc + dy / PULL);
-      if (acc >= 1) { acc -= 1; phase.release(); stepRef.current(); }
-      phase.pull(Math.max(0, Math.min(0.94, acc)));
+      acc = Math.max(-0.25, acc + (dx * ux + dy * uy) / PULL);
+      if (acc >= 1) { acc -= 1; if (stepRef.current()) flow.commit(); }
+      flow.pull(Math.max(0, Math.min(0.94, acc)));
     };
     const onUp = (e: PointerEvent) => {
       if (!down) return;
       down = false;
-      if (how === "pull") phase.release();
-      if (e.type === "pointercancel") return;
-      if (!how || (how === "pull" && acc > 0.42)) stepRef.current();
+      if (e.type !== "pointercancel" && (!how || (how === "pull" && acc > 0.42)) && stepRef.current()) { if (how) flow.commit(); }
+      else if (how === "pull") flow.release();
     };
     const onWheel = (e: WheelEvent) => {
       const now = performance.now();
@@ -371,7 +375,7 @@ export const FocusSanctuary3D = ({
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("wheel", onWheel);
     };
-  }, [open, phase]);
+  }, [open, flow]);
 
   // ==================== Scène Three.js: misbaha dayra ====================
   useEffect(() => {
@@ -434,17 +438,18 @@ export const FocusSanctuary3D = ({
     let mis = build(), dirty = true;
     rig.add(mis.group);
     let hx = RING_R, hy = RING_R;
+    const sp = { x: 0, y: 0, z: 0, tx: 1, ty: 0 };
     let ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> | null = null;
     const nail = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14).scale(1, 1, 1.3), goldMaterial());
     rig.add(nail);
     const dropGround = () => { if (!ground) return; rig.remove(ground); ground.geometry.dispose(); ground.material.map?.dispose(); ground.material.dispose(); ground = null; };
     const setPlace = (repaint: boolean) => {
       const { pose: ps, surface: sf, theme: th } = styleRef.current;
-      hx = ps === "hang" ? 2.55 : ps === "laid" ? 3.05 : RING_R; hy = ps === "hang" ? 3.15 : ps === "laid" ? 2.9 : RING_R;
-      strand.setPose(ps, hx, hy);
-      nail.visible = ps === "hang"; nail.position.set(0, hy + 0.02, 0.22);
+      hx = ps === "hang" ? 2.6 : ps === "laid" ? 3.08 : RING_R; hy = ps === "hang" ? 2.75 : ps === "laid" ? 2.92 : RING_R;
+      const cy = ps === "hang" ? 0.95 : 0.42; // blassa l-ta7t l chahid w ch-chorraba
+      strand.setPose(ps, hx, hy, cy);
+      nail.visible = ps === "hang"; nail.position.set(0, hy + cy + 0.02, 0.22);
       mis.setSurface(sf !== "space", ps);
-      mis.setLit(live.current.lit);
       dirty = true;
       if (repaint) {
         dropGround();
@@ -477,11 +482,12 @@ export const FocusSanctuary3D = ({
       return ray.ray.intersectPlane(flat, hit);
     };
     misbahaApi.current = {
-      rebuild: () => { rig.remove(mis.group); mis.dispose(); mis = build(); rig.add(mis.group); setPlace(false); },
+      rebuild: () => { rig.remove(mis.group); mis.dispose(); mis = build(); mis.setGlow(styleRef.current.theme.gate); rig.add(mis.group); setPlace(false); },
       recolor: (hex) => mis.setColor(hex),
       retheme: (d) => { applyTheme(d); setPlace(true); },
       replace: () => { setPlace(true); layout(); },
       touch: (x, y) => { const h = pick(x, y); return h ? strand.nearest(h.x, h.y)[1] : 9; },
+      grab: (x, y) => { const h = pick(x, y), k = flow.next; if (!h || !k) return 9; strand.at(strand.along(k, flow.p[k]), sp); return Math.hypot(h.x - sp.x, h.y - sp.y); },
       strum: (x, y, dx, dy) => {
         const h = pick(x, y); if (!h) return;
         const [s, d] = strand.nearest(h.x, h.y);
@@ -492,7 +498,7 @@ export const FocusSanctuary3D = ({
     // Ambiance (theme): alwan dyal d-dow, l-hala w l-7al9at (bla ma n-3awdou l-scène)
     const applyTheme = (d: TasbihThemeDef) => {
       amb.color.setHex(d.amb); key.color.setHex(d.key); rim.color.setHex(d.rim);
-      gateLight.color.setHex(d.gate); gateHalo.material.color.setHex(d.gate); amb.color.lerp(new THREE.Color(0xffffff), 0.55); halo.material.color.setHex(d.halo);
+      mis.setGlow(d.gate); gateLight.color.setHex(d.gate); gateHalo.material.color.setHex(d.gate); amb.color.lerp(new THREE.Color(0xffffff), 0.55); halo.material.color.setHex(d.halo);
       ringA.material.uniforms.uColor.value.setHex(d.ringA); ringB.material.uniforms.uColor.value.setHex(d.ringB);
       g2.material.uniforms.uColor.value.setHex(d.ringB);
       if (floor) floor.material.uniforms.uColor.value.setHex(d.ringA === 0xecd08a ? 0xd4af37 : d.ringA);
@@ -501,19 +507,22 @@ export const FocusSanctuary3D = ({
     setPlace(true);
 
     // ---- Kadrage: l-misbaha kat-t7ett f west dyal "stage" (machi l-écran kaml) ----
-    let W = 1, H = 1;
+    // L-blassa jdida (panneau tkemmech, kboura d l-écran) kat-tji b lin: hadaf hna, l-boucle kat-l7e9 3lih
+    let W = 1, H = 1, snap = true;
+    const cam = { x: 0, y: 0, z: 0 }, camT = { x: 0, y: 0, z: 0 };
+    const aimCam = () => { camera.position.z = cam.z; camera.setViewOffset(W, H, cam.x, cam.y, W, H); };
     const layout = () => {
+      const w0 = W, h0 = H;
       W = mount.clientWidth || 1; H = mount.clientHeight || 1;
       renderer.setSize(W, H, false);
       const m = mount.getBoundingClientRect(), s = stage.getBoundingClientRect();
       const cx = s.left - m.left + s.width / 2, cy = s.top - m.top + s.height / 2;
-      const fit = Math.max(120, Math.min(s.width, s.height) * 0.86);
+      const fit = Math.max(120, phone ? Math.min(s.width, s.height * 1.04) : Math.min(s.width, s.height) * 0.86);
       const D = 2 * (RING_R + (styleRef.current.surface === "space" ? 1.4 : 0.95));
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      camera.position.set(0, 0, (D * H) / (2 * tan * fit));
       camera.aspect = W / H;
-      camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
-      camera.updateProjectionMatrix();
+      camT.x = W / 2 - cx; camT.y = H / 2 - cy; camT.z = (D * H) / (2 * tan * fit);
+      if (snap || reduce || w0 !== W || h0 !== H) { Object.assign(cam, camT); aimCam(); snap = false; }
     };
     layout();
     const ro = new ResizeObserver(layout);
@@ -526,7 +535,6 @@ export const FocusSanctuary3D = ({
     let raf = 0, t = 0, mt = 0;
     const tiltOf = (v: CamView) => (v === "front" ? -0.05 : v === "top" ? -0.76 : styleRef.current.pose === "hang" ? -0.14 : -0.36);
     let baseX = tiltOf(live.current.view);
-    const sp = { x: 0, y: 0, z: 0, tx: 1, ty: 0 };
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       if (document.hidden) { gov.reset(now); return; }
@@ -534,21 +542,29 @@ export const FocusSanctuary3D = ({
       if (!dt) return;
       t += dt;
       const L = live.current, d = drag.current;
-      // L-7abba kat-zle9 f l-fragh; mli kat-dreb, l-khit kay-tjawb b mouja + chorraba kat-t7errek
-      const moving = !phase.resting;
-      const knock = phase.step(dt);
-      if (knock && !reduce) {
-        const s = strand.along(phase.phase % SLOTS, phase.phase);
+      // Ghir l-7abba kat-zle9 l blasstha (chahid tabet); mli kat-lmes: mouja khfifa f l-khit
+      const moving = !flow.resting;
+      if (reduce && !flow.held) flow.jump();
+      const landed = flow.step(dt);
+      if (landed && !reduce) {
+        const s = strand.along(landed, 1);
         strand.at(s, sp);
-        strand.kick(s, -sp.tx * 1.5 * knock + sp.ty * 1.1 * knock, -sp.ty * 1.5 * knock - sp.tx * 1.1 * knock, 0.8 * knock, 2);
-        L.pulse = Math.max(L.pulse, 0.5 * knock);
+        strand.kick(s, -sp.tx * 0.5 + sp.ty * 0.45, -sp.ty * 0.5 - sp.tx * 0.45, 0.25, 1.8);
+        L.pulse = Math.max(L.pulse, 0.7);
       }
-      if (strand.step(dt) || moving || dirty) { dirty = false; mis.setLit(L.lit); mis.place(strand, phase.vis); }
+      if (strand.step(dt) || moving || dirty) { mis.place(strand, flow); if (dirty) gate.position.set(mis.nowPos.x, mis.nowPos.y, 0.03); dirty = false; }
       mis.sway(dt, t, reduce ? 0 : 1);
       L.pulse *= Math.exp(-5 * dt);
       L.round *= Math.exp(-1.6 * dt);
       mis.boost(L.round * 0.7);
-      gate.position.set(mis.nowPos.x, mis.nowPos.y, 0.03);
+      // D-dow kay-tbe3 l-7abba b lin
+      const gk = reduce ? 1 : 1 - Math.exp(-11 * dt);
+      gate.position.x += (mis.nowPos.x - gate.position.x) * gk; gate.position.y += (mis.nowPos.y - gate.position.y) * gk; gate.position.z = 0.03;
+
+      if (Math.abs(cam.x - camT.x) + Math.abs(cam.y - camT.y) + Math.abs(cam.z - camT.z) > 0.02) {
+        const ck = 1 - Math.exp(-9 * dt);
+        cam.x += (camT.x - cam.x) * ck; cam.y += (camT.y - cam.y) * ck; cam.z += (camT.z - cam.z) * ck; aimCam();
+      }
 
       // Breath: d-dayra kat-tnaffes
       L.breathT += dt;
@@ -598,7 +614,7 @@ export const FocusSanctuary3D = ({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [open, tier, phase]);
+  }, [open, tier, flow]);
 
   if (typeof document === "undefined") return null;
 
@@ -621,7 +637,7 @@ export const FocusSanctuary3D = ({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div ref={rootRef} className={styles.root} dir={lang === "ar" ? "rtl" : "ltr"} data-long={long ? "" : undefined} data-zen={fp.zen ? "" : undefined} style={themeVars(theme)}
+        <motion.div ref={rootRef} className={styles.root} dir={lang === "ar" ? "rtl" : "ltr"} data-long={long ? "" : undefined} data-zen={fp.zen ? "" : undefined} data-mini={fp.mini && !long ? "" : undefined} data-pose={pose} style={themeVars(theme)}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}
           role="dialog" aria-modal="true" aria-label={kicker}>
           <div ref={mountRef} className={styles.canvas} aria-hidden />
@@ -674,7 +690,7 @@ export const FocusSanctuary3D = ({
                 <circle cx="50" cy="50" r="46" className={styles.arcFg} pathLength={100} style={{ strokeDashoffset: 100 - pct * 100 }} />
               </svg>
               {fp.pace > 0 && <i className={styles.pace} style={{ animationDuration: `${fp.pace}s` }} aria-hidden />}
-              <motion.strong key={count} className={styles.num} style={{ ["--numk" as string]: fp.numSize }} initial={{ scale: 1.22, opacity: 0.4 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 520, damping: 24 }}>
+              <motion.strong key={count} className={styles.num} style={{ ["--numk" as string]: fp.numSize }} initial={{ y: "0.2em", opacity: 0.25 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}>
                 {fmt(left ?? count)}
               </motion.strong>
               <span className={styles.goal} dir="ltr">{left != null ? <>{t("focus.left")}</> : goal ? <>/ {fmt(goal)}</> : <InfinityIcon size={16} />}</span>
@@ -695,7 +711,10 @@ export const FocusSanctuary3D = ({
 
           {/* ---- Codex: n-nass ---- */}
           <motion.section className={styles.codex} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-            <div className={styles.codexHead}>
+            <button type="button" className={styles.grab} aria-expanded={!fp.mini} aria-label={t(fp.mini ? "focus.more2" : "focus.less")}
+              onPointerDown={(e) => { grabY.current = e.clientY; }}
+              onClick={(e) => { const dy = e.detail ? e.clientY - grabY.current : 0; setFp({ mini: Math.abs(dy) > 10 ? dy > 0 : !fp.mini }); }}><i aria-hidden /></button>
+            <div className={`${styles.codexHead} ${mode === "tasbih" && !position && !chainOn ? styles.headBare : ""}`}>
               {position ? <span className={styles.pos}>{t("focus.of", { i: position.i, n: position.n })}</span>
                 : chainOn ? <span className={`${styles.src} ${styles.chainTag}`}>{t("focus.chainStep", { i: Math.max(1, FATIMA_SEQ.findIndex((x) => x.id === phraseId) + 1) })}</span>
                 : <span className={styles.src}>{kicker}</span>}
@@ -723,14 +742,14 @@ export const FocusSanctuary3D = ({
               )}
             </div>
             {mode === "tasbih" && onPhraseChange && (
-              <>
+              <div className={styles.lib}>
                 <PhraseGroups value={grp} onPick={setGrp} compact />
                 <div ref={stripRef} className={styles.phrases} dir="rtl">
                   {phrasesOf(grp).map((p) => (
                     <button key={p.id} aria-pressed={phraseId === p.id} className={`quran-text ${phraseId === p.id ? styles.on : ""}`} onClick={() => onPhraseChange(p.id)}>{p.ar}{track && (today[p.id] ?? 0) > 0 && <em className={styles.phDay} dir="ltr">{fmt(today[p.id])}</em>}</button>
                   ))}
                 </div>
-              </>
+              </div>
             )}
             {mode === "tasbih" && (
               <div className={styles.strip} aria-hidden>

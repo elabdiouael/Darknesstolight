@@ -45,6 +45,8 @@ export interface FocusPrefs {
   floor: boolean;
   /** Mode Zen: ghir l-misbaha w l-3add */
   zen: boolean;
+  /** Tilifoun: l-panneau ta7tani mkmmech (ghir d-dikr) = misbaha kbar */
+  mini: boolean;
   /** Ar9am 3arabiya (٠١٢٣) */
   arDigits: boolean;
   /** Dlam fo9 l-écran (0 .. 0.7) — l-lil / OLED */
@@ -54,7 +56,7 @@ export interface FocusPrefs {
 export const DEFAULT_FOCUS: FocusPrefs = {
   haptic: true, vib: "soft", mark33: true, tapAnywhere: false, guard: false, countdown: false, numSize: 1, timer: false, showTr: true,
   chain: false, pace: 0, view: "tilt", motion: "normal",
-  particles: true, floor: true, zen: false, arDigits: false, dim: 0,
+  particles: true, floor: true, zen: false, mini: false, arDigits: false, dim: 0,
 };
 
 /** Tasbi7 Fatima (radiya Allahu 3anha) */

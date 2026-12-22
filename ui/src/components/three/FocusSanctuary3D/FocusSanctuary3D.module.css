@@ -67,6 +67,11 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none;
   background: radial-gradient(circle, rgba(2, 10, 18, 0.72) 30%, rgba(2, 10, 18, 0.25) 62%, transparent 72%);
 }
+/* L-3add f west d-dayra (chahid w ch-chorraba l-ta7t) */
+.root .core { translate: 0 -2cqmin; }
+.root[data-pose="hang"] .core { translate: 0 -4cqmin; }
+.grab { display: none; }
+.lib { display: contents; }
 .arc { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; overflow: visible; }
 .arcBg { fill: none; stroke: rgba(255, 244, 214, 0.07); stroke-width: 1.3; }
 .arcFg {
@@ -428,7 +433,26 @@
   .statsPanel { width: auto; }
   .kpis { gap: 10px; white-space: nowrap; }
   .kpiTot { display: none !important; }
-  .codex { align-self: stretch; max-height: 38dvh; gap: 10px; padding: 14px 16px; border-radius: 22px; }
+  /* L-codex w l-dock = panneau wa7ed lase9 f l-ta7t (mn 7efa l 7efa), b me9bed bach t-kemmcho */
+  .root { padding-bottom: 0; }
+  .codex {
+    align-self: stretch; width: auto; margin-inline: -12px; max-height: 40dvh; gap: 10px; padding: 0 16px 12px;
+    border-radius: 28px 28px 0 0; border-width: 1px 0 0; background: radial-gradient(80% 60% at 50% 0%, rgba(212, 175, 55, 0.13), transparent 70%), linear-gradient(180deg, rgba(8, 26, 36, 0.93), rgba(4, 14, 21, 0.98));
+    box-shadow: 0 -22px 50px -22px #000, inset 0 1px 0 rgba(160, 210, 255, 0.14);
+  }
+  .grab { display: grid; place-items: center; align-self: center; flex-shrink: 0; width: 120px; height: 24px; margin-bottom: -10px; border: 0; background: none; cursor: pointer; touch-action: none; }
+  .grab i { width: 40px; height: 4px; border-radius: 4px; background: rgba(236, 208, 138, 0.5); transition: width 0.25s var(--ease-lux), background 0.25s; }
+  .grab:active i { width: 56px; background: var(--gold-300); }
+  .root[data-long] .grab { display: none; }
+  .root[data-long] .codex { padding-top: 14px; }
+  /* Tasbi7: smiya déjà f l-fo9 -> A-/A+ bo7dhom f l-jenb, w n-nass kay-tle3 */
+  .headBare { position: absolute; z-index: 2; top: 22px; inset-inline-end: 12px; }
+  .headBare .src { display: none; }
+  .headBare .font { flex-direction: column; }
+  .codexHead.headBare + .textWrap { padding-inline: 34px; min-height: 66px; justify-content: center; }
+  .strip { display: none; }
+  .root[data-mini] .lib { display: none; }
+  .root[data-mini] .headBare { opacity: 0.75; }
   .codex { --fk: 0.78; }
   /* N-nass twil: l-codex kay-3emmer s-saff dyalo (60%) w l-misbaha kat-sghar (40%) -> ktar mn n-nass bayn */
   .root[data-long] { grid-template-rows: auto minmax(170px, 0.8fr) minmax(190px, 1.2fr) auto; }
@@ -448,9 +472,8 @@
   .strip .sSep { margin-inline-end: 3px; }
   .dock {
     grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "side actions"; gap: 10px;
-    padding: 10px 10px 10px 14px; border-radius: 26px;
-    background: linear-gradient(160deg, rgba(10, 30, 44, 0.9), rgba(2, 9, 14, 0.95)); border: 1px solid rgba(120, 190, 255, 0.24);
-    box-shadow: 0 20px 50px -14px #000, inset 0 1px 0 rgba(160, 210, 255, 0.12);
+    width: auto; margin: -10px -12px 0; padding: 12px 18px max(14px, env(safe-area-inset-bottom)) 16px;
+    background: linear-gradient(180deg, rgba(4, 14, 21, 0.98), #02070b); border-top: 1px solid rgba(236, 208, 138, 0.16);
   }
   .side { grid-area: side; }
   .actions { grid-area: actions; gap: 8px; }
@@ -471,10 +494,11 @@
 @media (max-width: 900px) and (max-height: 700px) and (orientation: portrait) {
   .root { grid-template-rows: auto minmax(150px, 1fr) auto auto; gap: 8px; }
   .root[data-long] { grid-template-rows: auto minmax(140px, 0.75fr) minmax(170px, 1.25fr) auto; }
-  .codex { max-height: 42dvh; padding: 12px 14px; gap: 8px; }
+  .codex { max-height: 42dvh; padding: 0 14px 10px; gap: 8px; }
+  .dock { margin-top: -8px; }
   .codex { --fk: 0.7; }
   .phrases button { padding: 5px 12px; font-size: 0.98rem; }
-  .dock { padding: 8px 8px 8px 12px; }
+  .dock { padding: 8px 14px max(8px, env(safe-area-inset-bottom)) 14px; }
   .tap { width: 64px; height: 64px; }
   .tap b { font-size: 1.3rem; }
   .nav { width: 40px; height: 40px; }
@@ -490,7 +514,11 @@
     padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
   .root[data-long] { grid-template-rows: auto minmax(0, 1fr) auto; }
-  .codex { align-self: stretch; max-height: 100%; padding: 12px 14px; gap: 8px; }
+  .grab { display: none; }
+  .lib { display: contents !important; }
+  .headBare { position: static; } .headBare .src { display: block; } .headBare .font { flex-direction: row; }
+  .codexHead.headBare + .textWrap { padding-inline: 0; min-height: 0; }
+  .codex { align-self: stretch; margin-inline: 0; max-height: 100%; padding: 12px 14px; gap: 8px; border-width: 1px; border-radius: 22px; }
   .codex { --fk: 0.7; }
   .core { width: 48cqmin; }
   .picker {
@@ -498,7 +526,7 @@
     bottom: max(8px, env(safe-area-inset-bottom)); max-height: calc(100% - 16px); overflow-y: auto;
   }
   .hint { display: none; }
-  .dock { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .dock { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; padding: 8px 10px 8px 14px; border: 1px solid rgba(120, 190, 255, 0.24); border-radius: 22px; }
   .tap { width: 60px; height: 60px; }
   .nav { width: 40px; height: 40px; }
 }

@@ -25,7 +25,6 @@ export const Misbaha = () => {
   const [s, setS] = useMisbaha();
   const progress = useAdhkarProgress();
   const celebrate = useCelebrate();
-  const [pulse, setPulse] = useState(0);
   const [focus3D, setFocus3D] = useState(false);
   // L-lon dyal l-misbaha (nafs li f l-Sanctuaire 3D): l-7abbat li mazal
   const { color: beadColor, style: beadStyle, theme, pose, surface } = useMisbahaStyle();
@@ -83,11 +82,10 @@ export const Misbaha = () => {
 
   const tap = (e: { timeStamp: number }) => {
     // Anti double-tap (option): lamsa f a9all mn 180 ms mn l-lakhra = ghalat
-    if (fp.guard && e.timeStamp - lastTap.current < 180) return;
+    if (fp.guard && e.timeStamp - lastTap.current < 180) return false;
     lastTap.current = e.timeStamp;
     const next = s.count + 1;
     const round = increment();
-    setPulse(e.timeStamp);
     if (round) {
       vibrateFor(fp, "round");
       const r = dialRef.current?.getBoundingClientRect();
@@ -96,32 +94,38 @@ export const Misbaha = () => {
       vibrateFor(fp, "mark");
       setMark(e.timeStamp);
     } else vibrateFor(fp, "tap");
+    return true;
   };
   const tapRef = useRef(tap);
   useEffect(() => { tapRef.current = tap; });
-  // Jer l-7abba: f tilifoun ofo9i (l-3amoudi = scroll dyal l-page), b souris f ay jiha
+  // Jer l-7abba: f tilifoun ofo9i (l-3amoudi = scroll dyal l-page), b souris f ay jiha.
+  // L-7abba kat-dour 3la t-tasbi7 -> l-jiha l-loula dyal s-sbe3 hiya "l-9eddam"
   useEffect(() => {
     const el = dialRef.current;
     if (!el) return;
     const PULL = 70;
-    let on = false, lx = 0, ly = 0, acc = 0, moved = 0;
-    const down = (e: PointerEvent) => { if (e.button) return; on = true; lx = e.clientX; ly = e.clientY; acc = 0; moved = 0; skipClick.current = false; };
+    let on = false, lx = 0, ly = 0, x0 = 0, y0 = 0, ux = 0, uy = 0, acc = 0, moved = 0;
+    const down = (e: PointerEvent) => { if (e.button) return; on = true; lx = x0 = e.clientX; ly = y0 = e.clientY; acc = 0; moved = 0; skipClick.current = false; };
     const move = (e: PointerEvent) => {
       if (!on) return;
       const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.hypot(dx, dy);
       if (moved < 8) return;
-      if (!skipClick.current) { skipClick.current = true; try { el.setPointerCapture(e.pointerId); } catch { /* pointer machi actif */ } }
+      if (!skipClick.current) {
+        const tx = e.clientX - x0, ty = e.clientY - y0, n = Math.hypot(tx, ty) || 1;
+        if (e.pointerType === "mouse") { ux = tx / n; uy = ty / n; } else { ux = tx < 0 ? -1 : 1; uy = 0; }
+        skipClick.current = true; try { el.setPointerCapture(e.pointerId); } catch { /* pointer machi actif */ }
+      }
       strand.current?.strum(lx, ly, dx, dy);
-      acc = Math.max(-0.25, acc + (e.pointerType === "mouse" ? dy - dx : -dx) / PULL);
-      if (acc >= 1) { acc -= 1; strand.current?.release(); tapRef.current(e); }
+      acc = Math.max(-0.25, acc + (dx * ux + dy * uy) / PULL);
+      if (acc >= 1) { acc -= 1; if (tapRef.current(e)) strand.current?.commit(); }
       strand.current?.pull(Math.max(0, Math.min(0.94, acc)));
     };
     const up = (e: PointerEvent) => {
       if (!on) return;
       on = false;
       if (!skipClick.current) return;
-      strand.current?.release();
-      if (e.type === "pointerup" && acc > 0.42) tapRef.current(e);
+      if (e.type === "pointerup" && acc > 0.42 && tapRef.current(e)) strand.current?.commit();
+      else strand.current?.release();
     };
     el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
     return () => { el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
@@ -144,7 +148,7 @@ export const Misbaha = () => {
         <div className={styles.headActions}>
           <button className={styles.btn3d} onClick={() => setFocus3D(true)}>
             <Orbit size={18} />
-            <span>{t("launch.a.misbaha")} · <bdi dir="ltr">3D</bdi> {t("focus.kicker")}</span>
+            <span><span className={styles.btnPre}>{t("launch.a.misbaha")} · </span><bdi dir="ltr">3D</bdi> {t("focus.kicker")}</span>
           </button>
           <button className="icon-btn" onClick={() => setPick(true)} title={t("misbaha.style")} aria-label={t("misbaha.style")}>
             <Palette size={16} />
@@ -186,33 +190,21 @@ export const Misbaha = () => {
           <canvas ref={groundRef} className={styles.ground} aria-hidden />
           <canvas ref={topRef} className={styles.beads} aria-hidden />
 
-          <AnimatePresence>
-            {pulse > 0 && (
-              <motion.span
-                key={pulse}
-                className={styles.ripple}
-                initial={{ scale: 0.55, opacity: 0.8 }}
-                animate={{ scale: 1.45, opacity: 0 }}
-                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                aria-hidden
-              />
-            )}
-          </AnimatePresence>
           {/* Ichara f kol 33 (option): mouja dhahbiya kbira */}
           {mark > 0 && <span key={`m${mark}`} className={styles.mark33} aria-hidden />}
 
-          <span className={styles.center}>
+          <span className={styles.center} data-pose={pose}>
             <span className={`quran-text ${styles.phrase}`} data-len={phrase.ar.length > 72 ? "xxl" : phrase.ar.length > 44 ? "xl" : phrase.ar.length > 26 ? "l" : undefined}>{phrase.ar}</span>
             <motion.strong
               key={s.count}
               style={{ ["--numk" as string]: fp.numSize }}
-              initial={{ scale: 1.28, opacity: 0.4 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 520, damping: 22 }}
+              initial={{ y: "0.2em", opacity: 0.25 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             >
               {fmt(left ?? s.count)}
             </motion.strong>
-            <small>{left != null ? t("focus.left") : s.target ? `/ ${fmt(s.target)}` : "∞"}</small>
+            <small dir={left != null ? undefined : "ltr"}>{left != null ? t("focus.left") : s.target ? `/ ${fmt(s.target)}` : "∞"}</small>
           </span>
         </button>
 

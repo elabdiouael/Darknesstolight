@@ -9,11 +9,13 @@ export type MushafTheme =
   | "emerald" | "parchment" | "sepia" | "night"
   | "madina" | "lapis" | "kiswa" | "andalus" | "rose"
   | "sahara" | "pearl" | "eink" | "firuz" | "amethyst" | "ottoman" | "aurora"
-  | "majorelle" | "zaytoun" | "qamar" | "oled" | "nuhas" | "chefchaouen" | "fajr" | "naana";
+  | "majorelle" | "zaytoun" | "qamar" | "oled" | "nuhas" | "chefchaouen" | "fajr" | "naana" | "riyah";
 
+/** Thèmes b mchhed 3D 7ay mor l-mushaf */
+export const LIVE_THEMES: MushafTheme[] = ["riyah"];
 /** Ga3 l-thèmes b t-tartib dyal l-affichage */
 export const MUSHAF_THEMES: MushafTheme[] = [
-  "emerald", "lapis", "kiswa", "night", "firuz", "amethyst", "ottoman", "aurora",
+  "riyah", "emerald", "lapis", "kiswa", "night", "firuz", "amethyst", "ottoman", "aurora",
   "majorelle", "zaytoun", "qamar", "nuhas", "oled",
   "madina", "parchment", "sepia", "andalus", "rose", "sahara", "pearl", "eink",
   "chefchaouen", "fajr", "naana",

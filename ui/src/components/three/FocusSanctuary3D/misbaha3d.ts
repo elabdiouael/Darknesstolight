@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { BeadKind } from "@/lib/misbahaStyle";
-import { SEP_SLOTS, SLOTS, slotOfBead, BEADS, type Strand, type StrandPoint } from "@/lib/misbaha/strand";
+import { SEP_SLOTS, SLOTS, slotOfBead, BEADS, beadGlow, type Flow, type Strand, type StrandPoint } from "@/lib/misbaha/strand";
 
 const V = (x: number, y: number) => new THREE.Vector2(Math.max(0.0001, x), y);
 
@@ -322,11 +322,12 @@ export interface MisbahaRig {
   group: THREE.Group;
   /** Blassat dyal l-7abba d daba (bach d-dow y-tbe3ha) */
   nowPos: THREE.Vector3;
-  setLit: (lit: number) => void;
+  /** Lon dyal d-dayl dyal nour (thème) */
+  setGlow: (hex: number) => void;
   setColor: (hex: string) => void;
   setSurface: (onGround: boolean, pose: string) => void;
   /** Kay-7ett kolchi f blasto (ghir ila l-khit wla l-phase t7errkou) */
-  place: (strand: Strand, vis: number) => void;
+  place: (strand: Strand, flow: Flow) => void;
   /** Chorraba: spring + riya7. Kol frame, khfif (2 uniforms) */
   sway: (dt: number, t: number, wind: number) => void;
   boost: (v: number) => void;
@@ -350,6 +351,11 @@ export const buildMisbaha = (kind: BeadKind, hex: string, { low, env }: { low: b
   const shMat = new THREE.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, depthWrite: false, opacity: 0.62, toneMapped: false });
   const shadows = inst(quad, shMat, SLOTS + 5);
   shadows.renderOrder = -1;
+
+  // Dayl dyal nour mor l-7abba li kat-zle9 (draw call wa7ed, ghir mli chi 7abba f tri9)
+  const TN = 5, TB = 4;
+  const trMat = new THREE.MeshBasicMaterial({ map: blobTex, color: 0xffe299, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, toneMapped: false });
+  const trail = inst(quad, trMat, TN * TB); trail.count = 0; trail.visible = false; trail.renderOrder = -1;
 
   // Khit: anbob m-tbe3 l-strand (l-vertices kay-t-beddlou f blasthom)
   const CN = low ? 90 : 150, CS = 5;
@@ -387,9 +393,12 @@ export const buildMisbaha = (kind: BeadKind, hex: string, { low, env }: { low: b
     silk.color.setHSL(hsl.h, Math.min(0.8, hsl.s + 0.05), Math.min(0.42, Math.max(0.16, hsl.l * 0.8)));
     tMat.color.setHSL(hsl.h, Math.min(0.85, hsl.s + 0.1), Math.min(0.55, Math.max(0.24, hsl.l)));
   };
-  let lit = 0;
+  // 3 alwan l kol 7abba (mazal / daba / dazt): l-lon kay-mchi m3a t-t9eddom dyal l-7abba
+  const tones = Array.from({ length: BEADS }, () => [new THREE.Color(), new THREE.Color(), new THREE.Color()]);
+  const mixed = new Float32Array(BEADS * 2).fill(-1);
   const paintBeads = () => {
-    for (let j = 0; j < BEADS; j++) beads.setColorAt(j, tone(base, j, j < lit - 1 ? "done" : j === lit - 1 ? "now" : "next", tmp));
+    for (let j = 0; j < BEADS; j++) { tone(base, j, "next", tones[j][0]); tone(base, j, "now", tones[j][1]); tone(base, j, "done", tones[j][2]); beads.setColorAt(j, tones[j][0]); }
+    mixed.fill(-1);
     for (let i = 0; i < 2; i++) seps.setColorAt(i, tmp.copy(base).lerp(WHITE, 0.12));
     imam.setColorAt(0, tmp.copy(base));
     for (const m of [beads, seps, imam]) m.instanceColor!.needsUpdate = true;
@@ -400,14 +409,15 @@ export const buildMisbaha = (kind: BeadKind, hex: string, { low, env }: { low: b
   const spinOk = !isFacing(kind);
   let ground = true, hang = false, dirA = 0, dirV = 0, dirT = 0, swing = 0, swingV = 0, first = true, P = 0.5;
   const imamAt = new THREE.Vector3();
-  const place = (st: Strand, vis: number) => {
-    P = st.pitch;
+  const place = (st: Strand, flow: Flow) => {
+    P = st.pitch; st.lift(flow);
     const z0 = lift * P, shx = (hang ? 0.42 : 0.2) * P, shy = (hang ? -0.62 : -0.26) * P;
     const shade = (i: number, x: number, y: number, z: number, s: number, ang: number, sy = s) => {
+      s *= 1 + z * 0.5; sy *= 1 + z * 0.5;
       o.position.set(x + shx + z * 0.35, y + shy - z * 0.45, 0.012); o.rotation.set(0, 0, ang); o.scale.set(s, sy, 1); o.updateMatrix(); shadows.setMatrixAt(i, o.matrix);
     };
     const put = (m: THREE.InstancedMesh, i: number, slot: number, spin: number, zl: number) => {
-      const s = st.along(slot, vis); st.at(s, p);
+      const s = st.along(slot, flow.p[slot]); st.at(s, p);
       const a = Math.atan2(p.ty, p.tx) - Math.PI / 2;
       o.position.set(p.x, p.y, zl + p.z); o.rotation.set(0, 0, a); if (spin) o.rotateY(spin + s * 1.1);
       o.scale.setScalar(P); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
@@ -419,9 +429,26 @@ export const buildMisbaha = (kind: BeadKind, hex: string, { low, env }: { low: b
     const a0 = put(imam, 0, 0, 0, z0);
     imamAt.set(p.x, p.y, z0 + p.z);
     // Chahid: l l-berra (m7tout) wla kay-tji l-ta7t (m3ell9)
-    if (hang) { const dx = Math.cos(a0) * 0.55, dy = Math.sin(a0) * 0.55 - 1; dirT = Math.atan2(dy, dx); } else dirT = a0 - 0.7;
+    if (hang) { const dx = Math.cos(a0) * 0.55, dy = Math.sin(a0) * 0.55 - 1; dirT = Math.atan2(dy, dx); } else dirT = a0 - 0.88;
     if (first) { dirA = dirT; first = false; }
-    st.at(st.along(((Math.round(vis) % SLOTS) + SLOTS) % SLOTS, vis), p); nowPos.set(p.x, p.y, z0 + p.z);
+    st.at(st.along(flow.now, flow.p[flow.now]), p); nowPos.set(p.x, p.y, z0 + p.z);
+    // Alwan + dayl
+    let tinted = false, tn = 0;
+    for (let j = 0; j < BEADS; j++) {
+      const slot = slotOfBead(j), v = flow.p[slot], [now, done] = beadGlow(flow, slot);
+      if (Math.abs(mixed[j * 2] - now) + Math.abs(mixed[j * 2 + 1] - done) > 0.004) {
+        mixed[j * 2] = now; mixed[j * 2 + 1] = done; tinted = true;
+        const [c0, c1, c2] = tones[j], k0 = Math.max(0, 1 - now - done);
+        beads.setColorAt(j, tmp.setRGB(c0.r * k0 + c1.r * now + c2.r * done, c0.g * k0 + c1.g * now + c2.g * done, c0.b * k0 + c1.b * now + c2.b * done, THREE.LinearSRGBColorSpace));
+      }
+      if (v > 0.02 && v < 0.98 && !flow.turning && tn < TB * TN) for (let i = 1; i <= TN; i++) {
+        const b = v - i * 0.085; if (b <= 0) break;
+        const w = Math.sin(Math.PI * v) * (1 - i / (TN + 1));
+        st.at(st.along(slot, b), p); o.position.set(p.x, p.y, z0 * 0.7 + p.z); o.rotation.set(0, 0, Math.atan2(p.ty, p.tx)); o.scale.set(P * (1 + 1.5 * w), P * (0.3 + 1.2 * w), 1); o.updateMatrix(); trail.setMatrixAt(tn++, o.matrix);
+      }
+    }
+    if (tinted) beads.instanceColor!.needsUpdate = true;
+    trail.count = tn; trail.visible = tn > 0; if (tn) trail.instanceMatrix.needsUpdate = true;
     for (const m of [beads, seps]) m.instanceMatrix.needsUpdate = true;
     // Khit
     const r = 0.085 * P;
@@ -463,13 +490,13 @@ export const buildMisbaha = (kind: BeadKind, hex: string, { low, env }: { low: b
 
   return {
     group, nowPos, place, sway,
-    setLit: (n) => { if (n !== lit) { lit = n; paintBeads(); } },
+    setGlow: (h) => { trMat.color.setHex(h); },
     setColor: (h) => { base.set(h); paint(); paintBeads(); },
     setSurface: (g, pose) => { ground = g; hang = pose === "hang"; shadows.visible = g; shMat.opacity = hang ? 0.42 : 0.62; first = true; },
     boost: (v) => { mat.userData.boost.value = v; },
     dispose: () => {
-      for (const m of [beads, seps, imam, shadows]) m.dispose();
-      for (const x of [beadGeo, sepGeo, imamGeo, quad, cordGeo, tassel.geometry, mat, shMat, silk, tMat, blobTex]) x.dispose();
+      for (const m of [beads, seps, imam, shadows, trail]) m.dispose();
+      for (const x of [beadGeo, sepGeo, imamGeo, quad, cordGeo, tassel.geometry, mat, shMat, trMat, silk, tMat, blobTex]) x.dispose();
       mat.map?.dispose();
     },
   };

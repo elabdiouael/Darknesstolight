@@ -12,7 +12,7 @@ import {
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import {
-  ACCENTS, AccentId, CORNER_STYLES, FRAME_STYLES, HL_STYLES, HideMode, INK_FX, MARKER_STYLES, MOTION_LEVELS, MUSHAF_FONTS, MUSHAF_THEMES, MushafFont, MushafTheme,
+  ACCENTS, AccentId, CORNER_STYLES, FRAME_STYLES, HL_STYLES, HideMode, INK_FX, LIVE_THEMES, MARKER_STYLES, MOTION_LEVELS, MUSHAF_FONTS, MUSHAF_THEMES, MushafFont, MushafTheme,
   PAGE_FLIPS, PAPER_STYLES, READER_PRESETS, ReaderPrefs, themeTone,
 } from "@/lib/readerPrefs";
 import { PAGE_UNITS } from "@/lib/mushafUnits";
@@ -22,6 +22,7 @@ import styles from "./ReaderSettings.module.css";
 
 /** Aperçu dyal kol thème (wr9a / 7ber / cadre) */
 export const THEME_LOOK: Record<MushafTheme, { paper: string; ink: string; frame: string }> = {
+  riyah: { paper: "radial-gradient(70% 60% at 30% 10%,rgba(127,224,208,.28),transparent 70%),repeating-linear-gradient(62deg,rgba(127,224,208,.2) 0 1px,transparent 1px 13px),repeating-linear-gradient(-34deg,rgba(240,207,134,.2) 0 1px,transparent 1px 13px),linear-gradient(160deg,#0b3440,#02090e)", ink: "#f2fbf8", frame: "#7fe0d0" },
   emerald: { paper: "linear-gradient(160deg,#0c3a29,#04110b)", ink: "#f5eedb", frame: "#d4af37" },
   lapis: { paper: "linear-gradient(160deg,#0f2655,#050d24)", ink: "#eef1fb", frame: "#d9b45a" },
   kiswa: { paper: "linear-gradient(160deg,#141412,#000)", ink: "#f4ead0", frame: "#e0b84a" },
@@ -89,6 +90,7 @@ const ThemePreview = ({ prefs, theme, hovering }: { prefs: ReaderPrefs; theme: M
         ["--ink" as string]: look.ink, ["--frame" as string]: frame, ["--marker-fill" as string]: `color-mix(in srgb, ${frame} 16%, transparent)`,
         ["--paper-1" as string]: themeTone(theme) === "light" ? "#fff8ea" : "#0a1712", ["--font-quran" as string]: MUSHAF_FONTS[prefs.font],
       }} aria-hidden>
+      {LIVE_THEMES.includes(theme) && <span className={styles.pvWind} data-still={prefs.motion === "off" || undefined}><i /></span>}
       <span className={styles.pvTex} />
       {prefs.ornaments && prefs.frame !== "minimal" && <span className={styles.pvFrame} />}
       <span className={styles.pvBanner}>سُورَةُ النُّورِ</span>
@@ -190,6 +192,7 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
         <span className="quran-text">بِسْمِ ٱللَّهِ</span>
         <b className={styles.tLines} aria-hidden><u /><u /><u /></b>
         <small>{t(`settings.theme.${id}` as DictKey)}</small>
+        {LIVE_THEMES.includes(id) && <em className={styles.live3d} dir="ltr">3D</em>}
         {on && <i style={{ background: look.frame }}><Check size={11} /></i>}
       </button>
     );

@@ -246,6 +246,25 @@
 .pv[data-hover] { box-shadow: 0 0 0 2px var(--frame), inset 0 0 40px rgba(0, 0, 0, 0.3), 0 12px 26px -14px #000; }
 .pv[data-corner="soft"] { border-radius: 10px; }
 .pv[data-corner="square"] { border-radius: 3px; }
+/* Thème "Riya7": chebka mayla li dayha r-ri7 (compositor bark) */
+.pvWind { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
+.pvWind i {
+  position: absolute; inset: -70% -40%; will-change: transform;
+  background:
+    radial-gradient(circle, rgba(240, 207, 134, 0.6) 1.4px, transparent 2.1px) 0 0 / 24px 24px,
+    linear-gradient(color-mix(in srgb, var(--frame) 34%, transparent) 1px, transparent 1px) 12px 12px / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--frame) 34%, transparent) 1px, transparent 1px) 12px 12px / 24px 24px,
+    #06212a;
+  animation: pvWind 5s ease-in-out infinite;
+}
+.pvWind[data-still] i { animation: none; transform: perspective(420px) rotateX(46deg) rotateZ(-14deg); }
+@keyframes pvWind {
+  0%, 100% { transform: perspective(420px) rotateX(46deg) rotateZ(-14deg) skewX(0deg) translate3d(0, 0, 0); }
+  30% { transform: perspective(420px) rotateX(38deg) rotateZ(-10deg) skewX(7deg) translate3d(14px, 6px, 18px); }
+  65% { transform: perspective(420px) rotateX(52deg) rotateZ(-17deg) skewX(-5deg) translate3d(-8px, 12px, -10px); }
+}
+@media (prefers-reduced-motion: reduce) { .pvWind i { animation: none; transform: perspective(420px) rotateX(46deg) rotateZ(-14deg); } }
+.live3d { position: absolute; top: 5px; inset-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font: 800 0.56rem/1.5 var(--font-display); letter-spacing: 0.06em; color: #04211f; background: var(--tf); }
 .pvTex { position: absolute; inset: 0; z-index: -1; background: var(--texture, none); pointer-events: none; }
 .pvFrame { position: absolute; inset: 6px; z-index: -1; border-radius: 13px; border: 1.2px solid color-mix(in srgb, var(--frame) 60%, transparent); pointer-events: none; }
 .pvFrame::before { content: ""; position: absolute; inset: 3px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--frame) 26%, transparent); }

@@ -2,6 +2,7 @@
 
 import { GOTO_KEY } from "@/lib/quranGoto";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AnimatePresence, motion, MotionConfig, PanInfo, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, Variants,
@@ -44,6 +45,9 @@ import { RecitationDock, RecitationHandle } from "../RecitationDock/RecitationDo
 import { ReaderSettings, THEME_LOOK } from "../ReaderSettings/ReaderSettings";
 import { AyahMarker, CornerOrnament, MorphMedallion, SilkBookmarkRibbon, SurahBanner } from "../Ornaments/Ornaments";
 import styles from "./MushafReader.module.css";
+
+/** Mchhed 3D dyal thème "Riya7" (Three kay-t-telecharja ghir mli kay-t-khtar) */
+const WindLattice = dynamic(() => import("@/components/three/WindLattice/WindLattice").then((m) => m.WindLattice), { ssr: false });
 
 type Mode = "mushaf" | "translation";
 type GotoTab = "juz" | "hizb" | "thumn";
@@ -1092,7 +1096,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
       }}
     >
       {/* Halo dyal t-thème mor l-ktab: CSS tabt (bla canvas, bla animation) -> 0 khdma l l-GPU f kol frame */}
-      {prefs.ambience && !prefs.classicLook && (
+      {theme === "riyah" ? <WindLattice color={accent ?? ambienceColor} motion={motionLevel} page={`${leaves.map((l) => l.key).join("+")}-${viewMode}`} dir={dir} /> : prefs.ambience && !prefs.classicLook && (
         <div className={styles.ambience} style={{ ["--amb" as string]: ambienceColor }} aria-hidden />
       )}
 
