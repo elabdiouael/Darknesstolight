@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-10 18:36 · 46 files · ~13,560 tokens_
+_llm_extractor v3.0 · 2026-12-22 00:20 · 46 files · ~13,560 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** tsx 81, ts 56, css 52, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** tsx 81, ts 60, css 52, java 41, yaml 4, md 2, dockerfile 2, js 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -97,9 +97,9 @@ Darknesstolight/
         globals.css [omitted]
         manifest.ts [omitted]
         providers.tsx [omitted]
-      components/ (111 files omitted)
+      components/ (113 files omitted)
       i18n/ (2 files omitted)
-      lib/ (47 files omitted)
+      lib/ (49 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -1463,4 +1463,4 @@ export const userService = {
 };
 ```
 ## Not included
-- omitted (budget): 201 files — see `[omitted]` in Structure
+- omitted (budget): 205 files — see `[omitted]` in Structure
