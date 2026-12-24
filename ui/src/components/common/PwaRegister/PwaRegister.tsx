@@ -105,7 +105,7 @@ export const PwaInstallCard = () => {
   };
 
   return (
-    <div className={styles.card}>
+    <div className={styles.card} data-bare>
       <span className={styles.label}>
         <Smartphone size={15} /> {copy.title}
       </span>

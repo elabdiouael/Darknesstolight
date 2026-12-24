@@ -53,6 +53,12 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
       {
+        name: "Nawafil",
+        short_name: "Nawafil",
+        url: "/nawafil",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
         name: "Horaires de Salat",
         short_name: "Salat",
         url: "/salat",

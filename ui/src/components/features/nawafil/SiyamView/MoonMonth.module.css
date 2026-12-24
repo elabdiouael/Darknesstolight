@@ -1,0 +1,65 @@
+.month { display: flex; flex-direction: column; gap: 14px; }
+.month h2 { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.1; color: var(--gold-100); }
+:global(html[dir="rtl"]) .month h2 { font-family: var(--font-ar-ui); font-size: 1.34rem; line-height: 1.5; }
+.none { color: var(--text-muted); }
+.sky { padding: 12px 8px 14px; border-radius: 18px; background: radial-gradient(120% 60% at 50% 0, #1d2f62, transparent 70%), linear-gradient(180deg, #0d1838, #070d22); box-shadow: 0 26px 50px -30px #000, inset 0 0 0 1px rgba(170, 190, 255, 0.2); overflow: hidden; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head p { text-align: center; }
+.head strong { display: block; font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.15; color: #fff3cf; }
+:global(html[dir="rtl"]) .head strong { font-family: var(--font-ar-ui); font-size: 1.14rem; line-height: 1.5; }
+.head strong::first-letter { text-transform: uppercase; }
+.head span { font-size: 0.86rem; color: #aebce0; font-variant-numeric: tabular-nums; }
+.head :global(.icon-btn) { width: 46px; height: 46px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; }
+.week span { text-align: center; font-size: 0.8rem; font-weight: 700; color: #8fa0cf; }
+
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 4px; }
+/* L-9mor kay-telou wa7ed mor wa7ed, b 7al dawra dyal ch-cher */
+.grid button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 62px; padding: 5px 0 4px; border: 0; border-radius: 12px; background: none; color: #c9d4f3; font: inherit; cursor: pointer; transition: background 0.2s; }
+.grid button:active { scale: 0.92; }
+@media (prefers-reduced-motion: no-preference) { .grid button { animation: rise 0.6s var(--spring-soft) calc(var(--n) * 20ms) backwards; } }
+/* Mazal ta7t l-écran: l-9mor kay-tsennaw, w kay-tel3ou mli s-sma kat-ban */
+.sky[data-rv="w"] .grid button { animation-play-state: paused; }
+@keyframes rise { from { opacity: 0; transform: translate3d(calc(var(--s) * 40px), 26px, 0) scale(0.5); } }
+.moon { width: 36px; height: 36px; overflow: visible; }
+.moon circle, .big circle { fill: #1b2750; }
+.moon path, .big path { fill: #f6ecc9; }
+.grid span { min-width: 24px; padding: 0 5px; border-radius: 8px; text-align: center; font-size: 0.84rem; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.grid button[data-good] .moon circle { stroke: #ffcf5c; stroke-width: 2; }
+.grid button[data-good] span { color: #ffe09a; }
+.grid button[data-duty] .moon circle { stroke: #6fd6a2; stroke-width: 2; }
+.grid button[data-no] .moon { opacity: 0.42; }
+.grid button[data-no]::after { content: ""; position: absolute; top: 21.500px; left: 50%; width: 38px; height: 3px; margin-left: -19px; border-radius: 3px; background: #ff7d66; transform: rotate(-45deg); }
+.grid button[aria-current] span { color: #1b1305; background: #ffe09a; }
+.grid button[aria-pressed="true"] { background: rgba(160, 184, 255, 0.2); }
+.grid i { position: absolute; top: 2px; inset-inline-end: calc(50% - 21px); display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: #06281c; background: #7be0ad; }
+.grid button:focus-visible { outline: 2px solid #fff3cf; outline-offset: -2px; }
+
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 8px 0 12px; list-style: none; font-size: 0.82rem; color: #aebce0; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.legend li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffcf5c; }
+.legend li[data-k="no"]::before { height: 3px; border-radius: 3px; background: #ff7d66; box-shadow: none; transform: rotate(-45deg); }
+.legend li[data-k="did"]::before { background: #7be0ad; box-shadow: none; }
+
+.card { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 176px; padding: 14px; border-radius: 14px; background: rgba(150, 176, 255, 0.1); animation: card 0.45s var(--ease-lux) backwards; }
+@keyframes card { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+.big { width: 66px; height: 66px; filter: drop-shadow(0 0 14px rgba(255, 236, 180, 0.4)); }
+.card strong { display: block; font-size: 1.06rem; line-height: 1.35; color: #fff3cf; }
+.card span { font-size: 0.9rem; color: #aebce0; }
+.card ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; list-style: none; }
+.card li { padding: 3px 10px; border-radius: 9px; font-size: 0.86rem; font-weight: 700; line-height: 1.45; color: #2a1c02; background: #ffd978; }
+.card p { margin-top: 6px; font-size: 0.94rem; line-height: 1.45; color: #dbe3fa; text-wrap: pretty; }
+.card p[data-no] { color: #ffb3a3; }
+.card > button { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.done { border: 1.5px solid #7be0ad; border-radius: 13px; background: rgba(123, 224, 173, 0.16); color: #b9f5d6; font: inherit; font-weight: 700; cursor: pointer; }
+.soon, .off legend, .off p { text-shadow: var(--halo); }
+.soon { display: flex; flex-direction: column; gap: 1px; padding-inline-start: 14px; border-inline-start: 3px solid #ffcf5c; font-size: 0.92rem; line-height: 1.45; color: #b7c5b8; }
+.soon strong { font-size: 1.14rem; color: var(--gold-100); }
+.soon span { color: var(--ivory); }
+.off { border: 0; min-width: 0; }
+.off legend { font-size: 0.94rem; color: #c3cfc0; margin-bottom: 8px; }
+.off div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.off button { min-height: 46px; padding: 4px 6px; border-radius: 11px; border: 1px solid rgba(214, 198, 152, 0.26); background: #0a2620; color: #c3cfc0; font: inherit; font-size: 0.86rem; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.off button[aria-pressed="true"] { color: #201503; background: #f0cb74; border-color: #f0cb74; }
+.off p { margin-top: 8px; font-size: 0.86rem; color: #c3cfc0; }
+@media (min-width: 900px) { .sky { padding: 22px 26px 26px; } .grid button { min-height: 84px; } .moon { width: 52px; height: 52px; } .grid button[data-no]::after { top: 29px; width: 52px; margin-left: -26px; } .grid i { inset-inline-end: calc(50% - 30px); } .card { grid-template-columns: 90px minmax(0, 1fr); } .big { width: 90px; height: 90px; } .off { max-width: 560px; } }

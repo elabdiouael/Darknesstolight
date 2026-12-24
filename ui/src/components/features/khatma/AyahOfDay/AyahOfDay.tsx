@@ -67,7 +67,7 @@ export const AyahOfDay = () => {
   };
 
   return (
-    <section className={`glass-panel nour-border ${styles.card}`} data-reveal="">
+    <section className={`glass-panel nour-border ${styles.card}`} data-land="hinge" data-paper>
       <span className={styles.ornament} aria-hidden>۞</span>
       <header className={styles.head}>
         <span className={styles.kicker}><Sparkles size={14} /> {t("home.ayahOfDay")}</span>

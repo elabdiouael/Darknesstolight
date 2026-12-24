@@ -16,6 +16,7 @@ import { DUAS, DUA_CATS, Dua, DuaCat } from "@/lib/duas";
 import { FARD, timesForDate } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, toPrayerInput, useSalatSettings } from "@/lib/salatStore";
 import { haptic } from "@/lib/motion/haptics";
+import { trOf } from "@/lib/typo";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import styles from "./DuaView.module.css";
 
@@ -43,7 +44,7 @@ export const DuaView = () => {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(id); }, []);
 
   const [unfolded, setUnfolded] = useState<string | null>(null);
-  const tr = (d: Dua) => (lang === "en" ? d.en : d.fr);
+  const tr = (d: Dua) => trOf(d, lang);
   const shown = useMemo(() => {
     const q = stripAr(query.trim());
     return DUAS.filter((d) => (cat === "all" || d.cats.includes(cat)) && (!favOnly || favs.includes(d.id))
@@ -111,12 +112,12 @@ export const DuaView = () => {
     <div className={styles.page} data-flow>
       {/* ===== L-3onwan + bra dyal had l-la7da (kat-t7ell bou7dha) ===== */}
       <section className={styles.hero}>
-        <div className={styles.heroTxt}>
+        <div className={styles.heroTxt} data-bare>
           <h1 className={styles.title}>{t("dua.title")}</h1>
           <p className={`quran-text ${styles.kicker}`}>{t("dua.kicker")}</p>
           <p className={styles.sub}>{t("dua.subtitle")}</p>
         </div>
-        <article className={styles.moment}>
+        <article className={styles.moment} data-paper>
           <span className={styles.flap} aria-hidden /><span className={styles.seal} aria-hidden />
           <h2>{t("dua.moment")}</h2>
           <p className={`quran-text ${styles.momentAr}`} tabIndex={0}>{moment.ar}</p>
@@ -132,7 +133,7 @@ export const DuaView = () => {
       {/* ===== Aw9at l-ijaba ===== */}
       <section>
         <h2 className={styles.h2}>{t("dua.times")}</h2>
-        <ul className={styles.times}>
+        <ul className={styles.times} data-bare>
           {times.map((x) => (
             <li key={x.title} data-on={x.active || undefined} data-reveal="side">
               <x.icon size={22} strokeWidth={1.7} />
@@ -144,7 +145,7 @@ export const DuaView = () => {
 
       {/* ===== Ad3iya: bra mtwiya, lmesha kat-t7ell ===== */}
       <section>
-        <div className={styles.listHead}>
+        <div className={styles.listHead} data-bare>
           <h2 className={styles.h2}>{t("dua.count", { n: shown.length })}</h2>
           <button className={styles.favs} data-on={favOnly || undefined} onClick={() => setFavOnly((v) => !v)} aria-pressed={favOnly}>
             <Heart size={18} fill={favOnly ? "currentColor" : "none"} /> {t("dua.favOnly")} {favs.length}
@@ -155,7 +156,7 @@ export const DuaView = () => {
             {query && <button onClick={() => setQuery("")} aria-label={t("common.close")}><X size={16} /></button>}
           </label>
         </div>
-        <div className={styles.cats} role="tablist">
+        <div className={styles.cats} role="tablist" data-bare>
           {(["all", ...DUA_CATS] as const).map((c) => (
             <button key={c} role="tab" aria-selected={cat === c} onClick={(e) => { setCat(c); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }}>{t(`dua.cat.${c}` as DictKey)}</button>
           ))}
@@ -166,7 +167,7 @@ export const DuaView = () => {
             {shown.map((d, i) => {
               const fav = favs.includes(d.id), isOpen = unfolded === d.id, n = counts[d.id] ?? 0;
               return (
-                <article key={d.id} className={styles.letter} data-open={isOpen || undefined} data-reveal="">
+                <article key={d.id} className={styles.letter} data-open={isOpen || undefined} data-land="deal">
                   <button className={styles.face} onClick={() => { haptic(isOpen ? "tap" : "open"); setUnfolded(isOpen ? null : d.id); }} aria-expanded={isOpen}>
                     <span className={styles.tags}>{d.cats.map((c) => <span key={c}>{t(`dua.cat.${c}` as DictKey)}</span>)}</span>
                     <span className={`quran-text ${styles.ar}`}>{d.ar}</span>
@@ -192,7 +193,7 @@ export const DuaView = () => {
       </section>
 
       {/* ===== Deftar + Adab ===== */}
-      <div className={styles.row} data-stagger>
+      <div className={styles.row} data-stagger data-lands="door">
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h2><NotebookPen size={20} /> {t("dua.journal")}</h2>

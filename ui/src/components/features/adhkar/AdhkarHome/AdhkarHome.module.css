@@ -31,7 +31,7 @@
 .tabs::-webkit-scrollbar { display: none; }
 .tab { position: relative; flex-shrink: 0; white-space: nowrap; padding: 12px 14px; border: 0; background: none; color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; transition: color 0.25s; }
 .tab:hover { color: var(--gold-100); }
-.tabOn { color: var(--gold-100); }
+.tabOn { color: var(--gold-100); text-shadow: var(--halo); }
 .tabPill { position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px; background: var(--gold-300); }
 .tabInner { position: relative; display: inline-flex; align-items: center; gap: 8px; }
 .tabInner small { font-size: 0.85rem; opacity: 0.7; }

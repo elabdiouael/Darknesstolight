@@ -14,7 +14,7 @@ import { ShareKhatmaModal } from "@/components/features/khatma/KhatmaModals/Khat
 import { HifdReviewModal } from "../HifdReviewModal/HifdReviewModal";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import { getSurah } from "@/lib/quran";
-import { PerfSwitch } from "@/components/common/Perf/Perf";
+import { Quality } from "@/components/common/Quality/Quality";
 import { PwaInstallCard } from "@/components/common/PwaRegister/PwaRegister";
 import { ProfileDashboard } from "../ProfileDashboard/ProfileDashboard";
 import { TasbihStats } from "@/components/features/adhkar/TasbihStats/TasbihStats";
@@ -85,7 +85,7 @@ export const ProfileView = () => {
       {/* ===== L-hawiya + stats (sommaire mbacher mora l-hawiya: l-profil twil f tilifoun) ===== */}
       <div id="p-overview" className={styles.anchor}>
         <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} nav={(
-          <nav className={styles.jump} aria-label={t("nav.menu")}>
+          <nav className={styles.jump} aria-label={t("nav.menu")} data-bare>
             {JUMPS.map((j) => (
               <a key={j.id} href={`#${j.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(j.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
                 <j.icon size={16} /> {t(j.label)}
@@ -102,9 +102,9 @@ export const ProfileView = () => {
       <section id="p-khatmas" className={styles.anchor}>
         <div className={styles.sectionHead}>
           <h2>{t("profile.templates")}</h2>
-          <div className={styles.filters}>
+          <div className={styles.filters} data-bare>
             {filters.map((f) => (
-              <button key={f} onClick={() => setFilter(f)} className={filter === f ? styles.fOn : ""}>
+              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={filter === f ? styles.fOn : ""}>
                 {filter === f && <motion.span layoutId="pfFilter" className={styles.fPill} />}
                 <span>{t(`profile.filter.${f}` as DictKey)}</span>
               </button>
@@ -112,7 +112,7 @@ export const ProfileView = () => {
           </div>
         </div>
         {shown.length === 0 ? (
-          <p className={styles.empty}>{t("profile.empty")}</p>
+          <p className={styles.empty} data-bare>{t("profile.empty")}</p>
         ) : (
           <motion.div layout className={`fx-rail ${styles.grid}`}>
             <AnimatePresence>
@@ -140,7 +140,7 @@ export const ProfileView = () => {
           <Link href="/hifd" className="btn-ghost"><Mic size={15} /> {t("profile.hifd.program")}</Link>
         </div>
         {hifd.length === 0 ? (
-          <p className={styles.empty}>{t("profile.hifd.empty")}</p>
+          <p className={styles.empty} data-bare>{t("profile.hifd.empty")}</p>
         ) : (
           <div className={`fx-rail ${styles.hifdGrid}`}>
             {hifd.map((h) => {
@@ -169,7 +169,7 @@ export const ProfileView = () => {
       <section id="p-notes" className={styles.anchor}>
         <div className={styles.sectionHead}><h2>{t("profile.khawatir")}</h2></div>
         {khawatir.length === 0 ? (
-          <p className={styles.empty}>{t("profile.khawatir.empty")}</p>
+          <p className={styles.empty} data-bare>{t("profile.khawatir.empty")}</p>
         ) : (
           <div className={`fx-rail ${styles.notes}`}>
             <AnimatePresence>
@@ -193,7 +193,7 @@ export const ProfileView = () => {
       {/* ===== Réglages dyal l-app (qualité 3D + installation) ===== */}
       <section id="p-settings" className={`${styles.settings} ${styles.anchor}`}>
         <div className={styles.sectionHead}><h2>{t("profile.settings")}</h2></div>
-        <PerfSwitch />
+        <Quality className={styles.quality} />
         <PwaInstallCard />
       </section>
 

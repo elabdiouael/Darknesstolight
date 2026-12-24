@@ -174,7 +174,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
   return (
     <section className={styles.dash}>
       {/* ===== Chkoun nta + zerbiya dyal l-iyyam ===== */}
-      <div className={styles.hero}>
+      <div className={styles.hero} data-bare>
         <div className={styles.id}>
           <h1>{me?.username ?? "…"}</h1>
           <p className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}{lang !== "ar" && <span className="quran-text">{lv.rank.ar}</span>}</p>
@@ -198,12 +198,12 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
 
       {nav}
 
-      <dl className={styles.kpis}>
+      <dl className={styles.kpis} data-lands="hop">
         {kpis.map((k) => <div key={k.label}><dt>{k.label}</dt><dd><CountUp value={k.value} />{k.unit && <small> {k.unit}</small>}</dd></div>)}
       </dl>
 
       {/* ===== 7 ayam + hifd ===== */}
-      <div className={styles.row2}>
+      <div className={styles.row2} data-lands="hinge">
         <div className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h3>{t("dash.week")}</h3>
@@ -257,7 +257,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
       </div>
 
       {/* ===== Hifd + juz2 ===== */}
-      <div className={styles.row2}>
+      <div className={styles.row2} data-lands="hinge">
         <div className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}><h3>{t("dash.hifd")}</h3></header>
           <div className={styles.hifdTop}>
@@ -314,7 +314,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
       </div>
 
       {insights.length > 0 && (
-        <section className={styles.insights}>
+        <section className={styles.insights} data-bare>
           <h2>{t("dash.insights")}</h2>
           <ul>{insights.map((x) => <li key={x} data-reveal="soft">{x}</li>)}</ul>
         </section>
@@ -326,7 +326,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
           <h2>{t("dash.badges")}</h2>
           <small>{t("dash.badges.count", { n: unlocked, t: badges.length })}</small>
         </header>
-        <ul className={styles.badges}>
+        <ul className={styles.badges} data-bare>
           {badges.map((b) => {
             const on = b.cur >= b.goal;
             return (

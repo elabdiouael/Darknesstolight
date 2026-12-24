@@ -20,7 +20,7 @@ interface Props {
 export const PrayerWindows = ({ times, now, nextId, done, onToggle, name, fmt, iqama }: Props) => {
   const { t } = useI18n();
   return (
-    <ul className={styles.row}>
+    <ul className={styles.row} data-lands="hinge" data-bare>
       {FARD.map((p) => {
         const id = p as Fard, at = times[id]?.getTime(), on = done(id), Icon = ICONS[id];
         const locked = !on && (at == null || at > now);

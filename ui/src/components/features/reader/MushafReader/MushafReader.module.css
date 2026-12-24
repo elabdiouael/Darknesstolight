@@ -41,7 +41,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); }
+:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); padding-block: 0.35em 0.2em; margin-block: -0.35em -0.2em; } /* l-madda dyal "القرآن" ma t-t9etta3ch */
 
 .topActions { display: flex; align-items: center; gap: 10px; }
 .members { display: flex; margin-inline-end: 6px; }

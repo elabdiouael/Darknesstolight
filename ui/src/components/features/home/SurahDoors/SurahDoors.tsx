@@ -186,7 +186,7 @@ export const SurahDoors = ({ id }: { id: string }) => {
                 </span>
               </span>
               <span className={styles.spill} aria-hidden />
-              <span className={styles.plate}>
+              <span className={styles.plate} data-bare>
                 <strong>{surahName(s)}</strong>
                 <span>{t(`home.quick.when.${d.id}` as DictKey)}</span>
               </span>

@@ -2,6 +2,7 @@
 // Kolchi mn l-Qur'an w l-a7adith l-ma39oula (Bukhari, Muslim, Abu Dawud, Tirmidhi...)
 
 import { EXTRA_ADHKAR, EXTRA_PHRASES, type PhraseGroup } from "./adhkarExtra";
+import { frSpaces } from "./typo";
 export { PHRASE_GROUPS } from "./adhkarExtra";
 export type { PhraseGroup } from "./adhkarExtra";
 
@@ -713,8 +714,8 @@ export const suggestedCategory = (date = new Date()): string => {
   return "tasbih";
 };
 
-export const pick = (l: L3, lang: string) => (lang === "ar" ? l.ar : lang === "en" ? l.en : l.fr);
-export const pickTr = (d: Dhikr, lang: string) => (lang === "en" ? d.tr.en : d.tr.fr);
+export const pick = (l: L3, lang: string) => (lang === "ar" ? l.ar : lang === "en" ? l.en : frSpaces(l.fr));
+export const pickTr = (d: Dhikr, lang: string) => (lang === "en" ? d.tr.en : frSpaces(d.tr.fr));
 export const totalCount = (c: AdhkarCategory) => c.items.reduce((s, d) => s + d.count, 0);
 
 /** Misbaha: kalimat jahzin */

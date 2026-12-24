@@ -467,8 +467,9 @@ html[dir="rtl"] :is(.btn-gold, .btn-ghost) { font-family: var(--font-ar-ui); fon
   :is(.fx-rail, .fx-rail2)::-webkit-scrollbar { display: none; }
   :is(.fx-rail, .fx-rail2) > * { scroll-snap-align: center; min-width: 0; }
 }
+/* Lamsa: l-coverflow b motion/wind.ts (7it Safari dyal iOS); hna ghir chi fenêtre sghira f PC */
 @supports (animation-timeline: view()) {
-  @media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 700px) and (prefers-reduced-motion: no-preference) and (pointer: fine) {
     .fx-rail > * { animation: fxCover linear both; animation-timeline: view(inline); }
   }
 }
@@ -672,3 +673,13 @@ html[dir="rtl"] { --rv-x: 22px; }
 @media (pointer: coarse) { .hero-in { animation-duration: 0.6s; animation-delay: calc(var(--d, 0s) * 0.4); } }
 html[data-perf="low"] .hero-in { animation: none; }
 @media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }
+
+/* Tele: l-ktaba li kayna direct fo9 l-vitrail li kay-t7errek (3anawin, ar9am, data-bare) -> dil ghame9 dayer biha (paint wa7ed, bla animation),
+   w r-rmadi kay-t-fte7 chwiya. Panneaux dyal l-kaghet / dheb (nass ghame9): bla dil. */
+@media (max-width: 900px) and (pointer: coarse) {
+  main { --text-muted: #b9c9bc; --halo: 0 0 3px rgba(2, 10, 9, 0.9), 0 0 11px rgba(2, 10, 9, 0.9); }
+  main :is(h1, h2, dl, h1 + p, h2 + p, h2 + small):not(.gold-text), main .btn-ghost, main [data-bare] { text-shadow: var(--halo); }
+  main [data-bare] button:not(.btn-gold, [data-on], [aria-pressed="true"], [aria-selected="true"]) { text-shadow: inherit; } /* l-navigateur kay-7eyyed-ha f les boutons */
+  main [data-paper] { --halo: none; text-shadow: none; }
+  main .btn-gold { text-shadow: none; }
+}

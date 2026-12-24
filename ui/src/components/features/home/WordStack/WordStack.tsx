@@ -8,6 +8,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { AyahOfDay } from "@/components/features/khatma/AyahOfDay/AyahOfDay";
 import { DUAS } from "@/lib/duas";
 import { HADITHS_SALAT } from "@/lib/hadithSalat";
+import { trOf } from "@/lib/typo";
 import { DAY } from "../useDayTimes";
 import styles from "./WordStack.module.css";
 
@@ -30,10 +31,10 @@ export const WordStack = ({ now }: { now: number }) => {
   }, []);
 
   const quote = (title: string, q: { ar: string; fr: string; en: string; src: string; srcAr: string }, href: string, all: string) => (
-    <div data-body className={styles.body}>
+    <div data-body data-paper className={styles.body}>
       <h3>{title}</h3>
       <p className={`quran-text ${styles.ar}`}>{q.ar}</p>
-      {lang !== "ar" && <p className={styles.tr}>{lang === "en" ? q.en : q.fr}</p>}
+      {lang !== "ar" && <p className={styles.tr}>{trOf(q, lang)}</p>}
       <div className={styles.foot}>
         <cite>{lang === "ar" ? q.srcAr : q.src}</cite>
         <Link href={href}>{all} <ArrowRight size={16} aria-hidden /></Link>
