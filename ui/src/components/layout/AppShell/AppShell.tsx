@@ -13,6 +13,7 @@ import { useHydrated } from "@/lib/useHydrated";
 import { PageLoader } from "@/components/common/NourLoader/NourLoader";
 import { RevealEngine, startReveal } from "@/lib/revealEngine";
 import { NextPrayerChip } from "./NextPrayerChip";
+import { Dock } from "../Dock/Dock";
 import { Launcher } from "../Launcher/Launcher";
 import styles from "./AppShell.module.css";
 
@@ -91,7 +92,6 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const tap = () => { try { navigator.vibrate?.(8); } catch { /* ignore */ } };
 
   // État dyal l-lien li fo9o souris (bach n-affichiw l-hover mejnoun + l-label)
   const [hovered, setHovered] = useState<string | null>(null);
@@ -307,46 +307,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         {ready ? children : <PageLoader />}
       </main>
 
-      {/* Dock Mobile (Floating Mihrab) */}
       {hydrated && showDock && (
-        <nav className={styles.dock} aria-label="navigation">
-          {dockLinks.map((l, i) => {
-            const active = isActive(l.href);
-            const Icon = l.icon;
-            return (
-              <React.Fragment key={l.href}>
-              {i === 2 && (
-                <button className={`${styles.orb} ${orbPage ? styles.orbOn : ""}`} onClick={() => { tap(); setLaunch(true); }} aria-label={t("launch.open")} aria-expanded={launch}>
-                  <span className={styles.orbRing} aria-hidden />
-                  <span className={styles.orbStar} aria-hidden>
-                    <svg viewBox="0 0 40 40">
-                      <path d="M20 2l5 8.5 9.5-2.5-2.5 9.5L40 20l-8 2.5 2.5 9.5-9.5-2.5L20 38l-5-8.5-9.5 2.5 2.5-9.5L0 20l8-2.5L5.5 8 15 10.5z" />
-                    </svg>
-                  </span>
-                  <span className={styles.orbIcon}>{orbPage ? <orbPage.icon size={20} /> : <Sparkles size={20} />}</span>
-                </button>
-              )}
-              <Link href={l.href} onClick={tap} className={`${styles.dockLink} ${active ? styles.dockOn : ""}`}>
-                {active && (
-                  <motion.span
-                    layoutId="dockPill"
-                    className={styles.dockPill}
-                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                  />
-                )}
-                <motion.span
-                  className={styles.dockIcon}
-                  animate={{ y: active ? -3 : 0, scale: active ? 1.15 : 1 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 22 }}
-                >
-                  <Icon size={20} />
-                </motion.span>
-                <span className={styles.dockLabel}>{l.href === "/khatma" ? t("nav.short.khatmas") : l.label}</span>
-              </Link>
-              </React.Fragment>
-            );
-          })}
-        </nav>
+        <Dock items={dockLinks} path={pathname} orb={orbPage} open={launch} onOpen={() => setLaunch(true)} openLabel={t("launch.open")} />
       )}
       {hydrated && (
         <AnimatePresence>

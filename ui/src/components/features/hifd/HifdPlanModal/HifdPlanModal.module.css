@@ -1,5 +1,5 @@
 .form { display: flex; flex-direction: column; gap: 12px; }
-.label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-300); margin-top: 6px; }
+.label { font-size: 0.78rem; font-weight: 800; color: var(--gold-300); margin-top: 6px; }
 :global(html[dir="rtl"]) .label { letter-spacing: 0; font-size: 0.85rem; }
 
 .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

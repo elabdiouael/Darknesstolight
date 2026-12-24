@@ -12,7 +12,7 @@
   border-bottom: none;
   background:
     radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent 62%),
-    linear-gradient(180deg, rgba(8, 24, 32, 0.985), rgba(3, 10, 14, 0.995));
+    linear-gradient(180deg, rgba(8, 24, 32, 0.985), rgba(6, 22, 18, 0.995));
   box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.9), 0 -1px 0 rgba(255, 244, 214, 0.08) inset;
   padding-bottom: env(safe-area-inset-bottom);
   touch-action: pan-y;

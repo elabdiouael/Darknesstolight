@@ -65,7 +65,7 @@ export const FlyingBanner = () => {
 
   if (path.startsWith("/promo")) return null;
   return (
-    <div ref={ref} className={styles.banner} data-in={shown || undefined} role="note" aria-label="Made by Elabdi Ouail" dir="ltr">
+    <div ref={ref} className={styles.banner} data-flying-banner="" data-in={shown || undefined} data-bare={path === "/auth" || undefined} role="note" aria-label="Made by Elabdi Ouail" dir="ltr">
       <div className={styles.lean} aria-hidden>
         <div className={styles.cloth}>
           {Array.from({ length: STRIPS }, (_, i) => (

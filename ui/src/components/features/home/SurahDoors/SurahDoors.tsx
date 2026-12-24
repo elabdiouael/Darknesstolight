@@ -136,7 +136,8 @@ export const SurahDoors = ({ id }: { id: string }) => {
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setMid(Number((e.target as HTMLElement).dataset.door)); },
       { root: el, rootMargin: "0px -49% 0px -49%" });
     el.querySelectorAll("[data-door]").forEach((d) => io.observe(d));
-    return () => { io.disconnect(); clearTimeout(p.timer); };
+    // Mli kan-khrjou mn l'accueil (Activity kat-khbbi l-page): l-bab kay-t-ssedd bach nel9awh mseddoud mli n-rej3ou
+    return () => { io.disconnect(); clearTimeout(p.timer); setOpen(null); };
   }, [now]);
 
   const down = (e: React.PointerEvent, door: number) => {

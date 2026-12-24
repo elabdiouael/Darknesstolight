@@ -39,27 +39,18 @@ export const AuthForm = () => {
   if (!hydrated) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 30, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      className={`glass-panel nour-border ${styles.formContainer}`}
-    >
+    <div className={styles.gate}>
+      {/* Dfa tayn dyal l-bab: kay-t7ellou merra f d-dkhla */}
+      <span className={styles.leaf} data-side="left" aria-hidden><i /></span>
+      <span className={styles.leaf} data-side="right" aria-hidden><i /></span>
+      <div className={styles.formContainer}>
       <div className={styles.lang}><LangSwitcher /></div>
+      <p className={`quran-text ${styles.verse}`}>ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ</p>
 
-      <motion.p className={`quran-text ${styles.verse}`} animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 5, repeat: Infinity }}>
-        ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ
-      </motion.p>
-
-      <AnimatePresence mode="wait">
-        <motion.h2 key={isLogin ? "l" : "r"} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-          className={`${styles.title} gold-text`}>
-          {isLogin ? t("auth.welcome") : t("auth.create")}
-        </motion.h2>
-      </AnimatePresence>
+      <h1 key={isLogin ? "l" : "r"} className={styles.title}>{isLogin ? t("auth.welcome") : t("auth.create")}</h1>
       <p className={styles.subtitle}>{t("auth.subtitle")}</p>
 
-      {error && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={styles.error}>{error}</motion.p>}
+      {error && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className={styles.error}>{error}</motion.p>}
 
       <form className={styles.form} onSubmit={handleSubmit}>
         <AnimatePresence initial={false}>
@@ -99,10 +90,11 @@ export const AuthForm = () => {
         </button>
       </form>
 
-      <p className={styles.toggleText} onClick={() => { setIsLogin(!isLogin); setError(""); }}>
+      <button type="button" className={styles.toggleText} onClick={() => { setIsLogin(!isLogin); setError(""); }}>
         {isLogin ? t("auth.noAccount") : t("auth.hasAccount")}{" "}
         <span>{isLogin ? t("auth.register") : t("auth.login")}</span>
-      </p>
-    </motion.div>
+      </button>
+      </div>
+    </div>
   );
 };

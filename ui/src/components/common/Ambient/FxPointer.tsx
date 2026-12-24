@@ -4,8 +4,9 @@
 //   --px / --py   : blasst l-curseur (px) -> spotlight (souris) w dow dyal l-lamsa (téléphone)
 //   --fx-x / --fx-y : mn -1 l 1 -> l-carte kat-mil f 3D m3a l-curseur, d-dell kay-t7errek, l-icônes kay-tel3ou (parallax)
 //   --fx-amp      : ch7al kat-mil (degré) — les cartes sghar kay-milou bezzaf, les panels kbar ma kay-milouch
-// L-mil kay-khdem ghir b souris (pointer: fine); f téléphone kayn l-effet dyal scroll (globals.css).
+// Souris: l-mil kay-tbe3 l-curseur. Lamsa: l-carte kat-ghres l-jihet s-sba3 w kat-rje3 b spring (motion.css [data-touch]).
 import { useEffect } from "react";
+import { startNavMotion } from "@/lib/motion/nav";
 
 const TILT_MAX_SIZE = 760; // fo9 had l-3ard l-carte ma kat-milch (n-nass kay-b9a wade7)
 
@@ -75,8 +76,15 @@ export const FxPointer = () => {
     // Lamsa (wla click): d-dow kay-ban nichan t7t s-sba3 + mouja dyal nour f blasst l-click
     const onDown = (e: PointerEvent) => {
       const el = cardOf(e);
-      if (el) place(el, e);
+      const at = el ? place(el, e) : null;
       if (document.documentElement.dataset.perf === "low") return;
+      if (el && at && e.pointerType === "touch" && at.r.height < 520 && !el.hasAttribute("data-fx-flat")) {
+        lift();
+        el.style.setProperty("--fx-x", ((at.x / at.r.width) * 2 - 1).toFixed(2));
+        el.style.setProperty("--fx-y", ((at.y / at.r.height) * 2 - 1).toFixed(2));
+        el.dataset.touch = "on";
+        touched = el;
+      }
       if (!(e.target as Element | null)?.closest?.("button, a, [role=button], .fx-card")) return;
       const s = document.createElement("span");
       s.className = "fx-tap";
@@ -85,14 +93,29 @@ export const FxPointer = () => {
       document.body.appendChild(s);
       window.setTimeout(() => s.remove(), 650);
     };
+    // S-sba3 tle3 (wla bda s-scroll: pointercancel) -> l-carte kat-nettel l blasstha
+    let touched: HTMLElement | null = null;
+    const lift = () => {
+      const el = touched;
+      if (!el) return;
+      touched = null;
+      el.dataset.touch = "off";
+      window.setTimeout(() => { if (el.dataset.touch === "off") delete el.dataset.touch; }, 720);
+    };
     const onLeave = () => { release(cur); cur = null; ev = null; if (mag) { mag.style.removeProperty("--mg-x"); mag.style.removeProperty("--mg-y"); mag = null; } };
 
     if (fine) document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerdown", onDown, { passive: true });
+    document.addEventListener("pointerup", lift, { passive: true });
+    document.addEventListener("pointercancel", lift, { passive: true });
+    const stopNav = startNavMotion();
     document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", lift);
+      document.removeEventListener("pointercancel", lift);
+      stopNav();
       document.documentElement.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(raf);
       cooling.forEach((id) => clearTimeout(id));

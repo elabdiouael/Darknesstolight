@@ -17,6 +17,7 @@ import "@fontsource/noto-kufi-arabic/400.css";
 import "@fontsource/noto-kufi-arabic/600.css";
 import "@fontsource/noto-kufi-arabic/700.css";
 import "./globals.css";
+import "./motion.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
