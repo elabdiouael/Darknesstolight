@@ -1,42 +1,25 @@
-.formContainer {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 440px;
-  padding: 44px 38px 34px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  background:
-    radial-gradient(90% 60% at 50% 0%, rgba(212, 175, 55, 0.16), transparent 70%),
-    linear-gradient(165deg, rgba(14, 48, 35, 0.78), rgba(4, 14, 10, 0.86));
-}
+/* L-bab: 9ews mdewwer l-fo9, w dfa tayn b les gonds f l-jnab */
+.gate { position: relative; z-index: 1; width: 100%; max-width: 460px; perspective: 1500px; }
+.formContainer { display: flex; flex-direction: column; align-items: center; padding: 92px 38px 34px; border: 2px solid #c99b43; border-radius: 230px 230px 8px 8px; text-align: center; background: linear-gradient(180deg, #17483a, #0a2820 38%, #08201a); box-shadow: 0 0 0 9px #0a251e, 0 0 0 11px rgba(214, 184, 116, 0.5), 0 50px 90px -40px #000; }
+.leaf { position: absolute; z-index: 5; inset-block: -2px; width: 50%; overflow: hidden; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 38px), linear-gradient(180deg, #7d4c1f, #4a2a0e); opacity: 0; visibility: hidden; animation-duration: 1.7s; animation-delay: 0.25s; animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1); animation-fill-mode: backwards; }
+.leaf[data-side="left"] { left: 0; border-radius: 230px 0 0 8px; transform-origin: 0 50%; animation-name: openL; }
+.leaf[data-side="right"] { right: 0; border-radius: 0 230px 8px 0; transform-origin: 100% 50%; animation-name: openR; }
+.leaf i { position: absolute; top: 50%; width: 30px; height: 30px; border: 5px solid #e6c26c; border-radius: 50%; }
+.leaf[data-side="left"] i { right: 14px; }
+.leaf[data-side="right"] i { left: 14px; }
+@keyframes openL { 0%, 12% { visibility: visible; opacity: 1; transform: none; } 88% { opacity: 1; } 100% { visibility: visible; opacity: 0; transform: rotateY(-108deg); } }
+@keyframes openR { 0%, 12% { visibility: visible; opacity: 1; transform: none; } 88% { opacity: 1; } 100% { visibility: visible; opacity: 0; transform: rotateY(108deg); } }
 
-.lang { position: absolute; top: 14px; inset-inline-end: 14px; }
-
-.verse {
-  margin-top: 18px;
-  font-size: 1.6rem;
-  color: var(--gold-300);
-  text-shadow: 0 0 22px rgba(212, 175, 55, 0.55);
-}
-
-.title {
-  margin-top: 8px;
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); font-size: 2rem; }
-
-.subtitle { margin: 6px 0 24px; color: var(--text-muted); font-size: 0.95rem; }
+.verse { font-size: 1.65rem; line-height: 1.9; color: var(--gold-300); }
+.title { margin-top: 4px; font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; line-height: 1.1; }
+:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); font-size: 1.9rem; line-height: 1.4; }
+.subtitle { margin: 6px 0 22px; color: var(--text-muted); }
 
 .form { width: 100%; display: flex; flex-direction: column; text-align: start; }
 .form > div { overflow: hidden; }
 
-.toggleText { margin-top: 22px; color: var(--text-muted); font-size: 0.9rem; cursor: pointer; }
+.lang { margin-bottom: 14px; }
+.toggleText { min-height: 48px; margin-top: 12px; border: 0; font: inherit; color: var(--text-muted); background: none; cursor: pointer; }
 .toggleText span { color: var(--gold-300); font-weight: 700; }
 .toggleText:hover span { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -46,10 +29,13 @@
   padding: 10px;
   border-radius: var(--radius-sm);
   color: var(--danger);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   background: rgba(255, 138, 122, 0.08);
   border: 1px solid rgba(255, 138, 122, 0.25);
 }
 
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 480px) { .formContainer { padding: 74px 20px 26px; border-radius: 190px 190px 8px 8px; } .title { font-size: 2.1rem; } }
+@media (prefers-reduced-motion: reduce) { .leaf { animation: none; } }
+:global(html[data-perf="low"]) .leaf { animation: none; }

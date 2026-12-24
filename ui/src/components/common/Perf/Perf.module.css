@@ -1,5 +1,5 @@
 .wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-300); }
+.label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; color: var(--gold-300); }
 :global(html[dir="rtl"]) .label { letter-spacing: 0; font-size: 0.85rem; }
 .seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-glass); }
 .seg button {

@@ -1,26 +1,25 @@
 "use client";
 
 // Page /qissas: Qissas l-anbiya2 — timeline men Adam 7tta Mohammed ﷺ.
-//   - Khat d n-nour kay-t3mmer m3a s-scroll (scaleY, GPU), 7e9ba (era) b loun dyalha
+//   - Tri9 dyal l-9afila: khett kay-lwi bin 25 m7etta, w fanous kay-mchi fih m3a s-scroll (useRoute)
+//   - Kol 7e9ba (era) b l-kotban (dunes) dyalha: mn l-fjer dyal l-insaniya 7ta l khatam n-nabiyyin
 //   - Rail dyal l-7e9bat (sticky) b scroll-spy -> kat-nzel l ay 7e9ba b lamsa
 //   - Sheet: l-qissa, l-ayat (rasm 'uthmani + tarjama), l-3ibar, sabi9 / lli mor
-// Tilifoun: khat 3la jenb (start), cartes 3ard kamel. PC: khat f l-west, cartes bdal bdal.
+// Tilifoun: tri9 3la jenb (start). PC: tri9 f l-west, l-qissas bdal bdal.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpenCheck, ChevronLeft, ChevronRight, Crown, Lightbulb, MapPin, ScrollText, Sparkles } from "lucide-react";
+import { BookOpenCheck, Check, ChevronLeft, ChevronRight, Crown, Lightbulb, MapPin, ScrollText, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Sheet } from "@/components/common/Sheet/Sheet";
 import { useLocalState } from "@/lib/localStore";
 import { L3, pick } from "@/lib/adhkar";
 import { ERAS, PROPHETS, Prophet } from "@/lib/qissas";
 import { ayaOf } from "@/lib/ayatText";
-import { stripTashkil } from "@/lib/asma";
 import { SURAHS, toArabicDigits } from "@/lib/quran";
+import { useRoute } from "./useRoute";
 import styles from "./QissasView.module.css";
 
-const FILL0: React.CSSProperties = { transform: "scaleY(0)" };
 const S = {
-  kicker: { fr: "Récits des prophètes", en: "Stories of the prophets", ar: "قصص الأنبياء" },
   title: { fr: "Qiṣaṣ al-Anbiyâ'", en: "Qisas al-Anbiya'", ar: "قصص الأنبياء" },
   sub: {
     fr: "Vingt-cinq prophètes cités dans le Coran, d'Âdam à Muḥammad ﷺ. Parcours le temps, lis leurs histoires et retiens leurs leçons.",
@@ -59,38 +58,12 @@ export const QissasView = () => {
   const [read, setRead] = useLocalState<string[]>("ltd.qissas.read", NO_READ);
   const [open, setOpen] = useState<number | null>(null);
   const [era, setEra] = useState(ERAS[0].id);
-  const lineRef = useRef<HTMLDivElement>(null);
+  const routeRef = useRef<HTMLDivElement>(null);
+  const roadRef = useRef<SVGSVGElement>(null);
+  const lampRef = useRef<HTMLSpanElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
 
-  // Khat d n-nour: kay-t3mmer 3la 7sab chHal tqrit mn t-timeline.
-  // 9bel: useScroll({ target }) + useSpring (framer) = layout + JS f kol frame. Daba: géométrie m-cachia
-  // (ResizeObserver) + transform wa7ed f rAF -> bla layout, bla render React.
-  const fillRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const line = lineRef.current, fill = fillRef.current;
-    if (!line || !fill) return;
-    let top = 0, h = 0, raf = 0;
-    const measure = () => {
-      let y = 0;
-      for (let n: HTMLElement | null = line; n; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
-      top = y; h = line.offsetHeight;
-    };
-    const paint = () => {
-      raf = 0;
-      const vh = window.innerHeight, y0 = top - vh * 0.7, y1 = top + h - vh * 0.6;
-      const p = Math.min(1, Math.max(0, (window.scrollY - y0) / Math.max(1, y1 - y0)));
-      fill.style.transform = `scaleY(${p.toFixed(4)})`;
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint); };
-    const onResize = () => { measure(); onScroll(); };
-    const ro = new ResizeObserver(onResize);
-    ro.observe(line);
-    if (line.parentElement) ro.observe(line.parentElement);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-    onResize();
-    return () => { ro.disconnect(); cancelAnimationFrame(raf); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onResize); };
-  }, []);
+  useRoute(routeRef, roadRef, lampRef);
 
   // Scroll-spy: l-7e9ba li f west l-écran
   useEffect(() => {
@@ -129,76 +102,75 @@ export const QissasView = () => {
 
   return (
     <div className={styles.page}>
-      {/* ===== Hero ===== */}
+      {/* ===== L-3onwan ===== */}
       <section className={styles.hero}>
-        <span className={styles.kicker}>{P(S.kicker)}</span>
         <h1 className={styles.title}>{P(S.title)}</h1>
         <p className={`quran-text ${styles.heroAya}`}>{heroCut > 0 ? heroAya.slice(0, heroCut).trim() : heroAya}</p>
         <p className={styles.sub}>{P(S.sub)}</p>
         <div className={styles.heroStats}>
-          <div className={styles.progress}>
-            <span><b>{num(read.length)}</b>/{num(PROPHETS.length)} {P(S.read)}</span>
-            <i style={{ "--p": read.length / PROPHETS.length } as React.CSSProperties} />
-          </div>
           <button className="btn-gold" onClick={() => openAt(nextUnread < 0 ? 0 : nextUnread)}>
-            <BookOpenCheck size={16} /> <span>{read.length === 0 ? P(S.start) : `${P(S.resume)} · ${name(PROPHETS[nextUnread < 0 ? 0 : nextUnread])}`}</span>
+            <BookOpenCheck size={17} /> <span>{read.length === 0 ? P(S.start) : `${P(S.resume)}, ${name(PROPHETS[nextUnread < 0 ? 0 : nextUnread])}`}</span>
           </button>
+          <div className={styles.progress}>
+            <span className={styles.steps} aria-hidden>{PROPHETS.map((p) => <i key={p.id} data-on={read.includes(p.id) || undefined} data-big={p.ulul || undefined} />)}</span>
+            <span><b>{num(read.length)}</b> / {num(PROPHETS.length)} {P(S.read)}</span>
+          </div>
         </div>
-        <p className={styles.legend}><Crown size={13} /> <b>{P(S.ulul)}</b> — {P(S.ululHint)}</p>
       </section>
 
       {/* ===== Rail dyal l-7e9bat ===== */}
-      <nav className={styles.rail} ref={railRef} aria-label={P(S.kicker)}>
-        {ERAS.map((e, i) => (
-          <button key={e.id} data-era={e.id} className={era === e.id ? styles.railOn : ""} style={{ "--h": e.hue } as React.CSSProperties}
-            onClick={() => jump(e.id)} aria-current={era === e.id ? "true" : undefined}>
-            <span>{num(i + 1)}</span> {P(e.t)}
-          </button>
+      <nav className={styles.rail} ref={railRef} aria-label={P(S.title)}>
+        {ERAS.map((e) => (
+          <button key={e.id} data-era={e.id} style={{ "--h": e.hue } as React.CSSProperties} onClick={() => jump(e.id)} aria-current={era === e.id ? "true" : undefined}>{P(e.t)}</button>
         ))}
       </nav>
 
-      {/* ===== Timeline ===== */}
-      <div className={styles.timeline} ref={lineRef}>
-        <span className={styles.line} aria-hidden><i ref={fillRef} style={FILL0} /></span>
-        {groups.map(({ e, items }, gi) => (
+      {/* ===== Tri9 dyal l-9afila ===== */}
+      <div className={styles.route} ref={routeRef}>
+        <svg className={styles.road} ref={roadRef} aria-hidden />
+        {groups.map(({ e, items }) => (
           <section key={e.id} id={`era-${e.id}`} className={styles.era} style={{ "--h": e.hue } as React.CSSProperties}>
-            <h2 className={styles.eraHead}>
-              <span className={styles.eraNum}>{num(gi + 1)}</span>
-              <span>{P(e.t)}</span>
-            </h2>
+            <header className={styles.dunes}>
+              <svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden>
+                <path d="M0 118C180 40 330 150 520 96S900 30 1200 110V200H0Z" /><path d="M0 160C240 90 420 190 660 142S1010 100 1200 158V200H0Z" /><path d="M0 186C200 150 460 204 700 176S1050 160 1200 190V200H0Z" />
+              </svg>
+              <h2>{P(e.t)}</h2>
+            </header>
             {items.map(({ p, i }) => {
               const done = read.includes(p.id);
               return (
-                <article key={p.id} className={`${styles.item} ${i % 2 ? styles.right : ""}`} data-reveal="">
-                  <span className={`${styles.node} ${done ? styles.nodeDone : ""} ${p.ulul ? styles.nodeUlul : ""}`} aria-hidden>
-                    <b className="quran-text">{stripTashkil(p.ar).replace("ال", "")[0]}</b>
-                  </span>
-                  <button className={`${styles.card} ${p.ulul ? styles.cardUlul : ""}`} onClick={() => openAt(i)}>
-                    <span className={styles.cardTop}>
-                      <span className={styles.idx}>{num(i + 1)}</span>
-                      {p.ulul && <span className={styles.badge}><Crown size={11} /> {P(S.ulul)}</span>}
-                      {p.surah && <span className={styles.badgeSura}><ScrollText size={11} /> {P(S.sura)} {num(p.surah)}</span>}
-                      {done && <span className={styles.badgeDone}><BookOpenCheck size={11} /> {P(S.done)}</span>}
-                    </span>
+                <article key={p.id} className={styles.item} data-side={i % 2 ? "end" : "start"} data-ulul={p.ulul || undefined}>
+                  <span className={styles.stop} data-stop data-done={done || undefined} aria-hidden>{done ? <Check size={17} strokeWidth={3} /> : num(i + 1)}</span>
+                  <button className={`fx-card ${styles.card}`} onClick={() => openAt(i)} data-reveal="side">
                     <span className={styles.names}>
                       <strong className="quran-text">{p.ar}</strong>
                       {lang !== "ar" && <em>{name(p)}</em>}
                     </span>
                     <span className={styles.ptitle}>{P(p.title)}</span>
-                    <span className={styles.people}><MapPin size={12} /> {P(p.people)}</span>
                     <span className={styles.teaser}>{P(p.story)}</span>
-                    <span className={styles.go}>{P(S.open)} {lang === "ar" ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}</span>
+                    <span className={styles.facts}>
+                      {p.ulul && <span className={styles.ulul}><Crown size={14} /> {P(S.ulul)}</span>}
+                      {p.surah && <span>{P(S.sura)} {num(p.surah)}</span>}
+                      <span>{P(p.people)}</span>
+                    </span>
+                    <span className={styles.go}>{done ? P(S.done) : P(S.open)} {lang === "ar" ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</span>
                   </button>
                 </article>
               );
             })}
           </section>
         ))}
-        <p className={styles.order}>{P(S.order)}</p>
+        <span className={styles.lamp} ref={lampRef} aria-hidden>
+          <span>
+            <i />
+            <svg viewBox="0 0 40 60"><path d="M20 0v8" /><path d="M12 14c0-8 16-8 16 0Z" /><path d="M9 14h22l-3 6H12Z" /><path className={styles.pane} d="M12 20h16l3 18-5 8H14l-5-8Z" /><path d="M20 20v26M12 46h16l2 6H10Z" /></svg>
+          </span>
+        </span>
       </div>
+      <p className={styles.order}><Crown size={15} /> <b>{P(S.ulul)}</b> {P(S.ululHint)}. {P(S.order)}</p>
 
       {/* ===== Sheet dyal l-qissa ===== */}
-      <Sheet open={!!cur} onClose={() => setOpen(null)} label={cur ? name(cur) : ""} tone={cur ? `hsl(${eraOf(cur.era).hue} 70% 62%)` : undefined} wide>
+      <Sheet open={!!cur} onClose={() => setOpen(null)} label={cur ? name(cur) : ""} tone={cur ? `hsl(${eraOf(cur.era).hue} 60% 66%)` : undefined} wide>
         {cur && open != null && (
           <StoryDetail key={cur.id} p={cur} i={open} P={P} lang={lang} num={num} name={name}
             onPrev={() => openAt((open - 1 + PROPHETS.length) % PROPHETS.length)}

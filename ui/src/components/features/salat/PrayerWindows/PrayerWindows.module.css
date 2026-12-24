@@ -1,0 +1,22 @@
+.row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px clamp(8px, 2.4vw, 34px); list-style: none; }
+.row li { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; line-height: 1.3; }
+.row button { position: relative; width: min(100%, 128px); aspect-ratio: 0.68; margin-bottom: 12px; padding: 0; border: 0; background: none; color: #5f7f93; cursor: pointer; transition: translate 0.5s var(--spring); }
+.row button:disabled { cursor: default; }
+.glass { position: absolute; inset: 0; background: linear-gradient(180deg, #0a1830, #060f1f); }
+/* D-dow: kay-tla3 mn l-te7t l l-fo9 */
+.glass i { position: absolute; inset: 0; transform: translateY(101%); background: radial-gradient(90% 60% at 50% 30%, #fffbe4, transparent 70%), linear-gradient(180deg, #ffe49a, #f0a93e); transition: transform 0.95s var(--ease-lux); }
+.row li[data-on] .glass i { transform: none; }
+.ic { position: absolute; inset: 0; display: grid; place-items: center; transition: color 0.4s 0.25s; }
+.row svg:not([class*="lucide"]) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #54788f; stroke-width: 2.5; transition: stroke 0.5s; }
+.row path { vector-effect: non-scaling-stroke; }
+.row li[data-on] button { color: #4a3003; }
+.row li[data-on] svg:not([class*="lucide"]) { stroke: #ffe6a8; }
+.row li[data-next] .glass { background: linear-gradient(180deg, #143a5a, #b8703a); }
+.row li[data-next] button { color: #ffe9c4; }
+.row li[data-next] svg:not([class*="lucide"]) { stroke: #ffcf8f; stroke-width: 3.5; }
+.row li[data-next] strong { color: #ffd9a6; }
+.row strong { font-size: clamp(0.88rem, 1.6vw, 1.15rem); font-weight: 700; }
+.row li > span { font-family: var(--font-display); font-size: clamp(1.05rem, 2vw, 1.5rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.row small { font-size: clamp(0.72rem, 1.2vw, 0.88rem); color: var(--text-muted); }
+.row button:not(:disabled):active { translate: 0 6px; transition-duration: 0.1s; }
+@media (hover: hover) { .row button:not(:disabled):hover { translate: 0 -8px; } }

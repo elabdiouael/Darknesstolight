@@ -1,303 +1,41 @@
-.page { display: flex; flex-direction: column; gap: 44px; }
-.h2 { font-family: var(--font-display); font-size: 2.2rem; color: var(--ivory); margin-bottom: 18px; }
-:global(html[dir="rtl"]) .h2 { font-family: var(--font-ar-ui); font-size: 1.6rem; }
-.label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-300); }
-:global(html[dir="rtl"]) .label { letter-spacing: 0; font-size: 0.85rem; }
+.page { display: flex; flex-direction: column; gap: clamp(72px, 9vw, 132px); }
+.page > * { min-width: 0; }
 
-/* ===================== HERO ===================== */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; align-items: center; min-height: min(78vh, 720px); }
-.heroTxt { min-width: 0; }
-.greet { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--emerald-300); }
-:global(html[dir="rtl"]) .greet { letter-spacing: 0; font-size: 1rem; }
-.title { margin-top: 12px; display: flex; flex-direction: column; font-family: var(--font-display); font-weight: 700; line-height: 0.98; letter-spacing: -0.015em; }
-.word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; }
-.word > span { display: inline-block; animation: homeWord 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
-/* Dkhla dyal l-hero b CSS (compositor) — 9bel framer (JS f kol frame f we9t l-hydration) */
-.in { animation: homeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) backwards; }
-.inFade { animation: homeFade 1.4s ease var(--d, 0s) backwards; }
-@keyframes homeWord { from { transform: translate3d(0, 110%, 0); } }
-@keyframes homeIn { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
-@keyframes homeFade { from { opacity: 0; } }
-/* Tilifoun: nefs l-7araka, gher asra3 (bla tsennaya twila) */
-@media (pointer: coarse) {
-  .word > span, .in { animation-duration: 0.6s; animation-delay: calc(var(--d, 0s) * 0.4); }
-  .inFade { animation-duration: 0.8s; animation-delay: calc(var(--d, 0s) * 0.4); }
+/* ---- Hero: s-salam f jiha, bab n-nhar f jiha ---- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "hello gate" "verse gate" "ctas gate"; grid-template-rows: 1fr auto 1fr; align-items: center; gap: 0 24px; min-height: min(calc(100svh - 150px), 720px); }
+.hello { grid-area: hello; align-self: end; display: flex; flex-direction: column; font-weight: 400; }
+/* L-khett kay-dwi mn l-imin l l-iser (b7al l-ktaba), merra wa7da */
+.salam {
+  padding: 0.08em 0 0.12em; font-size: clamp(3.6rem, 7.7vw, 6.9rem); line-height: 1.5; text-align: left; color: transparent;
+  background: linear-gradient(90deg, #fff6da 0 38%, #e2b94f 47%, rgba(236, 208, 138, 0.16) 56%) 100% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text;
 }
-:global(html[data-perf="low"]) :is(.word > span, .in, .inFade) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .word > span, .in, .inFade { animation: none; } }
-/* "Darknesses" ghamqa, "to Light" kat-dwi: l-ma3na dyal s-smiya f l-3onwan nfso */
-.dark { font-size: clamp(2.3rem, 5.2vw, 4.4rem); color: transparent; -webkit-text-stroke: 1px rgba(245, 238, 219, 0.32); }
-.light { font-size: clamp(3.6rem, 8.6vw, 7.4rem); filter: drop-shadow(0 0 34px rgba(212, 175, 55, 0.45)); }
-.ayah { display: block; margin-top: 14px; font-size: 1.7rem; color: var(--gold-300); text-shadow: 0 0 24px rgba(212, 175, 55, 0.4); }
-.sub { margin-top: 10px; font-size: 1.08rem; line-height: 1.7; color: var(--text-muted); max-width: 520px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-.chips span { padding: 7px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: var(--ivory); background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-glass); text-transform: capitalize; }
-.chipGold { color: var(--gold-100) !important; border-color: var(--border-gold) !important; }
-.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+:global(html[dir="rtl"]) .salam { text-align: right; }
+.hero[data-lit] .salam { animation: writeSalam 2.6s cubic-bezier(0.45, 0.05, 0.2, 1) both; }
+@keyframes writeSalam { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.name { font-family: var(--font-display); font-size: clamp(1.6rem, 2.9vw, 2.5rem); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+:global(html[dir="rtl"]) .name { font-family: var(--font-ar-ui); font-size: clamp(1.3rem, 2.2vw, 1.9rem); }
+.verse { grid-area: verse; margin-top: 26px; display: flex; flex-direction: column; gap: 10px; }
+.verse > p:first-child { width: fit-content; font-size: clamp(1.35rem, 2.1vw, 1.8rem); line-height: 1.9; color: var(--gold-300); }
+.date { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 1rem; color: var(--text-muted); }
+.date span::first-letter { text-transform: uppercase; }
+.ctas { grid-area: ctas; align-self: start; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.gate { grid-area: gate; justify-self: center; }
 
-/* ---- Astrolabe 3D (CSS transforms ghir) ---- */
-.astro { --R: 200px; --tilt: 56deg; position: relative; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; perspective: 1200px; }
-.scene {
-  position: absolute; inset: 0; transform-style: preserve-3d;
-  transform: rotateX(calc(var(--tilt) + var(--ty, 0deg))) rotateZ(var(--tx, 0deg));
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.disc { position: absolute; left: 50%; top: 50%; width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1); border-radius: 50%;
-  -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%, #000 99%, transparent 100%); mask: radial-gradient(circle, transparent 46%, #000 47%, #000 99%, transparent 100%);
-  box-shadow: 0 0 80px rgba(212, 175, 55, 0.18); }
-.ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; }
-.r1 { width: calc(var(--R) * 2); height: calc(var(--R) * 2); margin: calc(var(--R) * -1) 0 0 calc(var(--R) * -1); border: 1.5px solid rgba(236, 208, 138, 0.55); box-shadow: 0 0 30px rgba(212, 175, 55, 0.25), inset 0 0 30px rgba(212, 175, 55, 0.12); }
-.r2 { width: calc(var(--R) * 2.36); height: calc(var(--R) * 2.36); margin: calc(var(--R) * -1.18) 0 0 calc(var(--R) * -1.18); border: 1px dashed rgba(95, 211, 160, 0.4); animation: spin 60s linear infinite; }
-.r3 { width: calc(var(--R) * 0.94); height: calc(var(--R) * 0.94); margin: calc(var(--R) * -0.47) 0 0 calc(var(--R) * -0.47); border: 1px dotted rgba(236, 208, 138, 0.35); animation: spin 40s linear infinite reverse; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.arm { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
-/* L-node kay-rje3 "wa9ef" 9oddam l-3in (billboard): 3aks d-dawra w 3aks l-mil */
-.node {
-  position: absolute; width: 84px; height: 62px; margin: -31px 0 0 -42px; display: flex; flex-direction: column; align-items: center; gap: 1px;
-  transform: translateX(var(--R)) rotateZ(var(--a)) rotateX(calc(var(--tilt) * -1)); transform-origin: center; transition: opacity 0.4s;
-}
-.node i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--gold-300); background: rgba(4, 14, 10, 0.95); border: 1.5px solid var(--border-gold); transition: scale 0.3s var(--ease-lux), box-shadow 0.3s; }
-.node b { font-size: 0.72rem; font-weight: 800; color: var(--ivory); white-space: nowrap; text-shadow: 0 1px 6px #000; }
-.node small { font-size: 0.66rem; color: var(--text-muted); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px #000; }
-.node:hover i { scale: 1.25; box-shadow: var(--glow-gold); }
-.nodePast { opacity: 0.55; }
-.nodeNext { opacity: 1; }
-.nodeNext i { color: #1b1305; border-color: transparent; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)); box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.18), 0 0 26px rgba(212, 175, 55, 0.8); animation: nodePulse 2.4s ease-in-out infinite; }
-.nodeNext b { color: var(--gold-100); }
-/* scale ghir (compositor) — box-shadow animé kan kay-repainti f kol frame */
-@keyframes nodePulse { 50% { scale: 1.14; } }
-.beam { position: absolute; left: 0; top: -1px; width: var(--R); height: 2px; background: linear-gradient(90deg, transparent 22%, rgba(255, 244, 214, 0.9)); }
-.nowDot { position: absolute; left: var(--R); top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--gold-100); box-shadow: 0 0 0 5px rgba(255, 244, 214, 0.18), 0 0 26px 6px rgba(255, 228, 160, 0.9); }
-.night .nowDot { background: #dfe9ff; box-shadow: 0 0 0 5px rgba(223, 233, 255, 0.16), 0 0 24px 6px rgba(190, 210, 255, 0.8); }
-.night .beam { background: linear-gradient(90deg, transparent 22%, rgba(210, 225, 255, 0.85)); }
+.foot { display: flex; justify-content: center; padding-top: 22px; border-top: 1px solid var(--border-glass); }
 
-.core { position: absolute; left: 50%; top: 46%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; pointer-events: none; }
-.star { position: absolute; left: 50%; top: 50%; width: 210px; height: 210px; margin: -105px 0 0 -105px; opacity: 0.5; animation: spin 50s linear infinite; filter: drop-shadow(0 0 14px rgba(212, 175, 55, 0.5)); }
-.coreLabel { position: relative; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-300); }
-:global(html[dir="rtl"]) .coreLabel { letter-spacing: 0; font-size: 0.8rem; }
-.coreName { position: relative; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--gold-100); }
-:global(html[dir="rtl"]) .coreName { font-family: var(--font-quran); font-size: 1.6rem; }
-.count { position: relative; font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; line-height: 1; color: var(--ivory); font-variant-numeric: tabular-nums; text-shadow: 0 0 26px rgba(212, 175, 55, 0.5); direction: ltr; }
-.coreAt { position: relative; font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.astroHint { position: absolute; left: 0; right: 0; bottom: -6px; text-align: center; font-size: 0.76rem; color: var(--text-dim); }
-
-/* ===================== Chrit ===================== */
-.marquee { overflow: hidden; padding: 14px 0; border-block: 1px solid var(--border-glass); -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); direction: rtl; }
-.marquee > div { display: flex; width: max-content; animation: slide 70s linear infinite; }
-.marquee span { font-size: 1.35rem; color: var(--gold-300); opacity: 0.75; white-space: nowrap; }
-@keyframes slide { to { transform: translateX(50%); } }
-
-/* ===================== Bento ===================== */
-.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.bento > div { min-width: 0; display: flex; }
-.bento > div > * { flex: 1; min-width: 0; }
-.span2 { grid-column: span 2; }
-.card { display: flex; gap: 16px; padding: 20px; border-radius: var(--radius-lg); color: inherit; min-height: 150px; }
-.col { flex-direction: column; gap: 10px; }
-.card small { font-size: 0.78rem; color: var(--text-muted); }
-.continue { align-items: center; background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--acc) 22%, transparent), transparent 60%), linear-gradient(150deg, rgba(14, 90, 61, 0.5), rgba(4, 14, 10, 0.9)); border-color: var(--border-gold); }
-.pct { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; color: var(--gold-100); line-height: 1; }
-.pct small { font-size: 0.9rem; opacity: 0.7; color: inherit; }
-.cardTxt { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
-.cardTxt strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:global(html[dir="rtl"]) .cardTxt strong { font-family: var(--font-ar-ui); font-size: 1.35rem; }
-.contAr { font-size: 2.2rem; color: var(--acc); text-shadow: 0 0 22px color-mix(in srgb, var(--acc) 50%, transparent); }
-.go { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; color: #1b1305; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)); transition: transform 0.4s var(--ease-lux); }
-.card:hover .go { transform: translateX(5px) scale(1.08); }
-:global(html[dir="rtl"]) .go svg, :global(html[dir="rtl"]) .tileGo svg { transform: scaleX(-1); }
-.big { font-family: var(--font-display); font-size: 1.35rem; color: var(--ivory); margin-top: auto; }
-.num { font-family: var(--font-display); font-size: 2.8rem; line-height: 1; color: var(--gold-100); font-variant-numeric: tabular-nums; }
-.num small { font-family: var(--font-ui); font-size: 0.95rem; color: var(--text-muted); }
-.rank { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--gold-100); }
-.bar { height: 6px; border-radius: 6px; background: rgba(255, 244, 214, 0.09); overflow: hidden; }
-.bar i { display: block; height: 100%; transform-origin: left; border-radius: inherit; background: linear-gradient(90deg, var(--emerald-300), var(--gold-300), var(--gold-100)); }
-:global(html[dir="rtl"]) .bar i { transform-origin: right; }
-.mini { display: flex; gap: 14px; margin-top: auto; font-size: 0.86rem; font-weight: 700; color: var(--ivory); }
-.mini span { display: inline-flex; align-items: center; gap: 5px; }
-.mini svg { color: var(--gold-300); }
-.dots { display: flex; gap: 7px; }
-.pdot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 0.74rem; font-weight: 800; color: var(--text-muted); border: 1.5px solid var(--border-glass); background: rgba(0, 0, 0, 0.25); transition: scale 0.25s var(--ease-lux); }
-.card:hover .pdot { scale: 1.08; }
-.pdotOn { color: #062014; border-color: transparent; background: linear-gradient(135deg, #c9f2dc, var(--emerald-300)); }
-.quote { flex-direction: column; gap: 10px; }
-.quoteAr { font-size: 1.45rem; line-height: 2.05; color: var(--gold-100); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.quoteTr { font-size: 0.9rem; line-height: 1.65; color: var(--ivory); opacity: 0.88; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.quote cite { margin-top: auto; font-style: normal; font-size: 0.74rem; font-weight: 800; color: var(--emerald-300); }
-
-/* ===================== Abwab ===================== */
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.tile {
-  position: relative; display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 190px; padding: 24px; border-radius: var(--radius-lg); color: inherit; overflow: hidden;
-  border: 1px solid hsl(var(--h) 60% 62% / 0.28);
-  background: radial-gradient(120% 90% at 100% 0%, hsl(var(--h) 70% 55% / 0.2), transparent 58%), linear-gradient(155deg, rgba(14, 48, 35, 0.86), rgba(4, 14, 10, 0.94));
-  box-shadow: var(--shadow-deep); transition: border-color 0.4s, box-shadow 0.4s;
+@media (max-width: 860px) {
+  .page { gap: 64px; }
+  .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hello" "gate" "ctas" "verse"; grid-template-rows: none; gap: 0; min-height: 0; justify-items: center; text-align: center; margin-top: -12px; }
+  .hello { align-items: center; }
+  .salam { font-size: clamp(2.7rem, 13.5vw, 4.4rem); line-height: 1.42; padding: 0; }
+  .name { font-size: 1.32rem; }
+  .gate { width: 100%; }
+  .ctas { justify-content: center; gap: 10px; max-width: 100%; margin-top: 0; }
+  .ctas > * { padding: 12px 16px; white-space: nowrap; }
+  .verse { align-items: center; margin-top: 30px; }
+  .date { justify-content: center; }
 }
-.tile:hover { border-color: hsl(var(--h) 70% 68% / 0.7); box-shadow: 0 30px 70px -28px hsl(var(--h) 70% 55% / 0.7), var(--shadow-deep); }
-.tileIcon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 17px; color: #0b0b0b; background: linear-gradient(135deg, hsl(var(--h) 85% 82%), hsl(var(--h) 65% 56%)); box-shadow: 0 12px 26px -10px hsl(var(--h) 70% 55% / 0.9); transition: transform 0.5s var(--ease-lux); }
-.tile:hover .tileIcon { transform: translateY(-4px) rotate(-8deg) scale(1.08); }
-.tile strong { font-family: var(--font-display); font-size: 1.8rem; line-height: 1.1; color: var(--ivory); }
-:global(html[dir="rtl"]) .tile strong { font-family: var(--font-ar-ui); font-size: 1.3rem; }
-.tile p { font-size: 0.9rem; line-height: 1.6; color: var(--text-muted); }
-.tileGo { position: absolute; inset-inline-end: 20px; top: 24px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: hsl(var(--h) 80% 80%); border: 1px solid hsl(var(--h) 60% 62% / 0.4); opacity: 0; transform: translateX(-8px); transition: opacity 0.35s, transform 0.4s var(--ease-lux); }
-.tile:hover .tileGo { opacity: 1; transform: none; }
-.tile:active { scale: 0.985; }
-
-.foot { display: flex; justify-content: center; padding-top: 10px; border-top: 1px solid var(--border-glass); }
-
-@media (max-width: 1100px) {
-  .hero { grid-template-columns: 1fr; min-height: 0; }
-  .astro { order: -1; max-width: 460px; --R: 165px; }
-  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 640px) {
-  .astro { --R: 128px; --tilt: 50deg; }
-  .node { width: 66px; margin-left: -33px; }
-  .node b { font-size: 0.62rem; }
-  .node small { font-size: 0.58rem; }
-  .node i { width: 26px; height: 26px; }
-  .star { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
-  .count { font-size: 1.9rem; }
-  .coreName { font-size: 1.4rem; }
-  .astroHint { display: none; }
-  .bento, .tiles { grid-template-columns: 1fr; }
-  .span2 { grid-column: auto; }
-  .contAr { display: none; }
-  .ayah { font-size: 1.35rem; }
-}
-
-/* Jihaz d3if: bla mil 3D, bla dawran, bla chrit mt7errek */
-:global(html[data-perf="low"]) .scene { transform: none; transition: none; }
-:global(html[data-perf="low"]) .node { transform: translateX(var(--R)) rotateZ(var(--a)); }
-:global(html[data-perf="low"]) :is(.r2, .r3, .star, .nodeNext i) { animation: none; }
-:global(html:is([data-perf="low"], [data-perf="medium"])) .marquee > div { animation: none; }
-:global(html[data-perf="low"]) .light { filter: none; }
-@media (prefers-reduced-motion: reduce) { .r2, .r3, .star, .marquee > div, .nodeNext i { animation: none; } }
-
-/* ---- Retouches: s-salawat l-9rab (Maghrib / Isha) ma kay-trakbouch ---- */
-.page { overflow-x: clip; }
-.astro { --tilt: 46deg; }
-.node { height: 46px; margin-top: -23px; }
-.node small { display: none; }
-.nodeNext small, .node:hover small { display: block; }
-.node:hover { z-index: 2; }
-
-/* L-fragh bin l-kalimat (inline-block kay-akol l-espace) + l-3onwan aw9a7 */
-.word { margin-inline-end: 0.26em; }
-.dark { -webkit-text-stroke: 1px rgba(245, 238, 219, 0.5); }
-.disc { box-shadow: none; opacity: 0.85; }
-.core { padding: 14px 18px; border-radius: 50%; background: radial-gradient(circle, rgba(2, 8, 7, 0.82) 0%, rgba(2, 8, 7, 0.55) 55%, transparent 72%); }
-
-/* =====================================================================================
-   ABWAB v2 — cartes "portail": tabaqat 3D, icône fantôme, zellige, bordure dyal dow, ma3loma 7ayya
-   L-mil 3D kay-ji mn .fx-card (FxPointer), bla scale -> ma kayt9ta3 walou f l-7awachi
-   ===================================================================================== */
-.tiles { gap: 18px; }
-.tileWrap { min-width: 0; height: 100%; }
-.tile {
-  isolation: isolate; gap: 14px !important; min-height: 248px !important; padding: 22px 22px 18px !important; border-radius: 26px !important;
-  border: 1px solid hsl(var(--h) 60% 62% / 0.26) !important;
-  background:
-    radial-gradient(90% 70% at 100% 0%, hsl(var(--h) 75% 55% / 0.26), transparent 60%),
-    radial-gradient(70% 60% at 0% 100%, hsl(var(--h) 70% 40% / 0.16), transparent 70%),
-    linear-gradient(160deg, rgba(8, 24, 34, 0.92), rgba(2, 8, 12, 0.96)) !important;
-  box-shadow: 0 24px 60px -30px #000, inset 0 1px 0 hsl(var(--h) 80% 85% / 0.12) !important;
-  transition: border-color 0.4s, box-shadow 0.4s, translate 0.45s var(--ease-lux), scale 0.2s var(--ease-lux) !important;
-}
-@media (hover: hover) {
-  .tile:hover {
-    border-color: hsl(var(--h) 75% 70% / 0.65) !important;
-    box-shadow: 0 34px 80px -30px hsl(var(--h) 70% 45% / 0.75), 0 0 0 1px hsl(var(--h) 80% 75% / 0.15), inset 0 1px 0 hsl(var(--h) 80% 85% / 0.2) !important;
-  }
-}
-/* Tabaqa 1: zellige + icône kbira "fantôme" */
-.tBg {
-  position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='white' stroke-opacity='.07'%3E%3Cpath d='M32 6l7.5 18.5L58 32l-18.5 7.5L32 58l-7.5-18.5L6 32l18.5-7.5z'/%3E%3Crect x='19' y='19' width='26' height='26' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask: radial-gradient(120% 90% at 100% 0%, #000 10%, transparent 70%); mask: radial-gradient(120% 90% at 100% 0%, #000 10%, transparent 70%);
-}
-.tGhost {
-  position: absolute; z-index: -1; pointer-events: none; width: 190px; height: 190px; inset-inline-end: -34px; bottom: -46px; color: hsl(var(--h) 80% 75% / 0.16);
-  rotate: -14deg; transition: rotate 0.8s var(--ease-lux), scale 0.8s var(--ease-lux), color 0.5s;
-  translate: calc(var(--fx-x, 0) * -16px) calc(var(--fx-y, 0) * -16px);
-}
-.tile:hover .tGhost { rotate: -4deg; scale: 1.08; color: hsl(var(--h) 85% 78% / 0.2); }
-/* Tabaqa 2: bordure dyal dow kat-dour (hover) */
-.tBorder {
-  position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0;
-  background: conic-gradient(from var(--nour-angle, 0deg), transparent 0 55%, hsl(var(--h) 90% 78%) 72%, #fff4d6 78%, transparent 92%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: nourSpin 4.5s linear infinite paused; transition: opacity 0.4s;
-}
-.tile:hover .tBorder { opacity: 1; }
-@media (hover: hover) { .tile:hover .tBorder { animation-play-state: running; } }
-/* Tabaqa 3: l-mo7tawa */
-.tHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.tileIcon {
-  position: relative; width: 58px !important; height: 58px !important; border-radius: 19px !important;
-  box-shadow: 0 14px 30px -10px hsl(var(--h) 70% 55% / 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
-}
-.tileIcon::after {
-  content: ""; position: absolute; inset: -8px; border-radius: 24px; border: 1px dashed hsl(var(--h) 80% 75% / 0.35);
-  opacity: 0; scale: 0.9; transition: opacity 0.4s, scale 0.6s var(--ease-lux);
-}
-.tile:hover .tileIcon::after { opacity: 1; scale: 1; }
-.tile:hover .tileIcon { transform: rotate(-8deg) scale(1.06) !important; }
-.tIdx {
-  font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; line-height: 0.9; color: transparent;
-  -webkit-text-stroke: 1px hsl(var(--h) 70% 75% / 0.35); transition: -webkit-text-stroke-color 0.4s, translate 0.5s var(--ease-lux);
-}
-.tile:hover .tIdx { -webkit-text-stroke-color: hsl(var(--h) 85% 80% / 0.8); translate: 0 -2px; }
-.tBody { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.tBody strong { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.05; color: var(--ivory); }
-:global(html[dir="rtl"]) .tBody strong { font-family: var(--font-ar-ui); font-size: 1.3rem; }
-.tBody p { font-size: 0.86rem; line-height: 1.55; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-/* Ma3loma 7ayya */
-.tStat { position: relative; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: 12px; }
-.tVal { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.tVal b {
-  font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1; color: hsl(var(--h) 85% 80%);
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 22px hsl(var(--h) 80% 60% / 0.45);
-}
-.tVal small { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tMeter { position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 3px; background: rgba(255, 244, 214, 0.08); overflow: hidden; }
-.tMeter u {
-  display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--m, 0));
-  background: linear-gradient(90deg, hsl(var(--h) 70% 55%), hsl(var(--h) 90% 80%)); box-shadow: 0 0 10px hsl(var(--h) 80% 60% / 0.8);
-  transition: transform 1.2s var(--ease-lux);
-}
-:global(html[dir="rtl"]) .tMeter u { transform-origin: 100% 50%; }
-.tileGo {
-  position: relative !important; inset: auto !important; flex-shrink: 0; width: 38px !important; height: 38px !important;
-  opacity: 0.85 !important; transform: none !important; background: hsl(var(--h) 70% 50% / 0.12);
-  transition: background 0.35s, color 0.35s, translate 0.4s var(--ease-lux) !important;
-}
-.tile:hover .tileGo { background: linear-gradient(135deg, hsl(var(--h) 85% 82%), hsl(var(--h) 65% 56%)); color: #0b0b0b; translate: 4px 0; }
-:global(html[dir="rtl"]) .tile:hover .tileGo { translate: -4px 0; }
-:global(html[dir="rtl"]) .flipX { transform: scaleX(-1); }
-:global(html[data-perf="low"]) .tBorder { display: none; }
-:global(html[data-perf="low"]) .tGhost { translate: none; }
-
-/* ---- Tablette ---- */
-@media (max-width: 1100px) and (min-width: 641px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-}
-/* ---- Tilifoun: grille 2 colonnes, cartes compactes b ma3loma 7ayya ---- */
-@media (max-width: 640px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
-  .tile { min-height: 0 !important; gap: 10px !important; padding: 14px 13px 12px !important; border-radius: 22px !important; }
-  .tileIcon { width: 42px !important; height: 42px !important; border-radius: 14px !important; }
-  .tileIcon svg { width: 20px; height: 20px; }
-  .tileIcon::after { display: none; }
-  .tIdx { font-size: 1.7rem; }
-  .tBody strong { font-size: 1.12rem; }
-  :global(html[dir="rtl"]) .tBody strong { font-size: 1rem; }
-  .tBody p { display: none; }
-  .tGhost { width: 120px; height: 120px; inset-inline-end: -26px; bottom: -30px; }
-  .tStat { padding-top: 9px; }
-  .tVal b { font-size: 1.22rem; }
-  .tVal small { font-size: 0.64rem; }
-  .tileGo { display: none !important; }
-  .tile:active { scale: 0.97; }
-}
-/* Smiyt l-app (latin) dima LTR, walakin m7ttouta 3la limn f l-3arbiya */
-:global(html[dir="rtl"]) .title { text-align: right; }
+@media (max-width: 480px) { .ctas { gap: 8px; } .ctas > * { padding: 12px 11px; font-size: 0.92rem; } }
+@media (max-width: 380px) { .ctas > * { padding-inline: 8px; gap: 6px; font-size: 0.88rem; } }
+@media (prefers-reduced-motion: reduce) { .hero[data-lit] .salam { animation: none; background-position: 0 0; } }
+:global(html[data-perf="low"]) .salam { animation: none !important; background-position: 0 0; }

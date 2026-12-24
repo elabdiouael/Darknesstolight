@@ -1,15 +1,15 @@
 // "Mood" dyal l-background 3D. L-background kay-b9a 7ay bin les pages (mount wa7ed f Providers),
-// w kol page kat-goul lih ghir chno bghat: calm (lecture) / star (najma kbira) / still (wqef ga3: 0 GPU).
-export interface NourMoodState { calm: boolean; star: boolean; still?: boolean }
+// w kol page kat-goul lih ghir chno bghat: calm (lecture) / still (wqef ga3: 0 GPU).
+export interface NourMoodState { calm: boolean; still?: boolean }
 
-let mood: NourMoodState = { calm: false, star: true, still: false };
+let mood: NourMoodState = { calm: false, still: false };
 const subs = new Set<() => void>();
 
 export const getNourMood = () => mood;
 export const setNourMood = (m: NourMoodState) => {
   const changed = !!m.still !== !!mood.still;
   mood = m;
-  // Ghir "still" kay-7taj y-réveilli l-boucle (calm / star kay-t9raw f kol frame)
+  // Ghir "still" kay-7taj y-réveilli l-boucle (calm kay-t9ra f kol frame)
   if (changed) subs.forEach((f) => f());
 };
 /** L-background kay-tsenna tbeddil dyal "still" (wla "hold") bach y-wqef / y-3awd l-boucle */

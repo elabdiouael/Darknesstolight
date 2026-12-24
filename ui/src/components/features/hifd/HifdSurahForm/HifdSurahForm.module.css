@@ -1,7 +1,7 @@
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > span, .step > span {
-  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-300);
+  font-size: 0.78rem; font-weight: 800; color: var(--gold-300);
 }
 :global(html[dir="rtl"]) :is(.field > span, .step > span) { letter-spacing: 0; font-size: 0.85rem; }
 

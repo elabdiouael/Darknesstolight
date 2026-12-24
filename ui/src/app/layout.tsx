@@ -17,6 +17,7 @@ import "@fontsource/noto-kufi-arabic/400.css";
 import "@fontsource/noto-kufi-arabic/600.css";
 import "@fontsource/noto-kufi-arabic/700.css";
 import "./globals.css";
+import "./motion.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -67,7 +68,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" dir="ltr" suppressHydrationWarning style={{ backgroundColor: "#020807" }}>
+    <html lang="fr" dir="ltr" data-scroll-behavior="smooth" suppressHydrationWarning style={{ backgroundColor: "#020807" }}>
       <body>
         <Providers>
           {/* Suspense global: l-app kamla client-side (token, params, pathname) */}

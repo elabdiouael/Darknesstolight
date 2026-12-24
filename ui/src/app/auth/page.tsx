@@ -4,11 +4,11 @@ import { NourMood } from "@/components/three/NourMood";
 
 const pageStyle: React.CSSProperties = {
   position: "relative",
-  minHeight: "100vh",
+  minHeight: "100dvh",
   display: "flex",
   justifyContent: "center",
   alignItems: "center",
-  padding: "20px",
+  padding: "20px 20px 60px",
 };
 
 export default function AuthPage() {

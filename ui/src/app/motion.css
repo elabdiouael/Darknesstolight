@@ -1,0 +1,83 @@
+/* =====================================================================================
+   "HARAKA" — système dyal l-7araka (lib/motion). Tilifoun howa l-lowel; PC kay-stafed mnnou.
+   (1) Bin l-pages   : React <ViewTransition> + <html data-nav> (nav.ts) = tsawer 3la l-GPU, 0 re-layout
+   (2) T7t s-sba3    : .fx-card kat-ghres w kat-mil l-jihet s-sba3, w kat-rje3 b spring (FxPointer.tsx)
+   (3) Sba3 3la s-ster: useNear (near.ts) = l-7aja li 7da s-sba3 kat-tla3 (sebha, zellige, zerbiya)
+   (4) Dkhla         : data-reveal="tile | stamp | ink" zyada 3la soft / side / group (revealEngine.ts)
+   perf "low" w reduced-motion: kolchi tabet.
+   ===================================================================================== */
+
+/* ---- (1) Bin l-pages ---- */
+[data-shell-header] { view-transition-name: shell-header; }
+[data-shell-dock] { view-transition-name: shell-dock; }
+[data-flying-banner] { view-transition-name: flying-banner; }
+/* L-background, l-header w d-dock ma kay-t7errkouch: ghir l-page li kat-mchi */
+::view-transition { pointer-events: none; }
+::view-transition-group(root), ::view-transition-group(shell-header), ::view-transition-group(shell-dock), ::view-transition-group(flying-banner) { animation: none; }
+::view-transition-old(root), ::view-transition-old(shell-header), ::view-transition-old(shell-dock), ::view-transition-old(flying-banner) { display: none; }
+::view-transition-new(root), ::view-transition-new(shell-header), ::view-transition-new(shell-dock), ::view-transition-new(flying-banner) { animation: none; }
+::view-transition-group(shell-header), ::view-transition-group(shell-dock) { z-index: 20; }
+/* D-dock ma kaynch f l-page jdida (mushaf): kay-hbet */
+::view-transition-old(shell-dock):only-child { display: block; animation: dockAway 0.32s var(--ease-lux) both; }
+::view-transition-new(shell-dock):only-child { animation: dockBack 0.5s var(--spring-soft) both; }
+@keyframes dockAway { to { transform: translateY(130%); } }
+@keyframes dockBack { from { transform: translateY(130%); } }
+
+::view-transition-group(.pg-in), ::view-transition-group(.pg-out) { animation: none; }
+::view-transition-image-pair(.pg-in), ::view-transition-image-pair(.pg-out) { isolation: auto; }
+/* Mfesselin (machi `animation:`): lightningcss kay-rdd l-raccourci bla smiya `none` w kay-dye3 l-modda */
+::view-transition-old(.pg-out), ::view-transition-new(.pg-in) { animation-name: none; animation-duration: 0.38s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); animation-fill-mode: both; mix-blend-mode: normal; }
+/* next / prev: l-page kat-tzelle9 kamla, l-7it dyal zellige kay-b9a wa9ef morha */
+html[data-nav="next"]::view-transition-old(.pg-out) { animation-name: pgOutL; }
+html[data-nav="next"]::view-transition-new(.pg-in) { animation-name: pgInR; }
+html[data-nav="prev"]::view-transition-old(.pg-out) { animation-name: pgOutR; }
+html[data-nav="prev"]::view-transition-new(.pg-in) { animation-name: pgInL; }
+@keyframes pgOutL { to { transform: translateX(-100vw); } }
+@keyframes pgOutR { to { transform: translateX(100vw); } }
+@keyframes pgInR { from { transform: translateX(100vw); } }
+@keyframes pgInL { from { transform: translateX(-100vw); } }
+/* in / out: l-page kat-kber mn l-blassa li lmesti, w kat-sgher liha f r-rjou3 */
+html:is([data-nav="in"], :not([data-nav]))::view-transition-old(.pg-out) { animation-name: pgSink; animation-duration: 0.24s; transform-origin: var(--nav-x, 50%) var(--nav-old-y, 40vh); }
+html:is([data-nav="in"], :not([data-nav]))::view-transition-new(.pg-in) { animation-name: pgGrow; animation-duration: 0.46s; transform-origin: var(--nav-x, 50%) var(--nav-new-y, 40vh); }
+html[data-nav="out"]::view-transition-old(.pg-out) { animation-name: pgDrop; animation-duration: 0.26s; transform-origin: 50% 50vh; }
+html[data-nav="out"]::view-transition-new(.pg-in) { animation-name: pgSettle; animation-duration: 0.4s; transform-origin: 50% 40vh; }
+@keyframes pgSink { to { transform: scale(0.94); opacity: 0; } }
+@keyframes pgGrow { from { transform: scale(0.78); opacity: 0; } 45% { opacity: 1; } }
+@keyframes pgDrop { to { transform: translateY(9vh) scale(0.95); opacity: 0; } }
+@keyframes pgSettle { from { transform: scale(1.07); opacity: 0; } 50% { opacity: 1; } }
+/* door: l-bab kay-9erreb 7ta kan-douzou mnnou, w s-soura kat-ban mn west d-dow */
+html[data-nav="door"]::view-transition-old(.pg-out) { animation: pgThrough 0.62s cubic-bezier(0.55, 0, 0.75, 0.3) both; transform-origin: var(--nav-x, 50%) var(--nav-old-y, 40vh); }
+html[data-nav="door"]::view-transition-new(.pg-in) { animation: pgArrive 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; transform-origin: 50% 45vh; }
+html[data-nav="door"]::view-transition-group(.pg-out) { z-index: 5; }
+@keyframes pgThrough { 55% { opacity: 1; } to { transform: scale(3.4); opacity: 0; } }
+@keyframes pgArrive { from { transform: scale(0.72); opacity: 0; } }
+
+/* Shared element: nefs l-7aja kat-n-t9el mn page l page (carte adhkar -> session, khatma -> mushaf) */
+::view-transition-group(.morph) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1); z-index: 8; }
+::view-transition-old(.morph), ::view-transition-new(.morph) { height: 100%; }
+
+/* Bla View Transitions: l-dkhla l-9dima (globals.css: pageInSoft). B-ha: machi jouj animations fo9 ba3diyathom */
+html[data-vt] main[data-enter] > * { animation: none !important; }
+html[data-perf="low"]::view-transition-group(*), html[data-perf="low"]::view-transition-old(*), html[data-perf="low"]::view-transition-new(*) { animation-duration: 0.001s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.001s !important; animation-delay: 0s !important; } }
+
+/* ---- (2) T7t s-sba3: l-carte kat-ghres fin lmesti, w kat-nettel b spring ---- */
+@media (hover: none) {
+  .fx-card[data-touch] {
+    transform: perspective(620px) rotateX(calc(var(--fx-y, 0) * -7deg)) rotateY(calc(var(--fx-x, 0) * 7deg)) scale(0.965) !important;
+    transition: transform 0.11s ease-out; z-index: 2;
+  }
+  .fx-card[data-touch="off"] { transform: perspective(620px) rotateX(0deg) rotateY(0deg) scale(1) !important; transition: transform 0.7s var(--spring); }
+  .fx-card:active { scale: 1; translate: none; }
+}
+
+/* ---- (4) Dkhlat jdad ---- */
+/* tile: zellija kat-t9leb w kat-ttseqq f blasstha */
+[data-rv][data-reveal="tile"] { --rv-k: rvTile; --rv-t: 0.7s; }
+@keyframes rvTile { from { opacity: 0; transform: perspective(700px) rotateY(-78deg) scale(0.9); } 45% { opacity: 1; } }
+/* stamp: khatem kay-hbet b dfe3 */
+[data-rv][data-reveal="stamp"] { --rv-k: rvStamp; --rv-t: 0.5s; }
+@keyframes rvStamp { from { opacity: 0; transform: scale(1.55) rotate(-7deg); } 60% { opacity: 1; transform: scale(0.96) rotate(0.6deg); } }
+/* ink: l-ktaba kat-ban mn l-imin l l-iser b7al 9lam */
+[data-rv][data-reveal="ink"] { --rv-k: rvInk; --rv-t: 1.3s; }
+@keyframes rvInk { from { clip-path: inset(-20% 0 -20% 100%); } to { clip-path: inset(-20% 0 -20% 0); } }

@@ -20,6 +20,8 @@ import { Me } from "@/services/api/khatmaService";
 import { LangSwitcher } from "@/components/common/LangSwitcher/LangSwitcher";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
 import { CATEGORY_ICONS } from "@/components/features/adhkar/AdhkarNow/AdhkarNow";
+import { haptic } from "@/lib/motion/haptics";
+import { navFrom } from "@/lib/motion/nav";
 import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./Launcher.module.css";
 import { sd } from "@/lib/reveal";
@@ -64,11 +66,11 @@ export const Launcher = ({ open, onClose, me }: { open: boolean; onClose: () => 
     return items.filter((i) => i.label.toLowerCase().includes(s) || i.hint?.toLowerCase().includes(s));
   }, [items, q]);
 
-  const go = (it: Item) => {
+  const go = (it: Item, from?: Element | null) => {
+    haptic("tap");
     onClose();
     if (it.run) setTimeout(it.run, 120);
-    else if (it.href) router.push(it.href);
-    try { navigator.vibrate?.(8); } catch { /* ignore */ }
+    else if (it.href) { navFrom(it.href, from); router.push(it.href); }
   };
 
   useEffect(() => {
@@ -137,8 +139,8 @@ export const Launcher = ({ open, onClose, me }: { open: boolean; onClose: () => 
                         return (
                           <motion.button key={it.id} data-i={i} type="button" className={`${styles.item} ${hi === i ? styles.hi : ""}`}
                             style={{ ["--tone" as string]: it.tone ?? "var(--gold-300)" }}
-                            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: sd(Math.min(i, 14) * 0.022) }}
-                            onPointerMove={() => { if (hi !== i) setHi(i); }} onClick={() => go(it)}>
+                            initial={{ opacity: 0, scale: 0.7, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 420, damping: 26, delay: sd(Math.min(i, 14) * 0.02) }}
+                            onPointerMove={() => { if (hi !== i) setHi(i); }} onClick={(e) => go(it, e.currentTarget)}>
                             <span className={styles.ic}><Icon size={19} /></span>
                             <span className={styles.txt}>
                               <strong>{it.label}</strong>

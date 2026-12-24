@@ -41,7 +41,7 @@
     0 22px 55px -20px rgba(0, 0, 0, 0.95),
     0 0 45px -18px rgba(70, 155, 255, 0.55),
     inset 0 1px 0 rgba(255, 244, 214, 0.14),
-    inset 0 -1px 0 rgba(111, 200, 255, 0.1);
+    inset 0 -1px 0 rgba(150, 214, 184, 0.1);
   transition:
     padding 0.4s cubic-bezier(0.22, 1, 0.36, 1),
     max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
@@ -54,10 +54,9 @@
   box-shadow:
     0 26px 65px -18px rgba(0, 0, 0, 0.98),
     0 0 55px -14px rgba(212, 175, 55, 0.35),
-    0 0 35px -16px rgba(111, 200, 255, 0.5),
+    0 0 35px -16px rgba(150, 214, 184, 0.5),
     inset 0 1px 0 rgba(255, 244, 214, 0.22);
 }
-
 
 /* ==========================================================================
    EFFETS LUMINEUX & GÉOMÉTRIE ISLAMIQUE (BACKGROUND LAYERS)
@@ -86,7 +85,7 @@
   margin: -54% 0 0 -54%;
   background: conic-gradient(
     transparent 0 52%,
-    rgba(111, 200, 255, 0.85) 62%,
+    rgba(150, 214, 184, 0.85) 62%,
     rgba(255, 244, 214, 1) 70%,
     rgba(212, 175, 55, 0.85) 78%,
     transparent 88%
@@ -115,7 +114,7 @@
   pointer-events: none;
   z-index: -1;
   background-image: radial-gradient(rgba(212, 175, 55, 0.28) 1px, transparent 1px),
-    radial-gradient(rgba(111, 200, 255, 0.22) 1px, transparent 1px);
+    radial-gradient(rgba(150, 214, 184, 0.22) 1px, transparent 1px);
   background-size: 16px 16px;
   background-position: 0 0, 8px 8px;
   -webkit-mask-image: radial-gradient(180px circle at var(--mx) var(--my), #000 15%, transparent 75%);
@@ -134,7 +133,7 @@
   background: radial-gradient(
     260px circle at var(--mx) var(--my),
     rgba(255, 236, 180, 0.14),
-    rgba(111, 200, 255, 0.08) 45%,
+    rgba(150, 214, 184, 0.08) 45%,
     transparent 72%
   );
   opacity: 0;
@@ -210,7 +209,7 @@
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 220, 140, 0.38), rgba(111, 200, 255, 0.15) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 220, 140, 0.38), rgba(150, 214, 184, 0.15) 50%, transparent 70%);
   animation: logoPulse 3.2s ease-in-out infinite;
 }
 
@@ -254,8 +253,6 @@
 
 .brandText strong {
   font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
   font-size: 0.96rem;
   font-weight: 700;
   white-space: nowrap;
@@ -381,16 +378,18 @@
   overflow: hidden;
   white-space: nowrap;
 }
+/* RTL: l-marge dyal framer (marginLeft) kat-ji f l-jiha l-khra -> l-icône kat-lsse9 f l-ktaba */
+:global(html[dir="rtl"]) .linkLabel { margin-left: 0 !important; margin-right: 7px; }
 
 /* Capsule Hover (Glassmorphism + Étoile Polaire) */
 .hoverPill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(111, 200, 255, 0.14), rgba(212, 175, 55, 0.14));
+  background: linear-gradient(135deg, rgba(150, 214, 184, 0.14), rgba(212, 175, 55, 0.14));
   box-shadow:
     inset 0 0 0 1px rgba(236, 208, 138, 0.38),
-    0 0 22px -4px rgba(111, 200, 255, 0.55);
+    0 0 22px -4px rgba(150, 214, 184, 0.55);
   z-index: 1;
 }
 
@@ -472,8 +471,8 @@
   font-size: 0.96rem;
   letter-spacing: 0.06em;
   color: var(--ivory, #fff4d6);
-  background: rgba(70, 140, 255, 0.1);
-  border: 1px solid rgba(110, 180, 255, 0.38);
+  background: rgba(32, 120, 86, 0.1);
+  border: 1px solid rgba(214, 198, 152, 0.38);
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -514,7 +513,6 @@
 .hud strong {
   font-weight: 700;
   color: var(--gold-100, #fff4d6);
-  text-transform: uppercase;
 }
 
 .hud span {
@@ -585,10 +583,6 @@
   padding: 36px 20px 120px;
 }
 
-.dock {
-  display: none;
-}
-
 @media (max-width: 1220px) {
   .hud strong {
     display: none;
@@ -622,70 +616,6 @@
     padding-bottom: 130px;
   }
 
-  .dock {
-    position: fixed;
-    z-index: 60;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    display: flex;
-    justify-content: space-around;
-    padding: 7px;
-    border-radius: 24px;
-    background: linear-gradient(160deg, rgba(8, 28, 36, 0.9), rgba(2, 10, 14, 0.95));
-    border: 1px solid rgba(212, 175, 55, 0.28);
-    backdrop-filter: blur(20px) saturate(1.5);
-    -webkit-backdrop-filter: blur(20px) saturate(1.5);
-    box-shadow:
-      0 20px 50px -14px rgba(0, 0, 0, 0.95),
-      0 0 30px -10px rgba(111, 200, 255, 0.35),
-      inset 0 1px 0 rgba(255, 244, 214, 0.14);
-  }
-
-  .dockLink {
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    padding: 8px 2px 7px;
-    border-radius: 18px;
-    color: var(--text-muted, #9fb3c7);
-    font-size: 0.62rem;
-    font-weight: 700;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .dockLink > *:not(.dockPill) {
-    position: relative;
-    z-index: 1;
-  }
-
-  .dockIcon {
-    display: grid;
-    place-items: center;
-  }
-
-  .dockOn {
-    color: #161004;
-  }
-
-  .dockPill {
-    position: absolute;
-    inset: 0;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #fff4d6, #d4af37);
-    box-shadow: 0 8px 24px -6px rgba(212, 175, 55, 0.9);
-  }
-
-  .dockLabel {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-  }
 }
 
 @media (max-width: 640px) {
@@ -721,13 +651,11 @@
   }
 }
 
-
 /* =====================================================================================
    TILIFOUN v3 — app native: titre dyal l-page, dock b l-bouton d-dawra (Launcher), haut de page
    ===================================================================================== */
 .pageTitle { display: none; }
 .launchBtn { flex-shrink: 0; }
-.orb { display: none; }
 
 .toTop {
   position: fixed; z-index: 58; right: 22px; bottom: 26px; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%;
@@ -755,39 +683,16 @@ body:global(.ltd-focus) .toTop { display: none; }
   .main { padding: 18px 14px 120px; }
   .withDock { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 
-  /* Dock: 4 espaces + l-bouton d-dawra f l-west */
-  .dock { align-items: center; padding: 6px 8px; border-radius: 28px; gap: 2px; }
-  .dockLink { padding: 9px 2px 7px; }
-  .dockLabel { font-size: 0.63rem; }
-  .orb {
-    position: relative; display: grid; place-items: center; flex: 0 0 auto; width: 62px; height: 62px; margin: -30px 4px 0; border-radius: 50%;
-    cursor: pointer; border: 0; color: #1b1305; -webkit-tap-highlight-color: transparent;
-    background: radial-gradient(circle at 35% 28%, #fffbe9, var(--gold-300) 46%, var(--gold-600));
-    box-shadow: 0 14px 34px -8px rgba(212, 175, 55, 0.95), 0 0 0 6px rgba(2, 10, 14, 0.95), 0 0 0 7px rgba(212, 175, 55, 0.35), 0 0 40px -6px rgba(111, 200, 255, 0.55);
-    transition: scale 0.18s var(--ease-lux);
-  }
-  .orb:active { scale: 0.92; }
-  /* L-njma katdour 3la span (HTML) machi 3la l-svg: Chrome ma kay-compositich animations dyal SVG -> 60 recalc/s f kol page */
-  .orbStar { position: absolute; inset: 7px; display: block; pointer-events: none; animation: orbSpin 24s linear infinite; }
-  .orbStar svg { display: block; width: 100%; height: 100%; fill: none; stroke: rgba(27, 19, 5, 0.38); stroke-width: 1.4; }
-  .orbRing { position: absolute; inset: -11px; border-radius: 50%; border: 1px solid rgba(111, 200, 255, 0.35); animation: orbPulse 3.2s ease-out infinite; pointer-events: none; }
-  .orbIcon { position: relative; display: grid; place-items: center; }
-  .orbOn { background: radial-gradient(circle at 35% 28%, #e8fbff, var(--cyan) 50%, #2a6fd0); color: #021018; }
   .toTop { right: 16px; bottom: 24px; width: 42px; height: 42px; }
   :global(html[dir="rtl"]) .toTop { left: 16px; }
   .toTopDock { bottom: calc(104px + env(safe-area-inset-bottom)); }
   /* Encoche / coins arrondis (paysage, iPhone / Android b notch): walou ma kay-dkhol t7t l-encoche */
   .header { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
   .main { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-  .dock { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+
   /* Page fiha dock dyalha l-ta7t (rail dyal l-mushaf): l-bouton ma y-ghettich l-outils */
   :global(body:has([data-bottom-dock])) .toTop { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
-@keyframes orbSpin { to { transform: rotate(360deg); } }
-@keyframes orbPulse { 0% { scale: 0.86; opacity: 0.9; } 100% { scale: 1.25; opacity: 0; } }
-:global(html:is([data-perf="medium"], [data-perf="low"])) .orbRing { animation: none; opacity: 0.5; }
-@media (prefers-reduced-motion: reduce) { .orbStar, .orbRing { animation: none; } }
-
 
 /* =====================================================================================
    NAVBAR v4 — "astrolabe": kolchi dakhel l-bar (bla décalage), 3 mnati9 b grid,
@@ -806,7 +711,7 @@ body:global(.ltd-focus) .toTop { display: none; }
 .nav {
   justify-self: center; min-width: 0; padding: 4px; border-radius: 999px;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.25));
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(160, 210, 255, 0.08), 0 0 0 1px rgba(120, 190, 255, 0.12);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 244, 214, 0.08), 0 0 0 1px rgba(214, 198, 152, 0.12);
 }
 .right { gap: 8px !important; margin-inline-start: 0 !important; }
 .stats, .logoutBtn, .launchBtn, .right > :global([class*="LangSwitcher"]) { display: none !important; }
@@ -815,7 +720,7 @@ body:global(.ltd-focus) .toTop { display: none; }
 .mePill {
   position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 3px 3px 3px 12px; border-radius: 999px; cursor: pointer;
   font: inherit; color: var(--ivory);
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(70, 140, 255, 0.1));
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.14), rgba(32, 120, 86, 0.1));
   border: 1px solid rgba(236, 208, 138, 0.32);
   transition: border-color 0.3s, box-shadow 0.3s, translate 0.3s var(--ease-lux);
 }
@@ -827,7 +732,7 @@ body:global(.ltd-focus) .toTop { display: none; }
 .meStats .statStreak svg { color: #ffb36b; }
 .meKbd {
   display: inline-flex; align-items: center; gap: 1px; padding: 2px 6px; border-radius: 6px; font-family: var(--font-ui); font-size: 0.64rem; color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(120, 190, 255, 0.25); border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(214, 198, 152, 0.25); border-bottom-width: 2px;
 }
 .meAvatar {
   position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%;
@@ -867,5 +772,5 @@ body:global(.ltd-focus) .toTop { display: none; }
 /* Tilifoun: l-bar w d-dock 85-95% opaques -> l-blur ma kay-banch (nefs ç-çoura, m-tester pixel b pixel), walakin
    l-canvas 3D kay-t7errek t7thom -> l-GPU kan y-3awd y-7seb l-blur dyalhom f kol frame. */
 @media (pointer: coarse) {
-  .bar, .dock { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }

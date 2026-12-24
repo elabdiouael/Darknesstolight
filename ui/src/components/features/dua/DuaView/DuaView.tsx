@@ -5,8 +5,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Search, Heart, Copy, Maximize2, X, Plus, Check, Trash2, MoonStar, BellRing, Sunset, Sparkles, CalendarHeart,
-  ArrowDownToDot, RotateCcw, NotebookPen, ScrollText, Orbit,
+  Search, Heart, Copy, Maximize2, X, Plus, Check, ChevronDown, Trash2, MoonStar, BellRing, Sunset, CalendarHeart,
+  ArrowDownToDot, RotateCcw, NotebookPen, ScrollText,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -15,10 +15,10 @@ import { useLocalState } from "@/lib/localStore";
 import { DUAS, DUA_CATS, Dua, DuaCat } from "@/lib/duas";
 import { FARD, timesForDate } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, toPrayerInput, useSalatSettings } from "@/lib/salatStore";
+import { haptic } from "@/lib/motion/haptics";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
 import styles from "./DuaView.module.css";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
 const NO_FAVS: string[] = [];
 interface Entry { id: number; text: string; createdAt: string; answeredAt: string | null }
@@ -42,6 +42,7 @@ export const DuaView = () => {
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(id); }, []);
 
+  const [unfolded, setUnfolded] = useState<string | null>(null);
   const tr = (d: Dua) => (lang === "en" ? d.en : d.fr);
   const shown = useMemo(() => {
     const q = stripAr(query.trim());
@@ -108,94 +109,81 @@ export const DuaView = () => {
 
   return (
     <div className={styles.page} data-flow>
-      {/* ===== Hero ===== */}
-      <section className={styles.hero} data-hero>
-        <span className="fx-morph" aria-hidden />
+      {/* ===== L-3onwan + bra dyal had l-la7da (kat-t7ell bou7dha) ===== */}
+      <section className={styles.hero}>
         <div className={styles.heroTxt}>
-          <span className={`quran-text ${styles.kicker} hero-in`} style={{ "--hy": "10px" } as React.CSSProperties}>{t("dua.kicker")}</span>
-          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, transform: "translateY(16px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>{t("dua.title")}</motion.h1>
-          <p className={`${styles.sub} hero-in`} style={{ "--d": "0.16s" } as React.CSSProperties}>{t("dua.subtitle")}</p>
+          <h1 className={styles.title}>{t("dua.title")}</h1>
+          <p className={`quran-text ${styles.kicker}`}>{t("dua.kicker")}</p>
+          <p className={styles.sub}>{t("dua.subtitle")}</p>
         </div>
-        <motion.article className={`glass-panel nour-border ${styles.moment}`} initial={{ opacity: 0, transform: "scale(0.95)" }} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: 1, delay: 0.2, ease: EASE }}>
-          <span className={styles.momentGlow} aria-hidden />
-          <span className={styles.label}><Sparkles size={13} /> {t("dua.moment")}</span>
-          <p className={`quran-text ${styles.momentAr}`}>{moment.ar}</p>
-          {lang !== "ar" && <p className={styles.tr}>{tr(moment)}</p>}
+        <article className={styles.moment}>
+          <span className={styles.flap} aria-hidden /><span className={styles.seal} aria-hidden />
+          <h2>{t("dua.moment")}</h2>
+          <p className={`quran-text ${styles.momentAr}`} tabIndex={0}>{moment.ar}</p>
+          {lang !== "ar" && <p className={styles.momentTr}>{tr(moment)}</p>}
           <footer>
             <cite>{lang === "ar" ? moment.srcAr : moment.src}</cite>
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <button className="btn-gold" style={{ padding: "8px 15px", fontSize: "0.82rem" }} onClick={openMomentIn3D}>
-                <Orbit size={15} /> <span>3D Focus</span>
-              </button>
-              <button className="icon-btn" onClick={() => copy(moment)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={15} /></button>
-            </div>
+            <button onClick={() => copy(moment)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={18} /></button>
+            <button onClick={openMomentIn3D}><Maximize2 size={18} /> {t("dua.focus")}</button>
           </footer>
-        </motion.article>
+        </article>
       </section>
 
       {/* ===== Aw9at l-ijaba ===== */}
       <section>
         <h2 className={styles.h2}>{t("dua.times")}</h2>
-        <div className={`fx-rail ${styles.times}`}>
+        <ul className={styles.times}>
           {times.map((x) => (
-            <div key={x.title} className={`glass-panel fx-card ${styles.timeCard} ${x.active ? styles.timeOn : ""}`}>
-              <span className={styles.timeIcon}><x.icon size={19} className="fx-icon" /></span>
-              <strong>{t(x.title)}</strong>
-              <small>{x.desc}</small>
-              {x.active && <span className={styles.nowTag}>{t("dua.times.now")}</span>}
-            </div>
+            <li key={x.title} data-on={x.active || undefined} data-reveal="side">
+              <x.icon size={22} strokeWidth={1.7} />
+              <span><strong>{t(x.title)}{x.active && <em>{t("dua.times.now")}</em>}</strong><small>{x.desc}</small></span>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      {/* ===== Ad3iya ===== */}
+      {/* ===== Ad3iya: bra mtwiya, lmesha kat-t7ell ===== */}
       <section>
         <div className={styles.listHead}>
           <h2 className={styles.h2}>{t("dua.count", { n: shown.length })}</h2>
-          <div className={styles.tools}>
-            <label className={styles.search}>
-              <Search size={16} />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dua.search")} aria-label={t("dua.search")} />
-              {query && <button onClick={() => setQuery("")} aria-label={t("common.close")}><X size={14} /></button>}
-            </label>
-            <button className={`btn-ghost ${favOnly ? styles.on : ""}`} onClick={() => setFavOnly((v) => !v)} aria-pressed={favOnly}>
-              <Heart size={15} fill={favOnly ? "currentColor" : "none"} /> {t("dua.favOnly")} · {favs.length}
-            </button>
-          </div>
+          <button className={styles.favs} data-on={favOnly || undefined} onClick={() => setFavOnly((v) => !v)} aria-pressed={favOnly}>
+            <Heart size={18} fill={favOnly ? "currentColor" : "none"} /> {t("dua.favOnly")} {favs.length}
+          </button>
+          <label className={styles.search}>
+            <Search size={18} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dua.search")} aria-label={t("dua.search")} />
+            {query && <button onClick={() => setQuery("")} aria-label={t("common.close")}><X size={16} /></button>}
+          </label>
         </div>
         <div className={styles.cats} role="tablist">
           {(["all", ...DUA_CATS] as const).map((c) => (
-            <button key={c} role="tab" aria-selected={cat === c} className={cat === c ? styles.catOn : ""} onClick={() => setCat(c)}>
-              {cat === c && <motion.span layoutId="duaCat" className={styles.catPill} transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
-              <span>{t(`dua.cat.${c}` as DictKey)}</span>
-            </button>
+            <button key={c} role="tab" aria-selected={cat === c} onClick={(e) => { setCat(c); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }}>{t(`dua.cat.${c}` as DictKey)}</button>
           ))}
         </div>
 
-        {shown.length === 0 ? <p className={`glass-panel ${styles.empty}`}>{t("dua.empty")}</p> : (
-          <div className={styles.grid} data-stagger>
+        {shown.length === 0 ? <p className={styles.empty}>{t("dua.empty")}</p> : (
+          <div className={styles.letters}>
             {shown.map((d, i) => {
-              const fav = favs.includes(d.id);
+              const fav = favs.includes(d.id), isOpen = unfolded === d.id, n = counts[d.id] ?? 0;
               return (
-                <article key={d.id} className={`glass-panel fx-card ${styles.card}`}>
-                  <div className={styles.cardTags}>
-                    {d.cats.map((c) => <span key={c}>{t(`dua.cat.${c}` as DictKey)}</span>)}
-                  </div>
-                  <p className={`quran-text ${styles.ar}`}>{d.ar}</p>
-                  {lang !== "ar" && <p className={styles.tr}>{tr(d)}</p>}
-                  <footer>
-                    <cite>{lang === "ar" ? d.srcAr : d.src}</cite>
-                    <div className={styles.cardBtns}>
-                      <button className={`${styles.counter} ${counts[d.id] ? styles.counterOn : ""}`} onClick={() => bump(d.id)} aria-label={`${t("dua.counter")}: ${counts[d.id] ?? 0}`} title={t("dua.counter")}>
-                        {counts[d.id] ?? 0}
-                      </button>
-                      <motion.button whileTap={{ scale: 0.8 }} className={`icon-btn ${fav ? styles.favOn : ""}`} onClick={() => toggleFav(d.id)} aria-pressed={fav} aria-label={t("dua.fav")} title={t("dua.fav")}>
-                        <Heart size={15} fill={fav ? "currentColor" : "none"} />
-                      </motion.button>
-                      <button className="icon-btn" onClick={() => copy(d)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={15} /></button>
-                      <button className="icon-btn" onClick={() => setFocus(i)} aria-label={t("dua.focus")} title={t("dua.focus")}><Maximize2 size={15} /></button>
+                <article key={d.id} className={styles.letter} data-open={isOpen || undefined} data-reveal="">
+                  <button className={styles.face} onClick={() => { haptic(isOpen ? "tap" : "open"); setUnfolded(isOpen ? null : d.id); }} aria-expanded={isOpen}>
+                    <span className={styles.tags}>{d.cats.map((c) => <span key={c}>{t(`dua.cat.${c}` as DictKey)}</span>)}</span>
+                    <span className={`quran-text ${styles.ar}`}>{d.ar}</span>
+                    <span className={styles.crease} aria-hidden><ChevronDown size={18} /></span>
+                  </button>
+                  <div className={styles.fold} inert={!isOpen}>
+                    <div>
+                      {lang !== "ar" && <p className={styles.tr}>{tr(d)}</p>}
+                      <cite>{lang === "ar" ? d.srcAr : d.src}</cite>
+                      <div className={styles.acts}>
+                        <button className={styles.counter} data-on={n > 0 || undefined} onClick={() => { haptic("tick"); bump(d.id); }} aria-label={`${t("dua.counter")}: ${n}`}><b key={n}>{n}</b> {t("dua.counter")}</button>
+                        <button className={fav ? styles.favOn : ""} onClick={() => { haptic(fav ? "tap" : "win"); toggleFav(d.id); }} aria-pressed={fav} aria-label={t("dua.fav")} title={t("dua.fav")}><Heart size={19} fill={fav ? "currentColor" : "none"} /></button>
+                        <button onClick={() => copy(d)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={19} /></button>
+                        <button onClick={() => setFocus(i)} aria-label={t("dua.focus")} title={t("dua.focus")}><Maximize2 size={19} /></button>
+                      </div>
                     </div>
-                  </footer>
+                  </div>
                 </article>
               );
             })}

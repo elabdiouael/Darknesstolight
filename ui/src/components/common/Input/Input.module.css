@@ -8,10 +8,8 @@
 
 .label {
     color: var(--gold-300);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
 }
 :global(html[dir="rtl"]) .label { letter-spacing: 0; font-size: 0.85rem; }
 

@@ -1,9 +1,8 @@
 "use client";
 
-// Carte "Dhikr du moment" (matin / soir / nuit) — f l-accueil w f /adhkar
-import React from "react";
+// "L-imam" dyal s-sebha: l-7ebba l-kbira li kat-bda biha — l-wird dyal had s-sa3a (matin / soir / nuit)
+import React, { ViewTransition } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   AlarmClock, ArrowRight, BookOpen, CloudRain, Droplets, Gem, Gift, HandHeart, Heart, HeartPulse, House, Moon, MoonStar, Mountain, Plane,
   ShieldCheck, Sparkles, Sunrise, Sunset,
@@ -11,7 +10,6 @@ import {
 import { useI18n } from "@/i18n/I18nProvider";
 import { CategoryIcon, getCategory, pick, suggestedCategory } from "@/lib/adhkar";
 import { useAdhkarProgress } from "@/lib/adhkarStore";
-import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./AdhkarNow.module.css";
 
 export const CATEGORY_ICONS: Record<CategoryIcon, React.ElementType> = {
@@ -20,7 +18,7 @@ export const CATEGORY_ICONS: Record<CategoryIcon, React.ElementType> = {
   plane: Plane, rain: CloudRain, crescent: MoonStar, pulse: HeartPulse, gift: Gift, gem: Gem, mountain: Mountain,
 };
 
-export const AdhkarNow = ({ compact = false }: { compact?: boolean }) => {
+export const AdhkarNow = () => {
   const { t, lang } = useI18n();
   const progress = useAdhkarProgress();
   // L-wa9t kayt7seb merra wa7da (lazy) — machi f kol render
@@ -28,26 +26,31 @@ export const AdhkarNow = ({ compact = false }: { compact?: boolean }) => {
   const cat = getCategory(catId)!;
   const p = progress.catProgress(cat);
   const Icon = CATEGORY_ICONS[cat.icon];
-  const started = p.done > 0;
+  const left = p.total - p.done;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
-      <Link href={`/adhkar/${cat.id}`} className={`${styles.card} ${compact ? styles.compact : ""}`} style={{ ["--h" as string]: cat.hue }}>
-        <span className={styles.glow} aria-hidden />
-        <span className={styles.iconWrap}><Icon size={compact ? 22 : 28} /></span>
-        <span className={styles.txt}>
-          <small>{t("adhkar.now")}</small>
-          <strong>{pick(cat.title, lang)}</strong>
-          {!compact && <em>{pick(cat.desc, lang)}</em>}
-        </span>
-        <ProgressRing value={p.pct} size={compact ? 54 : 74} stroke={compact ? 4 : 5}>
-          <span className={styles.pct}>{Math.round(p.pct)}<small>%</small></span>
-        </ProgressRing>
+    <Link href={`/adhkar/${cat.id}`} className={styles.now} style={{ ["--h" as string]: cat.hue, ["--pct" as string]: p.pct / 100 }}>
+      <span className={styles.beadBox}>
+        <svg className={styles.ring} viewBox="0 0 200 200" aria-hidden>
+          {Array.from({ length: 33 }, (_, i) => {
+            const a = (i / 33) * Math.PI * 2 - Math.PI / 2;
+            return <circle key={i} cx={(100 + 93 * Math.cos(a)).toFixed(2)} cy={(100 + 93 * Math.sin(a)).toFixed(2)} r="4.6" data-on={i < Math.round((p.pct / 100) * 33) || undefined} style={{ ["--i" as string]: i }} />;
+          })}
+        </svg>
+        <ViewTransition name={`bead-${cat.id}`} share="morph" default="none">
+          <span className={styles.bead}><Icon size={46} strokeWidth={1.5} /></span>
+        </ViewTransition>
+      </span>
+      <span className={styles.txt}>
+        <span className={styles.when}>{t("adhkar.now")}</span>
+        <strong>{pick(cat.title, lang)}</strong>
+        {lang !== "ar" && <span className={`quran-text ${styles.ar}`}>{cat.title.ar}</span>}
         <span className={styles.go}>
-          <span className={styles.goLabel}>{p.pct >= 100 ? t("adhkar.done") : started ? t("adhkar.continue") : t("adhkar.start")}</span>
-          <ArrowRight size={17} className={styles.flip} />
+          {p.pct >= 100 ? t("adhkar.done") : p.done ? t("adhkar.continue") : t("adhkar.start")}
+          <small>{p.pct >= 100 ? `${p.items}/${cat.items.length}` : t("adhkar.remaining", { n: left })}</small>
+          <ArrowRight size={18} />
         </span>
-      </Link>
-    </motion.div>
+      </span>
+    </Link>
   );
 };
