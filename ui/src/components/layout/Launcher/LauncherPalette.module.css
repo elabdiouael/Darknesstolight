@@ -1,4 +1,4 @@
-/* ===== Launcher: palette (PC) / bottom sheet (tilifoun) ===== */
+/* ===== Launcher f PC: palette dyal l-awamir ===== */
 .scrim { position: fixed; inset: 0; z-index: 600; background: rgba(1, 5, 9, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .sheet {
   position: fixed; z-index: 601; left: 50%; top: 12vh; translate: -50% 0; width: min(680px, calc(100vw - 32px)); max-height: 74vh; max-height: 74dvh;
@@ -7,7 +7,6 @@
   border: 1px solid rgba(214, 184, 116, 0.4);
   box-shadow: 0 40px 100px -30px #000;
 }
-.grab { display: none; }
 
 .head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; flex-shrink: 0; }
 .search {
@@ -85,24 +84,3 @@
   border-top: 1px solid rgba(214, 198, 152, 0.12); background: rgba(0, 0, 0, 0.25);
 }
 .foot span { display: inline-flex; align-items: center; gap: 4px; }
-
-/* ---- Tilifoun: bottom sheet ---- */
-@media (max-width: 760px), (pointer: coarse) {
-  .sheet {
-    left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto; max-height: 86dvh;
-    border-radius: 28px 28px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom);
-  }
-  .grab { display: block; width: 100%; height: 26px; flex-shrink: 0; cursor: grab; touch-action: none; position: relative; }
-  .grab::before { content: ""; position: absolute; left: 50%; top: 10px; translate: -50% 0; width: 48px; height: 5px; border-radius: 5px; background: rgba(236, 208, 138, 0.5); }
-  .head { padding-top: 0; }
-  .kbd, .foot { display: none; }
-  .tiles { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .tiles .item { align-items: center; text-align: center; gap: 7px; padding: 12px 2px 10px; min-height: 0; background: none; }
-  .tiles .item:active { background: rgba(255, 244, 214, 0.1); }
-  .tiles .ic { width: 54px; height: 54px; }
-  .tiles .txt { align-items: center; }
-  .tiles .txt strong { font-size: 0.84rem; white-space: normal; line-height: 1.15; }
-  .tiles .txt small, .tiles .enter { display: none; }
-  .search input { font-size: 16px; } /* bla zoom dyal iOS */
-}
-@media (max-width: 360px) { .chips { grid-template-columns: 1fr; } }

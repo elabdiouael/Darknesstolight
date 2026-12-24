@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { DICTIONARIES, DictKey, Lang } from "./dictionaries";
 import { SurahMeta } from "@/lib/quran";
+import { frSpaces } from "@/lib/typo";
 
 interface I18nCtx {
   lang: Lang;
@@ -50,7 +51,7 @@ export const I18nProvider = ({ children }: { children: React.ReactNode }) => {
   const t = useCallback((key: DictKey, vars?: Record<string, string | number>) => {
     let s = DICTIONARIES[lang][key] ?? DICTIONARIES.fr[key] ?? key;
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
-    return s;
+    return lang === "fr" ? frSpaces(s) : s;
   }, [lang]);
 
   const value = useMemo<I18nCtx>(() => ({

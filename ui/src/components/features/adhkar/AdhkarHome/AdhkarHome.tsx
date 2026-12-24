@@ -58,7 +58,7 @@ export const AdhkarHome = () => {
   return (
     <div className={styles.page} data-flow>
       {/* ===== Hero: l-3onwan w l-imam dyal s-sebha ===== */}
-      <section className={styles.hero} data-hero>
+      <section className={styles.hero} data-hero data-bare>
         <div className={styles.heroTxt}>
           <h1 className={styles.title}>{t("adhkar.title")}</h1>
           <p className={`quran-text ${styles.kicker}`}>فَاذْكُرُونِي أَذْكُرْكُمْ</p>
@@ -68,7 +68,7 @@ export const AdhkarHome = () => {
       </section>
 
       {/* ===== L-osbou3 = 7 7ebbat (l-9add = ch7al d dhikr), w l-ar9am 7dahom ===== */}
-      <section className={styles.tally}>
+      <section className={styles.tally} data-bare>
         <ol className={styles.week} aria-label={t("adhkar.week")}>
           {progress.week.map((w) => (
             <li key={w.date} data-today={w.date === progress.today || undefined} data-on={w.value > 0 || undefined} title={`${w.value}`}>
@@ -84,7 +84,7 @@ export const AdhkarHome = () => {
 
       {/* ===== Tabs: catégories / bibliothèque / dyali ===== */}
       <section>
-        <div className={styles.tabs} role="tablist">
+        <div className={styles.tabs} role="tablist" data-bare>
           {TABS.map((tb) => (
             <button key={tb.id} role="tab" aria-selected={tab === tb.id} className={`${styles.tab} ${tab === tb.id ? styles.tabOn : ""}`} onClick={() => setTab(tb.id)}>
               {tab === tb.id && <motion.span layoutId="adhkarTab" className={styles.tabPill} transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
@@ -120,7 +120,7 @@ export const AdhkarHome = () => {
         {favItems.length === 0 ? (
           <p className={`glass-panel ${styles.empty}`}>{t("adhkar.favorites.empty")}</p>
         ) : (
-          <div className={styles.favs}>
+          <div className={styles.favs} data-lands="swing">
             {favItems.map(({ cat, item, idx }) => (
               <Link key={`${cat.id}:${item.id}`} href={`/adhkar/${cat.id}?i=${idx}`} className={`glass-panel fx-card ${styles.fav}`} data-fx-flat style={{ ["--h" as string]: cat.hue }}>
                 <span className={styles.favCat}>{pick(cat.title, lang)} · ×{item.count}</span>

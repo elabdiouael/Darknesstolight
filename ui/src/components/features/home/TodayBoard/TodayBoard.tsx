@@ -149,7 +149,7 @@ const Beads = ({ data }: { data: HomeData }) => {
         <path d="M14 16Q300 150 586 16" className={styles.thread} />
         {BEADS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i === 0 || i === 32 ? 5 : 8.2} className={i < lit ? styles.beadOn : styles.bead} style={{ transitionDelay: `${i * 14}ms` }} />)}
       </svg>
-      <span className={styles.beadsTxt}>
+      <span className={styles.beadsTxt} data-bare>
         <Icon size={26} aria-hidden />
         <span><strong>{pick(cat.title, lang)}</strong><span>{pick(cat.desc, lang)}</span></span>
         <span className={styles.beadsGo}>{p.pct >= 100 ? t("adhkar.done") : p.done ? t("adhkar.continue") : t("adhkar.start")} <ArrowRight size={16} aria-hidden /></span>
@@ -169,7 +169,7 @@ const Fan = ({ data }: { data: HomeData }) => {
         {cards.map((ar, i) => <span key={i} className={styles.playCard} style={{ "--i": i - 2 } as React.CSSProperties}><b className="quran-text">{ar}</b></span>)}
         <span className={`${styles.playCard} ${styles.topCard}`} style={{ "--i": 1 } as React.CSSProperties}><b>{data.due}</b></span>
       </span>
-      <span className={styles.fanTxt}>
+      <span className={styles.fanTxt} data-bare>
         <strong>{t("home.hifd")}</strong>
         <span>{data.due > 0 ? t("home.hifd.due", { n: data.due }) : data.memorized ? t("home.hifd.none") : t("home.hifd.start")}</span>
       </span>
@@ -184,7 +184,7 @@ export const TodayBoard = ({ day, data }: Props) => {
   return (
     <section ref={ref} data-seen={seen || undefined}>
       <h2 className={styles.title}>{t("home.today")}</h2>
-      <div className={styles.board} data-stagger>
+      <div className={styles.board} data-stagger data-lands="deal">
         <div className={styles.aBook}><Book data={data} /></div>
         <div className={styles.aWin}><Windows day={day} data={data} /></div>
         <div className={styles.aLan}><Lantern data={data} /></div>

@@ -34,7 +34,7 @@ export const Lawha = ({ sabaq, playing, onListen, onRecite }: Props) => {
     <section className={styles.wrap} aria-label={t("hifd.sabaq")}>
       <div ref={board} className={styles.board} data-seen={(seen && words.length > 0) || undefined}>
         <span className={styles.hole} aria-hidden />
-        <div className={styles.clay}>
+        <div className={styles.clay} data-paper>
           <span className={styles.band} aria-hidden />
           {sabaq ? (
             <>
@@ -48,7 +48,7 @@ export const Lawha = ({ sabaq, playing, onListen, onRecite }: Props) => {
           ) : <p className={`quran-text ${styles.ink}`} data-size="l" dir="rtl">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</p>}
         </div>
       </div>
-      <div className={styles.foot}>
+      <div className={styles.foot} data-bare>
         {sabaq ? (
           <>
             <p><strong>{surahName(getSurah(sabaq.surah))} {from === to ? from : `${from} – ${to}`}</strong> {t("hifd.sabaq.desc", { n: to - from + 1 })}</p>

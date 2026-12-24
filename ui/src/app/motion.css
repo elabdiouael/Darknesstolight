@@ -80,4 +80,97 @@ html[data-perf="low"]::view-transition-group(*), html[data-perf="low"]::view-tra
 @keyframes rvStamp { from { opacity: 0; transform: scale(1.55) rotate(-7deg); } 60% { opacity: 1; transform: scale(0.96) rotate(0.6deg); } }
 /* ink: l-ktaba kat-ban mn l-imin l l-iser b7al 9lam */
 [data-rv][data-reveal="ink"] { --rv-k: rvInk; --rv-t: 1.3s; }
+/* roll: 7zam menssouj kay-t-7ell mn jihet l-9raya */
+[data-rv][data-reveal="roll"] { --rv-k: rvRoll; --rv-t: 1.05s; }
+html[dir="rtl"] [data-rv][data-reveal="roll"] { --rv-k: rvRollR; }
+@keyframes rvRoll { from { clip-path: inset(-60% 100% -60% -10%); } to { clip-path: inset(-60% -10% -60% -10%); } }
+@keyframes rvRollR { from { clip-path: inset(-60% -10% -60% 100%); } to { clip-path: inset(-60% -10% -60% -10%); } }
 @keyframes rvInk { from { clip-path: inset(-20% 0 -20% 100%); } to { clip-path: inset(-20% 0 -20% 0); } }
+
+/* ---- (5) "L-7etta": kifach les cartes kay-t7ettou, wa7da mor wa7da (tilifoun, lib/revealEngine.ts) ----
+   Bla `to`: l-akhir dyal l-7araka = l-7ala l-7a9i9iya dyal l-carte (coverflow, rri7...) -> bla 9efza.
+   --ld-s: -1 / 1 (jiha kat-tbeddel men carte l carte) */
+@media (pointer: coarse) {
+  [data-rv="in"][data-ld] { --rv-ease: linear; z-index: 2; }
+  [data-rv][data-ld="deal"] { --rv-k: ldDeal; --rv-t: 0.95s; }
+  [data-rv][data-ld="hinge"] { --rv-k: ldHinge; --rv-t: 1.15s; transform-origin: 50% 0; }
+  [data-rv][data-ld="door"] { --rv-k: ldDoor; --rv-t: 1.1s; }
+  [data-rv][data-ld="drop"] { --rv-k: ldDrop; --rv-t: 0.95s; transform-origin: 50% 100%; }
+  [data-rv][data-ld="swing"] { --rv-k: ldSwing; --rv-t: 1.3s; transform-origin: 50% -70px; }
+  [data-rv][data-ld="spin"] { --rv-k: ldSpin; --rv-t: 1.15s; }
+  [data-rv][data-ld="bead"] { --rv-k: ldBead; --rv-t: 0.9s; }
+  [data-rv][data-ld="hop"] { --rv-k: ldHop; --rv-t: 0.75s; }
+  [data-rv="in"][data-ld="rail"] { --rv-k: none; }
+  /* !important: globals.css kay-7bess les animations dyal .fx-card f l-lamsa */
+  html:not([data-perf="low"]) [data-rv="in"][data-ld="rail"] > * { animation: ldRail 0.85s linear calc(var(--rv-d, 0ms) + var(--rv-i, 0) * 95ms) backwards !important; }
+}
+/* Wer9a dyal l-carta: kat-t-rma men l-jenb, kat-dour w kat-ti7 f blasstha */
+@keyframes ldDeal {
+  0% { opacity: 0; transform: translate3d(calc(var(--ld-s) * 74vw), 96px, 0) rotate(calc(var(--ld-s) * 38deg)) scale(1.14); animation-timing-function: cubic-bezier(0.14, 0.8, 0.28, 1); }
+  16% { opacity: 1; }
+  58% { transform: translate3d(calc(var(--ld-s) * -9px), -7px, 0) rotate(calc(var(--ld-s) * -3.2deg)) scale(1.02); animation-timing-function: ease-in-out; }
+  79% { transform: translate3d(calc(var(--ld-s) * 3px), 1px, 0) rotate(calc(var(--ld-s) * 1.1deg)) scale(0.995); animation-timing-function: ease-in-out; }
+}
+/* Lou7a m3ell9a men l-7afa l-fo9aniya: kat-ti7 w kat-t9lle9 */
+@keyframes ldHinge {
+  0% { opacity: 0; transform: perspective(900px) rotateX(-102deg); animation-timing-function: cubic-bezier(0.45, 0, 0.7, 1); }
+  10% { opacity: 1; }
+  32% { transform: perspective(900px) rotateX(30deg); animation-timing-function: ease-in-out; }
+  52% { transform: perspective(900px) rotateX(-17deg); animation-timing-function: ease-in-out; }
+  70% { transform: perspective(900px) rotateX(9deg); animation-timing-function: ease-in-out; }
+  86% { transform: perspective(900px) rotateX(-3.5deg); animation-timing-function: ease-in-out; }
+}
+/* Bab: kay-dour 3la l-mefsel dyal l-jenb */
+@keyframes ldDoor {
+  0% { opacity: 0; transform: perspective(1000px) translate3d(calc(var(--ld-s) * -50%), 0, 0) rotateY(calc(var(--ld-s) * 108deg)) translate3d(calc(var(--ld-s) * 50%), 0, 0); animation-timing-function: cubic-bezier(0.3, 0.1, 0.35, 1); }
+  12% { opacity: 1; }
+  46% { transform: perspective(1000px) translate3d(calc(var(--ld-s) * -50%), 0, 0) rotateY(calc(var(--ld-s) * -17deg)) translate3d(calc(var(--ld-s) * 50%), 0, 0); animation-timing-function: ease-in-out; }
+  70% { transform: perspective(1000px) translate3d(calc(var(--ld-s) * -50%), 0, 0) rotateY(calc(var(--ld-s) * 7deg)) translate3d(calc(var(--ld-s) * 50%), 0, 0); animation-timing-function: ease-in-out; }
+  87% { transform: perspective(1000px) translate3d(calc(var(--ld-s) * -50%), 0, 0) rotateY(calc(var(--ld-s) * -2.5deg)) translate3d(calc(var(--ld-s) * 50%), 0, 0); animation-timing-function: ease-in-out; }
+}
+/* 7ajra: kat-ti7 men l-fo9, kat-t-ghemmez mli kat-dreb, w kat-nettel jouj merrat */
+@keyframes ldDrop {
+  0% { opacity: 0; transform: translate3d(0, -44vh, 0) rotate(calc(var(--ld-s) * 7deg)) scale(0.96, 1.07); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6); }
+  14% { opacity: 1; }
+  42% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.06, 0.88); animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); }
+  61% { transform: translate3d(0, -24px, 0) rotate(calc(var(--ld-s) * -1.4deg)) scale(0.985, 1.02); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6); }
+  79% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.018, 0.97); animation-timing-function: ease-out; }
+  90% { transform: translate3d(0, -5px, 0) scale(1); animation-timing-function: ease-in; }
+}
+/* Fanous: m3elle9 b silsila, kay-t-mrje7 7ta kay-wqef */
+@keyframes ldSwing {
+  0% { opacity: 0; transform: translate3d(0, -60px, 0) rotate(calc(var(--ld-s) * 32deg)); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  12% { opacity: 1; }
+  32% { transform: rotate(calc(var(--ld-s) * -16deg)); animation-timing-function: ease-in-out; }
+  51% { transform: rotate(calc(var(--ld-s) * 9deg)); animation-timing-function: ease-in-out; }
+  69% { transform: rotate(calc(var(--ld-s) * -4.6deg)); animation-timing-function: ease-in-out; }
+  85% { transform: rotate(calc(var(--ld-s) * 1.9deg)); animation-timing-function: ease-in-out; }
+}
+/* 7ebba d sebha: kat-zle9 3la l-khit men blasst li 9bel menha, kat-dreb w kat-t-hezz */
+@keyframes ldBead {
+  0% { opacity: 0; transform: translate3d(calc(var(--ld-s) * 46px), -134px, 0) scale(0.6) rotate(calc(var(--ld-s) * 24deg)); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.7); }
+  14% { opacity: 1; }
+  46% { transform: translate3d(calc(var(--ld-s) * -9px), 12px, 0) scale(1.06, 0.93) rotate(calc(var(--ld-s) * -3deg)); animation-timing-function: ease-in-out; }
+  66% { transform: translate3d(calc(var(--ld-s) * 4px), -8px, 0) rotate(calc(var(--ld-s) * 1.5deg)); animation-timing-function: ease-in-out; }
+  84% { transform: translate3d(calc(var(--ld-s) * -1px), 3px, 0); animation-timing-function: ease-in-out; }
+}
+/* Ktaba bla carte: ne9za sghira */
+@keyframes ldHop {
+  0% { opacity: 0; transform: translate3d(0, 34px, 0) rotate(calc(var(--ld-s) * 5deg)); animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  42% { opacity: 1; transform: translate3d(0, -12px, 0) rotate(calc(var(--ld-s) * -2deg)); animation-timing-function: ease-in; }
+  68% { transform: translate3d(0, 0, 0) scale(1.03, 0.94); animation-timing-function: ease-out; }
+  84% { transform: translate3d(0, -4px, 0); animation-timing-function: ease-in; }
+}
+/* Sekka: kat-dour 3la rasha w kat-kber */
+@keyframes ldSpin {
+  0% { opacity: 0; transform: perspective(900px) translate3d(0, 60px, 0) rotateY(calc(var(--ld-s) * -760deg)) scale(0.25); animation-timing-function: cubic-bezier(0.12, 0.7, 0.2, 1); }
+  20% { opacity: 1; }
+  82% { transform: perspective(900px) rotateY(calc(var(--ld-s) * 9deg)) scale(1.03); animation-timing-function: ease-in-out; }
+}
+/* Carrousel: l-werra9 kay-t-ferre9 wa7da mor wa7da men jihet l-9raya */
+@keyframes ldRail {
+  0% { opacity: 0; transform: translate3d(var(--ld-x, 105%), 30px, 0) rotate(var(--ld-r, 20deg)) scale(1.06); animation-timing-function: cubic-bezier(0.14, 0.8, 0.28, 1); }
+  20% { opacity: 1; }
+  66% { transform: translate3d(calc(var(--ld-x, 105%) * -0.03), -4px, 0) rotate(calc(var(--ld-r, 20deg) * -0.12)); animation-timing-function: ease-in-out; }
+}
+html[dir="rtl"] { --ld-x: -105%; --ld-r: -20deg; }

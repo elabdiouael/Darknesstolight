@@ -1,0 +1,79 @@
+/* --u = "we7da" dyal t-tswira (viewBox 360): ga3 l-9yasat kay-tb3ouha, bla media queries */
+.dar { --w: min(100vw - 28px, 560px); --u: calc(var(--w) / 360); position: relative; width: var(--w); height: calc(500 * var(--u)); margin-inline: auto; overflow: hidden; border-radius: calc(16 * var(--u)); isolation: isolate; background: #050b1c; }
+/* Mn d-dlam l n-nour: s-sma kat-t-beddel m3a l-3adad (opacity ghir) */
+.sky { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #060c22, #10214a 34%, #28305c); }
+.sky i { position: absolute; inset: 0; background: radial-gradient(60% 34% at 50% 26%, #ffe2a4, transparent 72%), linear-gradient(180deg, #1c4a78, #c98a63 26%, #f4c987 40%); opacity: calc(var(--p) * var(--p)); transition: opacity 1.4s ease; }
+.art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.stars { fill: #fff3cf; opacity: calc(1 - var(--p) * 0.85); transition: opacity 1.4s ease; }
+.moon circle { fill: #1b2a55; opacity: 0.8; }
+.moon path { fill: #fff3cf; }
+.tower { fill: color-mix(in srgb, #c5774a calc(var(--p) * 100%), #6d3b28); stroke: #2b140c; stroke-width: 1; transition: fill 1.2s ease; }
+.body { fill: color-mix(in srgb, #aa623b calc(var(--p) * 100%), #552d20); transition: fill 1.2s ease; }
+.line { stroke: #24100a; stroke-opacity: 0.6; stroke-width: 2; }
+.seam { stroke: #24100a; stroke-opacity: 0.28; stroke-width: 1.2; stroke-dasharray: 26 3 11 4; }
+.hole { fill: #24100a; opacity: 0.55; }
+
+/* ---- 6 blouk, kol wa7ed b jouj chrajem ---- */
+.bays { position: absolute; inset: calc(146 * var(--u)) 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(128 * var(--u)); }
+.bay { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: 0; background: none; color: #fbe9cb; cursor: pointer; font: inherit; line-height: 1.2; transition: none; }
+.bay:disabled { cursor: default; }
+.pair { display: flex; gap: calc(9 * var(--u)); margin-bottom: calc(8 * var(--u)); transition: transform 0.5s var(--spring); }
+.bay:not(:disabled):active { scale: 1; }
+.bay:not(:disabled):active .pair { transform: scale(0.93); transition-duration: 0.12s; }
+.bay strong { font-size: calc(12.6 * var(--u)); font-weight: 700; text-shadow: 0 1px 2px #1d0d07; }
+.bay small { min-height: 1.2em; font-size: calc(11.6 * var(--u)); color: #f0c99a; font-variant-numeric: tabular-nums; }
+.bay:disabled { color: #dcb794; }
+
+.win { position: relative; width: calc(44 * var(--u)); height: calc(66 * var(--u)); }
+/* L-jir l-byed dayer b ch-chrjem */
+.win::before { content: ""; position: absolute; inset: calc(-4 * var(--u)); clip-path: var(--arch); background: linear-gradient(180deg, #ecd9b2, #c9a878); opacity: 0.72; transition: opacity 0.6s; }
+.pane { position: absolute; inset: 0; clip-path: var(--arch); background: #160b08; }
+.pane::before { content: ""; position: absolute; inset: 0; background: radial-gradient(88% 56% at 50% 60%, #fffdee, rgba(255, 240, 190, 0) 74%), linear-gradient(180deg, #ffdc92, #f2a540); opacity: 0; transition: opacity 0.55s ease calc(var(--k) * 0.14s); }
+.pane b { position: absolute; top: 0; bottom: 0; width: 50.6%; background: repeating-linear-gradient(45deg, rgba(20, 8, 2, 0.5) 0 1px, transparent 1px calc(5.5 * var(--u))), repeating-linear-gradient(-45deg, rgba(20, 8, 2, 0.5) 0 1px, transparent 1px calc(5.5 * var(--u))), linear-gradient(90deg, #7e4f2b, #5d371c); transition: transform 0.95s var(--spring) calc(var(--k) * 0.14s); }
+.pane b:first-child { left: 0; transform-origin: 0 50%; border-right: 1px solid #2c1509; }
+.pane b:last-child { right: 0; transform-origin: 100% 50%; border-left: 1px solid #2c1509; }
+.bay:disabled .pane b { filter: brightness(0.72); }
+.glow { position: absolute; left: 50%; top: 52%; width: calc(116 * var(--u)); height: calc(116 * var(--u)); margin: calc(-58 * var(--u)) 0 0 calc(-58 * var(--u)); border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 128, 0.62), rgba(255, 180, 84, 0.2) 44%, transparent 68%); opacity: 0; transform: scale(0.4); transition: opacity 0.7s ease calc(var(--k) * 0.14s), transform 0.9s var(--spring) calc(var(--k) * 0.14s); }
+.bay[data-on] .pane::before { opacity: 1; }
+.bay[data-on] .pane b:first-child { transform: perspective(300px) rotateY(76deg); }
+.bay[data-on] .pane b:last-child { transform: perspective(300px) rotateY(-76deg); }
+.bay[data-on] .glow { opacity: 1; transform: none; }
+.bay[data-on] .win::before { opacity: 1; }
+.bay[data-on] strong { color: #fff6da; }
+/* We9tha daba: d-dow kay-dqq mn chqouq ch-chrjem */
+.bay[data-now] .glow { animation: call 2.6s ease-in-out infinite; }
+.bay[data-now] .win::before { opacity: 1; }
+.bay[data-now] .win:last-child .glow { animation-delay: 0.3s; }
+@keyframes call { 0%, 100% { opacity: 0.18; transform: scale(0.62); } 50% { opacity: 0.85; transform: scale(0.96); } }
+.bay:focus-visible { outline: 2px solid #fff3cf; outline-offset: calc(-3 * var(--u)); border-radius: 10px; }
+/* F d-dkhla: ch-chrajem li m-dwiyin kay-t-7ellou wa7ed mor wa7ed */
+@media (prefers-reduced-motion: no-preference) {
+  .bay[data-on] .pane b:first-child { animation: shutS 0.9s var(--spring) calc(0.35s + var(--i) * 0.13s + var(--k, 0) * 0.08s) backwards; }
+  .bay[data-on] .pane b:last-child { animation: shutE 0.9s var(--spring) calc(0.35s + var(--i) * 0.13s + var(--k, 0) * 0.08s) backwards; }
+}
+@keyframes shutS { from { transform: perspective(300px) rotateY(0deg); } }
+@keyframes shutE { from { transform: perspective(300px) rotateY(0deg); } }
+
+/* ---- L-bab w l-7sab 3la jnabo ---- */
+.door { position: absolute; left: 50%; bottom: 0; width: calc(86 * var(--u)); height: calc(108 * var(--u)); margin-left: calc(-43 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
+.leafs { position: absolute; inset: 0; clip-path: var(--arch); background: radial-gradient(80% 70% at 50% 92%, #fffdf0, #ffdf94 40%, #e39a3c); }
+.leafs i { position: absolute; inset: 0; background: #1a0d08; opacity: calc(1 - var(--p) * 1.6); transition: opacity 1s; }
+.leafs b { position: absolute; top: 0; bottom: 0; width: 50.4%; transition: transform 1.3s var(--spring-soft) 0.15s; background: radial-gradient(circle, #e9c878 0 calc(1.5 * var(--u)), transparent calc(1.9 * var(--u))) 0 0 / calc(8.6 * var(--u)) calc(9 * var(--u)), linear-gradient(90deg, #12574a, #0b3a33); }
+.leafs b:nth-of-type(1) { left: 0; transform-origin: 0 50%; transform: perspective(600px) rotateY(calc(var(--p) * var(--p) * 84deg)); border-right: 1px solid #041714; }
+.leafs b:nth-of-type(2) { right: 0; transform-origin: 100% 50%; transform: perspective(600px) rotateY(calc(var(--p) * var(--p) * -84deg)); border-left: 1px solid #041714; }
+.door svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #ecd9b2; stroke-width: calc(5 * var(--u)); }
+.door path { vector-effect: non-scaling-stroke; }
+.door[data-knock] .leafs { animation: knock 0.5s ease-in-out; }
+@keyframes knock { 20% { transform: translate3d(-2px, 0, 0); } 40% { transform: translate3d(3px, 0, 0); } 60% { transform: translate3d(-2px, 0, 0); } 80% { transform: translate3d(1px, 0, 0); } }
+.door:focus-visible { outline: 2px solid #fff3cf; outline-offset: -4px; border-radius: 12px; }
+
+.num { position: absolute; bottom: calc(14 * var(--u)); width: calc(124 * var(--u)); display: flex; flex-direction: column; align-items: center; color: #fff1d0; line-height: 1; text-shadow: 0 2px 4px #1d0d07; }
+.num[data-side="s"] { inset-inline-start: 0; }
+.num[data-side="e"] { inset-inline-end: 0; }
+.num b { font-family: var(--font-display); font-size: calc(56 * var(--u)); font-weight: 700; line-height: 0.86; font-variant-numeric: tabular-nums; animation: carve 0.7s var(--spring) backwards; }
+@keyframes carve { from { opacity: 0; transform: translate3d(0, 40%, 0) scale(0.6); } }
+.num span { font-size: calc(13 * var(--u)); font-weight: 700; line-height: 1.4; }
+.num[data-side="e"] b { color: #f3c592; }
+.dar[data-full] .num[data-side="e"] b { color: #fff6da; }
+@media (min-width: 1000px) { .dar { --w: min(46vw, 600px); } }
+:global(html[data-perf="low"]) .glow { animation: none !important; }

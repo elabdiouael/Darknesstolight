@@ -1,0 +1,62 @@
+.riad { display: flex; flex-direction: column; gap: 14px; }
+/* Mnadher mn l-fo9 (ahwad + swa9i), n-nabat wa9ef: b7al l-miniatures */
+.garden { --way: 18px; --path: 44px; position: relative; padding: 10px; border-radius: 18px; background: repeating-conic-gradient(#d8c79c 0 25%, #c4ae7b 0 50%) 50% / 14px 14px; box-shadow: inset 0 0 0 1.5px #8a6a2e; }
+.beds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--path) var(--way); }
+.bed { display: grid; grid-template-columns: 1fr 1fr; padding: 14px 0 8px; border-radius: 10px; background: radial-gradient(90% 70% at 50% 100%, #1f6b43, #0e4a32 70%, #0a3a28); box-shadow: inset 0 0 0 3px #7b3f26, inset 0 0 0 4.5px #e6c98e; }
+
+.plot { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 0; padding: 0 2px; border: 0; background: none; color: #f2ead0; font: inherit; line-height: 1.2; cursor: pointer; transition: none; }
+.plot:disabled { cursor: default; color: #a9c3ad; }
+.stage { position: relative; width: min(100%, 118px); aspect-ratio: 88 / 112; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot strong { min-height: 2.4em; display: grid; place-items: center; margin-top: 6px; font-size: 0.8rem; font-weight: 700; text-align: center; text-wrap: balance; }
+:global(html[dir="rtl"]) .plot strong { font-size: 0.72rem; line-height: 1.35; min-height: 2.7em; }
+.plot small { min-height: 1.2em; font-size: 0.76rem; color: #e9cd8f; font-variant-numeric: tabular-nums; }
+.plot:focus-visible { outline: 2px solid #fff3cf; outline-offset: -6px; border-radius: 12px; }
+
+/* N-nebta kat-tla3 mn l-ard (transform dyal svg kaml = compositor) */
+.plant { transform-origin: 50% 94.6%; transform: scale(0.06); opacity: 0; transition: transform 0.5s var(--ease-lux), opacity 0.3s; }
+.sprout { transform-origin: 50% 94.6%; transition: transform 0.4s var(--spring), opacity 0.2s; }
+.plot[data-on] .plant { transform: none; opacity: 1; transition: transform 1.1s var(--spring), opacity 0.2s; }
+.plot[data-on] .sprout { transform: scale(0.2); opacity: 0; }
+.plot:disabled .sprout { transform: scale(0.6); opacity: 0.6; }
+.plot[data-now] .sprout { animation: nod 2.4s ease-in-out infinite; }
+@keyframes nod { 0%, 100% { transform: rotate(-7deg) scale(1.02); } 50% { transform: rotate(7deg) scale(1.16); } }
+.plot[data-id="sadaqa"] .stage svg { scale: 0.84; transform-origin: 50% 94.6%; }
+.bloom { transform: scale(0); transition: transform 0.2s; }
+.plot[data-on] .bloom { transform: none; transition: transform 0.8s var(--spring) calc(0.42s + var(--b) * 0.07s); }
+/* Rih khfif 3la li newwrou */
+.plot[data-on] .stage { animation: breeze 5s ease-in-out infinite alternate; transform-origin: 50% 94%; }
+.plot[data-on]:nth-child(even) .stage { animation-duration: 6.4s; animation-direction: alternate-reverse; }
+@keyframes breeze { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+.plot:not(:disabled):active { scale: 0.96; }
+
+.burst { position: absolute; left: 50%; top: 42%; pointer-events: none; }
+.burst i { position: absolute; width: 7px; height: 11px; margin: -5px; border-radius: 80% 10% 80% 10%; background: #ffe08a; transform: rotate(var(--a)) translate3d(0, calc(var(--d) * -1), 0) rotate(240deg); opacity: 0; animation: petal 1s cubic-bezier(0.16, 0.8, 0.4, 1) 0.25s backwards; }
+.burst i:nth-child(3n) { background: #ffb3cb; }
+.burst i:nth-child(3n + 1) { background: #fffdf0; }
+@keyframes petal { 0% { transform: rotate(var(--a)) translate3d(0, 0, 0) scale(0.3); opacity: 1; } 65% { opacity: 1; } 100% { transform: rotate(var(--a)) translate3d(0, calc(var(--d) * -1), 0) rotate(240deg); opacity: 0; } }
+
+/* ---- S-swa9i w l-khessa ---- */
+.water { position: absolute; overflow: hidden; background: #2c8ea3; box-shadow: 0 0 0 2px #efe0b6; }
+.water[data-way="x"] { left: 10px; right: 10px; top: calc(50% - 6px); height: 12px; }
+.water[data-way="y"] { top: 10px; bottom: 10px; left: calc(50% - 4px); width: 8px; }
+.water i { position: absolute; inset: 0 -48px; background: repeating-linear-gradient(100deg, transparent 0 14px, rgba(220, 250, 255, 0.5) 15px 18px, transparent 20px 24px); animation: flow 2.6s linear infinite; }
+.water[data-way="y"] i { inset: -48px 0; background: repeating-linear-gradient(10deg, transparent 0 14px, rgba(220, 250, 255, 0.5) 15px 18px, transparent 20px 24px); animation-name: flowY; }
+@keyframes flow { to { transform: translate3d(24px, 0, 0); } }
+@keyframes flowY { to { transform: translate3d(0, 24px, 0); } }
+.fountain { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; display: grid; place-items: center; background: #efe0b6; clip-path: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%); }
+.fountain::before { content: ""; position: absolute; inset: 5px; clip-path: inherit; background: radial-gradient(circle, #59c3d4, #1f7389); }
+.fountain i { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; border: 1.5px solid rgba(233, 252, 255, 0.85); animation: ripple 2.8s ease-out infinite; }
+.fountain i:nth-of-type(2) { animation-delay: 1.4s; }
+@keyframes ripple { from { transform: scale(0.2); opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
+.fountain b { position: relative; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1; color: #fffdf0; text-shadow: 0 1px 3px #0b3d4b; font-variant-numeric: tabular-nums; }
+
+.line { text-shadow: var(--halo); min-height: 2.9em; font-size: 0.96rem; line-height: 1.45; color: var(--ivory); text-wrap: pretty; animation: lineIn 0.45s var(--ease-lux) backwards; }
+@keyframes lineIn { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+.line cite { margin-inline-start: 8px; font-style: normal; font-size: 0.82rem; color: var(--gold-300); white-space: nowrap; }
+@media (min-width: 700px) {
+  .garden { --way: 28px; --path: 60px; padding: 16px; }
+  .plot strong { font-size: 0.92rem; min-height: 1.4em; }
+  .fountain { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+}
+:global(html[data-perf="low"]) :is(.stage, .water i, .fountain i, .sprout) { animation: none !important; }

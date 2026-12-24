@@ -1,0 +1,27 @@
+.tips { display: flex; flex-direction: column; gap: 12px; }
+.tips h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--gold-100); }
+:global(html[dir="rtl"]) .tips h2 { font-family: var(--font-ar-ui); font-size: 1.44rem; line-height: 1.5; }
+.sub { margin-top: -6px; font-size: 0.98rem; line-height: 1.5; color: #c3cfc0; }
+.deck { position: relative; height: 424px; width: min(100%, 460px); margin: 6px auto 34px; }
+.card {
+  position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 20px 20px 16px; border-radius: 22px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; color: #fff8e6; overflow: hidden;
+  background: repeating-conic-gradient(from 45deg at 50% 50%, rgba(255, 255, 255, 0.045) 0 25%, transparent 0 50%) 0 0 / 34px 34px, linear-gradient(160deg, hsl(var(--h) 44% 32%), hsl(var(--h) 52% 15%)); box-shadow: 0 22px 40px -24px #000, inset 0 0 0 1.5px hsl(var(--h) 62% 66% / 0.75);
+}
+.card:active { cursor: grabbing; }
+.tag { align-self: flex-start; padding: 2px 11px; border-radius: 9px; font-size: 0.84rem; font-weight: 700; line-height: 1.5; color: hsl(var(--h) 60% 12%); background: hsl(var(--h) 72% 78%); }
+.card h3 { font-family: var(--font-display); font-size: 1.64rem; font-weight: 700; line-height: 1.12; text-wrap: balance; }
+:global(html[dir="rtl"]) .card h3 { font-family: var(--font-ar-ui); font-size: 1.24rem; line-height: 1.6; }
+.card > p { font-size: 1.02rem; line-height: 1.55; text-wrap: pretty; }
+/* R-rmz: kay-dour 7ta y-w9ef f blastou mli l-war9a kat-tla3 l-fo9. N-nsi7a twila -> kay-sghar, wla kay-t-khebba */
+.suit { flex: 1 1 0; min-height: 0; display: grid; place-items: center; container-type: size; color: hsl(var(--h) 74% 80%); }
+.suit > svg { grid-area: 1 / 1; width: min(34cqh, 48px); height: min(34cqh, 48px); }
+.suit > svg:first-child { width: min(100cqh, 146px); height: min(100cqh, 146px); fill: hsl(var(--h) 60% 60% / 0.13); stroke: hsl(var(--h) 66% 70% / 0.75); stroke-width: 0.9; }
+.suit circle { fill: none; }
+@container (max-height: 54px) { .suit > svg, .suit > svg:first-child { display: none; } }
+.card blockquote { padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.22); font-size: 1.28rem; line-height: 1.95; color: #fff3cf; }
+.card cite { font-style: normal; font-size: 0.86rem; color: hsl(var(--h) 60% 82%); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(100%, 460px); margin-inline: auto; }
+.row :global(.icon-btn) { width: 48px; height: 48px; }
+.row :global(.icon-btn):disabled { opacity: 0.3; }
+.row span { text-shadow: var(--halo); font-size: 0.94rem; color: #c3cfc0; font-variant-numeric: tabular-nums; }
+.row :global(.btn-gold) { min-height: 48px; }

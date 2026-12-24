@@ -103,7 +103,7 @@ export const QissasView = () => {
   return (
     <div className={styles.page}>
       {/* ===== L-3onwan ===== */}
-      <section className={styles.hero}>
+      <section className={styles.hero} data-bare>
         <h1 className={styles.title}>{P(S.title)}</h1>
         <p className={`quran-text ${styles.heroAya}`}>{heroCut > 0 ? heroAya.slice(0, heroCut).trim() : heroAya}</p>
         <p className={styles.sub}>{P(S.sub)}</p>
@@ -141,7 +141,7 @@ export const QissasView = () => {
               return (
                 <article key={p.id} className={styles.item} data-side={i % 2 ? "end" : "start"} data-ulul={p.ulul || undefined}>
                   <span className={styles.stop} data-stop data-done={done || undefined} aria-hidden>{done ? <Check size={17} strokeWidth={3} /> : num(i + 1)}</span>
-                  <button className={`fx-card ${styles.card}`} onClick={() => openAt(i)} data-reveal="side">
+                  <button className={`fx-card ${styles.card}`} onClick={() => openAt(i)} data-land="deal" data-land-from={i % 2 ? "end" : "start"}>
                     <span className={styles.names}>
                       <strong className="quran-text">{p.ar}</strong>
                       {lang !== "ar" && <em>{name(p)}</em>}
@@ -167,7 +167,7 @@ export const QissasView = () => {
           </span>
         </span>
       </div>
-      <p className={styles.order}><Crown size={15} /> <b>{P(S.ulul)}</b> {P(S.ululHint)}. {P(S.order)}</p>
+      <p className={styles.order} data-bare><Crown size={15} /> <b>{P(S.ulul)}</b> {P(S.ululHint)}. {P(S.order)}</p>
 
       {/* ===== Sheet dyal l-qissa ===== */}
       <Sheet open={!!cur} onClose={() => setOpen(null)} label={cur ? name(cur) : ""} tone={cur ? `hsl(${eraOf(cur.era).hue} 60% 66%)` : undefined} wide>

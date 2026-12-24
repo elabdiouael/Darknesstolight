@@ -165,7 +165,7 @@ export const HifdView = () => {
     <div className={styles.page} data-flow>
       {/* ===== L-3onwan + lo7a dyal dars l-yawm ===== */}
       <section className={styles.hero}>
-        <div className={styles.lead}>
+        <div className={styles.lead} data-bare>
           <h1 className={styles.title}>{t("hifd.title")}</h1>
           <button className={styles.planPill} onClick={() => setPlanOpen(true)}>
             {plan.method === "MANZIL" ? <Layers size={15} /> : <Brain size={15} />}
@@ -200,7 +200,7 @@ export const HifdView = () => {
             <p>{today.memorized ? t("hifd.queue.empty") : t("hifd.empty.text")}</p>
           </motion.div>
         ) : (
-          <div className={styles.groups}>
+          <div className={styles.groups} data-lands="drop">
             {groups.map((g) => {
               const list = items.filter((i) => i.group === g);
               return (
@@ -237,7 +237,7 @@ export const HifdView = () => {
       {/* ===== Entraînements: zid, test mfaje2, nu9at d-du3f, kolchi ===== */}
       <section>
         <div className={styles.sectionHead}><h2>{t("hifd.quick.title")}</h2></div>
-        <div className={styles.workouts} data-stagger>
+        <div className={styles.workouts} data-stagger data-lands="hinge">
           <button type="button" className={`fx-card ${styles.work} ${styles.workAdd}`} onClick={() => setForm({ kind: "add" })}>
             <span className={styles.wIcon}><Plus size={20} /></span>
             <strong>{t("hifd.add")}</strong>
@@ -270,7 +270,7 @@ export const HifdView = () => {
           <h2>{t("hifd.surahs")} {surahs.length > 0 && <small className={styles.headCount}>{surahs.length}</small>}</h2>
           <button className={`btn-ghost ${styles.addHead}`} onClick={() => setForm({ kind: "add" })}><Plus size={16} /> {t("hifd.add")}</button>
         </div>
-        <p className={styles.coverage}>
+        <p className={styles.coverage} data-bare>
           <span className={styles.covBar}><i style={{ transform: `scaleX(${Math.min(1, today.memorized / QURAN_AYAT)})` }} /></span>
           {t("hifd.coverage", { pct: `${((today.memorized / QURAN_AYAT) * 100).toLocaleString(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 1 })}%` })}
         </p>
@@ -292,7 +292,7 @@ export const HifdView = () => {
               <Select className={styles.sortSel} value={sort} onChange={(v) => setSort(v as SortKey)} ariaLabel={t("hifd.sort")} searchable={false}
                 options={(["mushaf", "progress", "due", "score"] as SortKey[]).map((k) => ({ value: k, label: t(`hifd.sort.${k}` as DictKey) }))} />
             </div>
-            <div className={styles.filters} role="tablist">
+            <div className={styles.filters} role="tablist" data-bare>
               {(["all", "due", "weak", "done"] as FilterKey[]).map((f) => (
                 <button key={f} type="button" role="tab" aria-selected={filter === f} className={`${styles.fChip} ${filter === f ? styles.fOn : ""}`} onClick={() => setFilter(f)}>
                   {t(`hifd.filter.${f}` as DictKey)}
@@ -301,7 +301,7 @@ export const HifdView = () => {
             </div>
 
             {shown.length === 0 ? <p className={`glass-panel ${styles.noMatch}`}>{t("hifd.filter.none")}</p> : (
-              <div className={styles.surahGrid}>
+              <div className={styles.surahGrid} data-bare>
                 {shown.map((h) => {
                   const s = getSurah(h.surah);
                   const pct = (h.count / s.verses) * 100;
