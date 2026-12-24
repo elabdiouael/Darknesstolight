@@ -39,7 +39,7 @@ export const Rabaa = ({ khatma }: { khatma: Khatma | undefined }) => {
         })}
       </div>
       {khatma && (
-        <div className={styles.cap}>
+        <div className={styles.cap} data-bare>
           <strong className={styles.pct}>{pct.toLocaleString(undefined, { maximumFractionDigits: 1 })}<small>%</small></strong>
           <span className={styles.where}>
             <b>{khatma.title}</b>

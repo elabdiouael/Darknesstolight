@@ -158,7 +158,7 @@ export const AsmaView = () => {
     <div className={styles.page}>
       {/* ===== L-3onwan + smiya dyal n-nhar ===== */}
       <section className={styles.hero}>
-        <div className={styles.heroText}>
+        <div className={styles.heroText} data-bare>
           <h1 className={styles.title}>{P(S.title)}</h1>
           <p className={`quran-text ${styles.heroAya}`}>{HERO_AYA}</p>
           <p className={styles.sub}>{P(S.sub)}</p>
@@ -191,7 +191,7 @@ export const AsmaView = () => {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={P(S.search)} aria-label={P(S.search)} />
             {q && <button onClick={() => setQ("")} aria-label="✕"><X size={14} /></button>}
           </label>
-          <div className={styles.filters} role="tablist">
+          <div className={styles.filters} role="tablist" data-bare>
             {(["all", "todo", "learned"] as const).map((f) => (
               <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? styles.fOn : ""} onClick={() => setFilter(f)}>
                 {P(S[f])}{f === "learned" ? ` · ${num(litCount)}` : f === "todo" ? ` · ${num(99 - litCount)}` : ""}
@@ -202,7 +202,7 @@ export const AsmaView = () => {
         {shown.length === 0 ? <p className={styles.empty}>{P(S.empty)}</p> : (
           <ZelligeWall names={shown} learned={learned} fresh={fresh} onOpen={openName} meaning={meaning} num={num} hint={P(S.wallHint)} latin={lang !== "ar"} />
         )}
-        <p className={styles.hadith}>{P(S.hadith)}</p>
+        <p className={styles.hadith} data-bare>{P(S.hadith)}</p>
       </section>
 
       {/* ===== Sheet dyal smiya ===== */}

@@ -1,0 +1,37 @@
+.now { --tone: #6fd6a2; display: flex; flex-direction: column; gap: 14px; }
+.now[data-tone="best"] { --tone: #ffd978; }
+.now[data-tone="one"] { --tone: #79d3e6; }
+.now[data-tone="care"] { --tone: #ffb869; }
+.now[data-tone="no"] { --tone: #ff9d86; }
+.now h2 { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.1; color: var(--gold-100); }
+:global(html[dir="rtl"]) .now h2 { font-family: var(--font-ar-ui); font-size: 1.34rem; line-height: 1.5; }
+
+/* ---- L-7zam ---- */
+.belt { position: relative; height: 58px; margin-top: 30px; border-radius: 10px; touch-action: pan-y; cursor: ew-resize; outline: none; user-select: none; -webkit-user-select: none; }
+.belt:focus-visible { box-shadow: 0 0 0 3px var(--gold-300); }
+.weave { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); background: #1b1206; }
+/* Khyout dehbiyin l-fo9 w l-ta7t dyal l-7zam */
+.weave::before, .weave::after { content: ""; position: absolute; inset-inline: 0; z-index: 1; height: 6px; background: repeating-linear-gradient(90deg, #f4d78c 0 5px, #8a6420 5px 8px); }
+.weave::before { top: 0; }
+.weave::after { bottom: 0; }
+.weave i { --a: #14785a; --b: #0b4f3c; position: relative; flex: 1 1 0; min-width: 4px; display: grid; place-items: center; color: rgba(255, 252, 235, 0.92); background: repeating-linear-gradient(45deg, rgba(255, 244, 214, 0.22) 0 1.5px, transparent 1.5px 9px), repeating-linear-gradient(-45deg, rgba(255, 244, 214, 0.22) 0 1.5px, transparent 1.5px 9px), linear-gradient(var(--a), var(--b)); opacity: 0.62; transition: opacity 0.3s; }
+.weave i + i { box-shadow: inset 1.5px 0 0 rgba(0, 0, 0, 0.5); }
+.weave i[data-on] { opacity: 1; }
+.weave i[data-tone="best"] { --a: #c9962c; --b: #8a5f12; }
+.weave i[data-tone="one"] { --a: #1f7f96; --b: #12546a; }
+.weave i[data-tone="care"] { --a: #b26a22; --b: #7c4310; background: repeating-linear-gradient(90deg, rgba(255, 236, 200, 0.4) 0 2px, transparent 2px 5px), linear-gradient(var(--a), var(--b)); }
+.weave i[data-tone="no"] { --a: #a63a2a; --b: #6f2017; background: repeating-linear-gradient(135deg, rgba(20, 4, 2, 0.5) 0 3px, transparent 3px 7px), linear-gradient(var(--a), var(--b)); }
+.pin { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-inline-start: -2px; border-radius: 4px; background: #fffbe9; box-shadow: 0 0 0 2px rgba(20, 10, 2, 0.75), 0 0 18px rgba(255, 236, 180, 0.9); pointer-events: none; }
+.pin b { position: absolute; bottom: calc(100% + 5px); left: 50%; translate: -50% 0; padding: 2px 8px; border-radius: 8px; font-size: 0.86rem; font-weight: 700; line-height: 1.35; white-space: nowrap; color: #1b1305; background: #fff4d6; font-variant-numeric: tabular-nums; }
+.ghost { position: absolute; top: 6px; bottom: 6px; width: 2px; margin-inline-start: -1px; background: #fffbe9; opacity: 0.65; pointer-events: none; }
+
+.text, .drag { text-shadow: var(--halo); }
+.text { display: flex; flex-direction: column; gap: 4px; min-height: 8.2em; padding-inline-start: 14px; border-inline-start: 3px solid var(--tone); transition: border-color 0.3s; }
+.text h3 { font-family: var(--font-display); font-size: 1.44rem; font-weight: 700; line-height: 1.15; color: var(--tone); animation: say 0.45s var(--ease-lux) backwards; }
+:global(html[dir="rtl"]) .text h3 { font-family: var(--font-ar-ui); font-size: 1.14rem; line-height: 1.6; }
+@keyframes say { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+.text p { font-size: 0.98rem; line-height: 1.5; color: var(--ivory); text-wrap: pretty; max-width: 62ch; }
+.text .range { font-size: 0.88rem; color: #c3cfc0; font-variant-numeric: tabular-nums; }
+.drag { font-size: 0.86rem; line-height: 1.6; min-height: 44px; display: flex; align-items: center; color: #c3cfc0; }
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgba(236, 208, 138, 0.45); background: rgba(236, 208, 138, 0.1); color: var(--gold-100); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+:global(html[dir="rtl"]) .back svg { transform: scaleX(-1); }

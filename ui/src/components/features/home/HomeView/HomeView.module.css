@@ -6,7 +6,7 @@
 .hello { grid-area: hello; align-self: end; display: flex; flex-direction: column; font-weight: 400; }
 /* L-khett kay-dwi mn l-imin l l-iser (b7al l-ktaba), merra wa7da */
 .salam {
-  padding: 0.08em 0 0.12em; font-size: clamp(3.6rem, 7.7vw, 6.9rem); line-height: 1.5; text-align: left; color: transparent;
+  padding: 0.08em 0 0.12em; font-size: clamp(3.6rem, 7.7vw, 6.9rem); line-height: 1.5; text-align: left; color: transparent; text-shadow: none;
   background: linear-gradient(90deg, #fff6da 0 38%, #e2b94f 47%, rgba(236, 208, 138, 0.16) 56%) 100% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text;
 }
 :global(html[dir="rtl"]) .salam { text-align: right; }
@@ -21,7 +21,7 @@
 .ctas { grid-area: ctas; align-self: start; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .gate { grid-area: gate; justify-self: center; }
 
-.foot { display: flex; justify-content: center; padding-top: 22px; border-top: 1px solid var(--border-glass); }
+.foot { width: min(100%, 460px); margin-inline: auto; }
 
 @media (max-width: 860px) {
   .page { gap: 64px; }

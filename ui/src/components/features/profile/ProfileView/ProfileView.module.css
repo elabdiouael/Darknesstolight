@@ -63,6 +63,7 @@
 
 /* Réglages (l-te7t dyal l-profil) */
 .settings { display: grid; gap: 12px; }
+.quality { width: min(100%, 460px); }
 
 /* Sommaire */
 .jump { display: flex; gap: 4px 26px; overflow-x: auto; scrollbar-width: none; border-block: 1px solid var(--border-glass); }

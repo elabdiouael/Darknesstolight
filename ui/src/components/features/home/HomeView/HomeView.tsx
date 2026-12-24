@@ -7,7 +7,7 @@ import Link from "next/link";
 import { BookOpen, DoorOpen } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useMe } from "@/components/layout/AppShell/AppShell";
-import { PerfSwitch } from "@/components/common/Perf/Perf";
+import { Quality } from "@/components/common/Quality/Quality";
 import { useUncovered } from "@/lib/useUncovered";
 import { DayGate } from "../DayGate/DayGate";
 import { SurahDoors } from "../SurahDoors/SurahDoors";
@@ -31,7 +31,7 @@ export const HomeView = () => {
 
   return (
     <div className={styles.page}>
-      <section className={styles.hero} data-lit={lit || undefined}>
+      <section className={styles.hero} data-bare data-lit={lit || undefined}>
         <h1 className={styles.hello}>
           <span className={`quran-text ${styles.salam}`} lang="ar">ٱلسَّلَامُ عَلَيْكُمْ</span>
           <span className={styles.name}>{hello ?? "\u00a0"}</span>
@@ -51,7 +51,7 @@ export const HomeView = () => {
       <TodayBoard day={day} data={data} />
       <WordStack now={day.now} />
       <ZelligeNav day={day} data={data} />
-      <footer className={styles.foot}><PerfSwitch /></footer>
+      <footer className={styles.foot}><Quality /></footer>
     </div>
   );
 };

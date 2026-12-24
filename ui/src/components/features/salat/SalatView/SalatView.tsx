@@ -7,7 +7,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   MapPin, LocateFixed, Settings2, Bell, BellOff, Check, Compass,
-  ChevronLeft, ChevronRight, Copy, Minus, Plus, HandHeart, Flame, Search,
+  ChevronLeft, ChevronRight, Copy, Minus, Plus, HandHeart, Flame, MoonStar, Search,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
@@ -21,6 +21,7 @@ import { toPrayerInput, useSalatLog, useSalatSettings } from "@/lib/salatStore";
 import { HADITHS_SALAT, HADITH_TOPICS, HadithTopic } from "@/lib/hadithSalat";
 import { playAdhan } from "@/lib/adhan";
 import { DEFAULT_IQAMA } from "@/lib/salatStore";
+import { trOf } from "@/lib/typo";
 import { Mizwala } from "../Mizwala/Mizwala";
 import { PrayerWindows } from "../PrayerWindows/PrayerWindows";
 import { AdhanPanel, AdhanRinging } from "../AdhanPanel/AdhanPanel";
@@ -159,7 +160,7 @@ export const SalatView = () => {
     <div className={styles.page} data-flow>
       {/* ===== L-3onwan + mizwala (24 h) ===== */}
       <section className={styles.hero}>
-        <div className={styles.heroTxt}>
+        <div className={styles.heroTxt} data-bare>
           <h1 className={styles.title}>{t("salat.title")}</h1>
           <p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p>
           <p className={styles.dates}><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p>
@@ -244,10 +245,11 @@ export const SalatView = () => {
           done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
           iqama={settings.showIqama ? (p, ms) => fmt(ms + (settings.iqama[p] ?? DEFAULT_IQAMA[p]) * 60_000) : undefined} />
         <Link href="/adhkar/salat" className={`btn-ghost ${styles.adhkarLink}`}><HandHeart size={16} /> {t("salat.afterAdhkar")}</Link>
+        <Link href="/nawafil" className={`btn-ghost ${styles.adhkarLink}`}><MoonStar size={16} /> {t("salat.toNawafil")}</Link>
       </section>
 
       {/* ===== Qibla + suivi ===== */}
-      <div className={styles.row} data-stagger>
+      <div className={styles.row} data-stagger data-lands="door">
         <QiblaCompass lat={input.lat} lng={input.lng} />
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
@@ -304,14 +306,14 @@ export const SalatView = () => {
           <motion.blockquote key={hadith.id} custom={hDir}
             initial={{ opacity: 0, x: hDir * 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: hDir * -30 }} transition={{ duration: 0.35, ease: EASE }}>
             <p className={`quran-text ${styles.hAr}`}>{hadith.ar}</p>
-            {lang !== "ar" && <p className={styles.hTr}>{lang === "en" ? hadith.en : hadith.fr}</p>}
+            {lang !== "ar" && <p className={styles.hTr}>{trOf(hadith, lang)}</p>}
             <cite>{lang === "ar" ? hadith.srcAr : hadith.src}</cite>
           </motion.blockquote>
         </AnimatePresence>
       </section>
 
       {/* ===== Rak'at + 7 ayam ===== */}
-      <div className={styles.row} data-stagger>
+      <div className={styles.row} data-stagger data-lands="door">
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}><h2>{t("salat.rakat")}</h2></header>
           <table className={styles.table}>
@@ -356,7 +358,7 @@ export const SalatView = () => {
             <Search size={16} />
             <input value={hQuery} onChange={(e) => setHQuery(e.target.value)} placeholder={t("hadith.search")} aria-label={t("hadith.search")} />
           </label>
-          <div className={styles.hTopics}>
+          <div className={styles.hTopics} data-bare>
             {(["all", ...HADITH_TOPICS] as const).map((tp) => (
               <button key={tp} className={hTopic === tp ? styles.hTopicOn : ""} aria-pressed={hTopic === tp} onClick={() => setHTopic(tp)}>{t(`hadith.topic.${tp}` as DictKey)}</button>
             ))}
@@ -367,7 +369,7 @@ export const SalatView = () => {
           {shownHadiths.map((h) => (
             <article key={h.id} className={`glass-panel fx-card ${styles.hadith}`}>
               <p className={`quran-text ${styles.hAr}`}>{h.ar}</p>
-              {lang !== "ar" && <p className={styles.hTr}>{lang === "en" ? h.en : h.fr}</p>}
+              {lang !== "ar" && <p className={styles.hTr}>{trOf(h, lang)}</p>}
               <footer>
                 <cite>{lang === "ar" ? h.srcAr : h.src}</cite>
                 <span className={styles.hTag}>{t(`hadith.topic.${h.topic}` as DictKey)}</span>

@@ -1,0 +1,53 @@
+.siyam { display: flex; flex-direction: column; gap: 48px; }
+.siyam h2 { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--gold-100); }
+:global(html[dir="rtl"]) .siyam h2 { font-family: var(--font-ar-ui); font-size: 1.44rem; line-height: 1.5; }
+
+/* ---- L-maghrib: sma, chems li kat-ghreb, kas l-ma ---- */
+.iftar { width: min(100%, 860px); margin-inline: auto; overflow: hidden; border-radius: 22px; box-shadow: 0 30px 60px -34px #000; }
+.scene { position: relative; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 22px 16px 14px; overflow: hidden; background: linear-gradient(180deg, #32204f, #8d3b4b 44%, #dd7a3c 74%, #f2ac55); }
+.iftar[data-phase="suhoor"] .scene { background: linear-gradient(180deg, #070d24, #142354 56%, #2f3f74 82%, #63598b); }
+/* Ch-chems: mn l-fo9 l l-ta7t 7sab n-nhar */
+.sun { position: absolute; left: 50%; top: 8%; width: 96px; height: 96px; margin-left: -20px; border-radius: 50%; background: radial-gradient(circle, #fff6cf 0 34%, rgba(255, 214, 128, 0.5) 36%, transparent 70%); transform: translate3d(0, calc(var(--p) * 190px), 0); transition: transform 1.6s var(--ease-lux); }
+.iftar[data-phase="suhoor"] .sun { display: none; }
+.glass { position: relative; width: 100%; max-width: 210px; justify-self: center; overflow: visible; }
+.level { transition: transform 1.8s var(--ease-lux); }
+.wave { animation: slosh 3.4s linear infinite; }
+.wave[data-b] { animation-duration: 4.6s; animation-direction: reverse; }
+@keyframes slosh { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(60px, 0, 0); } }
+.dates g { transform: translate3d(0, -60px, 0) scale(0.3); opacity: 0; transition: transform 0.3s, opacity 0.2s; }
+.dates[data-on] g { transform: none; opacity: 1; transition: transform 0.7s var(--spring) calc(var(--i) * 0.13s), opacity 0.15s calc(var(--i) * 0.13s); }
+.clock { position: relative; display: flex; flex-direction: column; gap: 14px; }
+.clock p { display: flex; flex-direction: column; font-size: 1.02rem; font-weight: 600; line-height: 1.35; color: #fff3dc; text-shadow: 0 1px 8px rgba(40, 10, 10, 0.6); }
+.clock strong { font-family: var(--font-display); font-size: 2.7rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:global(html[dir="rtl"]) .clock strong { font-size: 2.1rem; line-height: 1.3; }
+.clock strong[data-word] { font-size: 1.7rem; white-space: normal; line-height: 1.12; }
+:global(html[dir="rtl"]) .clock strong[data-word] { font-family: var(--font-ar-ui); font-size: 1.36rem; line-height: 1.5; }
+.clock p span { font-size: 0.92rem; font-weight: 500; }
+.clock button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px 6px 10px; border: 0; border-radius: 14px; text-align: start; font: inherit; font-size: 0.95rem; font-weight: 700; line-height: 1.25; color: #2c1306; background: #fff0cf; cursor: pointer; box-shadow: 0 8px 18px -8px rgba(40, 8, 0, 0.8); }
+.clock button i { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 8px; border: 2px solid #8a4b22; }
+.clock button[aria-pressed="true"] { background: #c9f3d9; color: #06321f; }
+.clock button[aria-pressed="true"] i { background: #0f7a4f; border-color: #0f7a4f; color: #fff; }
+.not { padding: 10px 12px; border-radius: 12px; background: rgba(40, 10, 10, 0.42); }
+.dua { display: flex; flex-direction: column; gap: 8px; padding: 22px 18px 12px; color: #2a1a08; background: linear-gradient(180deg, #fbeecb, #f3e0b2); }
+.dua h2 { font-size: 1.3rem !important; color: #7a3614 !important; }
+:global(html[dir="rtl"]) .dua h2 { font-size: 1.08rem !important; }
+.dua > p { font-size: 1rem; line-height: 1.55; text-wrap: pretty; }
+.dua > p:global(.quran-text) { font-size: clamp(1.7rem, 7.4vw, 2.6rem); line-height: 2; color: #1c1206; text-wrap: balance; }
+.dua .tl { font-style: italic; color: #6b4318; }
+.dua footer { display: flex; align-items: center; justify-content: space-between; }
+.dua cite { font-style: normal; font-size: 0.88rem; color: #6b4318; }
+.dua footer button { display: grid; place-items: center; width: 46px; height: 46px; margin-inline-end: -8px; border: 0; background: none; color: #7a3614; cursor: pointer; }
+
+.more { align-self: stretch; margin-top: -30px; min-height: 52px; display: flex; align-items: center; justify-content: center; text-align: center; width: min(100%, 860px); margin-inline: auto; }
+.set { display: flex; flex-direction: column; gap: 12px; width: min(100%, 860px); margin-inline: auto; }
+.set > p { margin-top: -6px; font-size: 0.98rem; line-height: 1.5; color: #c3cfc0; text-wrap: pretty; }
+@media (min-width: 900px) { .scene { padding: 34px 40px 26px; } .clock strong { font-size: 3.6rem; } .dua { padding: 28px 40px 18px; } .clock button { align-self: flex-start; } }
+@media (min-width: 1100px) {
+  .siyam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 26px 44px; align-items: start; }
+  .iftar, .more { grid-column: 1; }
+  .more { margin-top: 0; align-self: start; }
+  .siyam > :nth-child(3) { grid-area: 1 / 2 / span 2; }
+  .set { margin-top: 40px; }
+  .dua > p:global(.quran-text) { font-size: 2.2rem; }
+}
+:global(html[data-perf="low"]) .wave { animation: none !important; }

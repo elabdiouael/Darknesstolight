@@ -6,22 +6,24 @@ import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { getNourMood, onNourStill } from "@/lib/three/nourMood";
 import { mountNourLattice } from "@/lib/three/nourLattice";
 import { usePerf } from "@/lib/perf";
+import { useFx } from "@/lib/fxPrefs";
 import styles from "./NourBackground.module.css";
 
 export const NourBackground = () => {
   const mountRef = useRef<HTMLDivElement>(null);
   const { tier } = usePerf();
+  const { bg } = useFx();
 
   useEffect(() => {
     const mount = mountRef.current;
-    if (!mount || tier === "low") return;
+    if (!mount || tier === "low" || !bg) return;
     const off = mountNourLattice(mount, {
       lite: tier === "medium",
       reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       coarse: window.matchMedia("(pointer: coarse)").matches,
     });
     return () => off?.();
-  }, [tier]);
+  }, [tier, bg]);
 
   const still = useSyncExternalStore(onNourStill, () => !!getNourMood().still, () => false);
   return (

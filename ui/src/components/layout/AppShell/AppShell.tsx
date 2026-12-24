@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
-import { BookOpen, BookOpenText, Brain, User, Sparkles, Flame, HandHeart, Clock, HeartHandshake, Home, Command, ArrowUp, Sparkle, Landmark } from "lucide-react";
+import { BookOpen, BookOpenText, Brain, User, Sparkles, Flame, HandHeart, Clock, HeartHandshake, Home, Command, ArrowUp, Sparkle, Landmark, MoonStar } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { getToken } from "@/services/api/axiosConfig";
 import { Me, userService } from "@/services/api/khatmaService";
@@ -32,7 +32,7 @@ export const useMe = () => useContext(MeContext);
  *  still = background 3D wa9ef (0 GPU) l l-pages d l-9raya */
 const moodFor = (p: string) => {
   if (p === "/quran" || p.startsWith("/khatma/")) return { calm: true, still: true };
-  if (p === "/salat" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas" || p.startsWith("/adhkar/")) return { calm: true, still: false };
+  if (p === "/salat" || p === "/nawafil" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas" || p.startsWith("/adhkar/")) return { calm: true, still: false };
   return { calm: false, still: false };
 };
 
@@ -77,11 +77,16 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => { reveal.current?.nav(); }, [pathname]);
 
   // setState ghir mli l-9ima kat-tbeddel (9bel: kol frame dyal scroll -> render dyal l-AppShell kamel)
-  const flags = useRef({ compact: false, far: false });
+  const flags = useRef({ compact: false, far: false, touch: false, y: 0, up: false, idle: 0 });
+  useEffect(() => { const cur = flags.current; cur.touch = window.matchMedia("(pointer: coarse)").matches; return () => window.clearTimeout(cur.idle); }, []);
   useMotionValueEvent(scrollY, "change", (y) => {
-    const cur = flags.current, c = cur.compact ? y > 16 : y > 40, f = y > 1400; // hysteresis: bla clignotement 7da l-3tba
+    const cur = flags.current, c = cur.compact ? y > 16 : y > 40; // hysteresis: bla clignotement 7da l-3tba
+    if (Math.abs(y - cur.y) > 6) { cur.up = y < cur.y; cur.y = y; }
+    // Tele: "l-fo9" kay-ban ghir ki t-tle3, w kay-mchi bo7dou -> ma kay-ghetti 7tta bouton dyal l-page
+    const f = y > 1400 && (!cur.touch || cur.up), show = (v: boolean) => { if (v !== cur.far) { cur.far = v; setFar(v); } };
     if (c !== cur.compact) { cur.compact = c; setCompact(c); }
-    if (f !== cur.far) { cur.far = f; setFar(f); }
+    show(f);
+    if (cur.touch && f) { window.clearTimeout(cur.idle); cur.idle = window.setTimeout(() => show(false), 2600); }
   });
   // Launcher: Ctrl / ⌘ + K (PC) w l-bouton d-dawra f d-dock (tilifoun)
   const [launch, setLaunch] = useState(false);
@@ -144,6 +149,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
     { href: "/khatma", label: t("nav.khatmas"), icon: BookOpen },
     { href: "/hifd", label: t("nav.hifd"), icon: Brain },
     { href: "/salat", label: t("nav.salat"), icon: Clock },
+    { href: "/nawafil", label: t("nav.nawafil"), icon: MoonStar },
     { href: "/adhkar", label: t("nav.adhkar"), icon: HandHeart },
     { href: "/dua", label: t("nav.dua"), icon: HeartHandshake },
     { href: "/asma", label: t("nav.asma"), icon: Sparkle },
