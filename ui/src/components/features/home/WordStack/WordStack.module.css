@@ -1,0 +1,36 @@
+.title { margin-bottom: 26px; text-align: center; font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 3.1rem); text-wrap: balance; font-weight: 700; line-height: 1.05; }
+:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.4; }
+
+.stack { --top: 104px; --foot: 32px; max-width: 980px; margin-inline: auto; display: flex; flex-direction: column; gap: 26px; }
+.sheet {
+  position: sticky; display: grid; align-items: center; min-height: var(--sheet, 0); border-radius: 14px; box-shadow: 0 -14px 34px -18px rgba(0, 0, 0, 0.85);
+  top: min(calc(var(--top) + var(--n) * 12px), calc(100svh - var(--sheet, 0px) - var(--foot)));
+}
+.sheet > * { min-width: 0; }
+.dua { color: #eafaf6; background: linear-gradient(165deg, #0d5459, #08343c); margin-inline: 24px; }
+.hadith { color: #2f2210; background: linear-gradient(175deg, #f4e9ca, #e6d5a8); margin-inline: 12px; }
+.ayah { background: radial-gradient(70% 80% at 50% 0%, #243a22, transparent 70%), linear-gradient(170deg, #0b3527, #04130e); }
+.ayah > div > section { background: none; border: 0; box-shadow: none; }
+
+.body { display: flex; flex-direction: column; gap: 14px; padding: 34px clamp(20px, 5vw, 60px) 28px; }
+.body h3 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; }
+:global(html[dir="rtl"]) .body h3 { font-family: var(--font-ar-ui); font-size: 1.15rem; }
+.ar { font-size: clamp(1.45rem, 2.7vw, 2rem); line-height: 2; text-align: center; text-wrap: pretty; }
+.tr { max-width: 66ch; margin-inline: auto; text-align: center; font-size: 1.02rem; line-height: 1.65; }
+.dua .tr { color: #b6dcd8; }
+.hadith .tr { color: #5a4522; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; margin-top: 6px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 26%, transparent); }
+.foot cite { font-style: normal; font-size: 0.92rem; opacity: 0.85; }
+.foot a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; font-weight: 800; }
+.foot a svg { transition: translate 0.4s var(--ease-lux); }
+.foot a:hover svg { translate: 4px 0; }
+:global(html[dir="rtl"]) .foot a svg { transform: scaleX(-1); }
+
+@media (max-width: 900px) {
+  .stack { --top: 70px; --foot: 112px; gap: 20px; }
+  .dua { margin-inline: 10px; }
+  .hadith { margin-inline: 5px; }
+  .body { padding-block: 24px 18px; gap: 10px; }
+  .ar { line-height: 1.9; }
+  .tr { font-size: 0.95rem; line-height: 1.55; }
+}
