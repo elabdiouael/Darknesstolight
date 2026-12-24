@@ -1,10 +1,8 @@
 .form { position: relative; display: flex; flex-direction: column; gap: 12px; }
 
 .label {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: var(--gold-300);
   margin-top: 8px;
 }

@@ -1,14 +1,11 @@
 "use client";
 
-// Dashboard dyal l-profil: KPIs, activité (heatmap + 7 ayam), rythme dyal l-khatmat, analyse dyal l-hifd,
+// Dashboard dyal l-profil: l-hawiya, zerbiya dyal l-iyyam, 7 ayam, rythme dyal l-khatmat, analyse dyal l-hifd,
 // kharita dyal 30 juz2, jalons w "insights". Les données: serveur (khatmat, hifd, khawatir, me)
 // + localStorage (historique dyal l-adhkar, journal dyal l-9raya, favoris).
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Sparkles, Flame, CheckCircle2, Brain, PenLine, HandHeart, Clock, RotateCcw, TrendingUp, TrendingDown, Check, Lock,
-  Trophy, Users, Award, BookOpen, Star, Lightbulb,
-} from "lucide-react";
+import { Award, Brain, Check, Flame, HandHeart, PenLine, Sparkles, Star, TrendingDown, TrendingUp, Trophy, Users } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { HifdSurah, Khatira, Khatma, Me } from "@/services/api/khatmaService";
@@ -19,6 +16,7 @@ import { useFavorites } from "@/lib/readerPrefs";
 import { TOTAL_AYAHS, getSurah, globalIndex, juzOf, khatmaProgress } from "@/lib/quran";
 import { getTemplate } from "@/lib/templates";
 import { CountUp } from "@/components/common/Motion/Motion";
+import { Carpet, Knot } from "../Carpet/Carpet";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./ProfileDashboard.module.css";
 import { VP, sd } from "@/lib/reveal";
@@ -43,17 +41,16 @@ export const levelOf = (points: number) => {
   return { level, next, toNext: next - points, pct: ((points - base) / (next - base)) * 100, rank: RANKS[Math.min(Math.floor((level - 1) / 3), RANKS.length - 1)] };
 };
 
-interface Props { me: Me | null; list: Khatma[]; hifd: HifdSurah[]; khawatir: Khatira[] }
+/** `nav`: sommaire dyal l-page (kay-ji mbacher mora l-hawiya) */
+interface Props { me: Me | null; list: Khatma[]; hifd: HifdSurah[]; khawatir: Khatira[]; nav?: React.ReactNode }
 
-export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
+export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
   const { t, lang, surahName, formatDate } = useI18n();
   const [history] = useLocalState<Record<string, number>>("ltd.adhkar.history", NO_HISTORY);
   const { log } = useReadingLog();
   const favorites = useFavorites();
   const [metric, setMetric] = useState<Metric>("dhikr");
   const [now] = useState(() => Date.now());
-  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
-  const heatRef = useRef<HTMLDivElement>(null);
   const locale = lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR";
 
   const valueOf = useMemo(() => (key: string, m: Metric) => {
@@ -159,97 +156,54 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
 
   const lv = levelOf(points);
   const kpis = [
-    { icon: Sparkles, label: t("common.points"), value: points },
-    { icon: Flame, label: t("common.streak"), value: streak },
-    { icon: CheckCircle2, label: t("profile.filter.done"), value: completedCount },
-    { icon: BookOpen, label: t("dash.kpi.active"), value: list.length - completedCount },
-    { icon: Brain, label: t("home.stat.hifd"), value: hifdTotal },
-    { icon: RotateCcw, label: t("dash.kpi.due"), value: dueTotal },
-    { icon: PenLine, label: t("dash.kpi.khawatir"), value: khawatir.length },
-    { icon: HandHeart, label: t("dash.kpi.dhikr"), value: lifetimeDhikr },
-    { icon: Clock, label: t("dash.kpi.readTime"), value: Math.round(readMin7), unit: t("dash.min") },
-    { icon: Star, label: t("dash.kpi.fav"), value: favorites.list.length },
+    { label: t("common.points"), value: points },
+    { label: t("common.streak"), value: streak },
+    { label: t("profile.filter.done"), value: completedCount },
+    { label: t("dash.kpi.active"), value: list.length - completedCount },
+    { label: t("home.stat.hifd"), value: hifdTotal },
+    { label: t("dash.kpi.due"), value: dueTotal },
+    { label: t("dash.kpi.khawatir"), value: khawatir.length },
+    { label: t("dash.kpi.dhikr"), value: lifetimeDhikr },
+    { label: t("dash.kpi.readTime"), value: Math.round(readMin7), unit: t("dash.min") },
+    { label: t("dash.kpi.fav"), value: favorites.list.length },
   ];
 
   const fmtDay = (d: Date) => d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-  const showTip = (e: React.PointerEvent, text: string) => {
-    const box = heatRef.current?.getBoundingClientRect();
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    if (box) setTip({ x: r.left - box.left + r.width / 2, y: r.top - box.top, text });
-  };
+  const knotLabel = useCallback((k: Knot) => `${k.date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })} : ${k.value.toLocaleString(locale)} ${t(`dash.metric.${metric}` as DictKey).toLowerCase()}`, [locale, metric, t]);
 
   return (
     <section className={styles.dash}>
-      <div className={styles.head} data-hero>
-        <span className="fx-morph" aria-hidden />
-        <div>
-          <h2>{t("dash.title")}</h2>
-          <p>{t("dash.subtitle")}</p>
+      {/* ===== Chkoun nta + zerbiya dyal l-iyyam ===== */}
+      <div className={styles.hero}>
+        <div className={styles.id}>
+          <h1>{me?.username ?? "…"}</h1>
+          <p className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}{lang !== "ar" && <span className="quran-text">{lv.rank.ar}</span>}</p>
+          <div className={styles.lvBar}><i style={{ transform: `scaleX(${lv.pct / 100})` }} /></div>
+          <p className={styles.lvText}><b>{t("dash.level", { n: lv.level })}</b> {t("dash.toNext", { n: lv.toNext.toLocaleString(locale), l: lv.level + 1 })}</p>
+          <p className={styles.mail}>{me?.email}<br />{t("profile.since", { date: formatDate(me?.createdAt) })}</p>
         </div>
-        {/* Filtre wa7ed l-fo9: kay-7kem f l-heatmap w f 7 ayam */}
-        <div className={styles.seg} role="tablist" aria-label={t("dash.activity")}>
-          {METRICS.map((m) => (
-            <button key={m} role="tab" aria-selected={metric === m} className={metric === m ? styles.segOn : ""} onClick={() => setMetric(m)}>
-              {metric === m && <motion.span layoutId="dashMetric" className={styles.segPill} transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
-              <span>{t(`dash.metric.${m}` as DictKey)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ===== Niveau + KPIs ===== */}
-      <div className={styles.topRow}>
-        <div className={`glass-panel fx-card ${styles.level}`}>
-          <ProgressRing value={lv.pct} size={128} stroke={8}>
-            <div className={styles.lvNum}><small>{t("dash.level", { n: "" }).trim()}</small><strong><CountUp value={lv.level} /></strong></div>
-          </ProgressRing>
-          <div className={styles.lvText}>
-            <span className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}</span>
-            <span className={`quran-text ${styles.rankAr}`}>{lang === "ar" ? lv.rank.latin : lv.rank.ar}</span>
-            <div className={styles.lvBar}><motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: lv.pct / 100 }} viewport={VP} transition={{ duration: 1.4, ease: EASE }} /></div>
-            <small>{t("dash.toNext", { n: lv.toNext.toLocaleString(locale), l: lv.level + 1 })}</small>
+        <div className={styles.loom}>
+          {/* Filtre wa7ed: kay-7kem f z-zerbiya w f 7 ayam */}
+          <div className={styles.seg} role="tablist" aria-label={t("dash.activity")}>
+            {METRICS.map((m) => (
+              <button key={m} role="tab" aria-selected={metric === m} className={metric === m ? styles.segOn : ""} onClick={() => setMetric(m)}>
+                {metric === m && <motion.span layoutId="dashMetric" className={styles.segPill} transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
+                <span>{t(`dash.metric.${m}` as DictKey)}</span>
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div className={`fx-rail2 ${styles.kpis}`}>
-          {kpis.map((k) => (
-            <div key={k.label} className={`glass-panel fx-card ${styles.kpi}`}>
-              <k.icon size={18} className="fx-icon" />
-              <strong><CountUp value={k.value} />{k.unit && <small> {k.unit}</small>}</strong>
-              <span>{k.label}</span>
-            </div>
-          ))}
+          <Carpet key={metric} cols={heat.cols} max={heat.max} label={knotLabel} title={t("dash.activity")} caption={t("dash.activity.sub", { n: heat.activeDays })} less={t("dash.less")} more={t("dash.more")} />
         </div>
       </div>
 
-      {/* ===== Activité ===== */}
+      {nav}
+
+      <dl className={styles.kpis}>
+        {kpis.map((k) => <div key={k.label}><dt>{k.label}</dt><dd><CountUp value={k.value} />{k.unit && <small> {k.unit}</small>}</dd></div>)}
+      </dl>
+
+      {/* ===== 7 ayam + hifd ===== */}
       <div className={styles.row2}>
-        <div className={`glass-panel ${styles.panel}`}>
-          <header className={styles.panelHead}>
-            <h3>{t("dash.activity")} · {t(`dash.metric.${metric}` as DictKey)}</h3>
-            <small>{t("dash.activity.sub", { n: heat.activeDays })}</small>
-          </header>
-          <div className={styles.heatWrap} ref={heatRef} onPointerLeave={() => setTip(null)}>
-            <div className={styles.heat} style={{ gridTemplateColumns: `repeat(${WEEKS}, 1fr)` }}>
-              {heat.cols.map((col, c) => (
-                <div key={c} className={styles.heatCol}>
-                  {col.map((cell, r) => cell ? (
-                    <span key={r} className={styles.cell} data-l={cell.value === 0 ? 0 : Math.max(1, Math.ceil((cell.value / heat.max) * 4))}
-                      aria-label={`${fmtDay(cell.date)}: ${cell.value}`}
-                      onPointerEnter={(e) => showTip(e, `${fmtDay(cell.date)} · ${cell.value.toLocaleString(locale)}`)} />
-                  ) : <span key={r} className={styles.cellEmpty} />)}
-                </div>
-              ))}
-            </div>
-            {tip && <span className={styles.tip} style={{ left: tip.x, top: tip.y }}>{tip.text}</span>}
-          </div>
-          <div className={styles.heatLegend}>
-            <span>{t("dash.less")}</span>
-            {[0, 1, 2, 3, 4].map((l) => <i key={l} className={styles.cell} data-l={l} />)}
-            <span>{t("dash.more")}</span>
-          </div>
-        </div>
-
         <div className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h3>{t("dash.week")}</h3>
@@ -268,10 +222,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
             ))}
           </div>
         </div>
-      </div>
 
-      {/* ===== Rythme + Hifd ===== */}
-      <div className={styles.row2}>
         <div className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}><h3>{t("dash.pace")}</h3></header>
           {pace.length === 0 ? <p className={styles.muted}>{t("dash.pace.empty")}</p> : (
@@ -303,7 +254,10 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
           )}
           <p className={styles.paceLegend}><i /> {t("dash.pace.expected")}</p>
         </div>
+      </div>
 
+      {/* ===== Hifd + juz2 ===== */}
+      <div className={styles.row2}>
         <div className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}><h3>{t("dash.hifd")}</h3></header>
           <div className={styles.hifdTop}>
@@ -334,10 +288,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
             </>
           )}
         </div>
-      </div>
 
-      {/* ===== Juz + Insights ===== */}
-      <div className={styles.row2}>
         <div className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h3>{t("dash.juz")}</h3>
@@ -360,39 +311,34 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir }: Props) => {
             <span><i className={`${styles.juz} ${styles.juz_todo}`} />{t("dash.juz.todo")}</span>
           </div>
         </div>
-
-        <div className={`glass-panel ${styles.panel} ${styles.insights}`}>
-          <header className={styles.panelHead}><h3><Lightbulb size={18} /> {t("dash.insights")}</h3></header>
-          {insights.length === 0 ? <p className={styles.muted}>{t("dash.insight.none")}</p> : (
-            <ul>
-              {insights.map((s) => (
-                <li key={s} data-reveal="soft">{s}</li>
-              ))}
-            </ul>
-          )}
-        </div>
       </div>
 
-      {/* ===== Jalons ===== */}
-      <div className={`glass-panel ${styles.panel}`}>
+      {insights.length > 0 && (
+        <section className={styles.insights}>
+          <h2>{t("dash.insights")}</h2>
+          <ul>{insights.map((x) => <li key={x} data-reveal="soft">{x}</li>)}</ul>
+        </section>
+      )}
+
+      {/* ===== Jalons: midalyat ===== */}
+      <section>
         <header className={styles.panelHead}>
-          <h3>{t("dash.badges")}</h3>
+          <h2>{t("dash.badges")}</h2>
           <small>{t("dash.badges.count", { n: unlocked, t: badges.length })}</small>
         </header>
-        <div className={`fx-rail2 ${styles.badges}`}>
+        <ul className={styles.badges}>
           {badges.map((b) => {
             const on = b.cur >= b.goal;
             return (
-              <div key={b.id} className={`fx-card ${styles.badge} ${on ? styles.badgeOn : ""}`}>
-                <span className={styles.badgeIcon}>{on ? <b.icon size={20} className="fx-icon" /> : <Lock size={16} />}</span>
+              <li key={b.id} data-on={on || undefined} data-reveal="stamp">
+                <span className={styles.medal} style={{ "--done": `${Math.min(1, b.cur / b.goal) * 100}%` } as React.CSSProperties}><b.icon size={28} strokeWidth={1.8} /></span>
                 <strong>{t(`dash.badge.${b.id}` as DictKey)}</strong>
-                <div className={styles.badgeBar}><i style={{ transform: `scaleX(${Math.min(1, b.cur / b.goal)})` }} /></div>
                 <small>{Math.min(b.cur, b.goal).toLocaleString(locale)} / {b.goal.toLocaleString(locale)}</small>
-              </div>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ul>
+      </section>
     </section>
   );
 };

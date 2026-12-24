@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  Brain, CalendarCheck, Gauge, Mic, Pause, Play, Settings2, Sparkles, Target, Layers, Plus, MoreHorizontal, Search, Shuffle, Flame,
+  Brain, Mic, Pause, Settings2, Layers, Plus, MoreHorizontal, Search, Shuffle, Flame,
   ListChecks, Pencil, RotateCcw, Trash2, BookOpenText, Headphones, X,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -13,9 +13,9 @@ import { DictKey } from "@/i18n/dictionaries";
 import { HifdPlan, HifdSurah, HifdToday, ReviewGroup, hifdService } from "@/services/api/khatmaService";
 import { ayahAudioUrl, DEFAULT_RECITER } from "@/services/quran/quranText";
 import { getSurah } from "@/lib/quran";
-import { KhatmaOrb3D } from "@/components/three/KhatmaOrb3D/KhatmaOrb3D";
-import { CountUp, Magnetic } from "@/components/common/Motion/Motion";
+import { CountUp } from "@/components/common/Motion/Motion";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
+import { Lawha } from "../Lawha/Lawha";
 import { TasmiaItem } from "../TasmiaSession/TasmiaSession";
 import { TasmiaModal, loadPlanCached } from "../TasmiaModal/TasmiaModal";
 import { HifdPlanModal } from "../HifdPlanModal/HifdPlanModal";
@@ -24,14 +24,6 @@ import { Select } from "@/components/common/Select/Select";
 import { useToast } from "@/components/common/Toast/Toast";
 import { quranHref, setQuranGoto } from "@/lib/quranGoto";
 import styles from "./HifdView.module.css";
-import { sd } from "@/lib/reveal";
-
-const EASE = [0.22, 1, 0.36, 1] as const;
-const fadeUp = {
-  // transform b string -> framer kay-animi b WAAPI (compositor), machi JS f kol frame
-  hidden: { opacity: 0, transform: "translateY(26px)" },
-  show: (i: number) => ({ opacity: 1, transform: "translateY(0px)", transition: { delay: sd(i * 0.08), duration: 0.8, ease: EASE } }),
-};
 
 const GROUP_TONE: Record<ReviewGroup, string> = { WEAK: "#ff9d8f", DUE: "#ecd08a", SABQI: "#5fd3a0", MANZIL: "#9fc3ff" };
 const range = (surah: number, from: number, to: number): TasmiaItem[] =>
@@ -155,7 +147,6 @@ export const HifdView = () => {
   const { plan, items, sabaq } = today;
   const remaining = items.length;
   const goal = today.doneToday + remaining;
-  const dailyPct = goal ? (today.doneToday / goal) * 100 : 100;
   const scored = surahs.filter((s) => s.avgScore != null);
   const avg = scored.length ? Math.round(scored.reduce((s, x) => s + (x.avgScore ?? 0) * x.count, 0) / scored.reduce((s, x) => s + x.count, 0)) : 0;
 
@@ -164,82 +155,41 @@ export const HifdView = () => {
   const groups = (plan.method === "MANZIL" ? ["SABQI", "MANZIL"] : ["WEAK", "DUE"]) as ReviewGroup[];
 
   const stats = [
-    { icon: Brain, label: t("hifd.stat.memorized"), value: today.memorized, suffix: "" },
-    { icon: Target, label: t("hifd.stat.due"), value: today.dueTotal, suffix: "" },
-    { icon: CalendarCheck, label: t("hifd.stat.done"), value: today.doneToday, suffix: "" },
-    { icon: Gauge, label: t("hifd.stat.avg"), value: avg, suffix: "%" },
+    { label: t("hifd.stat.memorized"), value: today.memorized, suffix: "" },
+    { label: t("hifd.stat.due"), value: today.dueTotal, suffix: "" },
+    { label: t("hifd.stat.done"), value: today.doneToday, suffix: "" },
+    { label: t("hifd.stat.avg"), value: avg, suffix: "%" },
   ];
 
   return (
     <div className={styles.page} data-flow>
-      {/* ===== Hero ===== */}
-      <section className={styles.heroWrap}>
-        <div className={styles.hero} data-hero>
-          <span className="fx-morph" aria-hidden />
-          <motion.button custom={0} variants={fadeUp} initial="hidden" animate="show" className={styles.planPill} onClick={() => setPlanOpen(true)}>
-            {plan.method === "MANZIL" ? <Layers size={14} /> : <Brain size={14} />}
-            {t(`plan.method.${plan.method}` as DictKey)} · {t(`plan.preset.${plan.preset}` as DictKey)}
-            <Settings2 size={14} />
-          </motion.button>
-          <motion.h1 custom={1} variants={fadeUp} initial="hidden" animate="show" className={`${styles.title} gold-text`}>
-            {t("hifd.title")}
-          </motion.h1>
-          <motion.p custom={2} variants={fadeUp} initial="hidden" animate="show" className={styles.sub}>{t("hifd.subtitle")}</motion.p>
-          <motion.div custom={3} variants={fadeUp} initial="hidden" animate="show" className={styles.ctas}>
-            <Magnetic>
-              <button className="btn-gold" disabled={!remaining}
-                onClick={() => setSession({ items: items.map((i) => ({ surah: i.surah, ayah: i.ayah })), title: t("hifd.queue.title") })}>
-                <Mic size={18} /> {remaining ? t("hifd.start", { n: remaining }) : t("hifd.allDone")}
-              </button>
-            </Magnetic>
-            <Magnetic strength={0.25}>
-              <button className="btn-ghost" onClick={() => setPlanOpen(true)}><Settings2 size={17} /> {t("hifd.settings")}</button>
-            </Magnetic>
-          </motion.div>
-          <motion.div custom={4} variants={fadeUp} initial="hidden" animate="show" className={styles.stats}>
-            {stats.map((s) => (
-              <div key={s.label} className={`glass-panel fx-card ${styles.stat}`}>
-                <s.icon size={18} />
-                <strong><CountUp value={s.value} />{s.suffix && <small>{s.suffix}</small>}</strong>
-                <span>{s.label}</span>
-              </div>
-            ))}
-          </motion.div>
+      {/* ===== L-3onwan + lo7a dyal dars l-yawm ===== */}
+      <section className={styles.hero}>
+        <div className={styles.lead}>
+          <h1 className={styles.title}>{t("hifd.title")}</h1>
+          <button className={styles.planPill} onClick={() => setPlanOpen(true)}>
+            {plan.method === "MANZIL" ? <Layers size={15} /> : <Brain size={15} />}
+            {t(`plan.method.${plan.method}` as DictKey)}, {t(`plan.preset.${plan.preset}` as DictKey)}
+            <Settings2 size={15} />
+          </button>
+          <p className={styles.sub}>{t("hifd.subtitle")}</p>
+          <div className={styles.day}>
+            {/* L-mouraja3a dyal l-yawm: kol nou9ta = aya, l-m3emmra = t-dart */}
+            <span className={styles.dots} aria-hidden>
+              {Array.from({ length: Math.min(goal, 28) || 7 }, (_, i) => <i key={i} data-on={goal > 0 && i < Math.round((today.doneToday / goal) * Math.min(goal, 28)) || undefined} />)}
+            </span>
+            <button className="btn-gold" disabled={!remaining}
+              onClick={() => setSession({ items: items.map((i) => ({ surah: i.surah, ayah: i.ayah })), title: t("hifd.queue.title") })}>
+              <Mic size={18} /> {remaining ? t("hifd.start", { n: remaining }) : t("hifd.allDone")}
+            </button>
+          </div>
+          <dl className={styles.stats}>
+            {stats.map((s) => <div key={s.label}><dd><CountUp value={s.value} />{s.suffix && <small>{s.suffix}</small>}</dd><dt>{s.label}</dt></div>)}
+          </dl>
         </div>
-
-        <motion.div className={styles.orbCol} initial={{ opacity: 0, transform: "scale(0.8) rotate(8deg)" }} animate={{ opacity: 1, transform: "scale(1) rotate(0deg)" }}
-          transition={{ duration: 1.4, delay: 0.2, ease: EASE }}>
-          <KhatmaOrb3D progress={dailyPct} juz={Math.round((dailyPct / 100) * 30)} accent="#5fd3a0">
-            <div className={styles.orbPct}><CountUp value={today.doneToday} /><small>/{goal}</small></div>
-            <div className={styles.orbMeta}>{t("hifd.today")}</div>
-          </KhatmaOrb3D>
-        </motion.div>
+        <Lawha sabaq={sabaq} playing={playing} onListen={playSabaq}
+          onRecite={() => { if (sabaq) setSession({ items: range(sabaq.surah, sabaq.fromAyah, sabaq.toAyah), title: t("hifd.sabaq") }); }} />
       </section>
-
-      {/* ===== Sabaq ===== */}
-      <motion.section custom={5} variants={fadeUp} initial="hidden" animate="show" className={`glass-panel nour-border ${styles.sabaq}`}>
-        <span className={styles.sabaqGlyph} aria-hidden>۞</span>
-        <div className={styles.sabaqTxt}>
-          <span className={styles.kicker}><Sparkles size={13} /> {t("hifd.sabaq")}</span>
-          {sabaq ? (
-            <>
-              <h2>{surahName(getSurah(sabaq.surah))} <em>· {sabaq.fromAyah === sabaq.toAyah ? sabaq.fromAyah : `${sabaq.fromAyah} → ${sabaq.toAyah}`}</em></h2>
-              <p>{t("hifd.sabaq.desc", { n: sabaq.toAyah - sabaq.fromAyah + 1 })}</p>
-            </>
-          ) : <p>{t("hifd.sabaq.none")}</p>}
-        </div>
-        {sabaq && (
-          <>
-            <span className={`quran-text ${styles.sabaqAr}`}>{getSurah(sabaq.surah).ar}</span>
-            <div className={styles.sabaqBtns}>
-              <button className="btn-ghost" onClick={playSabaq}>{playing ? <Pause size={16} /> : <Play size={16} />} {t("hifd.sabaq.listen")}</button>
-              <button className="btn-gold" onClick={() => setSession({ items: range(sabaq.surah, sabaq.fromAyah, sabaq.toAyah), title: t("hifd.sabaq") })}>
-                <Mic size={16} /> {t("hifd.sabaq.tasmia")}
-              </button>
-            </div>
-          </>
-        )}
-      </motion.section>
 
       {/* ===== File dyal l-mouraja3a ===== */}
       <section>
@@ -254,7 +204,7 @@ export const HifdView = () => {
             {groups.map((g) => {
               const list = items.filter((i) => i.group === g);
               return (
-                <article key={g} className={`glass-panel fx-card ${styles.group}`} style={{ ["--tone" as string]: GROUP_TONE[g] }}>
+                <article key={g} className={styles.group} style={{ ["--tone" as string]: GROUP_TONE[g] }}>
                   <header>
                     <span className={styles.gDot} />
                     <div>
@@ -288,24 +238,24 @@ export const HifdView = () => {
       <section>
         <div className={styles.sectionHead}><h2>{t("hifd.quick.title")}</h2></div>
         <div className={styles.workouts} data-stagger>
-          <button type="button" className={`glass-panel fx-card ${styles.work} ${styles.workAdd}`} onClick={() => setForm({ kind: "add" })}>
+          <button type="button" className={`fx-card ${styles.work} ${styles.workAdd}`} onClick={() => setForm({ kind: "add" })}>
             <span className={styles.wIcon}><Plus size={20} /></span>
             <strong>{t("hifd.add")}</strong>
             <small>{t("hifd.quick.add.desc")}</small>
           </button>
-          <button type="button" className={`glass-panel fx-card ${styles.work}`} style={{ ["--tone" as string]: "#9fc3ff" }} disabled={!today.memorized}
+          <button type="button" className={`fx-card ${styles.work}`} style={{ ["--tone" as string]: "#9fc3ff" }} disabled={!today.memorized}
             onClick={() => setSession({ items: pickRandom(surahs, 7), title: t("hifd.quick.random") })}>
             <span className={styles.wIcon}><Shuffle size={19} /></span>
             <strong>{t("hifd.quick.random")}</strong>
             <small>{t("hifd.quick.random.desc", { n: Math.min(7, today.memorized) })}</small>
           </button>
-          <button type="button" className={`glass-panel fx-card ${styles.work}`} style={{ ["--tone" as string]: "#ff9d8f" }} disabled={!weakCount}
+          <button type="button" className={`fx-card ${styles.work}`} style={{ ["--tone" as string]: "#ff9d8f" }} disabled={!weakCount}
             onClick={() => setSession({ items: weakItems, title: t("hifd.quick.weak") })}>
             <span className={styles.wIcon}><Flame size={19} /></span>
             <strong>{t("hifd.quick.weak")} <em>{weakCount}</em></strong>
             <small>{t("hifd.quick.weak.desc")}</small>
           </button>
-          <button type="button" className={`glass-panel fx-card ${styles.work}`} style={{ ["--tone" as string]: "#ecd08a" }} disabled={!shown.length}
+          <button type="button" className={`fx-card ${styles.work}`} style={{ ["--tone" as string]: "#ecd08a" }} disabled={!shown.length}
             onClick={() => setSession({ items: shown.flatMap((h) => range(h.surah, h.fromAyah, h.toAyah)), title: t("hifd.quick.all") })}>
             <span className={styles.wIcon}><ListChecks size={19} /></span>
             <strong>{t("hifd.quick.all")}</strong>
@@ -359,7 +309,7 @@ export const HifdView = () => {
                   const asking = confirmDel === h.surah;
                   const pKey = `s${h.surah}`;
                   return (
-                    <div key={h.surah} className={`glass-panel nour-border fx-card ${styles.surahCard} ${open ? styles.cardOpen : ""}`}>
+                    <div key={h.surah} className={`${styles.surahCard} ${open ? styles.cardOpen : ""}`}>
                       <div className={styles.cardMain}>
                         <ProgressRing value={pct} size={62} stroke={5} color="#5fd3a0"><span className={styles.ringPct}>{Math.round(pct)}%</span></ProgressRing>
                         <div className={styles.sInfo}>

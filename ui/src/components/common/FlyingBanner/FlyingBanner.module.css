@@ -35,6 +35,7 @@
   /* Bin l-contenu w d-dock, 7da l-bouton d-dawra */
   .banner { --n: 8; --w: 142px; --h: 28px; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); }
   :global(html[dir="rtl"]) .banner { right: 12px; }
+  .banner[data-bare] { bottom: calc(12px + env(safe-area-inset-bottom)); } /* /auth: ma kaynch dock */
   .strip > span { font-size: 0.84rem; gap: 4px; background-position: 0 0, 100% 0, 50% 2px, 50% calc(100% - 2px), 12px -9px, 12px -9px, 0 0; }
   .strip small { font-size: 0.62rem; }
   .shadow, .strip:nth-child(n + 9) { display: none; }

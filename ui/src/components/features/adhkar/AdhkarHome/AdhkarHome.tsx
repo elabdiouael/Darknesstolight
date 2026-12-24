@@ -1,25 +1,22 @@
 "use client";
 
-// Page /adhkar: dhikr du moment, stats (l-yawm, série, 7 ayam), catégories (dyal l-app + dyalek),
-// bibliothèque (ga3 l-adhkar), misbaha, favoris — Hover 100% stable bla glitch!
+// Page /adhkar = sebha: l-imam (wird dyal had s-sa3a), l-osbou3 b 7 7ebbat, w kol catégorie 7ebba f l-khit
+// (SebhaString), mn b3d bibliothèque, misbaha w favoris.
 import React, { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowUpRight, Award, Check, Flame, Heart, LayoutGrid, Library, Pencil, Plus, Sparkles, Trophy, UserRound,
-} from "lucide-react";
+import { Heart, LayoutGrid, Library, Plus, UserRound } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { ADHKAR, AdhkarCategory, Dhikr, pick } from "@/lib/adhkar";
 import { useAdhkarFavorites, useAdhkarProgress } from "@/lib/adhkarStore";
-import { CustomCategory, isCustom, useAllCategories, useCustomAdhkar } from "@/lib/adhkarCustom";
+import { CustomCategory, useAllCategories, useCustomAdhkar } from "@/lib/adhkarCustom";
 import { CountUp } from "@/components/common/Motion/Motion";
-import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
-import { AdhkarNow, CATEGORY_ICONS } from "../AdhkarNow/AdhkarNow";
+import { AdhkarNow } from "../AdhkarNow/AdhkarNow";
 import { Misbaha } from "../Misbaha/Misbaha";
 import { AdhkarLibrary } from "../AdhkarLibrary/AdhkarLibrary";
+import { SebhaString } from "../SebhaString/SebhaString";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarHome.module.css";
-import { sd } from "@/lib/reveal";
 
 type Tab = "categories" | "library" | "mine";
 
@@ -38,11 +35,11 @@ export const AdhkarHome = () => {
   const maxWeek = Math.max(1, ...progress.week.map((w) => w.value));
   const locale = lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR";
 
-  const stats = [
-    { icon: Sparkles, value: progress.todayTotal, label: t("adhkar.stat.today") },
-    { icon: Flame, value: progress.streak, label: t("adhkar.stat.streak") },
-    { icon: Trophy, value: progress.completedToday, label: t("adhkar.stat.done"), suffix: `/${ADHKAR.length}` },
-    { icon: Award, value: progress.lifetime, label: t("adhkar.stat.lifetime") },
+  const facts = [
+    { value: progress.todayTotal, label: t("adhkar.stat.today") },
+    { value: progress.streak, label: t("adhkar.stat.streak") },
+    { value: progress.completedToday, label: t("adhkar.stat.done"), suffix: `/${ADHKAR.length}` },
+    { value: progress.lifetime, label: t("adhkar.stat.lifetime") },
   ];
 
   const favItems = fav.list.map((k) => {
@@ -60,49 +57,30 @@ export const AdhkarHome = () => {
 
   return (
     <div className={styles.page} data-flow>
-      {/* ===== Hero ===== */}
+      {/* ===== Hero: l-3onwan w l-imam dyal s-sebha ===== */}
       <section className={styles.hero} data-hero>
-        <span className="fx-morph" aria-hidden />
         <div className={styles.heroTxt}>
-          <span className={`quran-text ${styles.kicker} hero-in`} style={{ "--hy": "10px" } as React.CSSProperties}>
-            فَاذْكُرُونِي أَذْكُرْكُمْ
-          </span>
-          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, transform: "translateY(16px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>
-            {t("adhkar.title")}
-          </motion.h1>
-          <p className={`${styles.sub} hero-in`} style={{ "--d": "0.16s" } as React.CSSProperties}>
-            {t("adhkar.subtitle")}
-          </p>
+          <h1 className={styles.title}>{t("adhkar.title")}</h1>
+          <p className={`quran-text ${styles.kicker}`}>فَاذْكُرُونِي أَذْكُرْكُمْ</p>
+          <p className={styles.sub}>{t("adhkar.subtitle")}</p>
         </div>
-
-        <div className={`${styles.stats} hero-in`} style={{ "--d": "0.24s" } as React.CSSProperties}>
-          {stats.map((s) => (
-            <div key={s.label} className={`glass-panel fx-card ${styles.stat}`} data-fx-flat>
-              <span className={styles.statIcon}><s.icon size={19} /></span>
-              <strong><CountUp value={s.value} />{s.suffix && <small>{s.suffix}</small>}</strong>
-              <span>{s.label}</span>
-            </div>
-          ))}
-        </div>
+        <AdhkarNow />
       </section>
 
-      <div className={styles.nowRow}>
-        <AdhkarNow />
-        {/* 7 ayam l-akhra */}
-        <div className={`glass-panel fx-card ${styles.week}`} data-fx-flat>
-          <span className={styles.weekTitle}>{t("adhkar.week")}</span>
-          <div className={styles.bars}>
-            {progress.week.map((w, i) => (
-              <div key={w.date} className={styles.barCol} title={`${w.value}`}>
-                <motion.i className={w.date === progress.today ? styles.barToday : ""}
-                  initial={{ height: 0 }} animate={{ height: `${Math.max(6, (w.value / maxWeek) * 100)}%` }}
-                  transition={{ duration: 1, delay: sd(0.3 + i * 0.06), ease: EASE }} />
-                <small>{new Date(`${w.date}T12:00:00`).toLocaleDateString(locale, { weekday: "narrow" })}</small>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      {/* ===== L-osbou3 = 7 7ebbat (l-9add = ch7al d dhikr), w l-ar9am 7dahom ===== */}
+      <section className={styles.tally}>
+        <ol className={styles.week} aria-label={t("adhkar.week")}>
+          {progress.week.map((w) => (
+            <li key={w.date} data-today={w.date === progress.today || undefined} data-on={w.value > 0 || undefined} title={`${w.value}`}>
+              <i style={{ ["--s" as string]: (0.34 + (w.value / maxWeek) * 0.66).toFixed(2) }} />
+              <small>{new Date(`${w.date}T12:00:00`).toLocaleDateString(locale, { weekday: "short" })}</small>
+            </li>
+          ))}
+        </ol>
+        <dl className={styles.facts}>
+          {facts.map((f) => <div key={f.label}><dd><CountUp value={f.value} />{f.suffix && <small>{f.suffix}</small>}</dd><dt>{f.label}</dt></div>)}
+        </dl>
+      </section>
 
       {/* ===== Tabs: catégories / bibliothèque / dyali ===== */}
       <section>
@@ -117,13 +95,7 @@ export const AdhkarHome = () => {
 
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}>
-            {tab === "categories" && (
-              <div className={styles.grid} data-stagger>
-                {ADHKAR.map((c, i) => <CatCard key={c.id} c={c} i={i} onEdit={openEdit} />)}
-                {custom.list.map((c, i) => <CatCard key={c.id} c={c} i={ADHKAR.length + i} onEdit={openEdit} />)}
-                <NewCard onClick={() => openNew()} />
-              </div>
-            )}
+            {tab === "categories" && <SebhaString cats={[...ADHKAR, ...custom.list]} onEdit={openEdit} onNew={() => openNew()} />}
             {tab === "library" && <AdhkarLibrary onCreateWith={(d) => openNew(d)} />}
             {tab === "mine" && (
               custom.list.length === 0 ? (
@@ -133,10 +105,7 @@ export const AdhkarHome = () => {
                   <button className="btn-gold" onClick={() => openNew()}><Plus size={16} /> {t("custom.new")}</button>
                 </div>
               ) : (
-                <div className={styles.grid} data-stagger>
-                  {custom.list.map((c, i) => <CatCard key={c.id} c={c} i={i} onEdit={openEdit} />)}
-                  <NewCard onClick={() => openNew()} />
-                </div>
+                <SebhaString cats={custom.list} onEdit={openEdit} onNew={() => openNew()} />
               )
             )}
           </motion.div>
@@ -166,84 +135,5 @@ export const AdhkarHome = () => {
         onClose={() => setEditor((e) => ({ ...e, open: false }))}
         onSave={custom.save} onDelete={custom.remove} />
     </div>
-  );
-};
-
-/** Carte dyal catégorie (Design Mihrab Impérial, Zero Glitch f Hover!) */
-const CatCard = ({ c, onEdit }: { c: AdhkarCategory; i?: number; onEdit: (c: CustomCategory) => void }) => {
-  const { t, lang } = useI18n();
-  const progress = useAdhkarProgress();
-  const p = progress.catProgress(c);
-  const Icon = CATEGORY_ICONS[c.icon];
-  const done = p.pct >= 100;
-  const mine = isCustom(c);
-
-  return (
-    <div className={styles.catWrap} data-reveal="">
-      <Link
-        href={`/adhkar/${c.id}`}
-        className={`fx-card ${styles.cat} ${done ? styles.catDone : ""}`}
-        data-fx-flat
-        style={{ ["--h" as string]: c.hue }}
-      >
-        <span className={styles.catShine} aria-hidden />
-
-        <div className={styles.catHead}>
-          <span className={styles.catIcon}><Icon size={22} /></span>
-
-          <div className={styles.catHeadRight}>
-            {mine && <span className={styles.mineTag}>{t("custom.mine")}</span>}
-            <ProgressRing value={p.pct} size={44} stroke={3.5} color={done ? "#5fd3a0" : `hsl(${c.hue}, 82%, 68%)`}>
-              {done ? (
-                <Check size={14} color="#5fd3a0" />
-              ) : (
-                <span className={styles.catRingPct}>{Math.round(p.pct)}%</span>
-              )}
-            </ProgressRing>
-          </div>
-        </div>
-
-        <div className={styles.catBody}>
-          <div className={styles.catTitles}>
-            <strong>{pick(c.title, lang)}</strong>
-            {lang !== "ar" && !mine && <span className={`quran-text ${styles.catAr}`}>{c.title.ar}</span>}
-          </div>
-          {pick(c.desc, lang) && <p>{pick(c.desc, lang)}</p>}
-        </div>
-
-        <footer className={styles.catFoot}>
-          <span>{t("adhkar.items", { n: c.items.length })} · {p.items}/{c.items.length}</span>
-          <span className={styles.catGo}>
-            <ArrowUpRight size={15} />
-          </span>
-        </footer>
-
-        <span className={styles.catBar}>
-          <i style={{ width: `${p.pct}%` }} />
-        </span>
-      </Link>
-
-      {mine && (
-        <button
-          className={styles.editBtn}
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(c as CustomCategory); }}
-          aria-label={t("custom.edit")}
-          title={t("custom.edit")}
-        >
-          <Pencil size={14} />
-        </button>
-      )}
-    </div>
-  );
-};
-
-const NewCard = ({ onClick }: { onClick: () => void }) => {
-  const { t } = useI18n();
-  return (
-    <button className={styles.newCard} onClick={onClick}>
-      <span className={styles.newIcon}><Plus size={26} /></span>
-      <strong>{t("custom.new")}</strong>
-      <small>{t("custom.newHint")}</small>
-    </button>
   );
 };

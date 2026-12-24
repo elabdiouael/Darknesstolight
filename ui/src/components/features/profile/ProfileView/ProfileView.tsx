@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Trash2, LogOut as Leave, Share2, PenLine, Mic, LayoutDashboard, Sparkles, BookOpen, Brain, NotebookPen, Settings2 } from "lucide-react";
+import { Trash2, LogOut as Leave, Share2, PenLine, Mic, Sparkles, BookOpen, Brain, NotebookPen, Settings2 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { useMe } from "@/components/layout/AppShell/AppShell";
@@ -16,7 +16,7 @@ import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import { getSurah } from "@/lib/quran";
 import { PerfSwitch } from "@/components/common/Perf/Perf";
 import { PwaInstallCard } from "@/components/common/PwaRegister/PwaRegister";
-import { ProfileDashboard, levelOf } from "../ProfileDashboard/ProfileDashboard";
+import { ProfileDashboard } from "../ProfileDashboard/ProfileDashboard";
 import { TasbihStats } from "@/components/features/adhkar/TasbihStats/TasbihStats";
 import styles from "./ProfileView.module.css";
 import { sd } from "@/lib/reveal";
@@ -24,7 +24,6 @@ import { sd } from "@/lib/reveal";
 type Filter = "all" | "mine" | "shared" | "done";
 
 const JUMPS: { id: string; label: DictKey; icon: typeof Sparkles }[] = [
-  { id: "p-overview", label: "dash.title", icon: LayoutDashboard },
   { id: "p-tasbih", label: "tstats.title", icon: Sparkles },
   { id: "p-khatmas", label: "nav.short.khatmas", icon: BookOpen },
   { id: "p-hifd", label: "nav.hifd", icon: Brain },
@@ -33,7 +32,7 @@ const JUMPS: { id: string; label: DictKey; icon: typeof Sparkles }[] = [
 ];
 
 export const ProfileView = () => {
-  const { t, lang, surahName, formatDate } = useI18n();
+  const { t, surahName, formatDate } = useI18n();
   const { me } = useMe();
   const toast = useToast();
   const [list, setList] = useState<Khatma[]>([]);
@@ -79,41 +78,21 @@ export const ProfileView = () => {
     setList((l) => l.map((x) => (x.id === k.id ? k : x)));
   }, []);
 
-  const lv = levelOf(me?.nourPoints ?? 0);
   const filters: Filter[] = ["all", "mine", "shared", "done"];
 
   return (
     <div className={styles.page} data-flow>
-      {/* ===== Carte identité ===== */}
-      <motion.section initial={{ opacity: 0, transform: "translateY(24px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        className={`glass-panel ${styles.idCard}`}>
-        <div className={styles.avatarWrap}>
-          <div className={styles.avatarHalo} />
-          <span className={styles.avatar}>{me?.username?.slice(0, 1).toUpperCase() ?? "·"}</span>
-        </div>
-        <div className={styles.idText}>
-          <h1 className="gold-text">{me?.username ?? "…"}</h1>
-          <p>{me?.email}</p>
-          <small>{t("profile.since", { date: formatDate(me?.createdAt) })}</small>
-        </div>
-        <div className={styles.idLevel}>
-          <span>{t("dash.level", { n: lv.level })}</span>
-          <strong>{lang === "ar" ? lv.rank.ar : lv.rank.latin}</strong>
-        </div>
-      </motion.section>
-
-      {/* ===== Sommaire: l-profil twil f tilifoun -> kol 9ism b click ===== */}
-      <nav className={styles.jump} aria-label={t("nav.menu")}>
-        {JUMPS.map((j) => (
-          <a key={j.id} href={`#${j.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(j.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-            <j.icon size={14} /> {t(j.label)}
-          </a>
-        ))}
-      </nav>
-
-      {/* ===== Dashboard: stats + analyse ===== */}
+      {/* ===== L-hawiya + stats (sommaire mbacher mora l-hawiya: l-profil twil f tilifoun) ===== */}
       <div id="p-overview" className={styles.anchor}>
-        <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} />
+        <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} nav={(
+          <nav className={styles.jump} aria-label={t("nav.menu")}>
+            {JUMPS.map((j) => (
+              <a key={j.id} href={`#${j.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(j.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                <j.icon size={16} /> {t(j.label)}
+              </a>
+            ))}
+          </nav>
+        )} />
       </div>
 
       {/* ===== Tasbih: 7sab b l-période (nhar / simana / chhar / 3am) w kol tasbi7a ===== */}
@@ -137,9 +116,9 @@ export const ProfileView = () => {
         ) : (
           <motion.div layout className={`fx-rail ${styles.grid}`}>
             <AnimatePresence>
-              {shown.map((k, i) => (
+              {shown.map((k) => (
                 <motion.div key={k.id} layout exit={{ opacity: 0, scale: 0.9 }}>
-                  <KhatmaCard khatma={k} index={i} actions={
+                  <KhatmaCard khatma={k} actions={
                     <>
                       <button className="icon-btn" title={t("share.title")} onClick={() => setSharing(k)}><Share2 size={16} /></button>
                       <button className="icon-btn" title={k.owner ? t("profile.delete") : t("profile.leave")} onClick={() => remove(k)}>

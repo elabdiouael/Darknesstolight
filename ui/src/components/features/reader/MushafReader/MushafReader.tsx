@@ -133,6 +133,15 @@ const validPos = (p: unknown): Pos | null => {
   const s = x.surah as number, a = x.ayah as number;
   return s >= 1 && s <= 114 && a >= 1 && a <= getSurah(s).verses ? { surah: s, ayah: a } : null;
 };
+/** Lien direct (/quran?s=67&a=1): mn sessionStorage (navigation client) wla mn l-URL (chargement direct) */
+const readGoto = (): Pos | null => {
+  try {
+    const goto = validPos(JSON.parse(sessionStorage.getItem(GOTO_KEY) ?? "null"));
+    if (goto) return goto;
+    const q = new URLSearchParams(window.location.search);
+    return q.has("s") ? validPos({ surah: Number(q.get("s")), ayah: Number(q.get("a") ?? 1) }) : null;
+  } catch { return null; }
+};
 const NO_REVEAL = new Set<string>();
 
 /** Bach l-ba7t f l-ayat ykhdem bla tachkil */
@@ -197,22 +206,12 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
   const [freeStart] = useState<Pos | null>(() => {
     if (khatmaId) return null;
     try {
-      // Lien direct (/quran?s=67&a=1, mn l-accès rapide f l-accueil) kay-ghleb 3la l-blassa l-9dima
-      const goto = validPos(JSON.parse(sessionStorage.getItem(GOTO_KEY) ?? "null"));
-      if (goto) return goto;
-      const q = new URLSearchParams(window.location.search);
-      const fromUrl = q.has("s") ? validPos({ surah: Number(q.get("s")), ayah: Number(q.get("a") ?? 1) }) : null;
-      if (fromUrl) return fromUrl;
+      const target = readGoto();
+      if (target) return target;
       const pos = (JSON.parse(localStorage.getItem("ltd.reader.pos") ?? "{}") as typeof NO_POS)[FREE_KEY];
       return validPos(pos) ?? validPos(JSON.parse(localStorage.getItem(MARK_KEY) ?? "null")) ?? { surah: 1, ayah: 1 };
     } catch { return { surah: 1, ayah: 1 }; }
   });
-  // N-n9iw l-URL mn ba3d ma 9rinah: refresh ykemmel mn l-blassa l-jdida, machi mn l-lien
-  useEffect(() => {
-    if (khatmaId) return;
-    try { sessionStorage.removeItem(GOTO_KEY); } catch { /* ignore */ }
-    if (window.location.search.includes("s=")) window.history.replaceState(window.history.state, "", window.location.pathname);
-  }, [khatmaId]);
   const { t, lang, surahName, surahMeaning } = useI18n();
   const { refreshMe } = useMe();
   const toast = useToast();
@@ -437,7 +436,9 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
     if (!pendingScroll || !chapters[`${lang}:${pendingScroll.surah}`]) return;
     const target = pendingScroll;
     requestAnimationFrame(() => {
-      document.getElementById(`ayah-${target.surah}-${target.ayah}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Dkhla mn lien (transition bin l-pages khddama): l-blassa khass t-koun wajda, bla scroll fo9 l-7araka
+      const arriving = !!(document as Document & { activeViewTransition?: unknown }).activeViewTransition;
+      document.getElementById(`ayah-${target.surah}-${target.ayah}`)?.scrollIntoView({ behavior: arriving ? "instant" : "smooth", block: "center" });
       setPendingScroll((cur) => (cur === target ? null : cur));
     });
   }, [chapters, lang, view, mode, pendingScroll]);
@@ -496,6 +497,25 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
     else window.scrollTo({ top: 0, behavior: "smooth" });
     setAnchor(target);
   }, [anchor, reciteSurah]);
+
+  // cacheComponents: /quran kat-b9a 7ayya (Activity) mli kan-khrjou mnha -> useState ma kay-t-3awdch, walakin l-effects
+  // kay-t-3awdou f kol rjou3. Hna kan-9raw l-lien jdid; bla hadi l-mushaf kan kay-b9a 3la s-soura l-lewla.
+  const openLink = (target: Pos) => {
+    navigateTo(target, undefined, true);
+    setReciteSurah(target.surah);
+    setDrawer(false);
+    setGotoOpen(false);
+  };
+  const openLinkRef = useRef(openLink);
+  useEffect(() => { openLinkRef.current = openLink; });
+  useEffect(() => {
+    if (khatmaId) return;
+    const target = readGoto();
+    try { sessionStorage.removeItem(GOTO_KEY); } catch { /* ignore */ }
+    // N-n9iw l-URL: refresh ykemmel mn l-blassa l-jdida, machi mn l-lien
+    if (window.location.search.includes("s=")) window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (target) openLinkRef.current(target);
+  }, [khatmaId]);
 
   const turnPage = (delta: number) => {
     if (!view) return;
@@ -1148,8 +1168,8 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
         ) : (
           <>
             <Link href="/home" className={styles.back} aria-label={t("nav.home")}><ArrowLeft size={17} /> <span className={styles.hideSm}>{t("nav.home")}</span></Link>
-            <div className={styles.titleBox}>
-              <span className={styles.tplName}>✦ {t("quran.kicker")}</span>
+            <div className={styles.titleBox} data-free="">
+              <span className={styles.tplName}>{t("quran.kicker")}</span>
               <h1 className={styles.title}>{t("quran.title")}</h1>
             </div>
           </>

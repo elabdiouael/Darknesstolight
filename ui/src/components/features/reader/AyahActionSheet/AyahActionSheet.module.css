@@ -53,7 +53,7 @@
 .head { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
 .headTxt { min-width: 0; }
 .headBtns { display: flex; gap: 6px; flex-shrink: 0; }
-.kicker { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acc); }
+.kicker { font-size: 0.78rem; font-weight: 800; color: var(--acc); }
 :global(html[dir="rtl"]) .kicker { letter-spacing: 0; font-size: 0.92rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .chips span {
@@ -283,7 +283,7 @@
 .adderList small { color: var(--text-dim); margin-inline-start: auto; }
 .langTag {
   display: inline-grid; place-items: center; min-width: 28px; padding: 1px 6px; border-radius: 6px;
-  font-size: 0.66rem; font-weight: 800; text-transform: uppercase; color: #062014; background: var(--emerald-300);
+  font-size: 0.78rem; font-weight: 800; color: #062014; background: var(--emerald-300);
 }
 .transList { display: flex; flex-direction: column; gap: 10px; }
 .transCard { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-glass); }
@@ -353,7 +353,7 @@
 }
 /* ---- Surligneur ---- */
 .hlRow { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.hlRow small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-inline-end: 2px; }
+.hlRow small { font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-inline-end: 2px; }
 .hl { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: scale 0.2s var(--ease-lux), box-shadow 0.2s, border-color 0.2s; }
 .hl:hover { scale: 1.2; }
 .hl[data-c="gold"] { background: #d4af37; }
@@ -371,13 +371,13 @@
   padding: 10px 20px 20px;
   background:
     radial-gradient(110% 40% at 50% -6%, rgba(212, 175, 55, 0.16), transparent 62%),
-    radial-gradient(70% 40% at 100% 100%, rgba(70, 140, 255, 0.16), transparent 70%),
-    linear-gradient(170deg, rgba(9, 30, 44, 0.985), rgba(2, 8, 13, 0.99));
+    radial-gradient(70% 40% at 100% 100%, rgba(32, 120, 86, 0.16), transparent 70%),
+    linear-gradient(170deg, rgba(13, 42, 34, 0.985), rgba(6, 22, 18, 0.99));
   border-color: rgba(236, 208, 138, 0.42);
-  box-shadow: 0 -10px 60px -14px rgba(80, 150, 255, 0.5), var(--shadow-deep), inset 0 1px 0 rgba(255, 244, 214, 0.1);
+  box-shadow: 0 -10px 60px -14px rgba(40, 140, 100, 0.5), var(--shadow-deep), inset 0 1px 0 rgba(255, 244, 214, 0.1);
   backdrop-filter: none;
 }
-.sheet::before { margin: -10px -20px 8px; top: -10px; background: linear-gradient(90deg, transparent, var(--gold-300), var(--cyan), transparent); box-shadow: 0 0 16px rgba(111, 200, 255, 0.7); }
+.sheet::before { margin: -10px -20px 8px; top: -10px; background: linear-gradient(90deg, transparent, var(--gold-300), var(--cyan), transparent); box-shadow: 0 0 16px rgba(150, 214, 184, 0.7); }
 @media (min-width: 1100px) { .sheet { width: 540px; top: 88px; } }
 @media (max-width: 1099px) {
   .sheet { bottom: 8px; max-height: 88dvh; border-radius: 26px; }
@@ -401,14 +401,14 @@
 .heroNav { display: flex; gap: 6px; flex-shrink: 0; }
 .navBtn {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; color: var(--gold-100);
-  background: radial-gradient(circle at 35% 30%, rgba(90, 160, 255, 0.2), rgba(4, 14, 26, 0.9)); border: 1px solid rgba(110, 180, 255, 0.36);
+  background: radial-gradient(circle at 35% 30%, rgba(95, 200, 155, 0.2), rgba(5, 20, 16, 0.9)); border: 1px solid rgba(214, 198, 152, 0.36);
   transition: translate 0.3s var(--ease-lux), rotate 0.4s var(--ease-lux), border-color 0.25s, box-shadow 0.25s;
 }
-.navBtn:hover { border-color: rgba(130, 195, 255, 0.9); box-shadow: 0 0 20px -6px rgba(80, 150, 255, 0.9); translate: 0 -2px; }
+.navBtn:hover { border-color: rgba(214, 198, 152, 0.9); box-shadow: 0 0 20px -6px rgba(40, 140, 100, 0.9); translate: 0 -2px; }
 .navBtn:disabled { opacity: 0.25; pointer-events: none; }
 .closeBtn:hover { rotate: 90deg; translate: none; border-color: rgba(236, 208, 138, 0.8); box-shadow: 0 0 20px -6px rgba(212, 175, 55, 0.9); }
 .chips { margin-top: 10px; }
-.chips span { border-color: rgba(120, 190, 255, 0.24); }
+.chips span { border-color: rgba(214, 198, 152, 0.24); }
 
 /* ---- L-aya f cadre mzakhraf ---- */
 .verse {
@@ -428,19 +428,19 @@
 .quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .qBtn {
   display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 0.78rem; font-weight: 700;
-  color: var(--ivory); background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(120, 190, 255, 0.24);
+  color: var(--ivory); background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(214, 198, 152, 0.24);
   transition: translate 0.3s var(--ease-lux), border-color 0.25s, color 0.25s, box-shadow 0.25s;
 }
 .qBtn:hover { translate: 0 -2px; color: var(--gold-100); border-color: rgba(236, 208, 138, 0.6); }
 .quick .hlRow { margin: 0; margin-inline-start: auto; gap: 7px; }
 
 /* ---- Onglets: grille dyal icônes ---- */
-.sect { display: block; margin-top: 16px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyan); }
+.sect { display: block; margin-top: 16px; font-size: 0.78rem; font-weight: 800; color: var(--cyan); }
 :global(html[dir="rtl"]) .sect { letter-spacing: 0; font-size: 0.82rem; }
 .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
 .tab {
   min-width: 0; padding: 10px 2px 8px; border-radius: 14px; font-size: 0.66rem; line-height: 1.2;
-  border: 1px solid rgba(120, 190, 255, 0.2); background: rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(214, 198, 152, 0.2); background: rgba(0, 0, 0, 0.26);
   transition: color 0.25s, border-color 0.25s, translate 0.3s var(--ease-lux), box-shadow 0.25s;
 }
 .tab:hover { translate: 0 -2px; border-color: rgba(236, 208, 138, 0.5); box-shadow: 0 10px 22px -14px rgba(212, 175, 55, 0.9); }
@@ -448,7 +448,7 @@
 .tabInner svg { width: 18px; height: 18px; flex-shrink: 0; }
 .tabPill { border-radius: 14px; }
 .tabOn, .tabOn:hover { border-color: transparent; }
-.panelInner { border-color: rgba(120, 190, 255, 0.2); }
+.panelInner { border-color: rgba(214, 198, 152, 0.2); }
 .selectBox { flex: 1; min-width: 0; }
 
 @media (max-width: 520px) {

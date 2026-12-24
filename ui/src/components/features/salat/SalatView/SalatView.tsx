@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Sunrise, Sun, CloudSun, Sunset, Moon, MoonStar, MapPin, LocateFixed, Settings2, Bell, BellOff, Check, Compass,
+  MapPin, LocateFixed, Settings2, Bell, BellOff, Check, Compass,
   ChevronLeft, ChevronRight, Copy, Minus, Plus, HandHeart, Flame, Search,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -21,13 +21,14 @@ import { toPrayerInput, useSalatLog, useSalatSettings } from "@/lib/salatStore";
 import { HADITHS_SALAT, HADITH_TOPICS, HadithTopic } from "@/lib/hadithSalat";
 import { playAdhan } from "@/lib/adhan";
 import { DEFAULT_IQAMA } from "@/lib/salatStore";
+import { Mizwala } from "../Mizwala/Mizwala";
+import { PrayerWindows } from "../PrayerWindows/PrayerWindows";
 import { AdhanPanel, AdhanRinging } from "../AdhanPanel/AdhanPanel";
 import { Select } from "@/components/common/Select/Select";
 import styles from "./SalatView.module.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const DAY = 86_400_000;
-const ICONS: Record<PrayerId, React.ElementType> = { fajr: MoonStar, sunrise: Sunrise, dhuhr: Sun, asr: CloudSun, maghrib: Sunset, isha: Moon };
 const RAKAT: Record<Exclude<PrayerId, "sunrise">, [number, number, number]> = {
   fajr: [2, 2, 0], dhuhr: [4, 4, 2], asr: [0, 4, 0], maghrib: [0, 3, 2], isha: [0, 4, 2],
 };
@@ -35,20 +36,6 @@ const RAKAT: Record<Exclude<PrayerId, "sunrise">, [number, number, number]> = {
 const stripAr = (x: string) => x.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[ٱأإآ]/g, "ا").toLowerCase();
 
 const pad = (n: number) => String(n).padStart(2, "0");
-
-/** 3add tanazoli (component bo7do: l-page kamla ma kat-re-renderich kol tanya) */
-const Countdown = ({ to, from }: { to: number; from: number }) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
-  const left = Math.max(0, Math.floor((to - now) / 1000));
-  const pct = to > from ? Math.min(1, Math.max(0, (now - from) / (to - from))) : 0;
-  return (
-    <>
-      <span className={styles.count} aria-live="off">{pad(Math.floor(left / 3600))}:{pad(Math.floor((left % 3600) / 60))}:{pad(left % 60)}</span>
-      <div className={styles.countBar}><i style={{ transform: `scaleX(${pct})` }} /></div>
-    </>
-  );
-};
 
 export const SalatView = () => {
   const { t, lang } = useI18n();
@@ -141,19 +128,13 @@ export const SalatView = () => {
   const sunrise = times.sunrise?.getTime(), maghrib = times.maghrib?.getTime(), fajrNext = tomorrow.fajr?.getTime();
   const night = maghrib && fajrNext ? fajrNext - maghrib : null;
   const dayLen = sunrise && maghrib ? maghrib - sunrise : null;
-  const extras: { label: DictKey; value: string; icon: React.ElementType }[] = [
-    { label: "salat.extra.duha", value: fmt(sunrise ? sunrise + 15 * 60_000 : null), icon: Sunrise },
-    { label: "salat.extra.zawal", value: fmt(times.dhuhr), icon: Sun },
-    { label: "salat.extra.midnight", value: fmt(maghrib && night ? maghrib + night / 2 : null), icon: Moon },
-    { label: "salat.extra.lastThird", value: fmt(maghrib && night ? maghrib + (night * 2) / 3 : null), icon: MoonStar },
-    { label: "salat.extra.dayLength", value: dayLen ? `${Math.floor(Math.round(dayLen / 60_000) / 60)} h ${pad(Math.round(dayLen / 60_000) % 60)}` : "—", icon: Sunset },
+  const extras: { label: DictKey; value: string }[] = [
+    { label: "salat.extra.duha", value: fmt(sunrise ? sunrise + 15 * 60_000 : null) },
+    { label: "salat.extra.zawal", value: fmt(times.dhuhr) },
+    { label: "salat.extra.midnight", value: fmt(maghrib && night ? maghrib + night / 2 : null) },
+    { label: "salat.extra.lastThird", value: fmt(maghrib && night ? maghrib + (night * 2) / 3 : null) },
+    { label: "salat.extra.dayLength", value: dayLen ? `${Math.floor(Math.round(dayLen / 60_000) / 60)} h ${pad(Math.round(dayLen / 60_000) % 60)}` : "—" },
   ];
-
-  // ---------- Chrit dyal n-nhar (00:00 -> 24:00) ----------
-  const dayStart = new Date(`${today}T00:00:00`).getTime();
-  const pos = (ms: number | undefined | null) => (ms == null ? 0 : Math.min(100, Math.max(0, ((ms - dayStart) / DAY) * 100)));
-  const g = { fajr: pos(times.fajr?.getTime()), rise: pos(sunrise), mag: pos(maghrib), isha: pos(times.isha?.getTime()) };
-  const dayGradient = `linear-gradient(90deg, #04100b 0%, #04100b ${g.fajr}%, #1c4d5c ${g.rise}%, #c9a02c ${(g.rise + g.mag) / 2}%, #8a5a2b ${g.mag}%, #10283a ${g.isha}%, #04100b 100%)`;
 
   const hijri = useMemo(() => {
     try { return new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, { day: "numeric", month: "long", year: "numeric" }).format(new Date(now)); }
@@ -173,29 +154,17 @@ export const SalatView = () => {
   const shownHadiths = HADITHS_SALAT.filter((h) => (hTopic === "all" || h.topic === hTopic)
     && (!hq || stripAr(h.ar).includes(hq) || h.fr.toLowerCase().includes(hq) || h.en.toLowerCase().includes(hq) || h.src.toLowerCase().includes(hq)));
   const place = settings.coords ? `${t("salat.myPosition")} (${settings.coords.lat.toFixed(2)}, ${settings.coords.lng.toFixed(2)})` : lang === "ar" ? input.labelAr : input.label;
-  const NextIcon = next ? ICONS[next.id] : Moon;
 
   return (
     <div className={styles.page} data-flow>
-      {/* ===== Hero ===== */}
-      <section className={styles.hero} data-hero>
-        <span className="fx-morph" aria-hidden />
+      {/* ===== L-3onwan + mizwala (24 h) ===== */}
+      <section className={styles.hero}>
         <div className={styles.heroTxt}>
-          <span className={`quran-text ${styles.kicker} hero-in`} style={{ "--hy": "10px" } as React.CSSProperties}>
-            {t("salat.kicker")}
-          </span>
-          <motion.h1 className={`${styles.title} gold-text`} initial={{ opacity: 0, transform: "translateY(16px)" }} animate={{ opacity: 1, transform: "translateY(0px)" }} transition={{ duration: 0.9, delay: 0.08, ease: EASE }}>
-            {t("salat.title")}
-          </motion.h1>
-          <p className={`${styles.sub} hero-in`} style={{ "--d": "0.16s" } as React.CSSProperties}>
-            {t("salat.subtitle")}
-          </p>
-          <div className={`${styles.meta} hero-in`} style={{ "--d": "0.24s" } as React.CSSProperties}>
-            <button className={styles.chip} onClick={() => setPanel(true)}><MapPin size={14} /> {place}</button>
-            <span className={styles.chip}>{gregorian}</span>
-            {hijri && <span className={`${styles.chip} ${styles.chipGold}`}>{hijri}</span>}
-          </div>
-          <div className={`${styles.heroBtns} hero-in`} style={{ "--d": "0.3s" } as React.CSSProperties}>
+          <h1 className={styles.title}>{t("salat.title")}</h1>
+          <p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p>
+          <p className={styles.dates}><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p>
+          <button className={styles.place} onClick={() => setPanel(true)}><MapPin size={17} /> {place}</button>
+          <div className={styles.heroBtns}>
             <button className={settings.alert ? "btn-gold" : "btn-ghost"} onClick={toggleAlert} aria-pressed={settings.alert}>
               {settings.alert ? <Bell size={16} /> : <BellOff size={16} />} {t("salat.alert")}
             </button>
@@ -204,20 +173,7 @@ export const SalatView = () => {
             </button>
           </div>
         </div>
-
-        <motion.div className={`glass-panel nour-border ${styles.nextCard}`} initial={{ opacity: 0, transform: "scale(0.94)" }} animate={{ opacity: 1, transform: "scale(1)" }} transition={{ duration: 1, delay: 0.2, ease: EASE }}>
-          <span className={styles.nextGlow} aria-hidden />
-          <span className={styles.nextLabel}>{t("salat.next")}</span>
-          {next ? (
-            <>
-              <div className={styles.nextName}><NextIcon size={30} /> <strong>{pName(next.id)}</strong></div>
-              <span className={styles.nextAt}>{fmt(next.at)}</span>
-              <span className={styles.nextIn}>{t("salat.in")}</span>
-              <Countdown key={next.at} to={next.at} from={prevAt} />
-            </>
-          ) : <span className={styles.nextAt}>—</span>}
-          <span className={styles.nowIs}>{t("salat.now", { p: pName(current) })}</span>
-        </motion.div>
+        <Mizwala times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} />
       </section>
 
       {/* ===== Réglages ===== */}
@@ -278,63 +234,21 @@ export const SalatView = () => {
         )}
       </AnimatePresence>
 
-      {/* ===== Adhan ===== */}
-      <AdhanPanel settings={settings} onChange={setSettings} />
+      {/* ===== 5 cherjmat: lmes wa7da mli tselli ===== */}
+      <section>
+        <header className={styles.panelHead}>
+          <h2>{t("salat.today")}</h2>
+          <small>{t("salat.tracker.today", { n: doneToday })}</small>
+        </header>
+        <PrayerWindows times={times} now={now} nextId={next?.at === (next && times[next.id]?.getTime()) ? next?.id : undefined} name={pName} fmt={fmt}
+          done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
+          iqama={settings.showIqama ? (p, ms) => fmt(ms + (settings.iqama[p] ?? DEFAULT_IQAMA[p]) * 60_000) : undefined} />
+        <Link href="/adhkar/salat" className={`btn-ghost ${styles.adhkarLink}`}><HandHeart size={16} /> {t("salat.afterAdhkar")}</Link>
+      </section>
 
-      {/* ===== Chrit dyal n-nhar ===== */}
-      <div className={`glass-panel ${styles.dayBar}`}>
-        <div className={styles.dayTrack} style={{ background: dayGradient }}>
-          {PRAYERS.map((id) => times[id] && (
-            <span key={id} className={`${styles.dayMark} ${id === current ? styles.dayMarkOn : ""}`} style={{ insetInlineStart: `${pos(times[id]?.getTime())}%` }} title={`${pName(id)} · ${fmt(times[id])}`}>
-              <i /><small>{pName(id)}</small>
-            </span>
-          ))}
-          <span className={styles.dayNow} style={{ insetInlineStart: `${pos(now)}%` }} aria-hidden />
-        </div>
-      </div>
-
-      {/* ===== Aw9at + Qibla ===== */}
+      {/* ===== Qibla + suivi ===== */}
       <div className={styles.row} data-stagger>
-        <section className={`glass-panel ${styles.panel}`}>
-          <header className={styles.panelHead}>
-            <h2>{t("salat.today")}</h2>
-            <small>{t("salat.tracker.today", { n: doneToday })}</small>
-          </header>
-          <ul className={styles.times}>
-            {PRAYERS.map((id) => {
-              const Icon = ICONS[id];
-              const at = times[id]?.getTime();
-              const isNext = next?.id === id && next.at === at;
-              const fard = id !== "sunrise";
-              const prayed = fard && salatLog.has(today, id);
-              const passed = at != null && at <= now;
-              return (
-                <li key={id} className={`${styles.time} ${id === current ? styles.timeNow : ""} ${isNext ? styles.timeNext : ""} ${!fard ? styles.timeSoft : ""}`} data-reveal="side">
-                  <span className={styles.timeIcon}><Icon size={18} /></span>
-                  <strong>{pName(id)}</strong>
-                  {isNext && <span className={styles.tag}>{t("salat.next")}</span>}
-                  <span className={styles.timeAt}>
-                    {fmt(times[id])}
-                    {fard && settings.showIqama && at != null && <small>{t("adhan.iqama")} {fmt(at + (settings.iqama[id] ?? DEFAULT_IQAMA[id]) * 60_000)}</small>}
-                  </span>
-                  {fard ? (
-                    <motion.button whileTap={{ scale: 0.8 }} className={`${styles.check} ${prayed ? styles.checkOn : ""}`} disabled={!passed && !prayed}
-                      onClick={() => salatLog.toggle(today, id)} aria-pressed={prayed} title={prayed ? t("salat.prayed") : t("salat.markPrayed")} aria-label={`${pName(id)} · ${t("salat.markPrayed")}`}>
-                      <Check size={15} />
-                    </motion.button>
-                  ) : <span className={styles.checkGap} />}
-                </li>
-              );
-            })}
-          </ul>
-          <Link href="/adhkar/salat" className={`btn-ghost ${styles.adhkarLink}`}><HandHeart size={15} /> {t("salat.afterAdhkar")}</Link>
-        </section>
-
         <QiblaCompass lat={input.lat} lng={input.lng} />
-      </div>
-
-      {/* ===== Suivi + 3alamat ===== */}
-      <div className={styles.row} data-stagger>
         <section className={`glass-panel ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h2>{t("salat.tracker")}</h2>
@@ -362,15 +276,18 @@ export const SalatView = () => {
           </div>
         </section>
 
-        <section className={`glass-panel ${styles.panel}`}>
-          <header className={styles.panelHead}><h2>{t("salat.extra")}</h2></header>
-          <ul className={styles.extras}>
-            {extras.map((e) => (
-              <li key={e.label} className="fx-card"><e.icon size={17} className="fx-icon" /><span>{t(e.label)}</span><b>{e.value}</b></li>
-            ))}
-          </ul>
-        </section>
       </div>
+
+      {/* ===== 3alamat n-nhar w l-lil ===== */}
+      <section>
+        <header className={styles.panelHead}><h2>{t("salat.extra")}</h2></header>
+        <dl className={styles.extras}>
+          {extras.map((e) => <div key={e.label}><dt>{t(e.label)}</dt><dd>{e.value}</dd></div>)}
+        </dl>
+      </section>
+
+      {/* ===== Adhan ===== */}
+      <AdhanPanel settings={settings} onChange={setSettings} />
 
       {/* ===== Hadith dyal l-yawm ===== */}
       <section id="hadith" className={`glass-panel nour-border ${styles.hadithDay}`}>

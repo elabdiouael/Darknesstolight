@@ -2,7 +2,7 @@
 
 // Session dyal adhkar: carte b carte (focus) wla liste, compteur b touch, fadl + masdar, favoris, partage,
 // passage automatique, vibration, taille dyal l-khatt, Mode Sanctuaire 3D, w ihtifal mli tkemmel l-categorie
-import React, { useEffect, useRef, useState } from "react";
+import React, { ViewTransition, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -144,7 +144,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
     <div className={styles.page} style={{ ["--h" as string]: cat.hue }}>
       {editor}
       {/* ===== Header ===== */}
-      <header className={`glass-panel ${styles.head}`}>
+      <header className={styles.head}>
         <div className={styles.headRow}>
           <Link href="/adhkar" className={styles.back}><ArrowLeft size={16} /> {t("adhkar.back")}</Link>
           <div className={styles.headTools}>
@@ -175,7 +175,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
         </div>
 
         <div className={styles.titleRow}>
-          <span className={styles.icon}><Icon size={26} /></span>
+          <ViewTransition name={`bead-${cat.id}`} share="morph" default="none"><span className={styles.icon}><Icon size={28} /></span></ViewTransition>
           <div className={styles.titleTxt}>
             <h1>{pick(cat.title, lang)}</h1>
             <p>{pick(cat.desc, lang)}</p>
@@ -185,7 +185,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
             <span>{p.items}/{n}</span>
           </div>
         </div>
-        <div className={styles.bar}><motion.i animate={{ width: `${p.pct}%` }} transition={{ duration: 0.6, ease: EASE }} /></div>
+        <div className={styles.bar}><motion.i initial={false} animate={{ width: `${p.pct}%` }} transition={{ duration: 0.6, ease: EASE }} /></div>
         {cat.intro && <p className={`${styles.intro} ${lang === "ar" ? "quran-text" : ""}`}>{pick(cat.intro, lang)}</p>}
       </header>
 

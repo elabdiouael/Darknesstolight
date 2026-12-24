@@ -12,7 +12,7 @@
 .body i:nth-child(4) { width: 60%; }
 .wrap i {
   display: block; border-radius: 10px;
-  background: linear-gradient(100deg, rgba(160, 210, 255, 0.06) 30%, rgba(236, 208, 138, 0.14) 50%, rgba(160, 210, 255, 0.06) 70%) 0 0 / 300% 100%;
+  background: linear-gradient(100deg, rgba(255, 244, 214, 0.06) 30%, rgba(236, 208, 138, 0.14) 50%, rgba(255, 244, 214, 0.06) 70%) 0 0 / 300% 100%;
   animation: sk 1.4s linear infinite;
 }
 .wrap[data-variant="reader"] .body { min-height: 60vh; }

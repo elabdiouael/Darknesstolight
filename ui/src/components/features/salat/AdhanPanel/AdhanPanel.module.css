@@ -3,7 +3,7 @@
 :global(html[dir="rtl"]) .head h2 { font-family: var(--font-ar-ui); font-size: 1.25rem; }
 .head h2 svg { color: var(--gold-300); }
 .head p { margin-top: 4px; font-size: 0.88rem; color: var(--text-muted); }
-.label, .field label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-300); }
+.label, .field label { font-size: 0.78rem; font-weight: 800; color: var(--gold-300); }
 :global(html[dir="rtl"]) .label, :global(html[dir="rtl"]) .field label { letter-spacing: 0; font-size: 0.85rem; }
 .field label b { color: var(--ivory); font-variant-numeric: tabular-nums; }
 
@@ -102,7 +102,7 @@
 .ringTime { font-family: var(--font-display); font-size: 3.4rem; line-height: 1; color: var(--gold-100); font-variant-numeric: tabular-nums; }
 .ringIqama { padding: 5px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; color: var(--ivory); border: 1px solid rgba(95, 211, 160, 0.45); background: rgba(95, 211, 160, 0.12); }
 .ringDua { width: 100%; margin-top: 10px; padding: 16px; border-radius: 18px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-glass); display: flex; flex-direction: column; gap: 8px; }
-.ringDua small { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--emerald-300); }
+.ringDua small { font-size: 0.78rem; font-weight: 800; color: var(--emerald-300); }
 .ringDua p { font-size: 1.35rem; line-height: 2.1; color: var(--ivory); }
 .ringDua cite { font-style: normal; font-size: 0.74rem; color: var(--text-muted); }
 .ringBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }

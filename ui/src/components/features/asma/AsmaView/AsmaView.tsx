@@ -1,43 +1,40 @@
 "use client";
 
 // Page /asma: Asma2 Allah l-7osna.
-//   - Sma dyal 99 njma: kol smiya t7fedha kat-che3el njma (w kat-tsel b jaratha -> constellations)
+//   - 7it dyal zellige b 99 njma: kol smiya t7fedha kat-weli dhabiya
 //   - Smiya dyal n-nhar, lista b ba7t / filtre, sheet b l-ma3na + l-aya + dhikr (3eddad 33)
 //   - Quiz (smiya -> ma3na / ma3na -> smiya): jouj jwabat s7a7 = njma kat-che3el
-// Tilifoun first: grid 2 colonnes, sheet mn l-te7t, sma SVG khfifa (bla canvas, bla rAF).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Brain, ChevronLeft, ChevronRight, RotateCcw, Search, Sparkles, Star, Sun, X, Check } from "lucide-react";
+import { Brain, ChevronLeft, ChevronRight, RotateCcw, Search, Sparkles, Star, X, Check } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/components/common/Toast/Toast";
 import { Sheet } from "@/components/common/Sheet/Sheet";
 import { useLocalState } from "@/lib/localStore";
 import { L3, pick } from "@/lib/adhkar";
-import { ALLAH, ASMA, AsmaName, nameOfDay, stripTashkil } from "@/lib/asma";
+import { ASMA, AsmaName, nameOfDay, stripTashkil } from "@/lib/asma";
 import { ayaOf } from "@/lib/ayatText";
 import { SURAHS, toArabicDigits } from "@/lib/quran";
 import { useFocusPrefs, vibrateFor } from "@/lib/focusPrefs";
+import { ZelligeWall } from "../ZelligeWall/ZelligeWall";
 import styles from "./AsmaView.module.css";
 
 const S = {
-  kicker: { fr: "Les plus beaux Noms", en: "The Most Beautiful Names", ar: "الأسماء الحسنى" },
   title: { fr: "Asmâ' Allah al-Ḥusnâ", en: "Asma' Allah al-Husna", ar: "أسماء الله الحسنى" },
   sub: {
-    fr: "Quatre-vingt-dix-neuf Noms : connais-les, médite-les, invoque par eux. Chaque Nom mémorisé allume une étoile dans ton ciel.",
-    en: "Ninety-nine Names: know them, reflect on them, call upon Him by them. Every Name you memorise lights a star in your sky.",
-    ar: "تسعة وتسعون اسمًا: اعرفها، وتدبّرها، وادعُ الله بها. كل اسم تحفظه يُضيء نجمة في سمائك.",
+    fr: "Quatre-vingt-dix-neuf Noms : connais-les, médite-les, invoque par eux. Chaque Nom mémorisé dore une étoile de ton mur.",
+    en: "Ninety-nine Names: know them, reflect on them, call upon Him by them. Every Name you memorise turns a star of your wall to gold.",
+    ar: "تسعة وتسعون اسمًا: اعرفها، وتدبّرها، وادعُ الله بها. كل اسم تحفظه يُذهِّب نجمة في جدارك.",
   },
   hadith: {
     fr: "« Allah a quatre-vingt-dix-neuf noms ; quiconque les recense entrera au Paradis. » — Bukhârî & Muslim",
     en: "“Allah has ninety-nine names; whoever enumerates them will enter Paradise.” — Bukhari & Muslim",
     ar: "«إنّ لله تسعةً وتسعين اسمًا، مَن أحصاها دخل الجنة» — متفق عليه",
   },
-  sky: { fr: "Ton ciel", en: "Your sky", ar: "سماؤك" },
-  lit: { fr: "étoiles allumées", en: "stars lit", ar: "نجمة مضيئة" },
-  skyHint: { fr: "Touche une étoile pour ouvrir son Nom", en: "Tap a star to open its Name", ar: "المس نجمة لتفتح اسمها" },
+  lit: { fr: "étoiles dorées", en: "golden stars", ar: "نجمة ذهبية" },
+  wallHint: { fr: "Glisse le doigt sur le mur pour lire le sens des Noms", en: "Slide across the wall to read what each Name means", ar: "مرّر إصبعك على الجدار لتقرأ معاني الأسماء" },
   quiz: { fr: "Quiz", en: "Quiz", ar: "اختبار" },
   today: { fr: "Nom du jour", en: "Name of the day", ar: "اسم اليوم" },
-  open: { fr: "Méditer", en: "Reflect", ar: "تدبّر" },
   search: { fr: "Chercher un Nom, un sens…", en: "Search a Name, a meaning…", ar: "ابحث عن اسم أو معنى…" },
   all: { fr: "Tous", en: "All", ar: "الكل" },
   learned: { fr: "Mémorisés", en: "Memorised", ar: "محفوظة" },
@@ -54,15 +51,15 @@ const S = {
   dhikr: { fr: "Invoquer", en: "Invoke", ar: "ادعُ به" },
   tapCount: { fr: "Touche pour compter", en: "Tap to count", ar: "المس للعدّ" },
   mark: { fr: "Je l'ai mémorisé", en: "I've memorised it", ar: "حفظته" },
-  marked: { fr: "Étoile allumée", en: "Star lit", ar: "نجمة مضيئة" },
-  newStar: { fr: "Nouvelle étoile allumée ✦", en: "New star lit ✦", ar: "أضاءت نجمة جديدة ✦" },
+  marked: { fr: "Étoile dorée", en: "Star is gold", ar: "نجمة ذهبية" },
+  newStar: { fr: "Nouvelle étoile dorée", en: "One more golden star", ar: "نجمة ذهبية جديدة" },
   prev: { fr: "Précédent", en: "Previous", ar: "السابق" },
   next: { fr: "Suivant", en: "Next", ar: "التالي" },
   qTitle: { fr: "Quiz des Noms", en: "Names quiz", ar: "اختبار الأسماء" },
   qIntro: {
-    fr: "10 questions. Deux bonnes réponses sur un Nom = une étoile allumée.",
-    en: "10 questions. Two right answers on a Name = one star lit.",
-    ar: "عشرة أسئلة. إجابتان صحيحتان عن اسم = نجمة مضيئة.",
+    fr: "10 questions. Deux bonnes réponses sur un Nom = une étoile dorée.",
+    en: "10 questions. Two right answers on a Name = one golden star.",
+    ar: "عشرة أسئلة. إجابتان صحيحتان عن اسم = نجمة ذهبية.",
   },
   qModeA: { fr: "Nom → sens", en: "Name → meaning", ar: "الاسم ← المعنى" },
   qModeB: { fr: "Sens → Nom", en: "Meaning → Name", ar: "المعنى ← الاسم" },
@@ -72,23 +69,12 @@ const S = {
   qDone: { fr: "Résultat", en: "Result", ar: "النتيجة" },
   qGained: { fr: "nouvelles étoiles", en: "new stars", ar: "نجوم جديدة" },
   qAgain: { fr: "Rejouer", en: "Play again", ar: "أعد الاختبار" },
-  qClose: { fr: "Voir mon ciel", en: "See my sky", ar: "شاهد سماءك" },
-  reset: { fr: "Éteindre toutes les étoiles ?", en: "Turn off every star?", ar: "إطفاء كل النجوم؟" },
+  qClose: { fr: "Voir mon mur", en: "See my wall", ar: "شاهد جدارك" },
+  reset: { fr: "Effacer toutes les étoiles dorées ?", en: "Clear every golden star?", ar: "مسح كل النجوم الذهبية؟" },
 } satisfies Record<string, L3>;
 
 interface AsmaState { learned: number[]; hits: Record<number, number> }
 const EMPTY: AsmaState = { learned: [], hits: {} };
-
-// ---- Sma: 99 njma f spirale dahabiya (golden angle) 7wal "الله" ----
-const W = 400, H = 300, CX = 200, CY = 150;
-const STARS = ASMA.map((_, i) => {
-  const r = 40 + 108 * Math.sqrt((i + 0.6) / 99);
-  const a = i * 2.39996323 - Math.PI / 2;
-  return { x: CX + Math.cos(a) * r * 1.34, y: CY + Math.sin(a) * r * 0.9, tw: (i * 37) % 5 };
-});
-// Constellations: jouj njoum 9rab (< 34) kay-tsslo ila tjoj ma7fodin
-const LINKS: [number, number][] = [];
-STARS.forEach((s, i) => STARS.forEach((o, j) => { if (j > i && Math.hypot(s.x - o.x, s.y - o.y) < 34) LINKS.push([i, j]); }));
 
 // "Wa lillahi l-asma2u l-7usna fad3uhu biha" (7:180, l-bidaya dyal l-aya)
 const HERO_AYA = (() => { const t = ayaOf(7, 180)?.[0] ?? ""; const i = t.indexOf("بِهَا"); return i > 0 ? t.slice(0, i + 5) : t; })();
@@ -112,7 +98,7 @@ export const AsmaView = () => {
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
   const today = nameOfDay();
-  const num = (n: number) => (lang === "ar" ? toArabicDigits(n) : String(n));
+  const num = useCallback((n: number) => (lang === "ar" ? toArabicDigits(n) : String(n)), [lang]);
 
   const light = useCallback((n: number, on = true) => {
     setSt((s) => {
@@ -130,7 +116,8 @@ export const AsmaView = () => {
         || a.m.en.toLowerCase().includes(s) || stripTashkil(a.m.ar).includes(s) || String(a.n) === s));
   }, [q, filter, learned]);
 
-  const openName = (n: number) => { setOpen(n); setCount(0); };
+  const openName = useCallback((n: number) => { setOpen(n); setCount(0); }, []);
+  const meaning = useCallback((a: AsmaName) => (lang === "ar" ? a.m.ar : pick(a.m, lang)), [lang]);
   const cur = open != null ? ASMA[open - 1] : null;
   const go = (d: number) => open != null && openName(((open - 1 + d + 99) % 99) + 1);
 
@@ -166,84 +153,34 @@ export const AsmaView = () => {
   const nextQ = () => quiz && setQuiz({ ...quiz, i: quiz.i + 1, picked: null });
 
   const litCount = st.learned.length;
-  const pct = litCount / 99;
 
   return (
     <div className={styles.page}>
-      {/* ===== Hero + sma ===== */}
+      {/* ===== L-3onwan + smiya dyal n-nhar ===== */}
       <section className={styles.hero}>
         <div className={styles.heroText}>
-          <span className={styles.kicker}>{P(S.kicker)}</span>
           <h1 className={styles.title}>{P(S.title)}</h1>
-          <p className={styles.sub}>{P(S.sub)}</p>
           <p className={`quran-text ${styles.heroAya}`}>{HERO_AYA}</p>
-        </div>
-
-        <div className={styles.skyCard} style={{ "--p": pct } as React.CSSProperties} data-reveal="">
-          <div className={styles.skyHead}>
-            <span className={styles.label}><Sparkles size={13} /> {P(S.sky)}</span>
-            <span className={styles.skyCount}><b>{num(litCount)}</b>/{num(99)} <small>{P(S.lit)}</small></span>
-          </div>
-          <svg className={styles.sky} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${litCount}/99 ${P(S.lit)}`}>
-            <defs>
-              <radialGradient id="asmaCore" cx="50%" cy="50%" r="50%">
-                <stop offset="0" stopColor="#fff4d6" stopOpacity={0.55 + pct * 0.45} />
-                <stop offset="0.35" stopColor="#d4af37" stopOpacity={0.22 + pct * 0.35} />
-                <stop offset="1" stopColor="#d4af37" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="asmaStar" cx="50%" cy="50%" r="50%">
-                <stop offset="0" stopColor="#fffaf0" />
-                <stop offset="0.3" stopColor="#ffe6a0" stopOpacity="0.9" />
-                <stop offset="1" stopColor="#d4af37" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <ellipse cx={CX} cy={CY} rx={88 + pct * 30} ry={64 + pct * 22} fill="url(#asmaCore)" />
-            {[70, 112, 150].map((r) => <ellipse key={r} cx={CX} cy={CY} rx={r * 1.34} ry={r * 0.9} className={styles.orbit} />)}
-            <g className={styles.links}>
-              {LINKS.map(([a, b]) => learned.has(a + 1) && learned.has(b + 1) && (
-                <line key={`${a}-${b}`} x1={STARS[a].x} y1={STARS[a].y} x2={STARS[b].x} y2={STARS[b].y} />
-              ))}
-            </g>
-            {STARS.map((s, i) => {
-              const n = i + 1, on = learned.has(n);
-              return (
-                <g key={n} className={`${styles.star} ${on ? styles.on : ""} ${fresh === n ? styles.fresh : ""}`} data-tw={s.tw}
-                  transform={`translate(${s.x} ${s.y})`} onClick={() => openName(n)}>
-                  <circle r="10" className={styles.hit} />
-                  {on && <circle r="9" fill="url(#asmaStar)" className={styles.halo} />}
-                  <circle r={on ? 2.3 : 1.25} className={styles.dot} />
-                  <title>{`${n}. ${ASMA[i].tr}`}</title>
-                </g>
-              );
-            })}
-            <text x={CX} y={CY + 10} textAnchor="middle" className={styles.allah}>{ALLAH.ar}</text>
-          </svg>
-          <p className={styles.skyHint}>{P(S.skyHint)}</p>
-          <div className={styles.skyBar}><i /></div>
+          <p className={styles.sub}>{P(S.sub)}</p>
+          <p className={styles.lit}><b>{litCount}</b> <span>/ 99 {P(S.lit)}</span></p>
           <div className={styles.skyBtns}>
-            <button className="btn-gold" onClick={() => { setQuiz(null); setQuizOpen(true); }}><Brain size={16} /> <span>{P(S.quiz)}</span></button>
-            <button className="btn-ghost" onClick={() => openName(today.n)}><Sun size={16} /> <span>{P(S.today)}</span></button>
+            <button className="btn-gold" onClick={() => { setQuiz(null); setQuizOpen(true); }}><Brain size={17} /> <span>{P(S.quiz)}</span></button>
             {litCount > 0 && (
               <button className="icon-btn" aria-label={P(S.reset)} title={P(S.reset)}
-                onClick={() => { if (window.confirm(P(S.reset))) setSt(EMPTY); }}><RotateCcw size={15} /></button>
+                onClick={() => { if (window.confirm(P(S.reset))) setSt(EMPTY); }}><RotateCcw size={16} /></button>
             )}
           </div>
         </div>
-      </section>
-
-      {/* ===== Smiya dyal n-nhar ===== */}
-      <section className={styles.today} onClick={() => openName(today.n)} role="button" tabIndex={0} data-reveal=""
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && openName(today.n)}>
-        <span className={styles.todayGlow} aria-hidden />
-        <span className={styles.label}><Sun size={13} /> {P(S.today)} · {num(today.n)}</span>
-        <div className={styles.todayBody}>
-          <strong className={`quran-text ${styles.todayAr}`}>{today.ar}</strong>
-          <div>
-            <em>{today.tr}</em>
-            <p>{lang === "ar" ? today.m.ar : P(today.m)}</p>
-          </div>
-        </div>
-        <span className={styles.todayGo}>{P(S.open)} {lang === "ar" ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}</span>
+        <button type="button" className={styles.today} onClick={() => openName(today.n)}>
+          <span className={styles.rays} aria-hidden />
+          <span className={styles.bigStar} aria-hidden />
+          <span className={styles.todayIn}>
+            <small>{P(S.today)}</small>
+            <strong className="quran-text">{today.ar}</strong>
+            {lang !== "ar" && <em>{today.tr}</em>}
+            <span>{meaning(today)}</span>
+          </span>
+        </button>
       </section>
 
       {/* ===== Lista ===== */}
@@ -263,17 +200,7 @@ export const AsmaView = () => {
           </div>
         </div>
         {shown.length === 0 ? <p className={styles.empty}>{P(S.empty)}</p> : (
-          <div className={styles.grid}>
-            {shown.map((a) => (
-              <button key={a.n} className={`${styles.card} ${learned.has(a.n) ? styles.cardOn : ""}`} onClick={() => openName(a.n)} data-reveal="">
-                <span className={styles.cardNum}>{num(a.n)}</span>
-                {learned.has(a.n) && <Star size={13} className={styles.cardStar} fill="currentColor" />}
-                <strong className="quran-text">{a.ar}</strong>
-                <em>{a.tr}</em>
-                <small>{lang === "ar" ? a.m.ar : P(a.m)}</small>
-              </button>
-            ))}
-          </div>
+          <ZelligeWall names={shown} learned={learned} fresh={fresh} onOpen={openName} meaning={meaning} num={num} hint={P(S.wallHint)} latin={lang !== "ar"} />
         )}
         <p className={styles.hadith}>{P(S.hadith)}</p>
       </section>
