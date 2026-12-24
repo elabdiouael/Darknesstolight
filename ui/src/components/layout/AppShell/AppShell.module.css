@@ -381,6 +381,8 @@
   overflow: hidden;
   white-space: nowrap;
 }
+/* RTL: l-marge dyal framer (marginLeft) kat-ji f l-jiha l-khra -> l-icône kat-lsse9 f l-ktaba */
+:global(html[dir="rtl"]) .linkLabel { margin-left: 0 !important; margin-right: 7px; }
 
 /* Capsule Hover (Glassmorphism + Étoile Polaire) */
 .hoverPill {

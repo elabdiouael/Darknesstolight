@@ -28,12 +28,11 @@ const MeContext = createContext<MeCtx>({ me: null, refreshMe: async () => {} });
 export const useMe = () => useContext(MeContext);
 
 /** Mood dyal l-background 3la 7sab l-page (l-AppShell wa7ed f layout -> ma b9atch kol page t-3tih props)
- *  still = background 3D wa9ef (0 GPU) l l-pages d l-9raya · star = najma kbira (home / khatma 3endhom 3D dyalhom) */
+ *  still = background 3D wa9ef (0 GPU) l l-pages d l-9raya */
 const moodFor = (p: string) => {
-  if (p === "/quran" || p.startsWith("/khatma/")) return { calm: true, star: true, still: true };
-  if (p === "/home" || p === "/khatma") return { calm: false, star: false, still: false };
-  if (p === "/salat" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas" || p.startsWith("/adhkar/")) return { calm: true, star: true, still: false };
-  return { calm: false, star: true, still: false };
+  if (p === "/quran" || p.startsWith("/khatma/")) return { calm: true, still: true };
+  if (p === "/salat" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas" || p.startsWith("/adhkar/")) return { calm: true, still: false };
+  return { calm: false, still: false };
 };
 
 /** Khett dyal l-progress dyal scroll: CSS scroll-timeline (compositor) ila kan, sinon framer (spring) */
@@ -49,7 +48,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
-  const { calm, star, still } = moodFor(pathname);
+  const { calm, still } = moodFor(pathname);
 
   const [me, setMeState] = useState<Me | null>(meCache);
   const setMe = useCallback((m: Me) => {
@@ -163,7 +162,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <MeContext.Provider value={meValue}>
-      <NourMood calm={calm} star={star} still={still} />
+      <NourMood calm={calm} still={still} />
       {hydrated && (
         <header
           className={`${styles.header} ${compact ? styles.compact : ""} ${showDock ? styles.hasDock : ""}`}

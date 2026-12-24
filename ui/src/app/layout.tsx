@@ -67,7 +67,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" dir="ltr" suppressHydrationWarning style={{ backgroundColor: "#020807" }}>
+    <html lang="fr" dir="ltr" data-scroll-behavior="smooth" suppressHydrationWarning style={{ backgroundColor: "#020807" }}>
       <body>
         <Providers>
           {/* Suspense global: l-app kamla client-side (token, params, pathname) */}

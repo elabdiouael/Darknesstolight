@@ -9,39 +9,18 @@
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  /* Kayban mli WebGL ma kaynch / "low": nefs z-zellige, tabt (0 khdma l l-GPU) */
+  background:
+    radial-gradient(70% 50% at 74% 108%, rgba(212, 175, 55, 0.2), transparent 70%),
+    radial-gradient(60% 45% at 12% 0%, rgba(40, 110, 255, 0.14), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='138' height='138' viewBox='-69 -69 138 138'%3E%3Cpath d='M0-69L20.2-48.8H48.8V-20.2L69 0 48.8 20.2V48.8H20.2L0 69-20.2 48.8H-48.8V20.2L-69 0-48.8-20.2V-48.8H-20.2Z' fill='none' stroke='%23ecd08a' stroke-opacity='.1'/%3E%3C/svg%3E"),
+    var(--bg-0);
 }
 
-.canvas {
-  position: absolute;
-  inset: 0;
-}
-
+.canvas { position: absolute; inset: 0; transition: opacity 0.6s var(--ease-lux); }
 .canvas canvas { display: block; }
 
-/* Tabaqa we7da fo9 l-canvas: vignette + scanlines rqa9 + zakhrafa (bla mask = bla offscreen) */
-.overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(70% 50% at 50% 0%, rgba(50, 120, 255, 0.13), transparent 70%),
-    radial-gradient(60% 45% at 0% 100%, rgba(40, 110, 255, 0.11), transparent 70%),
-    linear-gradient(rgba(2, 7, 10, 0.3), rgba(2, 7, 10, 0.3)),
-    radial-gradient(ellipse at center, transparent 38%, rgba(1, 6, 5, 0.8) 100%),
-    repeating-linear-gradient(0deg, rgba(190, 255, 245, 0.022) 0 1px, transparent 1px 4px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%236fe8d8' stroke-opacity='0.05'%3E%3Cpath d='M40 8l9 23 23 9-23 9-9 23-9-23-23-9 23-9z'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3C/g%3E%3C/svg%3E");
-}
-/* Mode léger (bla WebGL): dow tabt b CSS */
-.lite {
-  background:
-    radial-gradient(60% 45% at 50% 0%, rgba(50, 120, 255, 0.16), transparent 70%),
-    radial-gradient(50% 38% at 78% 18%, rgba(212, 175, 55, 0.16), transparent 70%),
-    radial-gradient(60% 45% at 12% 85%, rgba(23, 137, 90, 0.2), transparent 70%),
-    radial-gradient(40% 30% at 50% 50%, rgba(95, 211, 160, 0.05), transparent 70%);
-}
-
-/* Still (mushaf): l-canvas kay-tkhba w l-boucle wa9fa -> ghir dow CSS tabt (0 khdma l l-GPU f kol frame) */
-.canvas, .overlay { transition: opacity 0.6s var(--ease-lux); }
-.still .canvas, .still .overlay { opacity: 0; visibility: hidden; transition: opacity 0.6s var(--ease-lux), visibility 0s 0.6s; }
+/* Still (mushaf): l-canvas kay-tkhba w l-boucle wa9fa -> ghir dow CSS tabt */
 .still {
   background:
     radial-gradient(60% 45% at 50% 0%, rgba(50, 120, 255, 0.12), transparent 70%),
@@ -49,3 +28,4 @@
     radial-gradient(60% 45% at 10% 90%, rgba(23, 137, 90, 0.14), transparent 70%),
     var(--bg-0);
 }
+.still .canvas { opacity: 0; visibility: hidden; transition: opacity 0.6s var(--ease-lux), visibility 0s 0.6s; }

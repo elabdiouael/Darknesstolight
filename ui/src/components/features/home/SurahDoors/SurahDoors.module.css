@@ -1,0 +1,110 @@
+/* --open: 0 = m-sdoud, 0.2 = m-7loul chwiya, 1 = m-7loul kaml. Ga3 l-7araka kat-t7seb mno. */
+.wrap { text-align: center; }
+.title { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 3.1rem); text-wrap: balance; font-weight: 700; line-height: 1.05; }
+:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.4; }
+.sub { margin: 8px auto 0; max-width: 46ch; color: var(--text-muted); line-height: 1.6; }
+
+.rail { display: grid; grid-template-columns: 1fr 1.08fr 1.26fr 1.08fr 1fr; align-items: end; gap: 18px; margin-top: 34px; padding-bottom: 8px; }
+.door { --open: 0; --t: 0.95s; position: relative; display: block; min-width: 0; color: var(--ivory); border-radius: 14px; transition: opacity 0.4s; }
+.door:focus-visible { outline-offset: 6px; }
+.door:is([data-open], :focus-visible) { --open: 1; }
+
+/* L-7it li fih l-bab: naqch khfif b lon dyal l-bab */
+.wall { position: relative; display: block; padding: 20px 18px 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, var(--wall-a), var(--wall-b)); border: 1px solid var(--rim); border-bottom: 0; transition: transform 0.7s var(--ease-lux); }
+.wall::before { content: ""; position: absolute; inset: 6px 6px 0; border: 1px solid var(--rim); border-bottom: 0; border-radius: 4px 4px 0 0; opacity: 0.55; }
+/* L-3tba */
+.wall::after { content: ""; position: absolute; inset: auto -8px -9px; height: 9px; border-radius: 2px; background: linear-gradient(180deg, color-mix(in srgb, var(--rim) 80%, #fff 20%), var(--wall-b)); }
+.well { position: relative; display: block; aspect-ratio: 0.66; }
+
+.scene { position: absolute; inset: 0; display: block; overflow: hidden; background: #000; }
+.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(calc(1.14 - 0.14 * var(--open))); transition: transform calc(var(--t) * 1.4) var(--ease-lux); }
+.lit { opacity: calc(0.15 + 0.85 * var(--open)); transition: opacity var(--t) 0.15s; }
+.rise { transform: translateY(calc((1 - var(--open)) * 46px)); transition: transform calc(var(--t) * 1.35) var(--ease-lux); }
+.shaft { opacity: calc(0.12 + 0.5 * var(--open)); transition: opacity calc(var(--t) * 1.2) 0.1s; }
+.rift { transform-origin: 100px 0; transform: scaleX(calc(0.25 + 0.95 * var(--open))); transition: transform calc(var(--t) * 1.2) var(--ease-lux) 0.1s; }
+
+.inside {
+  position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 34px 8px 18px; color: #fff; text-shadow: 0 1px 10px rgba(2, 5, 12, 0.9);
+  background: linear-gradient(180deg, transparent, rgba(3, 6, 10, 0.62) 46%); opacity: calc(var(--open) * 2 - 0.9); transform: translateY(calc((1 - var(--open)) * 18px));
+  transition: opacity 0.5s 0.12s, transform 0.7s var(--ease-lux) 0.12s;
+}
+.inside em { font-family: var(--font-display); font-style: normal; font-size: 1.32rem; font-weight: 700; line-height: 1.1; }
+.inside small { font-size: 0.86rem; opacity: 0.86; }
+.read { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 8px 16px; border-radius: 6px; font-size: 0.92rem; font-weight: 800; color: #171003; text-shadow: none; background: var(--glow); }
+
+/* ---- D-deffat ---- */
+.leaves { position: absolute; inset: 0; display: block; perspective: 1000px; }
+.leaf { position: absolute; top: 0; width: 50%; height: 100%; display: block; overflow: hidden; transition: transform var(--t) cubic-bezier(0.3, 0.02, 0.1, 1); }
+/* Transform 3D ghir l l-bab li m-7loul: rotateY(0deg) f 10 deffat = 25 layer GPU bla fayda f kol scroll */
+.leafL { left: 0; transform-origin: 0 50%; }
+.leafR { right: 0; transform-origin: 100% 50%; }
+.door:is([data-open], [data-now], [data-mid], :hover, :focus-visible) .leafL { transform: rotateY(calc(var(--open) * 81deg)); }
+.door:is([data-open], [data-now], [data-mid], :hover, :focus-visible) .leafR { transform: rotateY(calc(var(--open) * -81deg)); }
+/* N-naqch kay-koun wa7ed 3la l-jouj deffat: s-smiya kat-t9esem mli l-bab kay-t7ell */
+.art { position: absolute; inset-block: 0; left: 0; width: 200%; display: grid; place-items: center; background-position: 50% 0; background-color: var(--wall-b); }
+.leafR .art { left: auto; right: 0; }
+.art b { position: relative; display: grid; place-items: center; width: 66%; aspect-ratio: 1; margin-top: 14%; padding-bottom: 0.62em; font-size: var(--name, 2.1rem); font-weight: 400; line-height: 1.5; color: var(--glow); isolation: isolate; }
+.art b::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--plaque);
+  clip-path: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%);
+}
+/* Dell: l-7afa d l-west, w d-deffa li kat-dour kat-dlam */
+.leaf i { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.38), transparent 22% 88%, rgba(0, 0, 0, 0.75)); }
+.leafR i { transform: scaleX(-1); }
+.leaf::after { content: ""; position: absolute; inset: 0; background: #02040a; opacity: calc(var(--open) * 0.55); transition: opacity var(--t); }
+/* 7el9a d n-n7as */
+.leaf::before { content: ""; position: absolute; z-index: 1; top: 70%; width: 15px; height: 15px; border-radius: 50%; border: 3px solid var(--glow); }
+.leafL::before { right: 7px; }
+.leafR::before { left: 7px; }
+
+.frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+.frame path { stroke: var(--glow); stroke-width: 3.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: calc(0.62 + 0.38 * var(--open)); transition: opacity 0.5s; }
+
+.spill { position: relative; display: block; height: 44px; margin: 9px -14px 0; background: linear-gradient(180deg, var(--glow), transparent); clip-path: polygon(17% 0, 83% 0, 100% 100%, 0 100%); opacity: calc(var(--open) * 0.5); transform: scaleY(calc(0.3 + 0.7 * var(--open))); transform-origin: 50% 0; transition: opacity var(--t), transform var(--t) var(--ease-lux); }
+.plate { position: relative; display: flex; flex-direction: column; gap: 2px; margin-top: -34px; }
+.plate strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.15; }
+:global(html[dir="rtl"]) .plate strong { font-family: var(--font-quran); font-size: 1.35rem; line-height: 1.7; }
+.plate span { font-size: 0.9rem; color: var(--text-muted); }
+.door[data-now] .plate span { color: var(--glow); font-weight: 700; }
+
+/* ---- Alwan dyal kol bab ---- */
+.mulk { --wall-a: #101a45; --wall-b: #070c26; --rim: rgba(168, 186, 245, 0.5); --glow: #dbe4ff; --plaque: #0a1238; }
+.yasin { --wall-a: #0c4a37; --wall-b: #04251b; --rim: rgba(143, 217, 176, 0.5); --glow: #f3e2a0; --plaque: #04281d; }
+.waqia { --wall-a: #3f1650; --wall-b: #1b0724; --rim: rgba(226, 170, 238, 0.48); --glow: #ffdcb4; --plaque: #250a30; }
+.duha { --wall-a: #9a5f17; --wall-b: #56300a; --rim: rgba(255, 224, 154, 0.6); --glow: #fff0c4; --plaque: #6b3c0c; }
+.kahf { --wall-a: #6a6358; --wall-b: #37322b; --rim: rgba(205, 192, 168, 0.4); --glow: #ffe2a0; --plaque: transparent; --t: 1.15s; --name: 3rem; }
+
+/* Al-Kahf: machi bab d l-khcheb — jbel, w jouj s-skhour li kay-t-zel9ou l l-jnab */
+.kahf .wall { border: 0; border-radius: 0; padding: 40px 26px 0; clip-path: polygon(0 100%, 3% 68%, 0 52%, 9% 30%, 16% 24%, 24% 10%, 36% 7%, 47% 0, 61% 4%, 70% 9%, 80% 15%, 87% 29%, 97% 41%, 95% 60%, 100% 78%, 100% 100%); }
+.kahf .wall::before { inset: 0; border: 0; opacity: 1; border-radius: 0; background: linear-gradient(120deg, rgba(255, 240, 210, 0.2), transparent 34%), linear-gradient(200deg, transparent 50%, rgba(0, 0, 0, 0.45)), conic-gradient(from 210deg at 30% 20%, #7a7266, #544d43 90deg, #6a6358 160deg, #433d35 250deg, #7a7266); }
+.kahf .wall::after { display: none; }
+.door.kahf .leafL.leaf.leaf { transform: translateX(calc(var(--open) * -94%)) rotate(calc(var(--open) * -2deg)); }
+.door.kahf .leafR.leaf.leaf { transform: translateX(calc(var(--open) * 94%)) rotate(calc(var(--open) * 2deg)); }
+.kahf .leaf::before { display: none; }
+.kahf .leaf::after { opacity: calc(var(--open) * 0.25); }
+.kahf .art b { color: #fff0c9; text-shadow: 0 2px 0 #1c1813, 0 -1px 0 rgba(0, 0, 0, 0.6); }
+.kahf .frame path { stroke: #1d1914; stroke-width: 5; opacity: 1; }
+.kahf .spill { margin-top: 0; }
+
+@media (hover: hover) and (min-width: 1001px) {
+  .door[data-now] { --open: 0.2; }
+  .door:is(:hover, :focus-visible) { --open: 1; }
+  .rail:has(.door:hover) .door:not(:hover) { opacity: 0.55; }
+  .door:hover .wall { transform: translateY(-4px); }
+  .door:active .wall { transform: translateY(-1px); }
+}
+
+/* ---- Tilifoun / tablette: s-saff kay-tscrolla b s-sba3, bab wa7ed f l-west ---- */
+@media (max-width: 1000px) {
+  .rail {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(60vw, 280px); gap: 16px; margin: 16px -14px 0; padding: 4px max(14px, calc(50% - min(30vw, 140px))) 6px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar { display: none; }
+  .door { scroll-snap-align: center; }
+  .wall { transform: scale(0.93); transform-origin: 50% 100%; }
+  .door[data-mid] .wall { transform: none; }
+  .door[data-mid]:not([data-open], :focus-visible) { --open: 0.2; }
+  .kahf .wall { padding-top: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .door { --t: 0.01s; } }
