@@ -9,11 +9,13 @@
 //  - N-n7as: reflets procéduraux (bla environment map), l-ghobra: kolha f l-vertex shader.
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, Euler, Group, InstancedMesh, LatheGeometry, LinearFilter, LinearSRGBColorSpace,
-  Matrix3, Matrix4, Mesh, NoBlending, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, Quaternion, RepeatWrapping, Scene, ShaderMaterial,
+  Matrix3, Matrix4, Mesh, NoBlending, OrthographicCamera, PlaneGeometry, Points, Quaternion, RepeatWrapping, Scene, ShaderMaterial,
   SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createFrameGovernor } from "./frameGovernor";
+import { WindowCamera, damp } from "./kit";
+import { FieldState, SlabLayout, createSlab } from "./formSlab";
 import { isNourHeld, onNourStill } from "./nourMood";
 import { reportSlowFrames } from "@/lib/perf";
 import { tilt } from "@/lib/motion/tilt";
@@ -181,6 +183,10 @@ export interface Fanous {
   kick: (power: number) => void;
   /** Ghalat: d-dow kay-tti w l-fanous kay-t-hezz. Dkhoul: d-dow kay-ghmer l-bit */
   signal: (s: "error" | "enter") => void;
+  /** L-formulaire 3D (formSlab) */
+  field: (i: number, s: FieldState) => void;
+  flip: (swap: () => void) => void;
+  busy: (b: boolean) => void;
   dispose: () => void;
 }
 export interface FanousOptions {
@@ -189,21 +195,29 @@ export interface FanousOptions {
   slot: HTMLElement;
   /** Fin kay-t-jer l-fanous b l-yed */
   stage: HTMLElement;
+  /** L-panneau dyal l-formulaire: `data-slab` = khana / bouton, --h = toul l-9ews */
+  panel: HTMLElement; rtl: boolean;
   onReady: () => void;
 }
 
-const damp = (c: number, t: number, l: number, dt: number) => c + (t - c) * (1 - Math.exp(-l * dt));
+/** Blasst 3onsor dakhel l-panneau (offset*: ma kat-t-tacharch b transform) */
+const boxIn = (el: HTMLElement, root: HTMLElement) => {
+  let x = 0, y = 0;
+  for (let e: HTMLElement | null = el; e && e !== root; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft + (e === el ? 0 : e.clientLeft); y += e.offsetTop + (e === el ? 0 : e.clientTop); }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+};
 
-export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, stage, onReady }: FanousOptions): Fanous | null => {
+export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, stage, panel, rtl, onReady }: FanousOptions): Fanous | null => {
   let renderer: WebGLRenderer;
-  try { renderer = new WebGLRenderer({ antialias: false, alpha: false, stencil: false, powerPreference: "high-performance" }); } catch { return null; }
+  // MSAA l l-7wafi dyal l-lou7a: PC 9wi w tilifoun (GPU "tile": kayji b-blach te9riban); PC d3if: bla
+  try { renderer = new WebGLRenderer({ antialias: !lite || coarse, alpha: false, stencil: false, powerPreference: "high-performance" }); } catch { return null; }
   renderer.outputColorSpace = LinearSRGBColorSpace; // kol shader kay-dir t-ton dyalo
   renderer.setClearColor(new Color(0x020f0a));
   const el = renderer.domElement;
   el.style.cssText = "display:block;width:100%;height:100%";
   mount.appendChild(el);
 
-  const scene = new Scene(), cam = new PerspectiveCamera(36, 1, 0.1, 60);
+  const scene = new Scene(), cam = new WindowCamera();
   const CAM_Z = 9, HALF = CAM_Z * Math.tan((18 * Math.PI) / 180);
   const bin: { dispose: () => void }[] = [];
   const keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; };
@@ -283,6 +297,16 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   dust.frustumCulled = false; dust.renderOrder = 4;
   scene.add(rays, dust);
 
+  // ---- L-formulaire ----
+  const slab = createSlab(U, PIERCED, { reduced, rtl }), mid = { x: 0, y: 0 };
+  scene.add(slab.group);
+  const measure = (now = false) => {
+    if ((slab.busy && !now) || !panel.offsetWidth) return;
+    const pick = (k: string) => [...panel.querySelectorAll<HTMLElement>(`[data-slab="${k}"]`)].map((e) => boxIn(e, panel));
+    const button = pick("button")[0], arch = parseFloat(getComputedStyle(panel).getPropertyValue("--h")) || 118;
+    if (button) slab.build({ w: panel.offsetWidth, h: panel.offsetHeight, arch, wells: pick("well"), button } satisfies SlabLayout);
+  };
+
   // ---- 9yassat ----
   let W = 1, H = 1, half = 1;
   const rest = new Vector3(), ROPE = 4.2, FLOOR = -2.72, BACK = -3.2;
@@ -290,23 +314,27 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   const dprMax = Math.max(Math.min(1, native), Math.min(native, lite ? 1.5 : 1.75, Math.sqrt(PX / Math.max(1, mount.clientWidth * mount.clientHeight))));
   const place = () => {
     // L-fanous kay-tbe3 `slot`: blassto w kobro mn l-CSS (PC: f j-jenb, tilifoun: l-fo9, RTL: l-3aks)
-    const r = slot.getBoundingClientRect(), k = (2 * HALF) / H, y = r.top + window.scrollY + r.height / 2;
-    rest.set((r.left + r.width / 2 - W / 2) * k, (H / 2 - y) * k, 0);
+    // Kolchi b nnesba l l-canvas (li kay-scrolli m3a la page) -> bla scrollY
+    const o = mount.getBoundingClientRect(), r = slot.getBoundingClientRect(), k = (2 * HALF) / H, y = r.top - o.top + r.height / 2;
+    rest.set((r.left - o.left + r.width / 2 - W / 2) * k, (H / 2 - y) * k, 0);
     U.uScale.value = Math.min(r.height * k * 0.30, r.width * k * 0.40, 1.22);
     rest.y += U.uScale.value * 0.1;
+    const p = boxIn(panel, stage);
+    mid.x = p.x + p.w / 2 - W / 2; mid.y = H / 2 - p.y - p.h / 2;
+    slab.group.position.set(mid.x * k, mid.y * k, 0); slab.group.scale.setScalar(k);
   };
   const resize = () => {
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
     renderer.setSize(W, H, false);
     el.style.width = el.style.height = "100%";
-    cam.aspect = W / H; cam.updateProjectionMatrix();
+    cam.size((2 * HALF * W) / H, 2 * HALF, CAM_Z);
     half = Math.max(1.55, ((CAM_Z - BACK) * Math.tan((18 * Math.PI) / 180) * W) / H * 0.9);
     const depth = CAM_Z + 1 - BACK, top = 5.2;
     room.scale.set(half * 2, top - FLOOR, depth); room.position.set(0, (top + FLOOR) / 2, BACK + depth / 2);
     U.uTile.value = W < 700 ? 0.72 : 0.95;
     U.uWall.value = W < 700 ? 0.62 : 1;
     U.uBox.value.set(half * 2, 6.4, 5);
-    place();
+    place(); measure();
   };
   renderer.setPixelRatio(dprMax);
   resize();
@@ -314,7 +342,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   // ---- L-7araka: bendoul (jouj zwaya) + dawran ----
   let ax = 0, az = 0, vax = 0, vaz = 0, yaw = 0.35, spin = 0.16;
   let mx = 0, my = 0, cx = 0, cy = 0, fill = 0, energy = 0, boost = 0, flick = 0, entering = false, lit = false;
-  let drag: { id: number } | null = null, lastX = 0, lastY = 0, lastT = 0, typing = false;
+  let drag: { id: number } | null = null, lastX = 0, lastY = 0, lastT = 0, typing = false, calmEye = 1, lastCss = "";
   const onMove = (e: PointerEvent) => {
     const now = performance.now(), dt = Math.max(8, now - lastT) / 1000;
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
@@ -329,6 +357,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     mx = (e.clientX / W) * 2 - 1; my = (e.clientY / H) * 2 - 1;
     // N-nsim dyal l-yed: l-curseur li kay-douz 7da l-fanous kay-dfe3o
     const k = (2 * HALF) / H, d = Math.hypot((e.clientX - W / 2) * k - rest.x, (H / 2 - e.clientY) * k - rest.y), near = Math.exp(-(d * d) / 3.2);
+    if (dt < 0.1 && !typing && Math.abs((e.clientX - W / 2) - mid.x) < panel.offsetWidth * 0.6) slab.nudge(Math.max(-40, Math.min(40, dx)) * 0.0035);
     if (dt < 0.1) { vaz += Math.max(-60, Math.min(60, dx)) * 0.0022 * (0.12 + near); vax += Math.max(-60, Math.min(60, dy)) * 0.0014 * (0.1 + near); spin += Math.max(-60, Math.min(60, dx)) * 0.006 * near; }
   };
   const onDown = (e: PointerEvent) => {
@@ -377,8 +406,12 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     U.uInv.value.setFromMatrix4(m4.makeRotationFromQuaternion(qc.copy(lantern.quaternion).invert()));
 
     cx = damp(cx, coarse ? tilt.x * 0.9 : mx, 2.6, dt); cy = damp(cy, coarse ? tilt.y * 0.6 : my, 2.6, dt);
-    cam.position.set(cx * 0.55, -cy * 0.28, CAM_Z - (entering ? Math.min(1.6, boost + energy * 0.4) : 0));
-    cam.lookAt(cx * 0.16, -cy * 0.06, 0);
+    // L-user kay-kteb: l-3in kat-hda (w l-ktaba b9at nadya)
+    calmEye = damp(calmEye, typing ? 0.25 : 1, 3, dt);
+    const ex = cx * 0.62 * calmEye, ey = -cy * 0.34 * calmEye, k = (2 * HALF) / H;
+    cam.zoom2 = damp(cam.zoom2, entering ? 0.82 : 1, 1.8, dt); cam.eye(ex, ey);
+    const css = slab.update(dt, { x: ex / k, y: ey / k, d: CAM_Z / k }, mid);
+    if (css !== lastCss) { const [o, m] = css.split("|"); panel.style.transformOrigin = o; panel.style.transform = m ?? ""; lastCss = css; }
     rays.position.copy(L); rays.quaternion.copy(cam.quaternion); rays.scale.setScalar(s * 3.6);
     cam.updateMatrixWorld();
     cam.matrixWorld.extractBasis(U.uX.value, U.uY.value, U.uZ.value);
@@ -411,8 +444,15 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     else { gov.reset(); acc = 0; raf = requestAnimationFrame(tick); }
   };
   const onResize = () => { resize(); if (reduced && lit) frame(4); };
-  const ro = new ResizeObserver(place);
-  ro.observe(slot);
+  // L-page twalet / 9saret (compte jdid, message d l-ghalat) -> l-canvas w l-7fari kay-tbe3o
+  const refit = (now = false) => { if (mount.clientWidth !== W || mount.clientHeight !== H) resize(); else place(); measure(now); };
+  const ro = new ResizeObserver(() => { refit(); if (reduced && lit) frame(4); });
+  ro.observe(slot); ro.observe(panel); ro.observe(mount);
+  // L-bouton: hover / daghet
+  const btn = panel.querySelector<HTMLElement>('[data-slab="button"]');
+  const onBtn = (e: PointerEvent) => { const s = e.type; slab.button(s === "pointerenter" ? { hover: e.pointerType === "mouse" } : s === "pointerdown" ? { press: true } : s === "pointerleave" ? { hover: false, press: false } : { press: false }); };
+  const BTN = ["pointerenter", "pointerleave", "pointerdown", "pointerup", "pointercancel"] as const;
+  BTN.forEach((n) => btn?.addEventListener(n, onBtn));
   window.addEventListener("resize", onResize);
   document.addEventListener("visibilitychange", sync);
   const offHold = onNourStill(sync);
@@ -421,15 +461,24 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   const onRestored = () => { pass(cookieMat, cookie); sync(); };
   el.addEventListener("webglcontextlost", onLost);
   el.addEventListener("webglcontextrestored", onRestored);
+  if (reduced) stage.dataset.still = "";
   frame(0); // shaders kay-t-compilaw t7t s-splash
   sync();
 
   return {
     setFill: (x) => { if (x > fill && !reduced) boost = Math.max(boost, 0.35); fill = x; if (reduced && lit) frame(4); },
     kick: (p) => { if (reduced) return; spin += (spin >= 0 ? 1 : -1) * p * 7; vaz += p * 0.35 * (Math.random() < 0.5 ? -1 : 1); boost = Math.max(boost, p * 0.25); },
-    signal: (x) => { if (reduced) return; if (x === "enter") { entering = true; boost = 0.8; } else { flick = 1; vaz += 0.9; } },
+    signal: (x) => {
+      if (x === "enter") { slab.open(); panel.dataset.gone = ""; if (!reduced) { entering = true; boost = 0.8; } return; }
+      slab.shake(); if (!reduced) { flick = 1; vaz += 0.9; }
+    },
+    field: (i, s) => { slab.field(i, s); if (reduced && lit) frame(4); },
+    flip: (swap) => slab.flip(() => { swap(); refit(true); }), // swap = flushSync: l-DOM jdid deja m-9yes
+    busy: (b) => slab.button({ busy: b, press: false }),
     dispose: () => {
-      stop(); offHold(); ro.disconnect();
+      stop(); offHold(); ro.disconnect(); slab.dispose();
+      BTN.forEach((n) => btn?.removeEventListener(n, onBtn));
+      panel.style.transform = panel.style.transformOrigin = ""; delete panel.dataset.gone;
       window.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);

@@ -22,7 +22,6 @@
 .subtitle { margin: 2px 0 20px; color: var(--text-muted); }
 
 .form { width: 100%; text-align: start; }
-.fold { overflow: hidden; }
 .field { padding-bottom: 18px; }
 .field label { display: block; margin-bottom: 7px; font-size: 0.92rem; font-weight: 600; color: var(--gold-300); }
 .well { position: relative; display: flex; align-items: center; background: rgba(1, 14, 9, 0.62); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(227, 194, 122, 0.3); transition: box-shadow 0.25s ease, background-color 0.25s ease; }
@@ -46,10 +45,26 @@
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---- L-lou7a 3D wajda (formSlab.ts): l-CSS kay-khelli ghir l-ktaba, l-inputs w l-focus ---- */
+.panel[data-solid] { animation: none; }
+.panel[data-solid]::before, .panel[data-solid] .arch { visibility: hidden; }
+.panel[data-solid] .body { border-color: transparent; box-shadow: none; }
+.panel[data-solid] .body::before { display: none; }
+.panel[data-solid] :is(.well, .well:focus-within) { background: none; box-shadow: none; border-radius: 8px; }
+.panel[data-solid] .well:focus-within { outline: 2px solid var(--gold-300); outline-offset: 7px; }
+.panel[data-solid] .well::after { display: none; }
+.panel[data-solid] .field { padding-bottom: 24px; }
+.panel[data-solid] .field label { margin-bottom: 10px; }
+.panel[data-solid] .well input:-webkit-autofill { box-shadow: none; transition: background-color 99999s; }
+.panel[data-solid] .submit { background: none; box-shadow: none; filter: none; transform: none; color: #2a1c04; text-shadow: 0 1px 0 rgba(255, 244, 214, 0.55); }
+.panel[data-solid] .submit::after { display: none; }
+.panel[data-gone] .body { opacity: 0; transition: opacity 0.22s; }
+
 @media (max-width: 860px) {
-  .stage, :global(html[dir="rtl"]) .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(160px, 27dvh, 260px) auto; align-content: start; justify-items: center; gap: 0; padding: 0 16px 84px; }
+  .stage, :global(html[dir="rtl"]) .stage { min-height: 100lvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(160px, 27svh, 260px) auto; align-content: start; justify-items: center; gap: 0; padding: 0 16px 84px; }
   .slot { width: 100%; }
   .panel { --h: 96px; max-width: 440px; }
+  .panel[data-solid] { width: calc(100% - 22px); }
   .body { padding: 0 24px 16px; }
   .verse { margin-top: -30px; font-size: 1.4rem; }
   .title { font-size: 2rem; }

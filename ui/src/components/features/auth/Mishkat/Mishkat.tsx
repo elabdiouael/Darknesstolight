@@ -8,28 +8,28 @@ import type { Fanous } from "@/lib/three/fanous";
 import { usePerf } from "@/lib/perf";
 import styles from "./Mishkat.module.css";
 
-interface MishkatProps { live: boolean; slot: React.RefObject<HTMLElement | null>; stage: React.RefObject<HTMLElement | null>; onScene: (f: Fanous | null) => void }
+interface MishkatProps { live: boolean; rtl: boolean; slot: React.RefObject<HTMLElement | null>; stage: React.RefObject<HTMLElement | null>; panel: React.RefObject<HTMLElement | null>; onScene: (f: Fanous | null) => void }
 
-export const Mishkat = ({ live, slot, stage, onScene }: MishkatProps) => {
+export const Mishkat = ({ live, rtl, slot, stage, panel, onScene }: MishkatProps) => {
   const box = useRef<HTMLDivElement>(null);
   const { tier } = usePerf();
 
   useEffect(() => {
-    const el = box.current, at = slot.current, on = stage.current;
-    if (!live || !el || !at || !on) return;
+    const el = box.current, at = slot.current, on = stage.current, form = panel.current;
+    if (!live || !el || !at || !on || !form) return;
     let gone = false, scene: Fanous | null = null;
     void import("@/lib/three/fanous").then(({ mountFanous }) => {
       if (gone) return;
       scene = mountFanous(el, {
-        lite: tier === "medium", slot: at, stage: on,
+        lite: tier === "medium", slot: at, stage: on, panel: form, rtl,
         reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         coarse: window.matchMedia("(pointer: coarse)").matches,
-        onReady: () => { el.dataset.on = ""; },
+        onReady: () => { el.dataset.on = ""; form.dataset.solid = ""; }, // l-lou7a 3D wajda -> l-fond CSS kay-ghber
       });
       onScene(scene);
     }).catch(() => undefined); // réseau: l-fanous SVG kay-b9a
-    return () => { gone = true; onScene(null); scene?.dispose(); delete el.dataset.on; };
-  }, [live, tier, slot, stage, onScene]);
+    return () => { gone = true; onScene(null); scene?.dispose(); delete el.dataset.on; delete form.dataset.solid; };
+  }, [live, tier, rtl, slot, stage, panel, onScene]);
 
   return <div ref={box} className={styles.scene} aria-hidden />;
 };

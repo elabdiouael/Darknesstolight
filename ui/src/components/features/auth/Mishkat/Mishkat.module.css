@@ -1,4 +1,5 @@
-.scene { position: fixed; inset: 0; height: 100lvh; z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
+/* Absolute (machi fixed): f tilifoun l-canvas kay-scrolli m3a l-inputs -> l-7fari dima t7thom nichan */
+.scene { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
 .scene[data-on] { opacity: 1; }
 
 /* L-fanous l-mrsoum (9bel l-3D / "Léger") */
