@@ -1,4 +1,5 @@
 .wheel { container-type: inline-size; position: relative; width: min(680px, 100%); aspect-ratio: 1; margin-inline: auto; }
+.horizon, .half { display: none; }
 .back { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .back path { fill: none; stroke: #c9a353; stroke-width: 0.22; }
 .back circle { fill: #e3c27a; }
@@ -7,6 +8,7 @@
 
 /* Kol wer9a katchedd l-morebba3 kamel, w clip-path kay-9ess chkelha -> l-lamsa 3la 9ed l-wer9a */
 .petal {
+  --cx: var(--cx-a); --cy: var(--cy-a); --ox: var(--ox-a); --oy: var(--oy-a); clip-path: var(--clip-a);
   position: absolute; inset: 0; color: var(--ivory); --fill: #0f5039; --edge: #d9b562;
   opacity: 0; transform: rotate(-26deg) scale(0.42); transition: transform 1.05s var(--ease-lux) calc(var(--i) * 42ms), opacity 0.5s calc(var(--i) * 42ms), translate 0.4s var(--ease-lux);
 }
@@ -50,3 +52,29 @@
 :global(html[data-perf="low"]) .petal { transition: none; transform: none; opacity: 1; }
 :global(html[data-perf="low"]) .back g { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .petal { transition: none; transform: none; opacity: 1; } .coreTxt { animation: none; } }
+
+/* ===== PC: nos chamsa mn l-ofo9 — l-wra9 kay-t-fre9 mn l-iser l l-imin b7al ch-chems li kat-tle3 ===== */
+@media (min-width: 1001px) {
+  .wheel { width: 100%; aspect-ratio: 200 / 106; }
+  .back { display: none; }
+  .petal { --cx: var(--cx-b); --cy: var(--cy-b); --ox: var(--ox-b); --oy: var(--oy-b); clip-path: var(--clip-b); transform-origin: 50% 96.2%; transform: rotate(var(--from)) scale(0.7); transition-delay: calc(var(--i) * 48ms), calc(var(--i) * 48ms), 0s; }
+  .petal[data-ring="out"] { --fill: #0b3f2d; }
+  .petal[data-ring="out"][data-tone="b"] { --fill: #083224; }
+  .full { display: none; }
+  .petal > .half { display: block; }
+  .petal > svg path { stroke-width: 0.75; }
+  .petal > svg path:nth-child(1) { stroke-width: 2.7; }
+  .petal > svg path:nth-child(2) { stroke-width: 2.4; }
+  .txt { width: 13cqw; gap: 3px; }
+  .txt svg { width: clamp(20px, 2.9cqw, 27px); }
+  .txt strong { font-size: clamp(0.95rem, 2.1cqw, 1.28rem); }
+  :global(html[dir="rtl"]) .txt strong { font-size: clamp(1.05rem, 2.4cqw, 1.5rem); }
+  .petal[data-ring="in"] .txt { width: 11.5cqw; }
+  /* L-west: nos dayra d dhab (ch-chems), w l-khabar fiha */
+  .core { inset: auto auto 3.8% 50%; width: 23.5%; aspect-ratio: 2; translate: -50% 0; border-radius: 999px 999px 0 0; border-bottom: 0; align-items: end; padding-bottom: 1.4cqw;
+    box-shadow: 0 0 0 0.4cqw #07291c, 0 0 0 calc(0.4cqw + 1px) #c9a353, inset 0 0 0 0.6cqw rgba(4, 25, 16, 0.4), inset 0 0 0 calc(0.6cqw + 1px) rgba(227, 194, 122, 0.45), 0 -10px 90px 10px rgba(243, 214, 140, 0.16); clip-path: inset(-120px -160px 0 -160px); }
+  .core strong { font-size: clamp(1.3rem, 2.9cqw, 1.9rem); }
+  .core small { font-size: 0.8rem; }
+  .core span > span { font-size: 0.95rem; }
+  .horizon { display: block; position: absolute; inset: auto -4% 0; height: 3.8%; background: linear-gradient(90deg, transparent, #c9a353 18% 82%, transparent) 0 0 / 100% 1.5px no-repeat, radial-gradient(50% 100% at 50% 0, rgba(243, 214, 140, 0.42), transparent); }
+}

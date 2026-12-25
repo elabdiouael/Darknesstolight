@@ -17,7 +17,8 @@
 .page > * { min-width: 0; }
 
 /* ---- Hero: s-salam f jiha, bab n-nhar f jiha ---- */
-.hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 0 24px; min-height: min(calc(100svh - 330px), 560px); margin: -10px 0 calc(clamp(68px, 8vw, 116px) * -0.62); }
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 0 24px; min-height: min(calc(100svh - 330px), 560px); margin: -10px 0 calc(clamp(68px, 8vw, 116px) * -0.62); }
+.hello, .gate { position: relative; z-index: 1; }
 .hello { display: flex; flex-direction: column; align-items: flex-start; }
 .hello h1 { display: flex; flex-direction: column; font-weight: 400; }
 /* L-khett kay-dwi mn l-imin l l-iser (b7al l-ktaba), merra wa7da */
@@ -28,7 +29,9 @@
 :global(html[dir="rtl"]) .salam { text-align: right; }
 .hero[data-lit] .salam { animation: writeSalam 2.6s cubic-bezier(0.45, 0.05, 0.2, 1) both; }
 @keyframes writeSalam { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.name { font-family: var(--font-display); font-size: clamp(1.5rem, 2.7vw, 2.3rem); line-height: 1.35; color: var(--ivory); overflow-wrap: anywhere; }
+.name { margin-top: 10px; font-family: var(--font-display); font-size: clamp(1.5rem, 2.7vw, 2.3rem); line-height: 1.35; color: var(--ivory); overflow-wrap: anywhere; }
+/* L-hero 3D wajed: l-ktaba d l-HTML kat-b9a l lecteur d'écran w l copier, l-3D kay-rsemha */
+.hero[data-live] :is(.salam, .name) { opacity: 0; animation: none; }
 .date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 18px; font-size: 1.02rem; color: var(--text-muted); }
 .date span::first-letter { text-transform: uppercase; }
 .date span + span { padding-inline-start: 14px; border-inline-start: 1px solid var(--gold-600); }
@@ -36,7 +39,6 @@
 .ctas > * { font-size: 1.1rem; letter-spacing: 0; }
 .gate { justify-self: center; }
 
-.foot { width: min(100%, 460px); margin-inline: auto; }
 
 @media (max-width: 860px) {
   .page { gap: 58px; }

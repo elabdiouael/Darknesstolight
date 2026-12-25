@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { bandOfDay } from "@/lib/bandAyat";
 import { getSurah, toArabicDigits } from "@/lib/quran";
 import { quranHref, setQuranGoto } from "@/lib/quranGoto";
+import { useRug } from "@/lib/useRug";
 import { DAY } from "../useDayTimes";
 import styles from "./AyatBand.module.css";
 
@@ -39,22 +40,7 @@ export const AyatBand = ({ now }: { now: number }) => {
     return () => io.disconnect();
   }, []);
 
-  // L-bsat "Made by" (fixed, l-ta7t) ma kay-tghettach nass l-ayat: mli l-7zam kay-wsel l blasstho, l-bsat kay-ghber
-  useEffect(() => {
-    const el = band.current;
-    if (!el) return;
-    const veil = (on: boolean) => document.querySelector("[data-flying-banner]")?.toggleAttribute("data-veil", on);
-    let io: IntersectionObserver | undefined;
-    const watch = () => {
-      io?.disconnect();
-      const [foot, tall] = window.innerWidth <= 900 ? [76, 44] : [20, 64];
-      io = new IntersectionObserver(([e]) => veil(e.isIntersecting), { rootMargin: `-${Math.max(0, window.innerHeight - foot - tall)}px 0px -${foot}px 0px` });
-      io.observe(el);
-    };
-    watch();
-    window.addEventListener("resize", watch);
-    return () => { io?.disconnect(); window.removeEventListener("resize", watch); veil(false); };
-  }, []);
+  useRug(band);
 
   return (
     <section ref={band} className={styles.band} aria-label={t("home.band")} data-reveal-off>

@@ -2,13 +2,14 @@
 
 // Bab n-nhar: l-9ews howa t-tri9 dyal ch-chems — Fajr f l-qa3ida l-loula, Dhuhr 9rib l-ras, Isha f l-qa3ida t-tanya.
 // Lil: l-9mar kay-rje3 3la l-3tba mn Isha l Fajr. L-bab kay-t7ell mli s-splash kay-sali.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CloudSun, Moon, MoonStar, Sun, Sunrise, Sunset } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { ARCH, alongArch, archUntil } from "@/lib/arches";
 import { PRAYERS, PrayerId } from "@/lib/prayerTimes";
+import type { HeroState, Phase } from "@/lib/three/hero";
 import { useUncovered } from "@/lib/useUncovered";
 import { DAY, DayTimes } from "../useDayTimes";
 import styles from "./DayGate.module.css";
@@ -25,7 +26,9 @@ const Countdown = ({ to }: { to: number }) => {
   return <span className={styles.count} dir="ltr" aria-label={text}>{[...text].map((c, i) => <i key={i} data-sep={c === ":" || undefined} aria-hidden>{c}</i>)}</span>;
 };
 
-export const DayGate = ({ day }: { day: DayTimes }) => {
+/** `arch`: blasst l-bab l l-3D (lib/three/hero.ts) li kay-rsem l-9ews, d-deffat w s-sma; l-ktaba w l-aw9at kay-b9aw hna. */
+interface GateProps { day: DayTimes; arch: React.Ref<HTMLSpanElement>; onState: (s: HeroState) => void; onHover: (on: boolean) => void }
+export const DayGate = ({ day, arch, onState, onHover }: GateProps) => {
   const { t, dir } = useI18n();
   const open = useUncovered();
   const { now, times, next, fmt } = day;
@@ -47,13 +50,29 @@ export const DayGate = ({ day }: { day: DayTimes }) => {
     }
   }
   const sunrise = times.sunrise?.getTime() ?? 0, maghrib = times.maghrib?.getTime() ?? 0;
-  const phase = !isDay || now > maghrib + 35 * 60_000 ? "night" : now < sunrise + 40 * 60_000 ? "dawn" : now > maghrib - 50 * 60_000 ? "dusk" : "day";
+  const phase: Phase = !isDay || now > maghrib + 35 * 60_000 ? "night" : now < sunrise + 40 * 60_000 ? "dawn" : now > maghrib - 50 * 60_000 ? "dusk" : "day";
   const NextIcon = next ? ICONS[next.id] : Moon;
+
+  // Kol sala f west ch-chrit m-zelle9 (barra l-9ews b 16/304 dyal l-3ard)
+  const stops = !known ? [] : PRAYERS.flatMap((id) => {
+    const ms = times[id]?.getTime();
+    if (ms == null) return [];
+    const [x, y] = at(ms), f = frac(ms), a = alongArch("gate", Math.max(0, f - 0.012), RATIO), b = alongArch("gate", Math.min(1, f + 0.012), RATIO);
+    let nx = (b[1] - a[1]) / RATIO, ny = -(b[0] - a[0]); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; // barra
+    if (id === "dhuhr" && Math.abs(x - 0.5) < 0.02) { nx = 0; ny = -1; }
+    const off = 0.053, state = next?.id === id && next.at === ms ? "next" as const : ms <= now ? "past" as const : "later" as const;
+    return [{ id, ms, state, side: Math.abs(x - 0.5) < 0.2 ? "top" : x < 0.5 ? "left" : "right", at: [x + (dir === "rtl" ? -nx : nx) * off, y + ny * off * RATIO] as const }];
+  });
+  // L-7ala l l-3D: kat-t-sifet ghir mli kat-tbeddel b s-se7
+  const done = isDay ? frac(now) : 0, key = JSON.stringify([phase, here, done, dir, stops]);
+  const state = useMemo<HeroState>(() => { const [p, h, d, r, s] = JSON.parse(key); return { phase: p, here: h, done: d, rtl: r === "rtl", stops: s }; }, [key]);
+  useEffect(() => { onState(state); }, [state, onState]);
 
   return (
     <Link href="/salat" className={styles.gate} data-open={open || undefined} data-phase={phase}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") onHover(true); }} onPointerLeave={() => onHover(false)}
       aria-label={next ? `${t("salat.next")} : ${t(`salat.p.${next.id}` as DictKey)}, ${fmt(next.at)}` : t("nav.salat")}>
-      <span className={styles.arch} style={{ aspectRatio: RATIO }}>
+      <span ref={arch} className={styles.arch} style={{ aspectRatio: RATIO }}>
         <span className={styles.sky} style={{ clipPath: ARCH.gate.clip }}>
           <span className={styles.orb} style={{ left: `${here[0] * 100}%`, top: `${here[1] * 100}%` }} />
           {/* Mdina: som3a mrebb3a (maghribiya), 9bab w nkhel */}
@@ -79,14 +98,10 @@ export const DayGate = ({ day }: { day: DayTimes }) => {
             transform={dir === "rtl" ? "matrix(-1 0 0 1 100 0)" : undefined} />}
         </svg>
 
-        {known && PRAYERS.map((id) => {
-          const ms = times[id]?.getTime();
-          if (ms == null) return null;
-          const [x, y] = at(ms), Icon = ICONS[id];
-          const side = Math.abs(x - 0.5) < 0.2 ? "top" : x < 0.5 ? "left" : "right";
+        {stops.map(({ id, ms, state: s, side, at: [x, y] }) => {
+          const Icon = ICONS[id];
           return (
-            <span key={id} className={styles.stop} data-side={side} data-state={next?.id === id && next.at === ms ? "next" : ms <= now ? "past" : "later"}
-              style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
+            <span key={id} className={styles.stop} data-side={side} data-state={s} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
               <i><Icon size={14} aria-hidden /></i>
               <span><b>{t(`salat.p.${id}` as DictKey)}</b><small>{fmt(ms)}</small></span>
             </span>

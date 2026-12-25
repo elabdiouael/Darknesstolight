@@ -1,0 +1,14 @@
+/* PC: ch-chamsa (3rida) + lou7a d l-qualité wa9fa, bjouj 3la nefs l-ofo9. Tilifoun: wa7da t7t l-khra. */
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 344px); align-items: end; gap: clamp(28px, 3.4vw, 52px); }
+.quality { min-width: 0; padding: 22px 20px 18px; border: 1px solid var(--line); border-radius: 180px 180px 12px 12px; background: var(--lacquer); box-shadow: var(--bezel); }
+.quality h3 { font-weight: 400; }
+/* L-9ous d l-fo9: l-3onwan w l-fps f l-west */
+.panel > div:first-child { flex-direction: column; align-items: center; gap: 2px; padding: 26px 0 10px; }
+.panel > div:first-child h3 { font-size: 1.6rem; line-height: 1.25; }
+
+@media (max-width: 1000px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .quality { width: min(100%, 520px); margin-inline: auto; padding: 18px 16px 14px; border-radius: 12px; }
+  .panel > div:first-child { flex-direction: row; justify-content: space-between; align-items: baseline; padding: 0 4px 4px; }
+  .panel > div:first-child h3 { font-size: 1.35rem; }
+}

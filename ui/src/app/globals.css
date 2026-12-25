@@ -1,3 +1,8 @@
+/* L-faragh (espace) dyal Aref Ruqaa ghir 0.146em -> l-kelmat kay-lts9ou ("Sourates dujour"). N-khdo l-faragh mn Amiri (0.29em):
+   nefs smiyt l-font, unicode-range ghir U+0020 -> kay-khdem f ga3 l-blayes bla ma n-9isso 7ta CSS akhor. */
+@font-face { font-family: "Aref Ruqaa"; font-style: normal; font-weight: 400; font-display: swap; src: url("@fontsource/amiri/files/amiri-latin-400-normal.woff2") format("woff2"); unicode-range: U+0020; }
+@font-face { font-family: "Aref Ruqaa"; font-style: normal; font-weight: 700; font-display: swap; src: url("@fontsource/amiri/files/amiri-latin-400-normal.woff2") format("woff2"); unicode-range: U+0020; }
+
 /* ============ From Darknesses to Light — Design system "Nour" ============ */
 :root {
   /* Fonds: vert nuit profond */

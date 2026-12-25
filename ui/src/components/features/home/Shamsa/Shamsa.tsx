@@ -1,7 +1,9 @@
 "use client";
 
-// Accès rapide = "chamsa": l-khatem l-mchemmes li kay-fte7 l-makhtoutat d l-mushaf. 12 wer9a = 12 bab dyal l-app,
-// w l-west kay-goul fin l-curseur (wla s-salat l-jaya mli ma kayn 7ta wer9a me7loula).
+// Accès rapide = "chamsa" (l-khatem l-mchemmes li kay-fte7 l-makhtoutat d l-mushaf). 12 wer9a = 12 bab dyal l-app.
+//  - Tilifoun: chamsa kamla (dayra), kol wer9a 7ed s-sba3.
+//  - PC: nos chamsa kat-tle3 mn l-ofo9 b jouj toubaq: 5 l-mouhimmin l-dakhel, 7 l-barra (3rida b7al l-écran).
+// Nefs l-liens l-jouj: l-CSS kay-khtar l-handasa (--a / --b), bla JS w bla HTML m-3awed.
 // Kol wer9a = <a> f blasstha b clip-path (l-lamsa kat-7ess b chkel l-wer9a nichan), l-ktaba dima wa9fa.
 import React, { useRef, useState } from "react";
 import Link from "next/link";
@@ -14,7 +16,7 @@ import { nafilaKey, useNawafilLog } from "@/lib/nawafilStore";
 import { qiblaBearing } from "@/lib/prayerTimes";
 import { PROPHETS } from "@/lib/qissas";
 import { toPrayerInput, useSalatSettings } from "@/lib/salatStore";
-import { SectionHead } from "../SectionHead/SectionHead";
+import { useRug } from "@/lib/useRug";
 import { DayTimes } from "../useDayTimes";
 import { HomeData } from "../useHomeData";
 import { useSeen } from "../useSeen";
@@ -28,27 +30,34 @@ const spin = ([x, y]: Pt, deg: number): Pt => {
   return [50 + x * Math.cos(a) - y * Math.sin(a), 50 + x * Math.sin(a) + y * Math.cos(a)];
 };
 const f = (n: number) => +n.toFixed(2);
-/** Nos wer9a: mn l-9a3ida (7da l-west) l r-ras — ka-twse3 m3a z-zawya, w kat-sali b ras m-dbbeb (ogee) */
-const HALF: Pt[] = (() => {
-  const w = (r: number) => r * Math.tan((STEP / 2) * (Math.PI / 180)) - 0.42;
-  const side: Pt[] = [[w(18.2), -18.2], [w(36), -36]];
-  const c: Pt[] = [[w(36), -36], [w(36) + 0.9, -41.4], [3.1, -42.6], [0, -48.2]];
+/** Wer9a: mn r0 l r1, b l-3ard dyal `step` daraja, w ras m-dbbeb (ogee) */
+const petal = (r0: number, r1: number, step: number, gap: number): Pt[] => {
+  const w = (r: number) => r * Math.tan(((step / 2) * Math.PI) / 180) - gap, neck = r1 - (r1 - r0) * 0.4;
+  const c: Pt[] = [[w(neck), -neck], [w(neck) + 1.2, -(neck + (r1 - neck) * 0.44)], [w(neck) * 0.34, -(neck + (r1 - neck) * 0.54)], [0, -r1]];
   const curve = Array.from({ length: 12 }, (_, i): Pt => {
     const t = (i + 1) / 12, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
     return [c.reduce((s, p, j) => s + p[0] * k[j], 0), c.reduce((s, p, j) => s + p[1] * k[j], 0)];
   });
-  return [...side, ...curve];
-})();
-const PETAL: Pt[] = [...HALF, ...HALF.slice(0, -1).reverse().map(([x, y]): Pt => [-x, y])];
-const PETALS = Array.from({ length: N }, (_, i) => {
-  const deg = i * STEP, pts = PETAL.map((p) => spin(p, deg));
-  const [cx, cy] = spin([0, -33.9], deg), [ox, oy] = spin([0, -1], deg);
+  const half: Pt[] = [[w(r0), -r0], [w(neck), -neck], ...curve];
+  return [...half, ...half.slice(0, -1).reverse().map(([x, y]): Pt => [-x, y])];
+};
+/** Kat-7ett l-wer9a f zawya, f morebba3 (box) w l-west dyalo */
+const place = (pts: Pt[], deg: number, mid: number, [cx, cy]: Pt, [bw, bh]: Pt) => {
+  const at = (p: Pt): Pt => { const [x, y] = spin(p, deg); return [x - 50 + cx, y - 50 + cy]; };
+  const all = pts.map(at), [tx, ty] = at([0, -mid]), [ox, oy] = spin([0, -1], deg);
   return {
-    deg, cx: f(cx), cy: f(cy), ox: f(ox - 50), oy: f(oy - 50),
-    clip: `polygon(${pts.map(([x, y]) => `${f(x)}% ${f(y)}%`).join(",")})`,
-    d: `M${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}Z`,
+    deg, cx: f((tx / bw) * 100), cy: f((ty / bh) * 100), ox: f(((ox - 50) / bw) * 100), oy: f(((oy - 50) / bh) * 100),
+    clip: `polygon(${all.map(([x, y]) => `${f((x / bw) * 100)}% ${f((y / bh) * 100)}%`).join(",")})`,
+    d: `M${all.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}Z`,
   };
-});
+};
+const FULL = Array.from({ length: N }, (_, i) => place(petal(18.2, 48.2, STEP, 0.42), i * STEP, 33.9, [50, 50], [100, 100]));
+/** PC: 200 x 106, l-west (100, 102). 0-4 = l-dakhel, 5-11 = l-barra */
+const HALF_BOX: Pt = [200, 106];
+const HALF = [
+  ...Array.from({ length: 5 }, (_, i) => place(petal(25.5, 60, 36, 0.55), -72 + i * 36, 43.5, [100, 102], HALF_BOX)),
+  ...Array.from({ length: 7 }, (_, i) => place(petal(60.5, 98, 180 / 7, 0.55), -90 + (180 / 7) * (i + 0.5), 77.5, [100, 102], HALF_BOX)),
+];
 /** Bin kol jouj wra9: khett rqi9 b 7ebba f r-ras (b7al chou3a3 ch-chamsa l-7a9i9iya) */
 const RAYS = Array.from({ length: N }, (_, i) => {
   const deg = (i + 0.5) * STEP;
@@ -64,15 +73,16 @@ export const Shamsa = ({ day, data }: { day: DayTimes; data: HomeData }) => {
   const place = toPrayerInput(settings);
   const { next } = day;
   const { rakat } = useNawafilLog();
+  useRug(wheel);
 
   const items: { href: string; icon: React.ElementType; title: string; stat: string; ar?: boolean }[] = [
-    { href: "/quran", icon: BookOpenText, title: t("nav.quran"), stat: t("home.nav.surahs", { n: 114 }) },
     { href: "/khatma", icon: BookOpen, title: t("nav.short.khatmas"), stat: data.khatma ? `${Math.floor(data.progress)} %` : t("home.stat.none") },
-    { href: "/hifd", icon: Brain, title: t("nav.hifd"), stat: t("home.nav.due", { n: data.due }) },
+    { href: "/quran", icon: BookOpenText, title: t("nav.quran"), stat: t("home.nav.surahs", { n: 114 }) },
     { href: "/salat", icon: Clock, title: t("nav.salat"), stat: next ? `${t(`salat.p.${next.id}` as DictKey)} ${day.fmt(next.at)}` : "—" },
+    { href: "/adhkar", icon: HandHeart, title: t("nav.adhkar"), stat: t("home.nav.dhikr", { n: data.dhikr }) },
+    { href: "/hifd", icon: Brain, title: t("nav.hifd"), stat: t("home.nav.due", { n: data.due }) },
     { href: "/salat#qibla", icon: Compass, title: t("salat.qibla"), stat: `${Math.round(qiblaBearing(place.lat, place.lng))}°` },
     { href: "/nawafil", icon: MoonStar, title: t("nav.nawafil"), stat: t("home.nav.rakat", { n: rakat(nafilaKey(day)) }) },
-    { href: "/adhkar", icon: HandHeart, title: t("nav.adhkar"), stat: t("home.nav.dhikr", { n: data.dhikr }) },
     { href: "/adhkar#misbaha", icon: CircleDotDashed, title: t("adhkar.misbaha"), stat: t("home.nav.count") },
     { href: "/dua", icon: HeartHandshake, title: t("nav.dua"), stat: t("home.nav.duas", { n: DUAS.length }) },
     { href: "/asma", icon: Sparkle, title: t("nav.asma"), stat: nameOfDay(new Date(day.now)).ar, ar: true },
@@ -82,21 +92,20 @@ export const Shamsa = ({ day, data }: { day: DayTimes; data: HomeData }) => {
   const active = on === null ? null : items[on];
 
   return (
-    <section>
-      <SectionHead title={t("home.nav.title")} />
       <div className={styles.wheel} ref={wheel} data-seen={seen || undefined} data-reveal-off>
         <svg className={styles.back} viewBox="0 0 100 100" aria-hidden>
           {RAYS.map(({ a, b, c }, i) => <g key={i}><path d={`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`} /><circle cx={f(c[0])} cy={f(c[1])} r="0.62" /></g>)}
         </svg>
         <nav aria-label={t("home.nav.title")}>
           {items.map((x, i) => {
-            // RTL: t-tartib kay-dour 3aks l-3a9areb
-            const p = PETALS[dir === "rtl" ? (N - i) % N : i];
+            // RTL: t-tartib kay-dour 3aks l-3a9areb (PC: l-mraya f kol tab9a)
+            const rtl = dir === "rtl", p = FULL[rtl ? (N - i) % N : i], h = HALF[!rtl ? i : i < 5 ? 4 - i : 16 - i];
             return (
-              <Link key={x.href} href={x.href} className={styles.petal} data-tone={i % 2 ? "b" : "a"}
+              <Link key={x.href} href={x.href} className={styles.petal} data-tone={i % 2 ? "b" : "a"} data-ring={i < 5 ? "in" : "out"}
                 onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(i); }} onPointerLeave={() => setOn(null)} onFocus={() => setOn(i)} onBlur={() => setOn(null)}
-                style={{ clipPath: p.clip, "--i": i, "--ox": `${p.ox}%`, "--oy": `${p.oy}%`, "--cx": `${p.cx}%`, "--cy": `${p.cy}%` } as React.CSSProperties}>
-                <svg viewBox="0 0 100 100" aria-hidden><path d={p.d} /><path d={p.d} /><path d={p.d} /></svg>
+                style={{ "--i": i, "--clip-a": p.clip, "--clip-b": h.clip, "--ox-a": `${p.ox}%`, "--oy-a": `${p.oy}%`, "--cx-a": `${p.cx}%`, "--cy-a": `${p.cy}%`, "--ox-b": `${h.ox}%`, "--oy-b": `${h.oy}%`, "--cx-b": `${h.cx}%`, "--cy-b": `${h.cy}%`, "--from": `${-96 - h.deg}deg` } as React.CSSProperties}>
+                <svg className={styles.full} viewBox="0 0 100 100" aria-hidden><path d={p.d} /><path d={p.d} /><path d={p.d} /></svg>
+                <svg className={styles.half} viewBox="0 0 200 106" aria-hidden><path d={h.d} /><path d={h.d} /><path d={h.d} /></svg>
                 <span className={styles.txt}>
                   <x.icon aria-hidden />
                   <strong>{x.title}</strong>
@@ -113,7 +122,7 @@ export const Shamsa = ({ day, data }: { day: DayTimes; data: HomeData }) => {
             <span className={active?.ar ? "quran-text" : undefined}>{active ? active.stat : next ? day.fmt(next.at) : ""}</span>
           </span>
         </div>
+        <span className={styles.horizon} aria-hidden />
       </div>
-    </section>
   );
 };
