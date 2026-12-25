@@ -349,7 +349,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   let t = 0;
   const q = new Quaternion(), qy = new Quaternion(), qc = new Quaternion(), Y = new Vector3(0, 1, 0), tmp = new Vector3(), L = U.uL.value;
   const frame = (dt: number) => {
-    t += dt;
+    if (!reduced) t += dt;
     const d = Math.min(dt, 0.05);
     // Bendoul: g / l -> ~0.45 Hz, khemda 9lila. Nsim khfif dima.
     if (!reduced) {
@@ -393,7 +393,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: coarse ? Math.min(dprMax, 1.25) : undefined, memoKey: "ltd.gov.fanous",
     setDpr: (x) => { renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
   });
-  let raf = 0, acc = 0, still: ReturnType<typeof setInterval> | undefined;
+  let raf = 0, acc = 0;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     acc += gov.tick(now);
@@ -402,15 +402,15 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     const dt = acc; acc = 0;
     frame(dt);
   };
-  const stop = () => { cancelAnimationFrame(raf); raf = 0; clearInterval(still); };
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const sync = () => {
     stop();
     if (document.hidden || isNourHeld()) return; // t7t s-splash: 0 GPU
     if (!lit) { lit = true; onReady(); }
-    if (reduced) { frame(2); still = setInterval(() => frame(2), 700); }
+    if (reduced) frame(4); // tswira tabta: kat-t-3awd ghir mli l-formulaire kay-tbeddel
     else { gov.reset(); acc = 0; raf = requestAnimationFrame(tick); }
   };
-  const onResize = () => { resize(); if (reduced) frame(0); };
+  const onResize = () => { resize(); if (reduced && lit) frame(4); };
   const ro = new ResizeObserver(place);
   ro.observe(slot);
   window.addEventListener("resize", onResize);
@@ -425,9 +425,9 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   sync();
 
   return {
-    setFill: (x) => { if (x > fill) boost = Math.max(boost, 0.35); fill = x; },
+    setFill: (x) => { if (x > fill && !reduced) boost = Math.max(boost, 0.35); fill = x; if (reduced && lit) frame(4); },
     kick: (p) => { if (reduced) return; spin += (spin >= 0 ? 1 : -1) * p * 7; vaz += p * 0.35 * (Math.random() < 0.5 ? -1 : 1); boost = Math.max(boost, p * 0.25); },
-    signal: (x) => { if (x === "enter") { entering = true; boost = 0.8; } else { flick = 1; vaz += reduced ? 0 : 0.9; } },
+    signal: (x) => { if (reduced) return; if (x === "enter") { entering = true; boost = 0.8; } else { flick = 1; vaz += 0.9; } },
     dispose: () => {
       stop(); offHold(); ro.disconnect();
       window.removeEventListener("pointermove", onMove);

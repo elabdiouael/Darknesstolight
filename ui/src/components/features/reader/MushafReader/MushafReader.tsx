@@ -1375,7 +1375,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
 
             <motion.div
               className={styles.tiltShell}
-              style={effectiveTilt ? { rotateX: tiltX, rotateY: tiltY, transformPerspective: 2200 } : undefined}
+              style={effectiveTilt ? { rotateX: tiltX, rotateY: tiltY } : undefined}
             >
               <AnimatePresence mode="wait" custom={dir}>
                 <motion.article
@@ -1387,7 +1387,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
                   animate="center"
                   exit="exit"
                   onPanEnd={onPanEnd}
-                  style={{ transformPerspective: 2200, touchAction: "pan-y" }}
+                  style={{ touchAction: "pan-y" }}
                 >
                   <span className={styles.curlShade} aria-hidden />
                   {leaves.length === 2 ? (

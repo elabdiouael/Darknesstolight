@@ -3,7 +3,7 @@
 :global(html[dir="rtl"]) .stage { padding: 32px max(24px, 3vw) 40px max(24px, 8vw); }
 .stage[data-grab] { cursor: grabbing; }
 .slot { align-self: stretch; min-height: 0; }
-.slot[data-flat] { display: grid; place-items: center; background: radial-gradient(46% 46% at 50% 50%, rgba(255, 196, 102, 0.2), transparent); }
+.slot[data-flat] { display: grid; grid-template-rows: 100%; place-items: center; background: radial-gradient(46% 46% at 50% 50%, rgba(255, 196, 102, 0.2), transparent); }
 .lang { position: absolute; z-index: 2; inset-block-start: max(20px, env(safe-area-inset-top)); inset-inline-end: 24px; }
 
 .panel { --h: 118px; position: relative; z-index: 1; width: 100%; cursor: auto; animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }

@@ -121,6 +121,8 @@
    STAGE + THÈMES (émeraude / parchemin / sépia / nuit)
    ================================================================ */
 .stage {
+  /* L-perspective hna ghir. 9bel: 3 mra (hna + tiltShell + page) f 3onsorin preserve-3d dakhel ba3d -> WebKit (Safari) kay-rsem
+     l-page ba3ida 3la blasst-ha (~135 px), wakha l-layout s7i7 */
   perspective: 2200px;
   --paper-1: rgba(10, 34, 25, 0.9);
   --paper-2: rgba(4, 14, 10, 0.94);

@@ -133,7 +133,7 @@ void main() {
   mediump vec3 gold = mix(vec3(0.95, 0.70, 0.30), uKey, 0.45);
   mediump vec3 wall = vec3(0.008, 0.088, 0.060) + sky * 0.12;
 #ifdef ALIVE
-  const float INL = 0.22;
+  const float INL = 0.18;
 #else
   const float INL = 0.42;
 #endif
@@ -187,7 +187,11 @@ void main() {
   mediump float lum = dot(col, vec3(0.30, 0.56, 0.14)), cap = 0.19 + 0.16 * smoothstep(0.72, 1.15, lamp);
   col = mix(col, col * (cap / max(lum, cap)), hole);
 #endif
+#ifdef ALIVE
+  col += gold * (petal * 0.28 * (1.0 - 0.45 * uCalm));
+#else
   col += gold * (petal * 0.42 * (1.0 - 0.45 * uCalm));
+#endif
   col += (h21(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -345,7 +349,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
   measure();
   const measureId = window.setInterval(() => { if (!document.hidden) measure(); }, 500);
   const onResize = () => { resize(); if (reduced) frame(0); };
-  if (!preview) {
+  if (!preview && !reduced) {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -385,8 +389,8 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
         if (dt > 0 && Math.hypot(dx, dy) < 260) { h.vx = damp(h.vx, dx / dt, 8, dt); h.vy = damp(h.vy, dy / dt, 8, dt); } else h.vx = h.vy = 0;
         h.x = x; h.y = y; h.z = damp(h.z, power * k, 3, dt); h.r = r;
       };
-      roam(hands[1], Math.sin(walk + 0.7 * Math.sin(t * 0.19)) * W * 0.42 + tx, Math.sin(walk * 0.71 + 1.1) * H * 0.42 + drag + ty, 0.86 + 0.12 * Math.sin(t * 1.7), reach);
-      roam(hands[2], Math.sin(walk * 0.58 + 2.6) * W * 0.46 - tx * 0.6, Math.sin(walk * 0.83 + 4.2) * H * 0.45 + drag * 0.6 - ty * 0.6, 0.62, reach * 0.74);
+      roam(hands[1], Math.sin(walk + 0.7 * Math.sin(t * 0.19)) * W * 0.42 + tx, Math.sin(walk * 0.71 + 1.1) * H * 0.42 + drag + ty, 0.62 + 0.1 * Math.sin(t * 1.7), reach); // khfaf: l-wad7 houwa li t7t s-sba3
+      roam(hands[2], Math.sin(walk * 0.58 + 2.6) * W * 0.46 - tx * 0.6, Math.sin(walk * 0.83 + 4.2) * H * 0.45 + drag * 0.6 - ty * 0.6, 0.46, reach * 0.74);
       // Mouja mn 3end l-fanous: kol 5-8 tawani, bla ma 7ed y-lmes
       wave -= dt;
       if (wave <= 0) {
@@ -503,8 +507,8 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
   };
   let still: ReturnType<typeof setInterval> | undefined;
   const start = () => {
-    // prefers-reduced-motion: mchhed tabt, kay-t3awd ghir m3a s-scroll / l-mood
-    if (reduced) { frame(1); still = setInterval(() => { if (!document.hidden) frame(1); }, 600); }
+    // prefers-reduced-motion: tswira tabta. Kat-t-3awd ghir mli page kat-tleb "calm" (9bel: frame kol 600 ms = l-7it kay-n9ez)
+    if (reduced) { frame(0); frame(2); still = setInterval(() => { if (!document.hidden && Math.abs(calm - (getNourMood().calm ? 1 : 0)) > 0.02) frame(2); }, 600); }
     else { gov.reset(); acc = 0; partT = 1; raf = requestAnimationFrame(tick); }
   };
   const stop = () => { cancelAnimationFrame(raf); clearInterval(still); };

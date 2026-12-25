@@ -3,6 +3,8 @@
 //    (f 144 Hz+ frame mn jouj). 9bel: plafond tabt (1/75 s wla 1/90 s) = 45 fps f 90 Hz w 60 f 120 Hz.
 //  - Kol nos tanya: ila bzaf dyal frames dyal l-page t-ta2khrou -> n9es r-résolution (pixels = l-ghla f tilifoun);
 //    ila kolchi mzyan 3 t-tawani -> zid. Ila z-ziyada fchlat, kay-tsenna ktar 9bel ma y-3awd (backoff).
+//  - 9bel ma n-n9so: wach l-écran nnit li tte9al? iPhone f "Mode économie d'énergie" (w Safari mli y-skhen) kay-dir rAF = 30 fps
+//    wakha l-GPU mrta7. Kan-khelliw ~10 frames bla rasm: ila l-iqa3 b9a bti2 -> l-écran 30 Hz, machi 7na (0 tan9iss).
 //  - Akhir 7al (a9all résolution w mazal t9il): frame mn jouj (`allowHalf`), mn ba3d `onSlow` (ex: hbet l-niveau).
 
 const STEP = 0.125;
@@ -73,6 +75,8 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
   let warm = 0, winT = 0, winN = 0, late = 0, okT = 0, cool = 0, backoff = 4;
 
   let bootT = 0;
+  // Chouf l-iqa3 dyal l-écran bla rasm: ch7al b9a mn frame, l-intervalles, w imta n-9edrou n-3awdou
+  let bare = 0, bareLog: number[] = [], bareAgain = 0;
   const apply = (v: number) => { dpr = v; stableT = 0; setDpr(v); };
 
   /** Kol rAF: kay-rejje3 dt (s) ila khass had l-frame t-t-rendra, wla 0 */
@@ -81,6 +85,16 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
     last = now;
     if (raw <= 0) return 0;
     if (!synced && sharedVsync) { synced = true; vsync = Math.min(vsync, sharedVsync); }
+    if (bare > 0) {
+      if (raw < 0.25) bareLog.push(raw);
+      if (--bare > 0) return 0;
+      bareLog.sort((a, b) => a - b);
+      const beat = bareLog[bareLog.length >> 1] ?? vsync;
+      if (beat > vsync * 1.45) { vsync = sharedVsync = beat; half = 0; } // l-écran bti2: hada houwa l-iqa3 jdid
+      winT = 0; winN = 0; late = 0; acc = 0;
+      return 0;
+    }
+    bareAgain -= raw;
     // Ch7al mn vsync bin jouj rendus: 1 f 60 / 90 / 120 Hz (Max), 2 f 144 Hz+, 2-4 f Équilibré (30 fps)
     const base = Math.max(1, Math.ceil(1 / (vsync * maxFps) - 0.15));
     // "Frame mn jouj" ghir f 60-120 Hz: f 144 Hz+ (wla 30 fps) deja kan-rendriw frame mn jouj
@@ -109,6 +123,7 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
     // R-résolution tabta 4 s -> n-sejjlouha (l-bdya j-jaya mn hna)
     if (stableT >= 4 && Math.abs(saved - dpr) > 1e-3) { saved = dpr; writeMemo(memoKey, dpr); }
     const boot = bootT < 10;
+    if (ratio > 0.25 && bareAgain <= 0) { bare = 10; bareLog = []; bareAgain = 12; return dt; }
     if (ratio > 0.25) {
       okT = 0;
       cool = backoff;
@@ -130,7 +145,7 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
   };
 
   /** Mli l-boucle kat-bda / kat-rje3 (onglet, overlay...): bla dt kbir w bla mi9yas dyal l-démarrage */
-  const reset = (now = performance.now()) => { last = now; acc = 0; warm = 0; winT = 0; winN = 0; late = 0; };
+  const reset = (now = performance.now()) => { last = now; acc = 0; bare = 0; warm = 0; winT = 0; winN = 0; late = 0; };
 
   return { tick, reset, get dpr() { return dpr; } };
 };
