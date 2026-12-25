@@ -1,0 +1,39 @@
+/* --h = toul l-7zam. L-7wachi (l-fo9 w t-ta7t): saff dyal mo3ayyanat menssoujin bin jouj khyout d dhab */
+.band {
+  --h: 128px; --hem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cg fill='none' stroke='%23c9a353' stroke-width='1'%3E%3Cpath d='M0 .5h28M0 13.5h28'/%3E%3Cpath d='M0 7l7-4.5L14 7l7-4.5L28 7l-7 4.5L14 7l-7 4.5z'/%3E%3C/g%3E%3Cpath d='M7 5.2L9.6 7 7 8.8 4.4 7zM21 5.2L23.6 7 21 8.8 18.4 7z' fill='%23e3c27a'/%3E%3C/svg%3E");
+  position: relative; width: 100vw; margin-inline: calc(50% - 50vw); height: var(--h); overflow: hidden; direction: rtl;
+  background: var(--hem) 0 6px / 28px 14px repeat-x, var(--hem) 0 calc(100% - 6px) / 28px 14px repeat-x, linear-gradient(180deg, #0a3c2b, #0f5540 48%, #083224);
+  box-shadow: 0 0 0 1px rgba(227, 194, 122, 0.5), 0 34px 50px -36px #000;
+}
+/* L-7zam kay-dour: l-jnab kay-ghebrou f d-dell */
+.band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #04190f, transparent 14% 86%, #04190f); opacity: 0.86; }
+
+.track { display: flex; width: max-content; height: 100%; animation: run var(--dur, 200s) linear infinite; will-change: transform; }
+@keyframes run { to { transform: translate3d(50%, 0, 0); } }
+.band[data-off] .track { animation-play-state: paused; }
+.track ul { display: flex; align-items: center; height: 100%; list-style: none; }
+.track li { flex: none; }
+.track a { display: flex; align-items: center; height: var(--h); padding-inline: 26px; color: #f3dda3; }
+/* L-khett habet chwiya: 3alamat l-we9f (ۚ ۖ) kay-tel3ou fo9 l-7orouf w khasshom blassa bla ma y-messou l-7achiya */
+.track a > span:first-child { padding-top: 0.22em; font-size: 1.85rem; line-height: 2; white-space: nowrap; text-shadow: 0 1px 0 #3f3110; transition: color 0.3s; }
+/* Khartoucha dyal l-marji3: smiyt s-soura + r-ra9m */
+.ref { display: flex; align-items: center; gap: 8px; margin-inline-start: 30px; padding: 0 20px 0; height: 38px; font-size: 1rem; line-height: 1; white-space: nowrap; color: #0a2c1f; background: linear-gradient(180deg, #f0d79b, #c39c4e); clip-path: polygon(0 50%, 12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%); }
+.ref i { padding-bottom: 0.5em; font-style: normal; }
+.ref b { padding-bottom: 0.32em; font-weight: 400; font-size: 1.1rem; }
+.track a:focus-visible { outline-offset: -20px; }
+@media (hover: hover) { .track a:hover > span:first-child { color: #fffaf0; } }
+
+@media (max-width: 700px) {
+  .band { --h: 98px; background-position: 0 4px, 0 calc(100% - 4px), 0 0; background-size: 22px 11px, 22px 11px, auto; }
+  .band::after { background: linear-gradient(90deg, #04190f, transparent 11% 89%, #04190f); }
+  .track a { padding-inline: 16px; }
+  .track a > span:first-child { font-size: 1.36rem; }
+  .ref { margin-inline-start: 20px; height: 30px; padding-inline: 16px; font-size: 0.84rem; gap: 6px; }
+  .ref b { font-size: 0.95rem; }
+}
+/* Li tafi l-7araka f l-jihaz dyalo: nefs l-ayat, w kay-jerrhom b yeddo */
+@media (prefers-reduced-motion: reduce) {
+  .band { overflow-x: auto; scrollbar-width: none; }
+  .track { animation: none; }
+  .track ul + ul { display: none; }
+}

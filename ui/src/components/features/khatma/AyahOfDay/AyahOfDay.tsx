@@ -6,6 +6,7 @@ import { Pause, Play, PenLine, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { SURAHS, TOTAL_AYAHS } from "@/lib/quran";
 import { ayahAudioUrl, DEFAULT_RECITER, fetchChapter, Verse } from "@/services/quran/quranText";
+import { openTanwin } from "@/lib/tanwin";
 import { khawatirService } from "@/services/api/khatmaService";
 import { useToast } from "@/components/common/Toast/Toast";
 import styles from "./AyahOfDay.module.css";
@@ -76,7 +77,7 @@ export const AyahOfDay = () => {
 
       {verse ? (
         <>
-          <p className={`quran-text ${styles.ar}`}>{verse.text}</p>
+          <p className={`quran-text ${styles.ar}`}>{openTanwin(verse.text)}</p>
           {verse.translation && <p className={styles.trans}>{verse.translation}</p>}
         </>
       ) : (

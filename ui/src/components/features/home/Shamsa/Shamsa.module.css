@@ -1,0 +1,52 @@
+.wheel { container-type: inline-size; position: relative; width: min(680px, 100%); aspect-ratio: 1; margin-inline: auto; }
+.back { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.back path { fill: none; stroke: #c9a353; stroke-width: 0.22; }
+.back circle { fill: #e3c27a; }
+.back g { opacity: 0; transition: opacity 0.8s 0.9s; }
+.wheel[data-seen] .back g { opacity: 1; }
+
+/* Kol wer9a katchedd l-morebba3 kamel, w clip-path kay-9ess chkelha -> l-lamsa 3la 9ed l-wer9a */
+.petal {
+  position: absolute; inset: 0; color: var(--ivory); --fill: #0f5039; --edge: #d9b562;
+  opacity: 0; transform: rotate(-26deg) scale(0.42); transition: transform 1.05s var(--ease-lux) calc(var(--i) * 42ms), opacity 0.5s calc(var(--i) * 42ms), translate 0.4s var(--ease-lux);
+}
+.petal[data-tone="b"] { --fill: #0a3a29; }
+.wheel[data-seen] .petal { opacity: 1; transform: none; }
+.petal > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 3 khyout fo9 ba3diyathom (l-wer9a m9essousa b clip-path): khett berrani, khlwa, w khett dakhlani rqi9 */
+.petal > svg path { fill: none; stroke: var(--edge); stroke-width: 0.9; transition: fill 0.35s, stroke 0.35s; }
+.petal > svg path:nth-child(1) { fill: var(--fill); stroke: var(--edge); stroke-width: 2.9; stroke-opacity: 0.55; }
+.petal > svg path:nth-child(2) { stroke: var(--fill); stroke-width: 2.55; }
+.txt { position: absolute; left: var(--cx); top: var(--cy); translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 0.5cqw; width: 17cqw; text-align: center; transition: color 0.3s; }
+.txt svg { width: clamp(19px, 4.2cqw, 28px); height: auto; color: var(--gold-300); stroke-width: 1.6; transition: color 0.3s; }
+.txt strong { font-family: var(--font-display); font-size: clamp(0.78rem, 2.8cqw, 1.19rem); font-weight: 400; line-height: 1.25; }
+:global(html[dir="rtl"]) .txt strong { font-size: clamp(0.86rem, 3.3cqw, 1.4rem); line-height: 1.25; }
+
+.txt small { font-size: 0.79rem; white-space: nowrap; line-height: 1.3; color: var(--text-muted); transition: color 0.3s; }
+.txt small:global(.quran-text) { line-height: 1.7; }
+@container (max-width: 560px) { .txt small { display: none; } }
+
+.petal:focus-visible { outline: none; }
+.petal:is(:focus-visible, :active) { --fill: #e3c27a; --edge: #fbf1d2; color: #1d1706; }
+.petal:is(:focus-visible, :active) :is(.txt svg, .txt small) { color: #1d1706; }
+@media (hover: hover) {
+  .petal:hover { --fill: #e3c27a; --edge: #fbf1d2; color: #1d1706; translate: calc(var(--ox) * 1.3) calc(var(--oy) * 1.3); }
+  .petal:hover :is(.txt svg, .txt small) { color: #1d1706; }
+}
+
+/* L-west: khatem d dhab, w dakhlo l-khabar */
+.core {
+  position: absolute; inset: 33%; display: grid; place-items: center; border-radius: 50%; text-align: center; color: var(--gold-100);
+  background: radial-gradient(circle at 50% 34%, #1a6b4e, #0a3a29 72%); border: 1px solid #d9b562;
+  box-shadow: 0 0 0 0.7cqw #07291c, 0 0 0 calc(0.7cqw + 1px) #c9a353, inset 0 0 0 1cqw rgba(4, 25, 16, 0.4), inset 0 0 0 calc(1cqw + 1px) rgba(227, 194, 122, 0.45);
+}
+.coreTxt { display: grid; gap: 2px; padding: 0 8%; animation: coreIn 0.35s var(--ease-lux); }
+@keyframes coreIn { from { opacity: 0; transform: scale(0.94); } }
+.core strong { font-family: var(--font-display); font-size: clamp(1.15rem, 4.7cqw, 2rem); font-weight: 400; line-height: 1.2; }
+.core small { font-size: clamp(0.72rem, 2.1cqw, 0.92rem); line-height: 1.3; color: var(--text-muted); }
+.core span > span { font-size: clamp(0.8rem, 2.5cqw, 1.06rem); line-height: 1.5; color: var(--text-muted); }
+
+@media (max-width: 640px) { .wheel { width: calc(100% + 16px); margin-inline: -8px; } .petal > svg path:nth-child(3) { stroke-width: 1.1; } }
+:global(html[data-perf="low"]) .petal { transition: none; transform: none; opacity: 1; }
+:global(html[data-perf="low"]) .back g { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .petal { transition: none; transform: none; opacity: 1; } .coreTxt { animation: none; } }

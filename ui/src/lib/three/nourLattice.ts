@@ -6,7 +6,7 @@
 //  - Tilifoun ("7ay"): ma kaynach souris -> jouj fwanis kay-tsaraw bo7dhom f l-7it kamel, mouja kol chi 6 s,
 //    l-chebbak kay-zle9 b chwiya, s-scroll kay-jerr d-dow, w l-mil dyal t-tilifoun (ila m-khtar) kay-7errek kolchi
 //  - Click / lamsa: mouja kat-7ell z-zellige f tri9ha. Tebdil dyal l-page = nefs l-mouja mn l-west
-//  - Lon d-dow 7sab s-sa3a: fajr werdi, nhar dhahbi, lil fe-ddi
+//  - Jouj alwan ghir: lkhder dyal l-mushaf w d-dhab (la azra9, la banafsaji, la 7mer). S-sa3a kat-beddel ghir d-dfa dyal d-dhab
 //
 // Khfif: WebGL brut (bla three.js), jouj passes (sma f 1/4 résolution + chebbak), texture wa7da m-bakiya (512², merra wa7da).
 // FPS: fps dyal l-écran mli kat-t7errek, 30 fps mli kolchi hani, résolution adaptative (governor),
@@ -61,8 +61,8 @@ void main() {
   vec4 N = texture2D(uTex, n * 0.5 + vec2(uTime * 0.004, -uScroll * 0.00005) - uPar * 0.00008);
   vec4 M = texture2D(uTex, n * 1.15 + vec2(0.37 - uTime * 0.006, 0.11 - uScroll * 0.0001) - uPar * 0.00016);
   float dens = smoothstep(0.34, 0.82, N.r) * (0.45 + 0.55 * M.b);
-  vec3 sky = mix(vec3(0.004, 0.030, 0.040), vec3(0.010, 0.026, 0.078), n.y + 0.5);
-  sky += mix(vec3(0.03, 0.12, 0.36), vec3(0.01, 0.30, 0.26), smoothstep(0.32, 0.68, N.g)) * dens * 0.9;
+  vec3 sky = mix(vec3(0.004, 0.046, 0.031), vec3(0.003, 0.030, 0.022), n.y + 0.5);
+  sky += mix(vec3(0.006, 0.120, 0.078), vec3(0.030, 0.205, 0.122), smoothstep(0.32, 0.68, N.g)) * dens * 0.62;
 
   // Ch-chems / l-9mar: t7t l-ofo9 f l-bdya, kay-tla3 m3a s-scroll
   vec2 ds = n - vec2(asp * 0.24, mix(-0.62, -0.12, uDawn));
@@ -71,8 +71,8 @@ void main() {
   float hz = exp(-max(n.y + 0.5, 0.0) * 2.6);
   vec3 light = uKey * (exp(-ld * 4.6) * 0.9 + exp(-ld * 1.7) * 0.26);
   light += uKey * smoothstep(0.42, 0.74, ray) * exp(-ld * 1.5) * 0.3;
-  light += mix(vec3(0.05, 0.10, 0.22), vec3(0.62, 0.27, 0.16), uDawn) * hz * (0.35 + 0.75 * uDawn);
-  sky += light * (0.45 + 0.8 * uDawn);
+  light += mix(vec3(0.02, 0.12, 0.08), vec3(0.30, 0.24, 0.10), uDawn) * hz * (0.35 + 0.5 * uDawn);
+  sky += light * (0.26 + 0.42 * uDawn);
   gl_FragColor = vec4(sqrt(sky / ${SKY_MAX}), 1.0);
 }`;
 
@@ -128,7 +128,7 @@ void main() {
   float dr = (length(c - uRing.xy) - uRing.z) / (uTile * 1.1);
   float ring = uRing.w * exp(-dr * dr);
   float breathe = smoothstep(0.52, 0.74, texture2D(uTex, cid * 0.041 + vec2(uTime * 0.007, 0.0)).r);
-  open += ring * 0.9 + breathe * (0.42 - 0.24 * uCalm) + uDawn * 0.4 * smoothstep(0.35, -0.5, c.y / uRes.y) + uLift;
+  open += ring * 0.9 + breathe * (0.24 - 0.12 * uCalm) + uDawn * 0.4 * smoothstep(0.35, -0.5, c.y / uRes.y) + uLift;
   open = clamp(open * (0.7 + 0.6 * rnd), 0.0, 1.0);
 
   float t = mix(mix(0.225, 0.372, star), 0.042, open);    // nos l-3ard dyal l-7atab
@@ -158,19 +158,20 @@ void main() {
   float inlay = 1.0 - smoothstep(0.004, 0.004 + aa * 1.6, h);   // khiT d-dhab li dayer b kol moubba3
 
   vec3 gold = mix(vec3(0.95, 0.70, 0.30), uKey, 0.45);
-  vec3 wall = vec3(0.005, 0.019, 0.024) + sky * 0.13;
-  wall += gold * inlay * (0.05 + 0.10 * breathe + 0.62 * lamp + 0.45 * ring + 0.07 * uDawn);
-  wall += gold * edge * facing * (0.10 * open + 0.75 * lamp + 0.4 * ring);
+  vec3 wall = vec3(0.008, 0.088, 0.060) + sky * 0.12;
+  wall += gold * inlay * (0.026 + 0.03 * breathe + (GHOSTS > 0 ? 0.22 : 0.32) * lamp + 0.28 * ring + 0.03 * uDawn);
+  wall += gold * edge * facing * (0.06 * open + 0.42 * lamp + 0.3 * ring);
   wall += gold * 0.035 * lamp;
   // 3om9: 7da l-7afa d-dow kay-tkhba chwiya (l-ghold dyal l-7atab)
   vec3 through = sky * (1.0 + (0.9 - 0.6 * uDawn) * lamp + 0.6 * ring) * mix(0.45, 1.0, smoothstep(t, t + 0.09, h));
   through += gold * (0.04 * lamp + glow * (0.13 + 0.11 * star) + core * 0.62);
 #if GHOSTS > 0
-  // Tele: vitrail. Kol moubba3 b lon dyal zjaj dyalo (3anbar, zomorrod, kobalt, yaqout): d-dow li kay-douz mennou kay-t-sbegh
-  float k = fract(rnd * 7.31);
-  vec3 glass = k < 0.30 ? vec3(1.18, 0.66, 0.14) : k < 0.56 ? vec3(0.10, 0.86, 0.56) : k < 0.80 ? vec3(0.22, 0.50, 1.42) : vec3(1.34, 0.17, 0.27);
-  through = mix(through, dot(through, vec3(0.30, 0.56, 0.14)) * glass * 1.5, 0.34 + 0.44 * min(lamp, 1.0));
+  // Tele: zjaj khder wa7ed, ghir l-ghom9 dyalo kay-tbeddel mn moubba3 l moubba3 (9bel: 4 alwan = zawaq bezzaf mor n-nass)
+  vec3 glass = mix(vec3(0.05, 0.62, 0.40), vec3(0.20, 0.92, 0.56), fract(rnd * 7.31));
+  through = mix(through, dot(through, vec3(0.30, 0.56, 0.14)) * glass * 1.25, 0.62 + 0.2 * min(lamp, 1.0));
 #endif
+  // Hadi: l-moubba3at li b3ad 3la d-dow kay-9erbou l lon l-7it (n9ch m-7four, machi tou9ba ke7la) -> n-nass kay-t9ra
+  through = mix(through, wall * 0.62, 0.84 * (1.0 - min(lamp + ring, 1.0)));
   vec3 col = mix(wall, through, hole);
 
   // ---- Ghobra d d-dow: kat-tla3 b chwiya, kat-ban 7da l-fanous ----
@@ -190,7 +191,7 @@ void main() {
   col = 1.0 - exp(-col * 1.25);
 #if GHOSTS > 0
   // N-nass kay-t-9ra direct fo9 l-chebbak: z-zjaj kay-b9a ghame9, l-fetila w khyout d-dhab homa li kay-lem3o
-  float lum = dot(col, vec3(0.30, 0.56, 0.14)), cap = 0.34 + 0.30 * min(core, 1.0);
+  float lum = dot(col, vec3(0.30, 0.56, 0.14)), cap = 0.19 + 0.16 * min(core, 1.0);
   col = mix(col, col * (cap / max(lum, cap)), hole);
 #endif
   col += (h21(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
@@ -219,12 +220,12 @@ const compile = (gl: WebGLRenderingContext, fs: string) => {
   return p;
 };
 
-/** Lon d-dow 7sab s-sa3a: fajr / ghroub werdi, nhar dhahbi, lil fe-ddi mzerre9 */
+/** D-dow dima dhabi; s-sa3a kat-beddel ghir d-dfa dyalo (ghroub skhen, lil hadi) */
 const keyColor = (h: number): [number, number, number] => {
-  if (h >= 5 && h < 8) return [1.0, 0.66, 0.5];
-  if (h >= 8 && h < 17) return [1.0, 0.79, 0.42];
-  if (h >= 17 && h < 20) return [1.0, 0.6, 0.38];
-  return [0.66, 0.79, 1.0];
+  if (h >= 5 && h < 8) return [1.0, 0.78, 0.46];
+  if (h >= 8 && h < 17) return [1.0, 0.81, 0.46];
+  if (h >= 17 && h < 20) return [1.0, 0.74, 0.40];
+  return [0.94, 0.84, 0.58];
 };
 
 /** `preview`: chrjem sghir (lou7a dyal l-qualité): bla lamsa, bla scroll, w ma kay-wqefch m3a l-overlays */

@@ -2,13 +2,15 @@
    HEADER & CONTENEUR PRINCIPAL (CELESTIAL ASTROLABE NAVBAR)
    ========================================================================== */
 .header {
+  /* Nefs l-9lam dyal l'accueil (3arbi + latini) */
+  --font-display: "Aref Ruqaa", "Amiri", serif;
   position: sticky;
   top: 0;
   z-index: 50;
   padding: 16px 20px 20px;
   /* iPad / PWA plein écran (status bar translucide): l-bar ma kat-dkhol t7t l-status bar */
   padding-top: max(16px, env(safe-area-inset-top));
-  background: linear-gradient(to bottom, rgba(2, 8, 12, 0.92) 40%, rgba(2, 8, 12, 0));
+  background: linear-gradient(to bottom, rgba(3, 20, 14, 0.94) 40%, rgba(3, 20, 14, 0));
   /* Compact = transform ghir (compositor). 9bel: padding kay-tbeddel -> l-header (sticky, f l-flow) kay-sghar b 22px
      -> l-page kat-tla3 w t-hbet (scroll anchoring) 3and ~40px w layout f kol frame dyal l-transition */
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s var(--ease-lux, ease);
@@ -35,11 +37,10 @@
   border-radius: 999px;
   backdrop-filter: blur(20px) saturate(170%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
-  background: linear-gradient(125deg, rgba(6, 22, 30, 0.85), rgba(2, 9, 15, 0.92));
-  border: 1px solid rgba(110, 190, 255, 0.22);
+  background: linear-gradient(180deg, rgba(12, 60, 43, 0.9), rgba(5, 32, 23, 0.95));
+  border: 1px solid rgba(227, 194, 122, 0.3);
   box-shadow:
     0 22px 55px -20px rgba(0, 0, 0, 0.95),
-    0 0 45px -18px rgba(70, 155, 255, 0.55),
     inset 0 1px 0 rgba(255, 244, 214, 0.14),
     inset 0 -1px 0 rgba(150, 214, 184, 0.1);
   transition:
@@ -165,7 +166,7 @@
   height: 2px;
   border-radius: 2px;
   transform-origin: left;
-  background: linear-gradient(90deg, var(--cyan, #6fc8ff), var(--gold-300, #ecd08a), var(--gold-100, #fff4d6));
+  background: linear-gradient(90deg, var(--gold-600, #b8922f), var(--gold-300, #ecd08a), var(--gold-100, #fff4d6));
   box-shadow: 0 0 12px rgba(212, 175, 55, 0.85);
   pointer-events: none;
 }
@@ -256,7 +257,7 @@
   font-size: 0.96rem;
   font-weight: 700;
   white-space: nowrap;
-  background: linear-gradient(100deg, #fff4d6 15%, #ecd08a 55%, #6fc8ff 95%);
+  background: linear-gradient(100deg, #fff4d6 15%, #ecd08a 60%, #d4b36a 95%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -293,7 +294,7 @@
   margin-inline-start: auto;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(2, 8, 14, 0.45);
+  background: rgba(2, 18, 12, 0.42);
   border: 1px solid rgba(255, 244, 214, 0.06);
 }
 
@@ -308,7 +309,7 @@
   font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: var(--text-muted, #9fb3c7);
+  color: var(--text-muted, #9fb3a7);
   white-space: nowrap;
   text-decoration: none;
   overflow: hidden;
@@ -497,8 +498,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cyan, #6fc8ff);
-  box-shadow: 0 0 10px var(--cyan, #6fc8ff);
+  background: var(--gold-300, #ecd08a);
+  box-shadow: 0 0 10px var(--gold-300, #ecd08a);
   animation: hudPulse 2s ease-in-out infinite;
 }
 
@@ -516,7 +517,7 @@
 }
 
 .hud span {
-  color: var(--cyan, #6fc8ff);
+  color: var(--gold-300, #ecd08a);
   font-variant-numeric: tabular-nums;
   direction: ltr;
 }
@@ -527,8 +528,8 @@
   gap: 3px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(2, 8, 14, 0.6);
-  border: 1px solid rgba(130, 235, 215, 0.22);
+  background: rgba(2, 18, 12, 0.5);
+  border: 1px solid rgba(227, 194, 122, 0.24);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -676,7 +677,7 @@ body:global(.ltd-focus) .toTop { display: none; }
     font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; letter-spacing: 0.02em; color: var(--gold-100);
   }
   :global(html[dir="rtl"]) .pageTitle { font-family: var(--font-ar-ui); font-size: 1rem; }
-  .pageTitle svg { flex-shrink: 0; color: var(--cyan); }
+  .pageTitle svg { flex-shrink: 0; color: var(--gold-300); }
   .right { margin-inline-start: 0; }
   .hud { display: inline-flex !important; padding: 6px 10px; font-size: 0.72rem; gap: 6px; }
   .hud strong { display: inline !important; font-size: 0.72rem; }
@@ -729,7 +730,7 @@ body:global(.ltd-focus) .toTop { display: none; }
 .meStats { display: inline-flex; align-items: center; gap: 10px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .meStats .statNour, .meStats .statStreak { display: inline-flex; align-items: center; gap: 4px; }
 .meStats .statNour svg { color: var(--gold-300); }
-.meStats .statStreak svg { color: #ffb36b; }
+.meStats .statStreak svg { color: var(--gold-300); }
 .meKbd {
   display: inline-flex; align-items: center; gap: 1px; padding: 2px 6px; border-radius: 6px; font-family: var(--font-ui); font-size: 0.64rem; color: var(--text-muted);
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(214, 198, 152, 0.25); border-bottom-width: 2px;
@@ -742,7 +743,7 @@ body:global(.ltd-focus) .toTop { display: none; }
 }
 .meRing {
   position: absolute; inset: -4px; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(from var(--nour-angle, 0deg), transparent 0 60%, var(--cyan) 80%, transparent 95%);
+  background: conic-gradient(from var(--nour-angle, 0deg), transparent 0 60%, var(--gold-300) 80%, transparent 95%);
   -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%); mask: radial-gradient(circle, transparent 62%, #000 64%);
   animation: nourSpin 6s linear infinite;
   /* @property animé = repaint f kol frame: kaydour ghir f hover dyal l-avatar */

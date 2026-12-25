@@ -1,0 +1,49 @@
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+.ayah { grid-column: 1 / -1; }
+/* Sef7a d l-mushaf: nefs l-kaghet w l-itar dyal ktab l-khatma l-fo9 */
+.ayah > section { border-radius: 6px; background: linear-gradient(90deg, rgba(80, 66, 24, 0.16), transparent 5% 95%, rgba(80, 66, 24, 0.16)), var(--paper); border-color: #b08f49; box-shadow: 0 30px 44px -34px #000, inset 0 0 0 6px var(--paper), inset 0 0 0 7px #c2a25c, inset 0 0 0 10px var(--paper), inset 0 0 0 11px rgba(194, 162, 92, 0.45); }
+
+.dua, .hadith { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 34px clamp(24px, 3.4vw, 46px) 26px; text-align: center; }
+.grid h3 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1.35; }
+.ar { font-size: clamp(1.4rem, 2.1vw, 1.75rem); line-height: 2.05; text-wrap: pretty; }
+.tr { max-width: 60ch; margin-inline: auto; font-size: 1.02rem; line-height: 1.65; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; margin-top: auto; padding-top: 14px; border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent); }
+.foot cite { font-style: normal; font-size: 0.92rem; opacity: 0.86; }
+.foot a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; font-weight: 700; }
+.foot a svg { transition: translate 0.4s var(--ease-lux); }
+.foot a:hover svg { translate: 4px 0; }
+:global(html[dir="rtl"]) .foot a svg { transform: scaleX(-1); }
+
+/* ---- Dou3a: lou7a khedra, zwaya m9e3rin (b7al khartouchat l-mushaf) ---- */
+.dua {
+  --r: 26px; isolation: isolate; color: var(--ivory); background: linear-gradient(180deg, #e3c27a, #8b6c31);
+  --corners: radial-gradient(var(--r) at 0 0, #0000 98%, #000) 0 0, radial-gradient(var(--r) at 100% 0, #0000 98%, #000) 100% 0, radial-gradient(var(--r) at 0 100%, #0000 98%, #000) 0 100%, radial-gradient(var(--r) at 100% 100%, #0000 98%, #000) 100% 100%;
+  -webkit-mask: var(--corners); mask: var(--corners); -webkit-mask-size: 51% 51%; mask-size: 51% 51%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+.dua::before { content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--lacquer); -webkit-mask: var(--corners); mask: var(--corners); -webkit-mask-size: 51% 51%; mask-size: 51% 51%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.dua .ar { margin-top: auto; }
+.dua .ar + .tr { margin-bottom: auto; }
+.dua h3 { color: var(--gold-300); }
+.dua .tr { color: var(--text-muted); }
+.dua a { color: var(--gold-300); }
+
+/* ---- 7adith: kaghet malwi 3la jouj 9edban ---- */
+.hadith { margin-block: 9px; color: #2b2a18; background: linear-gradient(180deg, rgba(80, 66, 24, 0.34), transparent 26px calc(100% - 26px), rgba(80, 66, 24, 0.34)), linear-gradient(90deg, #e9dcb8, var(--paper) 14% 86%, #e9dcb8); }
+.hadith::before, .hadith::after {
+  content: ""; position: absolute; inset-inline: -10px; height: 18px; border-radius: 9px;
+  background: linear-gradient(90deg, #f3dda3 0 7px, #8b6c31 7px 9px, transparent 9px calc(100% - 9px), #8b6c31 calc(100% - 9px) calc(100% - 7px), #f3dda3 calc(100% - 7px)), linear-gradient(180deg, #1f7d5a, #0b3f2d 60%, #072a1d);
+  box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.8);
+}
+.hadith::before { top: -9px; }
+.hadith::after { bottom: -9px; }
+.hadith h3, .hadith .ar { color: var(--ink); }
+.hadith .tr { color: var(--ink-soft); }
+.hadith a { color: #11573e; }
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .dua, .hadith { padding: 28px 20px 18px; gap: 10px; }
+  .hadith { margin-inline: 10px; }
+  .ar { line-height: 1.95; }
+  .tr { font-size: 0.96rem; line-height: 1.58; }
+}

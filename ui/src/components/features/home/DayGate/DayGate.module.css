@@ -1,26 +1,28 @@
 /* L-bab: --w = 3ard l-9ews. S-smiyat dyal s-salawat kaybanou barra l-9ews (blassa m7jouza f l-jnab). */
-.gate { --w: 330px; --sun: #ffe6a8; position: relative; display: grid; justify-items: center; padding: 34px 84px 40px; color: var(--ivory); border-radius: 28px; }
+.gate { --w: 304px; --sun: #f8e2a6; position: relative; display: grid; justify-items: center; padding: 34px 84px 34px; color: var(--ivory); border-radius: 28px; }
 .gate:focus-visible { outline-offset: -6px; }
 .arch { position: relative; display: block; width: var(--w); perspective: 1300px; }
 
-.sky { position: absolute; inset: 0; display: block; overflow: hidden; background: linear-gradient(180deg, #04081f 0%, #0b1a4a 52%, #274583 82%, #4d6fae 100%); }
-.gate[data-phase="dawn"] .sky { background: linear-gradient(180deg, #0d1640 0%, #3a2f6e 48%, #b8627a 78%, #ffc48a 100%); }
-.gate[data-phase="day"] .sky { background: linear-gradient(180deg, #062a52 0%, #0d4a80 45%, #3f8fbd 76%, #f7dfa6 100%); }
-.gate[data-phase="dusk"] .sky { background: linear-gradient(180deg, #101440 0%, #4b2a68 46%, #c4543f 76%, #ffb35c 100%); }
-.gate[data-phase="night"] { --sun: #dfe9ff; }
+.sky { position: absolute; inset: 0; display: block; overflow: hidden; background: linear-gradient(180deg, #03150d 0%, #083222 52%, #11573e 82%, #2b7d5c 100%); }
+.gate[data-phase="dawn"] .sky { background: linear-gradient(180deg, #06281c 0%, #0f5139 46%, #6d9a63 78%, #f3dda0 100%); }
+.gate[data-phase="day"] .sky { background: linear-gradient(180deg, #0a4431 0%, #14694a 45%, #58a07a 76%, #f3e3b0 100%); }
+.gate[data-phase="dusk"] .sky { background: linear-gradient(180deg, #05231a 0%, #0f4b35 44%, #8d8a45 76%, #efc673 100%); }
+.gate[data-phase="night"] { --sun: #f2ead0; }
 /* Dow dyal ch-chems / l-9mar dakhel l-bab, 7da l-blassa dyalo 3la l-9ews */
 .orb { position: absolute; width: 150%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sun) 62%, transparent), color-mix(in srgb, var(--sun) 16%, transparent) 38%, transparent 70%); }
 .city { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 34%; }
-.cityFar { fill: #0a1f3a; opacity: 0.55; }
-.cityNear { fill: #030b16; }
+.cityFar { fill: #0a3d2b; opacity: 0.6; }
+.cityNear { fill: #03170e; }
 .lights { fill: #ffd98a; }
 .gate[data-phase="day"] .lights { display: none; }
 
-.core { position: absolute; inset: 24% 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; text-shadow: 0 2px 18px rgba(2, 8, 20, 0.75); }
+.core { position: absolute; inset: 24% 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; text-shadow: 0 2px 16px rgba(2, 20, 12, 0.7); }
 .label { font-size: 0.86rem; font-weight: 600; color: var(--gold-100); opacity: 0.9; }
-.name { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 2.7rem; font-weight: 700; line-height: 1.05; }
-:global(html[dir="rtl"]) .name { font-family: var(--font-ar-ui); font-size: 2rem; }
-.count { font-family: var(--font-display); font-size: 3.1rem; font-weight: 700; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+.name { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 2.5rem; font-weight: 400; line-height: 1.15; }
+.count { display: inline-flex; font-family: var(--font-display); font-size: 2.8rem; font-weight: 400; line-height: 1.1; color: #fffaf0; }
+/* Kol ra9m f blassa 3erdha tabet -> l-3addad ma kay-t-hezzch kol tanya */
+.count i { width: 0.56em; font-style: normal; text-align: center; }
+.count i[data-sep] { width: 0.3em; }
 .at { font-size: 0.95rem; font-weight: 700; color: var(--gold-100); font-variant-numeric: tabular-nums; }
 
 /* ---- D-deffat: kay-t7ellou l dakhel, w kay-b9aw f l-jnab ---- */
@@ -38,7 +40,7 @@
   position: absolute; inset: 0;
   background:
     linear-gradient(90deg, rgba(0, 0, 0, 0.45), transparent 18% 82%, rgba(0, 0, 0, 0.5)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='55' height='55' viewBox='-69 -69 138 138'%3E%3Cpath d='M0-69L20.2-48.8H48.8V-20.2L69 0 48.8 20.2V48.8H20.2L0 69-20.2 48.8H-48.8V20.2L-69 0-48.8-20.2V-48.8H-20.2Z' fill='%2307291f' stroke='%23d4af37' stroke-width='4'/%3E%3Cpath d='M0-34L10-24H24V-10L34 0 24 10V24H10L0 34-10 24H-24V10L-34 0-24-10V-24H-10Z' fill='%23b8922f' fill-opacity='.55'/%3E%3C/svg%3E") 50% 0 / 55px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='55' height='55' viewBox='-69 -69 138 138'%3E%3Cpath d='M0-69L20.2-48.8H48.8V-20.2L69 0 48.8 20.2V48.8H20.2L0 69-20.2 48.8H-48.8V20.2L-69 0-48.8-20.2V-48.8H-20.2Z' fill='%2309372a' stroke='%23c9a353' stroke-width='4'/%3E%3Cpath d='M0-34L10-24H24V-10L34 0 24 10V24H10L0 34-10 24H-24V10L-34 0-24-10V-24H-10Z' fill='%23b8922f' fill-opacity='.55'/%3E%3C/svg%3E") 50% 0 / 55px,
     #04150f;
 }
 
@@ -52,7 +54,7 @@
 @keyframes sunBeat { 50% { scale: 1.22; opacity: 0.7; } }
 
 .stop { position: absolute; width: 0; height: 0; }
-.stop i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; color: var(--gold-300); background: #04120f; border: 1.5px solid rgba(236, 208, 138, 0.55); }
+.stop i { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; color: var(--gold-300); background: #06261a; border: 1.5px solid rgba(236, 208, 138, 0.55); }
 .stop > span { position: absolute; display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
 .stop b { font-size: 0.86rem; font-weight: 700; }
 .stop small { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -75,10 +77,9 @@
 @media (max-width: 1000px) { .gate { --w: 270px; } }
 @media (max-width: 860px) { .gate { padding-top: 60px; } }
 @media (max-width: 640px) {
-  .gate { --w: min(46vw, 210px); padding: 50px 0 20px; }
+  .gate { --w: min(46vw, 210px); padding: 64px 0 24px; }
   .label { font-size: 0.74rem; }
-  .name { font-size: 1.75rem; gap: 7px; }
-  :global(html[dir="rtl"]) .name { font-size: 1.4rem; }
+  .name { font-size: 1.6rem; gap: 7px; }
   .name svg { width: 17px; }
   .count { font-size: 1.9rem; }
   .at { font-size: 0.8rem; }

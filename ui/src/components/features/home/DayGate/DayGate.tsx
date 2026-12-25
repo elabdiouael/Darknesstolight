@@ -21,7 +21,8 @@ const Countdown = ({ to }: { to: number }) => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const left = Math.max(0, Math.floor((to - now) / 1000));
-  return <span className={styles.count} dir="ltr">{pad(Math.floor(left / 3600))}:{pad(Math.floor((left % 3600) / 60))}:{pad(left % 60)}</span>;
+  const text = [left / 3600, (left % 3600) / 60, left % 60].map((n) => pad(Math.floor(n))).join(":");
+  return <span className={styles.count} dir="ltr" aria-label={text}>{[...text].map((c, i) => <i key={i} data-sep={c === ":" || undefined} aria-hidden>{c}</i>)}</span>;
 };
 
 export const DayGate = ({ day }: { day: DayTimes }) => {
