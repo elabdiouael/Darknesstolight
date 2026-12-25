@@ -57,7 +57,7 @@
   .stage { padding-bottom: 34px; perspective: 1100px; }
   .leaf { --h: 74px; width: calc(100vw - 52px); min-height: 430px; }
   .crest path { stroke-width: 3; }
-  .body { padding: 0 20px 16px; border-width: 0 3px 3px; }
+  .body { padding: 0 26px 18px; border-width: 0 3px 3px; }
   .inner { margin-top: calc(var(--h) * -0.3); }
   .inner h3 { font-size: 1.35rem; }
   .ar { font-size: 1.42rem; line-height: 1.95; }

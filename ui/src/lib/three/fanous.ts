@@ -23,7 +23,7 @@ import { tilt } from "@/lib/motion/tilt";
 const GOLD = "vec3(1.0, 0.77, 0.40)";
 
 /* ---------- T-t9abi dyal l-fanous (SDF f l-jihat: azimut x irtifa3) ---------- */
-const COOKIE = /* glsl */ `
+export const COOKIE = /* glsl */ `
 varying vec2 vUv;
 float star8(vec2 p, float s) { p = abs(p); return min(max(p.x, p.y), (p.x + p.y) * 0.70710678) - s; }
 float row(vec2 a, float e, float n, float s, float shift) {
@@ -41,8 +41,8 @@ void main() {
   d = min(d, row(a, 0.86, 8.0, 0.092, 0.0)); d = min(d, row(a, -0.86, 8.0, 0.092, 0.0));
   gl_FragColor = vec4(vec3(clamp(0.5 - d / 0.4, 0.0, 1.0)), 1.0);
 }`;
-const QUAD = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
-const PIERCED = /* glsl */ `
+export const QUAD = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+export const PIERCED = /* glsl */ `
 uniform sampler2D uCookie;
 float pierced(vec3 d) { return texture2D(uCookie, vec2(atan(d.z, d.x) * 0.15915494, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5)).r; }
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`;
@@ -88,7 +88,7 @@ void main() {
 }`;
 
 /* ---------- N-n7as ---------- */
-const BRASS_V = /* glsl */ `
+export const BRASS_V = /* glsl */ `
 varying vec3 vO, vP, vN;
 #ifdef USE_INSTANCING
   #define M (modelMatrix * instanceMatrix)
@@ -96,7 +96,7 @@ varying vec3 vO, vP, vN;
   #define M modelMatrix
 #endif
 void main() { vO = position; vec4 w = M * vec4(position, 1.0); vP = w.xyz; vN = mat3(M) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const BRASS_F = (body: boolean) => /* glsl */ `
+export const BRASS_F = (body: boolean) => /* glsl */ `
 ${PIERCED}
 varying vec3 vO, vP, vN;
 uniform vec3 uL; uniform mat3 uInv; uniform float uE, uScale;
@@ -207,6 +207,31 @@ const boxIn = (el: HTMLElement, root: HTMLElement) => {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 };
 
+/** L-geometrie dyal l-fanous (jism m-kherrem + 9obba / dil d n-n7as), rayon 1: mechtaraka m3a l-fanous sghir dyal l'accueil */
+export const lanternGeometry = (lite: boolean) => {
+  const v = (x: number, y: number) => new Vector2(x, y);
+  const body = new SphereGeometry(1, lite ? 64 : 96, lite ? 40 : 56);
+  {
+    const p = body.attributes.position as BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), e = Math.asin(Math.max(-1, Math.min(1, y))), az = Math.atan2(z, x);
+      const up = Math.max(0, Math.min(1, (e - 0.35) / 1.0));
+      const r = (0.93 + 0.05 * Math.cos(e * 1.5 + 0.55) - 0.14 * up * up) * (1 + 0.014 * Math.cos(12 * az) * Math.cos(e));
+      p.setXYZ(i, x * r, y * r, z * r);
+    }
+    body.computeVertexNormals();
+  }
+  const lathe = (pts: Vector2[], seg = 48) => new LatheGeometry(pts, seg);
+  const ringAt = (r: number, y: number, t: number) => { const g = new TorusGeometry(r, t, 10, 64); g.rotateX(Math.PI / 2); g.translate(0, y, 0); return g; };
+  const metal = mergeGeometries([
+    lathe([v(0.47, 0.70), v(0.52, 0.73), v(0.50, 0.79), v(0.40, 0.83), v(0.38, 0.95), v(0.42, 1.0), v(0.36, 1.07), v(0.24, 1.17), v(0.13, 1.33), v(0.09, 1.46), v(0.13, 1.52), v(0.09, 1.58), v(0.05, 1.62), v(0.0, 1.66)]),
+    ringAt(0.52, 0.745, 0.035), ringAt(0.40, 0.975, 0.028),
+    lathe([v(0.0, -1.62), v(0.025, -1.56), v(0.07, -1.47), v(0.04, -1.38), v(0.035, -1.30), v(0.12, -1.23), v(0.16, -1.14), v(0.10, -1.05), v(0.14, -1.0), v(0.34, -0.93), v(0.50, -0.83), v(0.52, -0.79)]),
+    ringAt(0.52, -0.805, 0.032),
+  ].map((g) => { g.deleteAttribute("uv"); return g; }))!;
+  return { body, metal };
+};
+
 export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, stage, panel, rtl, onReady }: FanousOptions): Fanous | null => {
   let renderer: WebGLRenderer;
   // MSAA l l-7wafi dyal l-lou7a: PC 9wi w tilifoun (GPU "tile": kayji b-blach te9riban); PC d3if: bla
@@ -252,26 +277,8 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   scene.add(room);
 
   // ---- L-fanous ----
-  const v = (x: number, y: number) => new Vector2(x, y);
-  const bodyGeo = keep(new SphereGeometry(1, lite ? 64 : 96, lite ? 40 : 56));
-  {
-    const p = bodyGeo.attributes.position as BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), e = Math.asin(Math.max(-1, Math.min(1, y))), az = Math.atan2(z, x);
-      const up = Math.max(0, Math.min(1, (e - 0.35) / 1.0));
-      const r = (0.93 + 0.05 * Math.cos(e * 1.5 + 0.55) - 0.14 * up * up) * (1 + 0.014 * Math.cos(12 * az) * Math.cos(e));
-      p.setXYZ(i, x * r, y * r, z * r);
-    }
-    bodyGeo.computeVertexNormals();
-  }
-  const lathe = (pts: Vector2[], seg = 48) => new LatheGeometry(pts, seg);
-  const ringAt = (r: number, y: number, t: number) => { const g = new TorusGeometry(r, t, 10, 64); g.rotateX(Math.PI / 2); g.translate(0, y, 0); return g; };
-  const metalGeo = keep(mergeGeometries([
-    lathe([v(0.47, 0.70), v(0.52, 0.73), v(0.50, 0.79), v(0.40, 0.83), v(0.38, 0.95), v(0.42, 1.0), v(0.36, 1.07), v(0.24, 1.17), v(0.13, 1.33), v(0.09, 1.46), v(0.13, 1.52), v(0.09, 1.58), v(0.05, 1.62), v(0.0, 1.66)]),
-    ringAt(0.52, 0.745, 0.035), ringAt(0.40, 0.975, 0.028),
-    lathe([v(0.0, -1.62), v(0.025, -1.56), v(0.07, -1.47), v(0.04, -1.38), v(0.035, -1.30), v(0.12, -1.23), v(0.16, -1.14), v(0.10, -1.05), v(0.14, -1.0), v(0.34, -0.93), v(0.50, -0.83), v(0.52, -0.79)]),
-    ringAt(0.52, -0.805, 0.032),
-  ].map((g) => { g.deleteAttribute("uv"); return g; }))!);
+  const { body: bodyGeo, metal: metalGeo } = lanternGeometry(lite);
+  keep(bodyGeo); keep(metalGeo);
   const lantern = new Group(), soft = { transparent: true }, brass = mat(BRASS_V, BRASS_F(false), soft);
   lantern.add(new Mesh(bodyGeo, mat(BRASS_V, BRASS_F(true), soft)), new Mesh(metalGeo, brass));
   // Silsla: 7al9at m-3ell9a f be3diyat-ha

@@ -2,7 +2,7 @@
 
 // Bab n-nhar: l-9ews howa t-tri9 dyal ch-chems — Fajr f l-qa3ida l-loula, Dhuhr 9rib l-ras, Isha f l-qa3ida t-tanya.
 // Lil: l-9mar kay-rje3 3la l-3tba mn Isha l Fajr. L-bab kay-t7ell mli s-splash kay-sali.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CloudSun, Moon, MoonStar, Sun, Sunrise, Sunset } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -65,8 +65,7 @@ export const DayGate = ({ day, arch, onState, onHover }: GateProps) => {
   });
   // L-7ala l l-3D: kat-t-sifet ghir mli kat-tbeddel b s-se7
   const done = isDay ? frac(now) : 0, key = JSON.stringify([phase, here, done, dir, stops]);
-  const state = useMemo<HeroState>(() => { const [p, h, d, r, s] = JSON.parse(key); return { phase: p, here: h, done: d, rtl: r === "rtl", stops: s }; }, [key]);
-  useEffect(() => { onState(state); }, [state, onState]);
+  useEffect(() => { const [p, h, d, r, s] = JSON.parse(key); onState({ phase: p, here: h, done: d, rtl: r === "rtl", stops: s }); }, [key, onState]);
 
   return (
     <Link href="/salat" className={styles.gate} data-open={open || undefined} data-phase={phase}
