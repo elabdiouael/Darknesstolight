@@ -55,13 +55,14 @@ export const inkPage = (c: CanvasRenderingContext2D, W: number, H: number, page:
   // N9esmou l kelmat (3alama bo7dha b7al ۛ kat-b9a m3a l-kelma li 9bel-ha), w n-l9aw akber khett li kay-dkhol
   const L = x0 + band + 3 * u, R = x1 - band - 3 * u, T = y0 + band + 2 * u, B = y1 - band - 2 * u, width = R - L;
   const parts = text.ayat.map((a) => a.text.split(" ").reduce<string[]>((o, w) => { if (o.length && !/[\u0621-\u064A\u0671]/.test(w)) o[o.length - 1] += ` ${w}`; else o.push(w); return o; }, []));
+  // L-3ard kay-tbe3 l-9ias d l-khett: 9iyas wa7ed (100px) w darb, machi measureText f kol mou7awala
+  c.font = `100px ${family}`; const wide = new Map<string, number>(); parts.forEach((p) => p.forEach((t) => { if (!wide.has(t)) wide.set(t, c.measureText(t).width / 100); }));
   const flow = (fs: number): Row[] => {
-    c.font = `${fs}px ${family}`;
     const rows: Row[] = [], gap = fs * 0.2; let line: Word[] = [], at = 0;
     const push = (last: boolean) => { if (line.length) rows.push({ kind: "text", words: line, last }); line = []; at = 0; };
     text.ayat.forEach((a, k) => {
       if (a.ayah === 1) { push(true); rows.push({ kind: "head", surah: a.surah }); if (a.surah !== 1 && a.surah !== 9) rows.push({ kind: "basmala" }); }
-      const list: Word[] = parts[k].map((t) => ({ text: t, w: c.measureText(t).width, g: a.g }));
+      const list: Word[] = parts[k].map((t) => ({ text: t, w: wide.get(t)! * fs, g: a.g }));
       list.push({ text: "", w: fs * 1.12, g: a.g, mark: a.ayah });
       list.forEach((w) => { if (at + w.w > width && !(w.mark && at + w.w < width + gap)) push(false); line.push(w); at += w.w + gap; });
     });
@@ -83,7 +84,7 @@ export const inkPage = (c: CanvasRenderingContext2D, W: number, H: number, page:
       c.textAlign = "center"; c.fillStyle = "#f8ecc9"; c.font = `${fs}px ${family}`; c.fillText(`سورة ${getSurah(r.surah).ar}`, W / 2, base);
     } else if (r.kind === "basmala") { c.textAlign = "center"; c.fillStyle = INK; c.font = `${fs}px ${family}`; c.fillText(text.basmala, W / 2, base); }
     else {
-      const sum = r.words.reduce((s, w) => s + w.w, 0), n = r.words.length, tight = fs * 0.2, wide = n > 1 ? (width - sum) / (n - 1) : 0, gap = r.last || wide > fs * 1.6 ? tight : wide;
+      const sum = r.words.reduce((s, w) => s + w.w, 0), n = r.words.length, tight = fs * 0.2, room = n > 1 ? (width - sum) / (n - 1) : 0, gap = r.last || room > fs * 1.6 ? tight : room;
       const all = sum + gap * (n - 1); let x = r.last ? R - (width - all) / 2 : R;
       // Chrit d dow t7t l-aya li wsselti liha
       let a = -1, b = -1, cur = x;

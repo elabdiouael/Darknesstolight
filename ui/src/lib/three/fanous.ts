@@ -237,6 +237,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   // MSAA l l-7wafi dyal l-lou7a: PC 9wi w tilifoun (GPU "tile": kayji b-blach te9riban); PC d3if: bla
   try { renderer = new WebGLRenderer({ antialias: !lite || coarse, alpha: false, stencil: false, powerPreference: "high-performance" }); } catch { return null; }
   renderer.outputColorSpace = LinearSRGBColorSpace; // kol shader kay-dir t-ton dyalo
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setClearColor(new Color(0x020f0a));
   const el = renderer.domElement;
   el.style.cssText = "display:block;width:100%;height:100%";

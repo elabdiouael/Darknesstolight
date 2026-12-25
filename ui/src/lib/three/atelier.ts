@@ -25,11 +25,11 @@ export interface Piece<D> {
   dispose: () => void;
 }
 export type Make<D> = (env: Env) => Piece<D>;
-export interface Handle<D> { set: (d: D) => void; dispose: () => void }
+export interface Handle<D> { /** Shaders m-compilyin w awwel rasm dar */ warm: Promise<void>; set: (d: D) => void; dispose: () => void }
 
 interface View { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; piece: Piece<unknown>; hand: Hand; w: number; h: number; pw: number; ph: number; seen: boolean; ready: boolean; dirty: boolean; awake: number; acc: number; t: number; shown: () => void; off: () => void }
 
-interface Shop { renderer: WebGLRenderer; views: Set<View>; opts: { lite: boolean; reduced: boolean; coarse: boolean }; sync: () => void; fit: (v: View) => void; close: () => void }
+interface Shop { renderer: WebGLRenderer; views: Set<View>; opts: { lite: boolean; reduced: boolean; coarse: boolean }; sync: () => void; fit: (v: View) => void; paint: (v: View) => void; close: () => void }
 let shop: Shop | null = null, closing = 0;
 const REST = 1 / 24;
 
@@ -39,7 +39,7 @@ const openShop = (lite: boolean): Shop | null => {
   try { renderer = newRenderer({ alpha: true, antialias: true }); } catch { return null; }
   renderer.autoClear = false; renderer.setPixelRatio(1);
   const views = new Set<View>(), native = window.devicePixelRatio || 1, dprMax = Math.min(native, lite ? 1.5 : 2);
-  let dpr = coarse ? Math.min(dprMax, 1.5) : dprMax, raf = 0, lost = false, turn = 0;
+  let dpr = coarse ? Math.min(dprMax, 1.5) : dprMax, raf = 0, lost = false, turn = 0, scrolled = -1e9;
 
   // L-atelier kay-kber ghir (bla realloc f kol frame)
   const grow = (w: number, h: number) => { const el = renderer.domElement; if (w > el.width || h > el.height) renderer.setSize(Math.max(el.width, w), Math.max(el.height, h), false); };
@@ -68,10 +68,11 @@ const openShop = (lite: boolean): Shop | null => {
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const dt = gov.tick(now); if (!dt) return;
-    const list = live(); let quota = 2;
+    // F west s-scroll: l-GPU dyal l-page. Ghir li kat-t7errek b l-yed (ola jdida) kat-t-rsem, w 9et3a wa7da f kol frame.
+    const list = live(), rolling = now - scrolled < 140; let quota = rolling ? 0 : 2, heavy = rolling ? 1 : 9;
     for (let i = 0; i < list.length; i++) {
       const v = list[(i + turn) % list.length]; v.acc += dt; v.awake -= dt;
-      if (v.awake > 0 || v.dirty) { draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
+      if (v.awake > 0 || v.dirty) { if (heavy-- <= 0) { v.awake += dt; continue; } draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
       else if (!v.piece.still && v.acc >= REST && quota > 0) { quota--; draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
     }
     turn++;
@@ -87,11 +88,13 @@ const openShop = (lite: boolean): Shop | null => {
   const onLost = (e: Event) => { e.preventDefault(); lost = true; sync(); }, onBack = () => { lost = false; views.forEach((v) => { v.piece.restore?.(); v.dirty = true; }); sync(); };
   renderer.domElement.addEventListener("webglcontextlost", onLost); renderer.domElement.addEventListener("webglcontextrestored", onBack);
   document.addEventListener("visibilitychange", sync);
+  const onScroll = () => { scrolled = performance.now(); };
+  window.addEventListener("scroll", onScroll, { passive: true });
   const offHold = onNourStill(sync);
   return {
-    renderer, views, opts, sync, fit,
+    renderer, views, opts, sync, fit, paint: (v) => { if (!lost && v.w > 1) draw(v, 0.001); },
     close: () => {
-      cancelAnimationFrame(raf); offHold(); document.removeEventListener("visibilitychange", sync);
+      cancelAnimationFrame(raf); offHold(); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack);
       renderer.dispose(); renderer.forceContextLoss();
     },
@@ -130,18 +133,26 @@ export const hang = <D,>(canvas: HTMLCanvasElement, make: Make<D>, data: D, lite
     canvas, ctx, piece: piece as Piece<unknown>, hand, w: 0, h: 0, pw: 0, ph: 0, seen: false, ready: false, dirty: true, awake: 2.5, acc: 0, t: Math.random() * 20, shown: onReady,
     off: () => { on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("scroll", forget); io.disconnect(); ro.disconnect(); },
   };
-  const io = new IntersectionObserver(([e]) => { if (v.seen === e.isIntersecting) return; v.seen = e.isIntersecting; if (v.seen) { v.awake = Math.max(v.awake, 0.6); v.dirty = true; } s.sync(); }, { rootMargin: "60px" });
+  const io = new IntersectionObserver(([e]) => { if (v.seen === e.isIntersecting) return; v.seen = e.isIntersecting; if (v.seen) { v.awake = Math.max(v.awake, piece.still ? 0 : 0.3); v.dirty = true; } s.sync(); }, { rootMargin: "60px" });
   const ro = new ResizeObserver(() => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (w === v.w && h === v.h)) return;
     v.w = w; v.h = h; box = null;
     s.fit(v); piece.size(w, h); v.dirty = true; v.awake = Math.max(v.awake, 0.4); s.sync();
   });
   // Shaders kay-t-compilaw f l-background dyal l-GPU (bla ma y-w9ef s-scroll), mn ba3d l-carte kat-ban
-  const start = () => { if (gone) return; s.views.add(v); io.observe(canvas); ro.observe(canvas); };
+  const start = () => {
+    if (gone) return;
+    s.views.add(v);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w && h) { v.w = w; v.h = h; s.fit(v); piece.size(w, h); s.paint(v); v.dirty = true; } // awwel rasm daba (geometrie l l-GPU), machi f west s-scroll
+    io.observe(canvas); ro.observe(canvas);
+  };
   piece.cam.size(100, 100, 1000);
-  s.renderer.compileAsync(piece.scene, piece.cam).then(start, start);
+  v.w = canvas.clientWidth; v.h = canvas.clientHeight; if (v.w && v.h) { s.fit(v); v.w = v.h = 0; } // l-blassa mn d-dekhla: bla realloc mn ba3d
+  const warm = s.renderer.compileAsync(piece.scene, piece.cam).then(start, start);
 
   return {
+    warm,
     set: (d) => { piece.set(d); wake(0.8); },
     dispose: () => {
       gone = true; v.off(); s.views.delete(v); piece.dispose(); s.sync();

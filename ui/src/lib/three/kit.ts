@@ -214,6 +214,7 @@ export const newRenderer = (o: { alpha: boolean; antialias: boolean; stencil?: b
   const r = new WebGLRenderer({ ...o, premultipliedAlpha: true, powerPreference: "high-performance" });
   r.outputColorSpace = LinearSRGBColorSpace; // kol shader kay-dir t-ton dyalo
   r.setClearColor(0x000000, 0);
+  r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // getShaderInfoLog kay-w9ef l-page 7ta y-sali l-GPU
   return r;
 };
 
