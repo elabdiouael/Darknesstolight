@@ -68,10 +68,11 @@ const openShop = (lite: boolean): Shop | null => {
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const dt = gov.tick(now); if (!dt) return;
-    // F west s-scroll: l-GPU dyal l-page. Ghir li kat-t7errek b l-yed (ola jdida) kat-t-rsem, w 9et3a wa7da f kol frame.
-    const list = live(), rolling = now - scrolled < 140; let quota = rolling ? 0 : 2, heavy = rolling ? 1 : 9;
+    // F west s-scroll l-GPU dyal l-page: t-tsawer li f l-canvas kay-b9aw kima homa, ghir li mazal ma t-rsemt-ch kat-t-rsem (wa7da f kol frame).
+    const list = live(), rolling = now - scrolled < 120; let quota = rolling ? 0 : 2, heavy = rolling ? 1 : 9;
     for (let i = 0; i < list.length; i++) {
-      const v = list[(i + turn) % list.length]; v.acc += dt; v.awake -= dt;
+      const v = list[(i + turn) % list.length]; v.acc += dt; if (rolling && !v.dirty) continue;
+      v.awake -= dt;
       if (v.awake > 0 || v.dirty) { if (heavy-- <= 0) { v.awake += dt; continue; } draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
       else if (!v.piece.still && v.acc >= REST && quota > 0) { quota--; draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
     }
@@ -110,7 +111,12 @@ export const hang = <D,>(canvas: HTMLCanvasElement, make: Make<D>, data: D, lite
   if (!s || !ctx) return null;
   const host = canvas.closest<HTMLElement>("[data-card]") ?? canvas.parentElement!, hand: Hand = { x: 0, y: 0, on: 0, over: false, down: false, dx: 0, dy: 0 };
   let gone = false;
-  const wake = (sec = 0.3) => { v.awake = Math.max(v.awake, sec); v.dirty = true; if (s.opts.reduced) s.sync(); };
+  let later = 0;
+  const wake = (sec = 0.3) => {
+    v.awake = Math.max(v.awake, sec); v.dirty = true; if (s.opts.reduced) s.sync();
+    // Mazal barra l-écran: kan-rsmo daba (texture + shader l l-GPU) bach s-scroll ma y-wsel-ha-ch b khdma ma-tsalat-ch
+    if (!later) later = window.setTimeout(() => { later = 0; if (!gone && !v.seen && v.dirty && s.views.has(v)) s.paint(v); }, 30);
+  };
   const piece = make({ renderer: s.renderer, ...s.opts, host, wake });
   piece.set(data);
 
@@ -133,7 +139,7 @@ export const hang = <D,>(canvas: HTMLCanvasElement, make: Make<D>, data: D, lite
     canvas, ctx, piece: piece as Piece<unknown>, hand, w: 0, h: 0, pw: 0, ph: 0, seen: false, ready: false, dirty: true, awake: 2.5, acc: 0, t: Math.random() * 20, shown: onReady,
     off: () => { on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("scroll", forget); io.disconnect(); ro.disconnect(); },
   };
-  const io = new IntersectionObserver(([e]) => { if (v.seen === e.isIntersecting) return; v.seen = e.isIntersecting; if (v.seen) { v.awake = Math.max(v.awake, piece.still ? 0 : 0.3); v.dirty = true; } s.sync(); }, { rootMargin: "60px" });
+  const io = new IntersectionObserver(([e]) => { if (v.seen === e.isIntersecting) return; v.seen = e.isIntersecting; if (v.seen && !v.ready) v.dirty = true; s.sync(); }, { rootMargin: "60px" });
   const ro = new ResizeObserver(() => {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (w === v.w && h === v.h)) return;
     v.w = w; v.h = h; box = null;
@@ -155,7 +161,7 @@ export const hang = <D,>(canvas: HTMLCanvasElement, make: Make<D>, data: D, lite
     warm,
     set: (d) => { piece.set(d); wake(0.8); },
     dispose: () => {
-      gone = true; v.off(); s.views.delete(v); piece.dispose(); s.sync();
+      gone = true; clearTimeout(later); v.off(); s.views.delete(v); piece.dispose(); s.sync();
       closing = window.setTimeout(() => { if (shop === s && !s.views.size) { s.close(); shop = null; } }, 4000);
     },
   };

@@ -411,13 +411,15 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     setDpr: (x) => { dpr = x; dust.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
   });
   renderer.setPixelRatio(dprMax); dust.uPt.value = dprMax;
-  let raf = 0, acc = 0, seen = true, shown = false, still = false;
+  let raf = 0, acc = 0, seen = true, shown = false, still = false, scrolled = -1e9;
+  const onScroll = () => { scrolled = performance.now(); };
+  window.addEventListener("scroll", onScroll, { passive: true });
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const g = gov.tick(now); if (!g) return;
     acc += g; awake -= g;
-    if (awake <= 0 && acc < 1 / 34) return; // kolchi hani: 30 fps kafyin
-    const dt = acc; acc = 0; frame(dt);
+    if (awake <= 0 && (acc < 1 / 34 || now - scrolled < 120)) return; // kolchi hani: 30 fps kafyin; f west s-scroll: l-GPU dyal l-page
+    const dt = Math.min(acc, 0.12); acc = 0; frame(dt);
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const sync = () => {
@@ -450,7 +452,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     dispose: () => {
       still = true; stop(); offHold(); io.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);
-      document.documentElement.removeEventListener("pointerleave", onEnd); document.removeEventListener("visibilitychange", sync);
+      document.documentElement.removeEventListener("pointerleave", onEnd); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
       geos.forEach((x) => x.dispose()); archTex?.tex.dispose(); salam.relief?.tex.dispose(); name.relief?.tex.dispose(); rings.dispose(); bin.empty();
       renderer.dispose(); renderer.forceContextLoss(); el.remove();
