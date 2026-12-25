@@ -56,6 +56,8 @@ const build = (kind: ArchKind) => {
   const mid = pts.findIndex(([x]) => x >= 0.5);
   const top: Pt = [0.5, pts[mid][1]];
   return {
+    /** N9at 0..1 (y l-ta7t): l-geometrie 3D (lib/three/hero.ts) */
+    pts,
     clip: polygon(pts),
     // Dfa tayn: kol wa7da f mourabba3 dyalha (nos l-3ard)
     left: polygon([...pts.slice(0, mid), top, [0.5, 1] as const].map(([x, y]) => [x * 2, y] as const)),

@@ -6,6 +6,7 @@ import { Pause, Play, PenLine, Loader2, Sparkles } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { SURAHS, TOTAL_AYAHS } from "@/lib/quran";
 import { ayahAudioUrl, DEFAULT_RECITER, fetchChapter, Verse } from "@/services/quran/quranText";
+import { openTanwin } from "@/lib/tanwin";
 import { khawatirService } from "@/services/api/khatmaService";
 import { useToast } from "@/components/common/Toast/Toast";
 import styles from "./AyahOfDay.module.css";
@@ -21,7 +22,8 @@ const ayahForToday = () => {
   return { surah: SURAHS[0], ayah: 1 };
 };
 
-export const AyahOfDay = () => {
+/** `bare`: bla l-carte (l-kaghet w l-itar kay-jiw mn li hazzha, ex: l-parafane dyal l'accueil) */
+export const AyahOfDay = ({ bare = false }: { bare?: boolean }) => {
   const { t, lang, surahName } = useI18n();
   const toast = useToast();
   const { surah, ayah } = useMemo(() => ayahForToday(), []);
@@ -67,8 +69,8 @@ export const AyahOfDay = () => {
   };
 
   return (
-    <section className={`glass-panel nour-border ${styles.card}`} data-land="hinge" data-paper>
-      <span className={styles.ornament} aria-hidden>۞</span>
+    <section className={bare ? styles.bare : `glass-panel nour-border ${styles.card}`} data-land={bare ? undefined : "hinge"} data-paper>
+      {!bare && <span className={styles.ornament} aria-hidden>۞</span>}
       <header className={styles.head}>
         <span className={styles.kicker}><Sparkles size={14} /> {t("home.ayahOfDay")}</span>
         <span className={styles.ref}>{surahName(surah)} · {ayah}</span>
@@ -76,7 +78,7 @@ export const AyahOfDay = () => {
 
       {verse ? (
         <>
-          <p className={`quran-text ${styles.ar}`}>{verse.text}</p>
+          <p className={`quran-text ${styles.ar}`}>{openTanwin(verse.text)}</p>
           {verse.translation && <p className={styles.trans}>{verse.translation}</p>}
         </>
       ) : (

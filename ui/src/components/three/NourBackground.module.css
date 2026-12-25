@@ -11,10 +11,9 @@
   overflow: hidden;
   /* Kayban mli WebGL ma kaynch / "low": nefs z-zellige, tabt (0 khdma l l-GPU) */
   background:
-    radial-gradient(70% 50% at 74% 108%, rgba(212, 175, 55, 0.2), transparent 70%),
-    radial-gradient(60% 45% at 12% 0%, rgba(40, 110, 255, 0.14), transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='138' height='138' viewBox='-69 -69 138 138'%3E%3Cpath d='M0-69L20.2-48.8H48.8V-20.2L69 0 48.8 20.2V48.8H20.2L0 69-20.2 48.8H-48.8V20.2L-69 0-48.8-20.2V-48.8H-20.2Z' fill='none' stroke='%23ecd08a' stroke-opacity='.1'/%3E%3C/svg%3E"),
-    var(--bg-0);
+    radial-gradient(80% 60% at 50% 0%, rgba(22, 104, 73, 0.34), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='138' height='138' viewBox='-69 -69 138 138'%3E%3Cpath d='M0-69L20.2-48.8H48.8V-20.2L69 0 48.8 20.2V48.8H20.2L0 69-20.2 48.8H-48.8V20.2L-69 0-48.8-20.2V-48.8H-20.2Z' fill='none' stroke='%23e3c27a' stroke-opacity='.075'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #05231a, #03160f 60%, #020f0a);
 }
 
 .canvas { position: absolute; inset: 0; transition: opacity 0.6s var(--ease-lux); }
@@ -23,9 +22,7 @@
 /* Still (mushaf): l-canvas kay-tkhba w l-boucle wa9fa -> ghir dow CSS tabt */
 .still {
   background:
-    radial-gradient(60% 45% at 50% 0%, rgba(50, 120, 255, 0.12), transparent 70%),
-    radial-gradient(50% 38% at 82% 16%, rgba(212, 175, 55, 0.1), transparent 70%),
-    radial-gradient(60% 45% at 10% 90%, rgba(23, 137, 90, 0.14), transparent 70%),
-    var(--bg-0);
+    radial-gradient(70% 50% at 50% 0%, rgba(22, 104, 73, 0.3), transparent 72%),
+    linear-gradient(180deg, #05231a, #03160f 60%, #020f0a);
 }
 .still .canvas { opacity: 0; visibility: hidden; transition: opacity 0.6s var(--ease-lux), visibility 0s 0.6s; }

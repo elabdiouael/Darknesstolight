@@ -8,6 +8,9 @@ import "@fontsource/amiri/700.css";
 import "@fontsource/rajdhani/latin-500.css";
 import "@fontsource/rajdhani/latin-600.css";
 import "@fontsource/rajdhani/latin-700.css";
+// Khatt d l-accueil: Aref Ruqaa — nefs l-9lam l l-3arbiya w l-latini (l-latini dyalo rasmo Hermann Zapf)
+import "@fontsource/aref-ruqaa/400.css";
+import "@fontsource/aref-ruqaa/700.css";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
