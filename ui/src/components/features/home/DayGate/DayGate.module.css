@@ -19,6 +19,8 @@
 .core { position: absolute; inset: 24% 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; text-shadow: 0 2px 16px rgba(2, 20, 12, 0.7); }
 .label { font-size: 0.86rem; font-weight: 600; color: var(--gold-100); opacity: 0.9; }
 .name { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 2.5rem; font-weight: 400; line-height: 1.15; }
+/* L-khett l-3arbi 3ali: bla had l-faragh kay-lsse9 f "s-sala l-9adima" */
+:global(html[dir="rtl"]) .name { padding-top: 0.24em; line-height: 1.3; }
 .count { display: inline-flex; font-family: var(--font-display); font-size: 2.8rem; font-weight: 400; line-height: 1.1; color: #fffaf0; }
 /* Kol ra9m f blassa 3erdha tabet -> l-3addad ma kay-t-hezzch kol tanya */
 .count i { width: 0.56em; font-style: normal; text-align: center; }
@@ -83,9 +85,9 @@
 
 @media (max-width: 1240px) { .gate { --w: 290px; padding-inline: 76px; } }
 @media (max-width: 1000px) { .gate { --w: 270px; } }
-@media (max-width: 860px) { .gate { padding-top: 60px; } }
+@media (max-width: 860px) { .gate { padding-top: 72px; } }
 @media (max-width: 640px) {
-  .gate { --w: min(46vw, 210px); padding: 64px 0 24px; }
+  .gate { --w: min(49vw, 216px); padding: 66px 0 24px; }
   .label { font-size: 0.74rem; }
   .name { font-size: 1.6rem; gap: 7px; }
   .name svg { width: 17px; }

@@ -49,6 +49,8 @@
 .go:hover svg { translate: 4px 0; }
 /* Bla 3D: mushaf b CSS */
 .flatBook { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(74%, 520px); aspect-ratio: 1.42; margin-inline-end: 34%; direction: ltr; border-radius: 6px; box-shadow: 0 0 0 9px #0d4531, 0 0 0 10px var(--gold-500), 0 40px 50px -20px #000; }
+.flatBook canvas { display: block; width: 100%; height: auto; min-width: 0; box-shadow: inset 0 0 0 1px #c2a25c; }
+.flatBook::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, rgba(60, 44, 12, 0.34) 50%, transparent 60%); pointer-events: none; }
 .flatBook i { background: linear-gradient(90deg, transparent 78%, rgba(80, 66, 24, 0.32)), repeating-linear-gradient(180deg, transparent 0 17px, rgba(138, 112, 50, 0.3) 17px 18px) 0 0 / 100% 100% content-box no-repeat, #fbf4e0; padding: 12% 11%; }
 .flatBook i + i { background: linear-gradient(270deg, transparent 78%, rgba(80, 66, 24, 0.32)), repeating-linear-gradient(180deg, transparent 0 17px, rgba(138, 112, 50, 0.3) 17px 18px) 0 0 / 100% 100% content-box no-repeat, #fbf4e0; }
 .flatBook b { position: absolute; left: 56%; right: 6%; top: 9%; padding: 0 8px 0.4em; font-size: 1.5rem; font-weight: 400; line-height: 1.6; text-align: center; color: #f8ecc9; background: #0f4a35; border: 1px solid #c2a25c; }

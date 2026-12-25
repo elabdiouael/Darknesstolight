@@ -1,7 +1,7 @@
 "use client";
 
 // N-nosakh CSS / SVG dyal l-cartes: kay-bano 9bel ma y-wjed l-3D, w dima f "Léger", bla WebGL ola b economie d'energie.
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Check } from "lucide-react";
 import { ARCH } from "@/lib/arches";
 import { DoorState } from "@/lib/three/today/arcade";
@@ -44,18 +44,43 @@ export const FlatCoin = ({ level, pct }: { level: number; pct: number }) => (
 /** 33 7ebba 3la 9ews: li t-tesbe7 b d-dhab */
 const BEADS = Array.from({ length: 33 }, (_, i) => {
   const k = i / 32, u = 1 - k;
-  return [u * u * 14 + 2 * u * k * 300 + k * k * 586, u * u * 16 + 2 * u * k * 330 + k * k * 16] as const;
+  return [u * u * 14 + 2 * u * k * 300 + k * k * 586, u * u * 16 + 2 * u * k * 545 + k * k * 16] as const;
 });
 export const FlatBeads = ({ lit, rtl }: { lit: number; rtl: boolean }) => (
-  <svg viewBox="0 0 600 190" className={styles.flatBeads} style={rtl ? { transform: "scaleX(-1)" } : undefined}>
+  <svg viewBox="0 0 600 330" className={styles.flatBeads} style={rtl ? { transform: "scaleX(-1)" } : undefined}>
     <defs>
       <radialGradient id="bead" cx="35%" cy="30%"><stop offset="0" stopColor="#a5dcc3" /><stop offset="0.45" stopColor="#2a8a66" /><stop offset="1" stopColor="#0a3a29" /></radialGradient>
       <radialGradient id="beadGold" cx="35%" cy="30%"><stop offset="0" stopColor="#fffaf0" /><stop offset="0.45" stopColor="#e3c27a" /><stop offset="1" stopColor="#8b6c31" /></radialGradient>
     </defs>
-    <path d="M14 16Q300 330 586 16" className={styles.thread} />
+    <path d="M14 16Q300 545 586 16" className={styles.thread} />
     {BEADS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={9} fill={`url(#${i < lit ? "beadGold" : "bead"})`} />)}
   </svg>
 );
+
+/** Sef7a 7a9i9iya d l-mushaf bla WebGL: nefs r-rsem dyal l-kteb 3D, f canvas 2D sghir */
+const Sheet = ({ page, mark }: { page: number; mark: number }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let alive = true;
+    void import("@/lib/three/today/pageInk").then(async ({ inkPage, pageText }) => {
+      const text = await pageText(page).catch(() => null), family = getComputedStyle(el).fontFamily;
+      await document.fonts.load(`20px ${family}`, "بسم").catch(() => undefined);
+      if (alive) inkPage(el.getContext("2d")!, el.width, el.height, page, text, family, mark);
+    });
+    return () => { alive = false; };
+  }, [page, mark]);
+  return <canvas ref={ref} width={520} height={738} className="quran-text" />;
+};
+export const FlatBook = ({ page, mark, surah, real }: { page: number; mark: number; surah: string; real: boolean }) => {
+  const right = page % 2 ? page : page - 1;
+  return (
+    <span className={styles.flatBook}>
+      {real ? <><Sheet page={right + 1} mark={mark} /><Sheet page={right} mark={mark} /></> : <><i /><i /><b className="quran-text">{surah}</b></>}
+    </span>
+  );
+};
 
 export const FlatBoards = ({ names }: { names: string[] }) => (
   <span className={styles.hand} dir="ltr">

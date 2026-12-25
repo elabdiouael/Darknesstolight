@@ -18,6 +18,7 @@ import { DictKey } from "@/i18n/dictionaries";
 import { ARCH, ArchKind } from "@/lib/arches";
 import { getSurah } from "@/lib/quran";
 import { quranHref, setQuranGoto } from "@/lib/quranGoto";
+import { useRug } from "@/lib/useRug";
 import { SectionHead } from "../SectionHead/SectionHead";
 import styles from "./SurahDoors.module.css";
 
@@ -174,7 +175,8 @@ export const SurahDoors = ({ id }: { id: string }) => {
   /** L-bab li kan-hdrou 3lih f l-lou7a: li fo9o l-curseur, sinon dyal had l-we9t */
   const [on, setOn] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const press = useRef({ at: 0, timer: 0 });
+  const press = useRef({ at: 0, timer: 0 }), riwaq = useRef<HTMLDivElement>(null);
+  useRug(riwaq);
 
   // Mli kan-khrjou mn l'accueil (Activity kat-khbbi l-page): l-bab kay-t-ssedd bach nel9awh mseddoud mli n-rej3ou
   useEffect(() => {
@@ -203,7 +205,7 @@ export const SurahDoors = ({ id }: { id: string }) => {
   return (
     <section id={id}>
       <SectionHead title={t("home.quick.title")} sub={t("home.quick.sub")} />
-      <div className={styles.riwaq}>
+      <div ref={riwaq} className={styles.riwaq}>
         <div className={styles.rail} data-reveal-off>
           {DOORS.map((d) => {
             const s = getSurah(d.id), arch = ARCH[d.arch];

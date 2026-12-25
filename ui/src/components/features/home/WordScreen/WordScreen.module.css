@@ -39,7 +39,7 @@
 .leaf[data-kind="ayah"] { --skin: radial-gradient(70% 60% at 50% 46%, #fbf5e3, transparent), linear-gradient(90deg, #dccb9c, #f3e9cd 12% 88%, #dccb9c); color: var(--ink); }
 .ayah { flex: 1; display: flex; }
 .ayah > section { flex: 1; }
-.ayah p:first-of-type { margin-block: auto 6px; padding-top: 10px; font-size: clamp(1.7rem, 3vw, 2.5rem); text-wrap: balance; }
+.ayah p:first-of-type { margin-block: auto 14px; padding-top: 10px; font-size: clamp(1.7rem, 3vw, 2.5rem); text-wrap: balance; }
 .ayah p + p { margin-bottom: auto; font-size: 1.06rem; }
 /* ---- Dou3a: lacquer khder ---- */
 .leaf[data-kind="dua"] { --skin: radial-gradient(80% 60% at 50% 30%, rgba(45, 148, 108, 0.5), transparent 72%), var(--engrave) 50% 0 / 66px, linear-gradient(180deg, #0f503a, #07291c); --edge: #dcb35c; color: var(--ivory); }

@@ -113,7 +113,7 @@ const Boards = ({ data }: { data: HomeData }) => {
       <View3D load={loadBoards} className={styles.view} data={{ surahs, at: phone ? (dir === "rtl" ? 0.71 : 0.29) : 0.5 }}><FlatBoards names={surahs.map((s) => getSurah(s).ar)} /></View3D>
       <span className={styles.boardsTxt}>
         <strong>{t("home.hifd")}</strong>
-        <span>{data.due > 0 ? t("home.hifd.due", { n: data.due }) : data.memorized ? t("home.hifd.none") : t("home.hifd.start")}</span>
+        <span>{data.due === 1 ? t("home.hifd.due.one") : data.due > 1 ? t("home.hifd.due", { n: data.due }) : data.memorized ? t("home.hifd.none") : t("home.hifd.start")}</span>
       </span>
     </Link>
   );

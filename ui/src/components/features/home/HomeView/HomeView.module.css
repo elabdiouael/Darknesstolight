@@ -48,7 +48,7 @@
   .gate { order: 1; width: 100%; }
   .ctas { order: 2; justify-content: center; gap: 10px; max-width: 100%; margin-top: 0; }
   .date { order: 3; justify-content: center; margin-top: 18px; font-size: 0.95rem; }
-  .salam { font-size: clamp(2.6rem, 12.6vw, 4.2rem); line-height: 1.42; padding: 0 0 0.24em; margin-bottom: -0.16em; }
+  .salam { font-size: clamp(2.6rem, 12.6vw, 4.2rem); line-height: 1.42; padding: 0 0 0.24em; margin-bottom: -0.05em; }
   .name { font-size: 1.3rem; }
   .ctas > * { padding: 12px 18px; white-space: nowrap; font-size: 1.02rem; }
 }
