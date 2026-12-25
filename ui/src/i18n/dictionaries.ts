@@ -36,6 +36,8 @@ const fr = {
   "auth.register": "S'inscrire",
   "auth.noAccount": "Pas encore de compte ?",
   "auth.hasAccount": "Déjà un compte ?",
+  "auth.show": "Afficher le mot de passe",
+  "auth.hide": "Masquer le mot de passe",
   "auth.error": "Identifiants incorrects, vérifiez vos informations.",
 
   "home.greeting": "As-salamu alaykum, {name}",
@@ -1182,6 +1184,8 @@ const en: Dict = {
   "auth.register": "Sign up",
   "auth.noAccount": "No account yet?",
   "auth.hasAccount": "Already have an account?",
+  "auth.show": "Show password",
+  "auth.hide": "Hide password",
   "auth.error": "Wrong credentials, please check your details.",
 
   "home.greeting": "As-salamu alaykum, {name}",
@@ -2325,6 +2329,8 @@ const ar: Dict = {
   "auth.register": "تسجيل",
   "auth.noAccount": "ليس لديك حساب؟",
   "auth.hasAccount": "لديك حساب؟",
+  "auth.show": "إظهار كلمة المرور",
+  "auth.hide": "إخفاء كلمة المرور",
   "auth.error": "المعلومات غير صحيحة، تحقق منها.",
 
   "home.greeting": "السلام عليكم، {name}",
