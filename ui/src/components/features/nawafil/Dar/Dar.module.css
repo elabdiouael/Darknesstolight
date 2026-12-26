@@ -55,10 +55,8 @@
 @keyframes call { 0%, 100% { opacity: 0.18; transform: scale(0.62); } 50% { opacity: 0.85; transform: scale(0.96); } }
 .bay:focus-visible { outline: 2px solid #fff3cf; outline-offset: calc(-3 * var(--u)); border-radius: 10px; }
 /* F d-dkhla: ch-chrajem li m-dwiyin kay-t-7ellou wa7ed mor wa7ed */
-@media (prefers-reduced-motion: no-preference) {
-  .bay[data-on] .pane b:first-child { animation: shutS 0.9s var(--spring) calc(0.35s + var(--i) * 0.13s + var(--k, 0) * 0.08s) backwards; }
-  .bay[data-on] .pane b:last-child { animation: shutE 0.9s var(--spring) calc(0.35s + var(--i) * 0.13s + var(--k, 0) * 0.08s) backwards; }
-}
+.bay[data-on] .pane b:first-child { animation: shutS 0.9s var(--spring) calc(0.35s + var(--i) * 0.13s + var(--k, 0) * 0.08s) backwards; }
+.bay[data-on] .pane b:last-child { animation: shutE 0.9s var(--spring) calc(0.35s + var(--i) * 0.13s + var(--k, 0) * 0.08s) backwards; }
 @keyframes shutS { from { transform: perspective(300px) rotateY(0deg); } }
 @keyframes shutE { from { transform: perspective(300px) rotateY(0deg); } }
 
