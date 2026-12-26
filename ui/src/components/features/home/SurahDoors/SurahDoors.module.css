@@ -97,7 +97,7 @@
 /* ---- Tilifoun / tablette: s-saff kay-tscrolla b s-sba3, bab wa7ed f l-west ---- */
 @media (max-width: 1000px) {
   .rail {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(60vw, 280px); gap: 16px; margin: 16px -14px 0; padding: 4px max(14px, calc(50% - min(30vw, 140px))) 6px;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(64vw, 290px); gap: 16px; margin: 18px -14px 0; padding: 4px max(14px, calc(50% - min(32vw, 145px))) 6px;
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
   }
   .rail::-webkit-scrollbar { display: none; }
@@ -106,5 +106,9 @@
   .door[data-mid] .wall { transform: none; }
   .door[data-mid]:not([data-open], :focus-visible) { --open: 0.2; }
   .kahf .wall { padding-top: 34px; }
+  .rail[data-scrubs] { overflow-y: clip; }
+  .rail[data-scrubs] .door { transition: none; }
+  .rail[data-scrubs] .wall { transform: none; transition: none; }
+  .rail[data-scrubs] .door[data-mid]:not([data-open], :focus-visible) { --open: 0.3; }
 }
 @media (prefers-reduced-motion: reduce) { .door { --t: 0.01s; } }

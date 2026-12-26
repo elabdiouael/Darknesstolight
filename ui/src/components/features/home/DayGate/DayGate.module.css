@@ -75,7 +75,7 @@
 @media (max-width: 1000px) { .gate { --w: 270px; } }
 @media (max-width: 860px) { .gate { padding-top: 60px; } }
 @media (max-width: 640px) {
-  .gate { --w: min(46vw, 210px); padding: 50px 0 20px; }
+  .gate { --w: var(--gate-w, min(46vw, 210px)); padding: 46px 0 14px; }
   .label { font-size: 0.74rem; }
   .name { font-size: 1.75rem; gap: 7px; }
   :global(html[dir="rtl"]) .name { font-size: 1.4rem; }

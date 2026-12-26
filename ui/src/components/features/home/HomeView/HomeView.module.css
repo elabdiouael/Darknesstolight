@@ -35,6 +35,17 @@
   .verse { align-items: center; margin-top: 30px; }
   .date { justify-content: center; }
 }
+/* Walk (Journey): l-hero = écran wa7ed bin l-header w d-dock, l-bab kay-khod l-blassa li b9at */
+@media (max-width: 860px) {
+  .hero[data-mode="walk"] { --free: calc(100svh - 74px - 100px - env(safe-area-inset-bottom)); position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; margin: 0; padding: 6px 14px 36px; }
+  .hero[data-mode="walk"] > * { will-change: transform, opacity; }
+  .hero[data-mode="walk"] .verse { display: contents; }
+  .hero[data-mode="walk"] .verse > p:first-child { display: none; }
+  .hero[data-mode="walk"] .date { order: 1; gap: 2px 18px; font-size: 0.86rem; }
+  .hero[data-mode="walk"] .hello { order: 0; align-self: center; }
+  .hero[data-mode="walk"] .gate { order: 2; --gate-w: clamp(150px, min(56vw, calc((var(--free) - 294px) * 0.72)), 268px); transform-origin: 50% 52%; }
+  .hero[data-mode="walk"] .ctas { order: 3; }
+}
 @media (max-width: 480px) { .ctas { gap: 8px; } .ctas > * { padding: 12px 11px; font-size: 0.92rem; } }
 @media (max-width: 380px) { .ctas > * { padding-inline: 8px; gap: 6px; font-size: 0.88rem; } }
 @media (prefers-reduced-motion: reduce) { .hero[data-lit] .salam { animation: none; background-position: 0 0; } }

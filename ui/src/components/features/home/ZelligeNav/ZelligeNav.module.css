@@ -27,8 +27,10 @@
 
 @media (max-width: 1000px) { .wall { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 640px) {
-  .title { margin-bottom: 18px; }
+  .section { overflow-x: clip; margin-inline: -14px; padding-inline: 14px; }
+  .title { margin-bottom: 18px; text-align: center; }
   .wall { grid-template-columns: repeat(3, 1fr); padding: 5px; margin-inline: -4px; }
+  .star { transition: none; }
   .txt { gap: 2px; max-width: 78%; }
   .txt svg { width: 20px; height: 20px; }
   .txt strong { font-size: 1.04rem; }

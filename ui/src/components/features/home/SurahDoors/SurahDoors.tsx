@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { BookOpenText } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
+import { clamp01, scrub, smooth } from "@/lib/motion/scrub";
 import { ARCH, ArchKind } from "@/lib/arches";
 import { getSurah } from "@/lib/quran";
 import { quranHref, setQuranGoto } from "@/lib/quranGoto";
@@ -114,7 +115,7 @@ const doorOfNow = (d: Date) => {
   return h >= 5 && h < 12 ? 93 : h >= 17 && h < 21 ? 56 : h >= 21 || h < 5 ? 67 : 36;
 };
 
-export const SurahDoors = ({ id }: { id: string }) => {
+export const SurahDoors = ({ id, scrubs }: { id: string; scrubs: boolean }) => {
   const { t, lang, surahName, surahMeaning } = useI18n();
   const router = useRouter();
   const rail = useRef<HTMLDivElement>(null);
@@ -132,13 +133,45 @@ export const SurahDoors = ({ id }: { id: string }) => {
       const a = first.getBoundingClientRect(), b = el.getBoundingClientRect();
       el.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
     }
-    // L-bab li f l-west dyal s-saff: m-7loul chwiya (kay-3ayet lik)
+    // L-bab li f l-west dyal s-saff: m-7loul chwiya (kay-3ayet lik). F coverflow (ta7t) l-7sab mn s-scroll: r-rotation kat-ghellet l-observer
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setMid(Number((e.target as HTMLElement).dataset.door)); },
       { root: el, rootMargin: "0px -49% 0px -49%" });
-    el.querySelectorAll("[data-door]").forEach((d) => io.observe(d));
+    if (!scrubs) el.querySelectorAll("[data-door]").forEach((d) => io.observe(d));
     // Mli kan-khrjou mn l'accueil (Activity kat-khbbi l-page): l-bab kay-t-ssedd bach nel9awh mseddoud mli n-rej3ou
     return () => { io.disconnect(); clearTimeout(p.timer); setOpen(null); };
-  }, [now]);
+  }, [now, scrubs]);
+
+  // Tilifoun: l-biban 3la nos dayra (coverflow). Mli s-saff kay-dkhol l l-écran, kay-khorjou men mor l-bab li f l-west;
+  // mn ba3d s-sba3 howa li kay-dewwerhom.
+  useEffect(() => {
+    const el = rail.current;
+    if (!el || !scrubs) return;
+    const doors = Array.from(el.querySelectorAll<HTMLElement>("[data-door]"));
+    let xs: number[] = [], best = -1, w = 1, cw = 1, fan = 0, raf = 0;
+    const measure = () => { cw = el.clientWidth; w = (doors[0]?.offsetWidth ?? 1) + 16; xs = doors.map((d) => d.offsetLeft + d.offsetWidth / 2); };
+    const draw = () => {
+      raf = 0;
+      const mid = el.scrollLeft + cw / 2;
+      const near = xs.reduce((b, x, i) => (Math.abs(x - mid) < Math.abs(xs[b] - mid) ? i : b), 0);
+      if (near !== best) { best = near; setMid(Number(doors[near].dataset.door)); }
+      doors.forEach((d, i) => {
+        const k = (xs[i] - mid) / w, a = Math.max(-2, Math.min(2, k)), out = Math.abs(a);
+        if (Math.abs(k) > 2.4) return;
+        d.style.transform = `perspective(1100px) translate3d(${((-a * 0.16 - k * (1 - fan)) * w).toFixed(1)}px,${((1 - fan) * 130).toFixed(1)}px,${(-out * 130 - (1 - fan) * 160).toFixed(0)}px) rotateY(${(a * -34 * fan).toFixed(2)}deg)`;
+        d.style.zIndex = String(10 - Math.round(out * 3));
+        d.style.opacity = (1 - 0.32 * Math.min(1, out)).toFixed(3);
+      });
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    const ro = new ResizeObserver(() => { measure(); ask(); });
+    ro.observe(el);
+    el.addEventListener("scroll", ask, { passive: true });
+    const off = scrub(el, ({ y, vh }) => { const f = smooth(clamp01((vh + y) / vh), 0.1, 0.62); if (f !== fan) { fan = f; draw(); } });
+    return () => {
+      off(); ro.disconnect(); el.removeEventListener("scroll", ask); cancelAnimationFrame(raf);
+      doors.forEach((d) => { d.style.transform = d.style.zIndex = d.style.opacity = ""; });
+    };
+  }, [scrubs]);
 
   const down = (e: React.PointerEvent, door: number) => {
     if (e.pointerType === "mouse") return;
@@ -160,7 +193,7 @@ export const SurahDoors = ({ id }: { id: string }) => {
     <section id={id} className={styles.wrap}>
       <h2 className={styles.title}>{t("home.quick.title")}</h2>
       <p className={styles.sub}>{t("home.quick.sub")}</p>
-      <div className={styles.rail} ref={rail} data-reveal-off>
+      <div className={styles.rail} ref={rail} data-reveal-off data-scrubs={scrubs || undefined}>
         {DOORS.map((d) => {
           const s = getSurah(d.id), arch = ARCH[d.arch];
           const art = <span className={styles.art} style={{ backgroundImage: d.tile, backgroundSize: d.size }}><b className="quran-text">{s.ar}</b></span>;

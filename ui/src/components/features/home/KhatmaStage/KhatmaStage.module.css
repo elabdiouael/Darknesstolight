@@ -1,0 +1,53 @@
+.flat { max-width: 900px; width: 100%; margin-inline: auto; }
+
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); align-items: center; gap: 12px 40px; }
+/* Mi7rab mor l-mushaf: dlam mat3oub bach l-wra9 y-dwi */
+.niche { position: absolute; inset: -5% -4% -8%; z-index: -1; background: radial-gradient(48% 52% at 36% 46%, rgba(6, 40, 29, 0.96), rgba(3, 16, 12, 0.88) 55%, transparent); }
+.view { position: relative; height: min(76vh, 680px); min-width: 0; }
+.canvas { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.canvas:active { cursor: grabbing; }
+/* L-7afa l-ta7tania dyal l-mechhed kat-doub (bla khett m9to3) */
+.canvas canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; -webkit-mask: linear-gradient(#000 76%, transparent 99%); mask: linear-gradient(#000 76%, transparent 99%); }
+.stage[data-up] .canvas canvas { opacity: 1; }
+
+.info { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.head { display: flex; flex-direction: column-reverse; gap: 14px; }
+.names { min-width: 0; }
+.names h2 { font-family: var(--font-display); font-size: clamp(1.9rem, 3.2vw, 2.7rem); font-weight: 700; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+:global(html[dir="rtl"]) .names h2 { font-family: var(--font-ar-ui); font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.5; }
+.names p { margin-top: 8px; font-size: 1.06rem; line-height: 1.65; color: #d9cfae; }
+.pct { font-family: var(--font-display); font-size: clamp(4.6rem, 8vw, 7rem); font-weight: 700; line-height: 0.8; letter-spacing: -0.03em; color: #f6e2a4; font-variant-numeric: tabular-nums; }
+:global(html[dir="rtl"]) .pct { text-align: right; }
+.pct small { font-size: 0.42em; letter-spacing: 0; }
+/* 30 juz2 */
+.juz { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; }
+.juz i { height: 9px; background: rgba(236, 208, 138, 0.17); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.juz i[data-s="done"] { background: #d9ae4a; }
+.juz i[data-s="now"] { background: #fff4d0; scale: 1.5; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row > a { flex: 1; justify-content: center; }
+.flip { display: grid; place-items: center; flex-shrink: 0; width: 50px; height: 50px; border-radius: 50%; color: #f6e2a4; background: #0b3527; border: 1.5px solid rgba(236, 208, 138, 0.55); transition: background 0.2s, scale 0.2s; }
+.flip:active { scale: 0.92; background: #14573f; }
+.flip:disabled { opacity: 0.45; }
+@media (hover: hover) { .flip:hover:enabled { background: #14573f; } }
+
+@media (max-width: 860px) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 0; margin-inline: -14px; }
+  .niche { inset: -40px 0; background: radial-gradient(90% 50% at 50% 40%, rgba(6, 40, 29, 0.97), rgba(2, 13, 10, 0.93) 62%, rgba(2, 13, 10, 0.86) 80%, transparent); -webkit-mask: linear-gradient(transparent, #000 60px calc(100% - 60px), transparent); mask: linear-gradient(transparent, #000 60px calc(100% - 60px), transparent); }
+  .view { height: min(96vw, 58svh); }
+  .info { gap: 13px; padding: 0 22px; }
+  .head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .names h2 { font-size: 1.45rem; }
+  :global(html[dir="rtl"]) .names h2 { font-size: 1.15rem; line-height: 1.5; }
+  .names p { margin-top: 3px; font-size: 0.9rem; line-height: 1.55; }
+  .pct { font-size: 3.9rem; }
+  .juz { gap: 1.5px; }
+  .juz i { height: 8px; }
+  .flip { width: 46px; height: 46px; }
+}
+
+/* ---- Walk: l-Journey hiya li kat-7ett kolchi (position absolute, transform b s-scroll) ---- */
+.stage[data-mode="walk"] { position: absolute; inset: 0; margin: 0; display: block; }
+.stage[data-mode="walk"] .niche { inset: calc(-1 * var(--head)) 0 calc(-1 * var(--under)); background: radial-gradient(95% 46% at 50% 38%, #07382a, #03160f 70%, #020c09); -webkit-mask: linear-gradient(#000 calc(100% - 70px), transparent); mask: linear-gradient(#000 calc(100% - 70px), transparent); }
+.stage[data-mode="walk"] .view { position: absolute; inset: 0 0 var(--info); height: auto; will-change: transform; }
+.stage[data-mode="walk"] .info { position: absolute; inset: auto 0 0; height: var(--info); justify-content: flex-end; padding-bottom: 8px; will-change: transform, opacity; }

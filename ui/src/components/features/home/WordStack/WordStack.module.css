@@ -7,10 +7,16 @@
   top: min(calc(var(--top) + var(--n) * 12px), calc(100svh - var(--sheet, 0px) - var(--foot)));
 }
 .sheet > * { min-width: 0; }
+.sheet::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #010806; opacity: var(--shade, 0); pointer-events: none; }
 .dua { color: #eafaf6; background: linear-gradient(165deg, #0d5459, #08343c); margin-inline: 24px; }
 .hadith { color: #2f2210; background: linear-gradient(175deg, #f4e9ca, #e6d5a8); margin-inline: 12px; }
 .ayah { background: radial-gradient(70% 80% at 50% 0%, #243a22, transparent 70%), linear-gradient(170deg, #0b3527, #04130e); }
 .ayah > div > section { background: none; border: 0; box-shadow: none; }
+/* AyahOfDay mektouba b 7ber 3la wer9a; hna l-wer9a khedra -> l-7ber kay-wlli fate7 */
+.ayah p { color: #fff3cf; }
+.ayah :is(header span, p + p) { color: #d9c68f; }
+/* !important: motion.css / globals kay-lewnou .btn-ghost dakhel [data-paper] b 7ber mdellem */
+.ayah button { color: #f6e2a4 !important; background: rgba(236, 208, 138, 0.1) !important; border-color: rgba(236, 208, 138, 0.5) !important; }
 
 .body { display: flex; flex-direction: column; gap: 14px; padding: 34px clamp(20px, 5vw, 60px) 28px; }
 .body h3 { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; }

@@ -1,6 +1,6 @@
 "use client";
 
-// "L-yawm": kol carte = chi 7aja 7a9i9iya, machi nefs l-mourabba3: mushaf m-7loul (khatma), 5 cherjmat (salawat),
+// "L-yawm": kol carte = chi 7aja 7a9i9iya, machi nefs l-mourabba3: 5 cherjmat (salawat),
 // fanous (wird), sekka (niveau), sebha (adhkar), wr9at (hifd). Kol wa7da kat-goul r-ra9m dyalha b chklha.
 import React, { useRef, useState } from "react";
 import Link from "next/link";
@@ -10,48 +10,14 @@ import { DictKey } from "@/i18n/dictionaries";
 import { CATEGORY_ICONS } from "@/components/features/adhkar/AdhkarNow/AdhkarNow";
 import { getCategory, pick, suggestedCategory } from "@/lib/adhkar";
 import { ARCH } from "@/lib/arches";
-import { TOTAL_PAGES, pageOf } from "@/lib/mushafPages";
 import { FARD } from "@/lib/prayerTimes";
-import { getSurah, toArabicDigits } from "@/lib/quran";
-import { getTemplate } from "@/lib/templates";
+import { getSurah } from "@/lib/quran";
 import { DayTimes } from "../useDayTimes";
 import { HomeData } from "../useHomeData";
 import { useSeen } from "../useSeen";
 import styles from "./TodayBoard.module.css";
 
 interface Props { day: DayTimes; data: HomeData }
-
-/** Mushaf m-7loul 3la s-surah li wsselti liha. Tekhanet s-sfa7i f l-jnab = ch7al 9riti w ch7al b9a. */
-const Book = ({ data }: { data: HomeData }) => {
-  const { t, lang, surahName } = useI18n();
-  const { khatma, khatmaHref, progress } = data;
-  const s = khatma && getSurah(khatma.currentSurah);
-  return (
-    <Link href={khatmaHref} className={styles.book} style={{ "--read": progress / 100, "--ribbon": getTemplate(khatma?.template).accent } as React.CSSProperties}>
-      <span className={styles.cover} aria-hidden />
-      <span className={styles.stackL} aria-hidden />
-      <span className={styles.stackR} aria-hidden />
-      <span className={`${styles.leafPage} ${styles.pageL}`}>
-        <strong>{khatma ? khatma.title : t("home.noKhatma")}</strong>
-        {khatma && s ? (
-          <>
-            <span className={styles.pct} dir="ltr">{Math.floor(progress)}<small>%</small></span>
-            <span className={styles.where}>{surahName(s)}{lang === "ar" ? "،" : ","} {t("common.ayah").toLowerCase()} {khatma.currentAyah}</span>
-            <span className={styles.where}>{t("home.book.page", { n: pageOf(khatma.currentSurah, khatma.currentAyah), total: TOTAL_PAGES })}</span>
-          </>
-        ) : <span className={styles.where}>{t("home.empty.text")}</span>}
-        <span className={styles.bookGo}>{khatma ? t("home.continue") : t("home.new")} <ArrowRight size={16} aria-hidden /></span>
-      </span>
-      <span className={`${styles.leafPage} ${styles.pageR}`} aria-hidden>
-        <span className={styles.cartouche}><b className="quran-text">{s ? s.ar : "ٱقْرَأْ"}</b></span>
-        <span className={styles.lines} />
-        {khatma && <span className={`quran-text ${styles.ayahMark}`}>{toArabicDigits(khatma.currentAyah)}</span>}
-      </span>
-      <span className={styles.turn} aria-hidden><i /><i /></span>
-      <span className={styles.ribbon} aria-hidden />
-    </Link>
-  );
-};
 
 /** 5 cherjmat: li t-sellat mchi3la, w l-jaya kat-ndeh */
 const Windows = ({ day, data }: Props) => {
@@ -185,12 +151,11 @@ export const TodayBoard = ({ day, data }: Props) => {
     <section ref={ref} data-seen={seen || undefined}>
       <h2 className={styles.title}>{t("home.today")}</h2>
       <div className={styles.board} data-stagger data-lands="deal">
-        <div className={styles.aBook}><Book data={data} /></div>
-        <div className={styles.aWin}><Windows day={day} data={data} /></div>
-        <div className={styles.aLan}><Lantern data={data} /></div>
-        <div className={styles.aCoin}><Coin data={data} /></div>
-        <div className={styles.aBeads}><Beads data={data} /></div>
-        <div className={styles.aFan}><Fan data={data} /></div>
+        <div className={styles.aWin} data-land="hinge"><Windows day={day} data={data} /></div>
+        <div className={styles.aLan} data-land="swing"><Lantern data={data} /></div>
+        <div className={styles.aCoin} data-land="spin"><Coin data={data} /></div>
+        <div className={styles.aBeads} data-land="deal" data-land-from="start"><Beads data={data} /></div>
+        <div className={styles.aFan} data-land="deal" data-land-from="end"><Fan data={data} /></div>
       </div>
     </section>
   );
