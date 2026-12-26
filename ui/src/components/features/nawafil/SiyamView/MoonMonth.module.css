@@ -1,6 +1,7 @@
 .month { display: flex; flex-direction: column; gap: 14px; }
 .none { color: var(--text-muted); }
-.sky { padding: 12px 8px 14px; border-radius: 18px; background: radial-gradient(120% 60% at 50% 0, #14573d, transparent 70%), linear-gradient(180deg, #0a3323, #04190f); border: 1px solid rgba(227, 194, 122, 0.5); box-shadow: 0 30px 46px -34px #000; overflow: hidden; }
+.sky { position: relative; isolation: isolate; padding: 12px 8px 14px; border-radius: 18px; background: radial-gradient(120% 60% at 50% 0, #14573d, transparent 70%), linear-gradient(180deg, #0a3323, #04190f); border: 1px solid rgba(227, 194, 122, 0.5); box-shadow: 0 30px 46px -34px #000; overflow: hidden; }
+.sky > .view { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .head p { text-align: center; }
 .head strong { display: block; font-family: var(--font-display); font-size: 1.4rem; font-weight: 400; line-height: 1.15; color: #fff3cf; }
@@ -12,22 +13,24 @@
 
 .grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 4px; }
 /* L-9mor kay-telou wa7ed mor wa7ed, b 7al dawra dyal ch-cher */
-.grid button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 62px; padding: 5px 0 4px; border: 0; border-radius: 12px; background: none; color: #dce9e0; font: inherit; cursor: pointer; transition: background 0.2s; }
+.grid button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 68px; padding: 6px 0 4px; border: 0; border-radius: 12px; background: none; color: #dce9e0; font: inherit; cursor: pointer; transition: background 0.2s; }
 .grid button:active { scale: 0.92; }
 @media (prefers-reduced-motion: no-preference) { .grid button { animation: rise 0.6s var(--spring-soft) calc(var(--n) * 20ms) backwards; } }
 /* Mazal ta7t l-écran: l-9mor kay-tsennaw, w kay-tel3ou mli s-sma kat-ban */
 .sky[data-rv="w"] .grid button { animation-play-state: paused; }
 @keyframes rise { from { opacity: 0; transform: translate3d(calc(var(--s) * 40px), 26px, 0) scale(0.5); } }
-.moon { width: 36px; height: 36px; overflow: visible; }
+.moon { display: block; width: 36px; height: 36px; margin-bottom: 4px; }
+.moon svg, .big svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.view[data-on] ~ :is(.grid, .card) [data-moon] svg { visibility: hidden; }
 .moon circle, .big circle { fill: #0d3a29; }
 .moon path, .big path { fill: #f6ecc9; }
-.grid span { min-width: 24px; padding: 0 5px; border-radius: 8px; text-align: center; font-size: 0.84rem; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.grid button > span:not(.moon) { min-width: 24px; padding: 0 5px; border-radius: 8px; text-align: center; font-size: 0.84rem; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .grid button[data-good] .moon circle { stroke: #ffcf5c; stroke-width: 2; }
-.grid button[data-good] span { color: #ffe09a; }
+.grid button[data-good] > span { color: #ffe09a; }
 .grid button[data-duty] .moon circle { stroke: #6fd6a2; stroke-width: 2; }
 .grid button[data-no] .moon { opacity: 0.42; }
-.grid button[data-no]::after { content: ""; position: absolute; top: 21.500px; left: 50%; width: 38px; height: 3px; margin-left: -19px; border-radius: 3px; background: #ff7d66; transform: rotate(-45deg); }
-.grid button[aria-current] span { color: #1b1305; background: #ffe09a; }
+.grid button[data-no]::after { content: ""; position: absolute; top: 22.500px; left: 50%; width: 38px; height: 3px; margin-left: -19px; border-radius: 3px; background: #ff7d66; transform: rotate(-45deg); }
+.grid button[aria-current] > span:not(.moon) { color: #1b1305; background: #ffe09a; }
 .grid button[aria-pressed="true"] { background: rgba(127, 208, 166, 0.16); }
 .grid i { position: absolute; top: 2px; inset-inline-end: calc(50% - 21px); display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; color: #06281c; background: #7be0ad; }
 .grid button:focus-visible { outline: 2px solid #fff3cf; outline-offset: -2px; }
@@ -40,7 +43,7 @@
 
 .card { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 176px; padding: 14px; border-radius: 14px; background: rgba(127, 208, 166, 0.1); animation: card 0.45s var(--ease-lux) backwards; }
 @keyframes card { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
-.big { width: 66px; height: 66px; filter: drop-shadow(0 0 14px rgba(255, 236, 180, 0.4)); }
+.card .big { display: block; width: 66px; height: 66px; }
 .card strong { display: block; font-size: 1.06rem; line-height: 1.35; color: #fff3cf; }
 .card span { font-size: 0.9rem; color: #adc7b8; }
 .card ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; list-style: none; }
@@ -59,4 +62,4 @@
 .off button { min-height: 46px; padding: 4px 6px; border-radius: 11px; border: 1px solid rgba(214, 198, 152, 0.26); background: #07291c; color: var(--text-muted); font: inherit; font-size: 0.86rem; font-weight: 600; line-height: 1.25; cursor: pointer; }
 .off button[aria-pressed="true"] { color: #201503; background: #f0cb74; border-color: #f0cb74; }
 .off p { margin-top: 8px; font-size: 0.86rem; color: var(--text-muted); }
-@media (min-width: 900px) { .sky { padding: 22px 26px 26px; } .grid button { min-height: 84px; } .moon { width: 52px; height: 52px; } .grid button[data-no]::after { top: 29px; width: 52px; margin-left: -26px; } .grid i { inset-inline-end: calc(50% - 30px); } .card { grid-template-columns: 90px minmax(0, 1fr); } .big { width: 90px; height: 90px; } .off { max-width: 560px; } }
+@media (min-width: 900px) { .sky { padding: 22px 26px 26px; } .grid button { min-height: 92px; } .moon { width: 52px; height: 52px; margin-bottom: 6px; } .grid button[data-no]::after { top: 30px; width: 52px; margin-left: -26px; } .grid i { inset-inline-end: calc(50% - 30px); } .card { grid-template-columns: 90px minmax(0, 1fr); } .card .big { width: 90px; height: 90px; } .off { max-width: 560px; } }
