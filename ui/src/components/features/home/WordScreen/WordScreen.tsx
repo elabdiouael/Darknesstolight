@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { AyahOfDay } from "@/components/features/khatma/AyahOfDay/AyahOfDay";
 import { DUAS } from "@/lib/duas";
 import { HADITHS_SALAT } from "@/lib/hadithSalat";
+import { scrub, smooth } from "@/lib/motion/scrub";
 import { trOf } from "@/lib/typo";
 import { useRug } from "@/lib/useRug";
 import { SectionHead } from "../SectionHead/SectionHead";
@@ -51,7 +52,7 @@ const Leaf = ({ i, at, p, w, bend, kind, on, label, children }: LeafProps) => {
   );
 };
 
-export const WordScreen = ({ now }: { now: number }) => {
+export const WordScreen = ({ now, scrubs }: { now: number; scrubs: boolean }) => {
   const { t, lang, dir } = useI18n();
   const dayIndex = Math.floor(now / DAY), side = dir === "rtl" ? -1 : 1;
   const dua = DUAS[(dayIndex * 4 + Math.floor(new Date(now).getHours() / 6)) % DUAS.length];
@@ -65,10 +66,14 @@ export const WordScreen = ({ now }: { now: number }) => {
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => { const leaf = el.querySelector<HTMLElement>("article"); if (leaf) w.set(leaf.offsetWidth); bend.set(window.innerWidth <= 860 ? 66 : 56); });
+    let fold = scrubs ? 1 : 0, last = -1;
+    const rest = () => { const r = window.innerWidth <= 860 ? 66 : 56, v = r + (89 - r) * fold; if (v !== last) { last = v; bend.set(v); } };
+    const ro = new ResizeObserver(() => { const leaf = el.querySelector<HTMLElement>("article"); if (leaf) w.set(leaf.offsetWidth); rest(); });
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [w, bend]);
+    // L-parafane kay-dkhol m-twi (d-dfat m-lass9in f l-3om9, m-dellmin) w kay-t-7ell m3a s-scroll
+    const off = scrubs ? scrub(el, ({ y, vh }) => { fold = 1 - smooth((vh + y) / vh, 0.12, 0.62); rest(); }) : undefined;
+    return () => { ro.disconnect(); off?.(); };
+  }, [w, bend, scrubs]);
 
   const turnTo = (target: number, velocity = 0) => {
     // `p` f l-blassa li kat-ban (imin = +). RTL: d-dfa i kat-koun f -i

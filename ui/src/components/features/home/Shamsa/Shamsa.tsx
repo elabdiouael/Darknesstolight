@@ -5,13 +5,14 @@
 //  - PC: nos chamsa kat-tle3 mn l-ofo9 b jouj toubaq: 5 l-mouhimmin l-dakhel, 7 l-barra (3rida b7al l-écran).
 // Nefs l-liens l-jouj: l-CSS kay-khtar l-handasa (--a / --b), bla JS w bla HTML m-3awed.
 // Kol wer9a = <a> f blasstha b clip-path (l-lamsa kat-7ess b chkel l-wer9a nichan), l-ktaba dima wa9fa.
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, BookOpenText, Brain, CircleDotDashed, Clock, Compass, HandHeart, HeartHandshake, Landmark, MoonStar, Sparkle, User } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { nameOfDay } from "@/lib/asma";
 import { DUAS } from "@/lib/duas";
+import { clamp01, scrub } from "@/lib/motion/scrub";
 import { nafilaKey, useNawafilLog } from "@/lib/nawafilStore";
 import { qiblaBearing } from "@/lib/prayerTimes";
 import { PROPHETS } from "@/lib/qissas";
@@ -64,10 +65,22 @@ const RAYS = Array.from({ length: N }, (_, i) => {
   return { a: spin([0, -42], deg), b: spin([0, -47.4], deg), c: spin([0, -48.6], deg) };
 });
 
-export const Shamsa = ({ day, data }: { day: DayTimes; data: HomeData }) => {
+/** Tilifoun: mnin kat-ji kol wer9a (x, y b % d ch-chamsa, dowra). Tabta, machi random -> nefs l-7araka f kol merra */
+const FROM = [[-46, 34, -200], [6, 58, 140], [48, 30, 220], [-54, 26, 160], [-8, 64, -180], [52, 40, -140], [-40, 48, 210], [10, 54, -230], [48, 30, 170], [-48, 38, -150], [2, 66, 200], [42, 46, -210]];
+
+export const Shamsa = ({ day, data, scrubs }: { day: DayTimes; data: HomeData; scrubs: boolean }) => {
   const { t, dir } = useI18n();
   const wheel = useRef<HTMLDivElement>(null);
   const seen = useSeen(wheel, 0.2);
+  // Ch-chamsa kat-t-bna wer9a b wer9a m3a s-scroll (`data-in`): l-CSS bo7do kay-7errek, hna ghir chkoun dkhel
+  useEffect(() => {
+    const el = wheel.current;
+    if (!el || !scrubs) return;
+    let n = 0;
+    const petals = el.querySelectorAll("nav > a");
+    const off = scrub(el, ({ y, h, vh }) => { const k = Math.round(clamp01((vh * 0.9 + y) / Math.min(h, vh) / 0.62) * N); while (n < k) petals[n++].setAttribute("data-in", ""); });
+    return () => { off(); petals.forEach((p) => p.removeAttribute("data-in")); };
+  }, [scrubs]);
   const [on, setOn] = useState<number | null>(null);
   const [settings] = useSalatSettings();
   const place = toPrayerInput(settings);
@@ -92,7 +105,7 @@ export const Shamsa = ({ day, data }: { day: DayTimes; data: HomeData }) => {
   const active = on === null ? null : items[on];
 
   return (
-      <div className={styles.wheel} ref={wheel} data-seen={seen || undefined} data-reveal-off>
+      <div className={styles.wheel} ref={wheel} data-seen={seen || undefined} data-build={scrubs || undefined} data-reveal-off>
         <svg className={styles.back} viewBox="0 0 100 100" aria-hidden>
           {RAYS.map(({ a, b, c }, i) => <g key={i}><path d={`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`} /><circle cx={f(c[0])} cy={f(c[1])} r="0.62" /></g>)}
         </svg>
@@ -103,7 +116,7 @@ export const Shamsa = ({ day, data }: { day: DayTimes; data: HomeData }) => {
             return (
               <Link key={x.href} href={x.href} className={styles.petal} data-tone={i % 2 ? "b" : "a"} data-ring={i < 5 ? "in" : "out"}
                 onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(i); }} onPointerLeave={() => setOn(null)} onFocus={() => setOn(i)} onBlur={() => setOn(null)}
-                style={{ "--i": i, "--clip-a": p.clip, "--clip-b": h.clip, "--ox-a": `${p.ox}%`, "--oy-a": `${p.oy}%`, "--cx-a": `${p.cx}%`, "--cy-a": `${p.cy}%`, "--ox-b": `${h.ox}%`, "--oy-b": `${h.oy}%`, "--cx-b": `${h.cx}%`, "--cy-b": `${h.cy}%`, "--from": `${-96 - h.deg}deg` } as React.CSSProperties}>
+                style={{ "--i": i, "--clip-a": p.clip, "--clip-b": h.clip, "--ox-a": `${p.ox}%`, "--oy-a": `${p.oy}%`, "--cx-a": `${p.cx}%`, "--cy-a": `${p.cy}%`, "--ox-b": `${h.ox}%`, "--oy-b": `${h.oy}%`, "--cx-b": `${h.cx}%`, "--cy-b": `${h.cy}%`, "--from": `${-96 - h.deg}deg`, "--fx": `${FROM[i][0]}%`, "--fy": `${FROM[i][1]}%`, "--fr": `${FROM[i][2]}deg` } as React.CSSProperties}>
                 <svg className={styles.full} viewBox="0 0 100 100" aria-hidden><path d={p.d} /><path d={p.d} /><path d={p.d} /></svg>
                 <svg className={styles.half} viewBox="0 0 200 106" aria-hidden><path d={h.d} /><path d={h.d} /><path d={h.d} /></svg>
                 <span className={styles.txt}>

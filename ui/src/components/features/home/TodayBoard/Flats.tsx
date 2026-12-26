@@ -1,7 +1,7 @@
 "use client";
 
 // N-nosakh CSS / SVG dyal l-cartes: kay-bano 9bel ma y-wjed l-3D, w dima f "Léger", bla WebGL ola b economie d'energie.
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { Check } from "lucide-react";
 import { ARCH } from "@/lib/arches";
 import { DoorState } from "@/lib/three/today/arcade";
@@ -56,31 +56,6 @@ export const FlatBeads = ({ lit, rtl }: { lit: number; rtl: boolean }) => (
     {BEADS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={9} fill={`url(#${i < lit ? "beadGold" : "bead"})`} />)}
   </svg>
 );
-
-/** Sef7a 7a9i9iya d l-mushaf bla WebGL: nefs r-rsem dyal l-kteb 3D, f canvas 2D sghir */
-const Sheet = ({ page, mark }: { page: number; mark: number }) => {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let alive = true;
-    void import("@/lib/three/today/pageInk").then(async ({ inkPage, pageText }) => {
-      const text = await pageText(page).catch(() => null), family = getComputedStyle(el).fontFamily;
-      await document.fonts.load(`20px ${family}`, "بسم").catch(() => undefined);
-      if (alive) inkPage(el.getContext("2d")!, el.width, el.height, page, text, family, mark);
-    });
-    return () => { alive = false; };
-  }, [page, mark]);
-  return <canvas ref={ref} width={520} height={738} className="quran-text" />;
-};
-export const FlatBook = ({ page, mark, surah, real }: { page: number; mark: number; surah: string; real: boolean }) => {
-  const right = page % 2 ? page : page - 1;
-  return (
-    <span className={styles.flatBook}>
-      {real ? <><Sheet page={right + 1} mark={mark} /><Sheet page={right} mark={mark} /></> : <><i /><i /><b className="quran-text">{surah}</b></>}
-    </span>
-  );
-};
 
 export const FlatBoards = ({ names }: { names: string[] }) => (
   <span className={styles.hand} dir="ltr">

@@ -87,7 +87,7 @@
 @media (max-width: 1000px) { .gate { --w: 270px; } }
 @media (max-width: 860px) { .gate { padding-top: 72px; } }
 @media (max-width: 640px) {
-  .gate { --w: min(49vw, 216px); padding: 66px 0 24px; }
+  .gate { --w: var(--gate-w, min(49vw, 216px)); padding: 66px 0 24px; }
   .label { font-size: 0.74rem; }
   .name { font-size: 1.6rem; gap: 7px; }
   .name svg { width: 17px; }

@@ -46,17 +46,23 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---- L-lou7a 3D wajda (formSlab.ts): l-CSS kay-khelli ghir l-ktaba, l-inputs w l-focus ---- */
-.panel[data-solid] { animation: none; }
+.panel[data-solid] { animation: none; will-change: transform; }
+/* Kol tabaqa 3ndha z dyalha: l-3onwan tale3 chwiya, w smiyt l-bouton 3la wejh s-sbika (--z mn formSlab) */
+.panel[data-solid], .panel[data-solid] .body, .panel[data-solid] .form { transform-style: preserve-3d; }
+/* Tabaqat f nefs l-moustawa = l-clic kay-tle3 merra l-khana merra l-fond (z-fighting): kol wa7da 1px fo9 li t7tha */
+.panel[data-solid] :is(.body, .form) { transform: translateZ(1px); }
+.panel[data-solid] .verse { transform: translateZ(10px); text-shadow: 0 5px 9px rgba(0, 12, 8, 0.85); }
+.panel[data-solid] .title { transform: translateZ(16px); color: #fbe9b8; text-shadow: 0.6px 0.8px 0 #d9b162, 1.2px 1.6px 0 #b98a3a, 1.8px 2.4px 0 #94692a, 2.4px 3.2px 0 #6d4b1c, 3px 4px 0 #472f0f, 3px 12px 14px rgba(0, 10, 6, 0.9); }
 .panel[data-solid]::before, .panel[data-solid] .arch { visibility: hidden; }
 .panel[data-solid] .body { border-color: transparent; box-shadow: none; }
 .panel[data-solid] .body::before { display: none; }
 .panel[data-solid] :is(.well, .well:focus-within) { background: none; box-shadow: none; border-radius: 8px; }
-.panel[data-solid] .well:focus-within { outline: 2px solid var(--gold-300); outline-offset: 7px; }
+.panel[data-solid] .well:focus-within { outline: 2px solid #ffe9b0; outline-offset: 13px; border-radius: 9px; }
 .panel[data-solid] .well::after { display: none; }
-.panel[data-solid] .field { padding-bottom: 24px; }
-.panel[data-solid] .field label { margin-bottom: 10px; }
+.panel[data-solid] .field { padding-bottom: 30px; }
+.panel[data-solid] .field label { margin-bottom: 17px; }
 .panel[data-solid] .well input:-webkit-autofill { box-shadow: none; transition: background-color 99999s; }
-.panel[data-solid] .submit { background: none; box-shadow: none; filter: none; transform: none; color: #2a1c04; text-shadow: 0 1px 0 rgba(255, 244, 214, 0.55); }
+.panel[data-solid] .submit { background: none; box-shadow: none; filter: none; transform: translateZ(var(--z, 0px)); transition: none; color: #2a1c04; text-shadow: 0 1px 0 rgba(255, 244, 214, 0.55); }
 .panel[data-solid] .submit::after { display: none; }
 .panel[data-gone] .body { opacity: 0; transition: opacity 0.22s; }
 
@@ -64,7 +70,13 @@
   .stage, :global(html[dir="rtl"]) .stage { min-height: 100lvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(160px, 27svh, 260px) auto; align-content: start; justify-items: center; gap: 0; padding: 0 16px 84px; }
   .slot { width: 100%; }
   .panel { --h: 96px; max-width: 440px; }
-  .panel[data-solid] { width: calc(100% - 22px); }
+  .panel[data-solid] { width: calc(100% - 30px); }
+  .panel[data-solid] .field { padding-bottom: 24px; }
+  .panel[data-solid] .field label { margin-bottom: 15px; }
+  .panel[data-solid] .subtitle { margin-bottom: 10px; }
+  .panel[data-solid] .body { padding-inline: 19px; }
+  .panel[data-solid] .toggleText { margin-top: 2px; }
+  .stage { overflow-x: clip; }
   .body { padding: 0 24px 16px; }
   .verse { margin-top: -30px; font-size: 1.4rem; }
   .title { font-size: 2rem; }

@@ -18,7 +18,7 @@ import { isNourHeld, onNourStill } from "./nourMood";
 export type Phase = "dawn" | "day" | "dusk" | "night";
 export interface HeroState { phase: Phase; /** ch-chems / l-9mar: 0..1 f l-bab (y l-ta7t) */ here: P2; /** ch7al mn n-nhar daz (3la l-9ews), 0 f l-lil */ done: number; rtl: boolean; stops: { at: P2; state: "past" | "next" | "later" }[] }
 export interface HeroSlots { salam: HTMLElement; name: HTMLElement; door: HTMLElement }
-export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; dispose: () => void }
+export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; dispose: () => void }
 
 /* ---------- Relief d l-ktaba ---------- */
 const TEXT_F = /* glsl */ `
@@ -449,6 +449,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     retext: () => { void fontsReady([font(slots.name)]).then(() => { if (!still) { retext(); if (reduced && shown) frame(4); } }); },
     open: () => { opened = true; wake(3); if (reduced && shown) frame(4); },
     hover: (on) => { over = on; wake(1.5); },
+    refit: () => { if (!still) { resize(); wake(0.4); if (reduced && shown) frame(4); } },
     dispose: () => {
       still = true; stop(); offHold(); io.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);

@@ -5,6 +5,8 @@
 import { RefObject, useEffect } from "react";
 
 let claims = 0;
+/** +1 / -1: chi 7aja 7tajat (wla sallat) l-blassa dyal l-bsat */
+export const claimRug = (d: 1 | -1) => apply(d);
 const apply = (d: number) => {
   claims = Math.max(0, claims + d);
   const el = document.querySelector("[data-flying-banner]"), phone = window.innerWidth <= 900;

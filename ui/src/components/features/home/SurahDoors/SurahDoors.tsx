@@ -16,6 +16,7 @@ import { BookOpenText } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { ARCH, ArchKind } from "@/lib/arches";
+import { clamp01, scrub, smooth } from "@/lib/motion/scrub";
 import { getSurah } from "@/lib/quran";
 import { quranHref, setQuranGoto } from "@/lib/quranGoto";
 import { useRug } from "@/lib/useRug";
@@ -168,14 +169,14 @@ const doorOfNow = (d: Date) => {
   return h >= 5 && h < 12 ? 93 : h >= 17 && h < 21 ? 56 : h >= 21 || h < 5 ? 67 : 36;
 };
 
-export const SurahDoors = ({ id }: { id: string }) => {
+export const SurahDoors = ({ id, scrubs }: { id: string; scrubs: boolean }) => {
   const { t, lang, surahName, surahMeaning } = useI18n();
   const router = useRouter();
   const [now] = useState(() => doorOfNow(new Date()));
   /** L-bab li kan-hdrou 3lih f l-lou7a: li fo9o l-curseur, sinon dyal had l-we9t */
   const [on, setOn] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const press = useRef({ at: 0, timer: 0 }), riwaq = useRef<HTMLDivElement>(null);
+  const press = useRef({ at: 0, timer: 0 }), riwaq = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
   useRug(riwaq);
 
   // Mli kan-khrjou mn l'accueil (Activity kat-khbbi l-page): l-bab kay-t-ssedd bach nel9awh mseddoud mli n-rej3ou
@@ -183,6 +184,28 @@ export const SurahDoors = ({ id }: { id: string }) => {
     const p = press.current;
     return () => { clearTimeout(p.timer); setOpen(null); setOn(null); };
   }, []);
+
+  // L-biban 3la nos dayra: mli r-riwaq kay-dkhol l l-écran kay-khorjou men mor l-bab d l-west w kay-dourou 7ewlou.
+  // F l-lekher kay-b9aw 3la 9ews khfif (l-jnab m-dewwrin l l-west); l-5 dima banin.
+  useEffect(() => {
+    const el = rail.current;
+    if (!el || !scrubs) return;
+    const doors = Array.from(el.querySelectorAll<HTMLElement>("[data-door]"));
+    let fan = -1;
+    const off = scrub(el, ({ y, vh, vw }) => {
+      const f = smooth(clamp01((vh + y) / vh), 0.02, 0.44);
+      if (f === fan) return;
+      fan = f;
+      const c = doors[2].offsetLeft + doors[2].offsetWidth / 2, turn = vw <= 640 ? 11 : 13;
+      doors.forEach((d, i) => {
+        const k = i - 2, out = Math.abs(k), r = 1 - f, x = (c - d.offsetLeft - d.offsetWidth / 2) * r;
+        d.style.transform = `perspective(1000px) translate3d(${x.toFixed(1)}px,${(r * (70 + out * 26)).toFixed(1)}px,${(-out * 24 * f - r * (120 + out * 90)).toFixed(0)}px) rotateY(${(-k * turn * f + k * 62 * f * r * 4).toFixed(2)}deg)`;
+        d.style.zIndex = String(5 - out);
+        d.style.opacity = (0.35 + 0.65 * smooth(f, 0.1, 0.55 + out * 0.15)).toFixed(3);
+      });
+    });
+    return () => { off(); doors.forEach((d) => { d.style.transform = d.style.zIndex = d.style.opacity = ""; }); };
+  }, [scrubs]);
 
   const down = (e: React.PointerEvent, door: number) => {
     if (e.pointerType === "mouse") return;
@@ -206,7 +229,7 @@ export const SurahDoors = ({ id }: { id: string }) => {
     <section id={id}>
       <SectionHead title={t("home.quick.title")} sub={t("home.quick.sub")} />
       <div ref={riwaq} className={styles.riwaq}>
-        <div className={styles.rail} data-reveal-off>
+        <div ref={rail} className={styles.rail} data-reveal-off>
           {DOORS.map((d) => {
             const s = getSurah(d.id), arch = ARCH[d.arch];
             return (

@@ -10,14 +10,14 @@ import { DayTimes } from "../useDayTimes";
 import { HomeData } from "../useHomeData";
 import styles from "./Compass.module.css";
 
-export const Compass = ({ day, data }: { day: DayTimes; data: HomeData }) => {
+export const Compass = ({ day, data, scrubs }: { day: DayTimes; data: HomeData; scrubs: boolean }) => {
   const { t } = useI18n();
   const ref = useRef<HTMLElement>(null);
   return (
     <section ref={ref}>
       <SectionHead title={t("home.nav.title")} />
       <div className={styles.row}>
-        <Shamsa day={day} data={data} />
+        <Shamsa day={day} data={data} scrubs={scrubs} />
         <div className={styles.quality} data-reveal-off><Quality className={styles.panel} /></div>
       </div>
     </section>

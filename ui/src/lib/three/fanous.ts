@@ -15,7 +15,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createFrameGovernor } from "./frameGovernor";
 import { WindowCamera, damp } from "./kit";
-import { FieldState, SlabLayout, createSlab } from "./formSlab";
+import { FieldState, Look, SlabLayout, createSlab } from "./formSlab";
 import { isNourHeld, onNourStill } from "./nourMood";
 import { reportSlowFrames } from "@/lib/perf";
 import { tilt } from "@/lib/motion/tilt";
@@ -350,7 +350,8 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   // ---- L-7araka: bendoul (jouj zwaya) + dawran ----
   let ax = 0, az = 0, vax = 0, vaz = 0, yaw = 0.35, spin = 0.16;
   let mx = 0, my = 0, cx = 0, cy = 0, fill = 0, energy = 0, boost = 0, flick = 0, entering = false, lit = false;
-  let drag: { id: number } | null = null, lastX = 0, lastY = 0, lastT = 0, typing = false, calmEye = 1, lastCss = "";
+  let drag: { id: number } | null = null, lastX = 0, lastY = 0, lastT = 0, typing = false, calmEye = 1, lastCss = "", lastBar = NaN, lastFace = true;
+  const look: Look = { x: 0, y: 0, near: false, typing: false };
   const onMove = (e: PointerEvent) => {
     const now = performance.now(), dt = Math.max(8, now - lastT) / 1000;
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
@@ -363,6 +364,8 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     }
     if (e.pointerType === "touch") return;
     mx = (e.clientX / W) * 2 - 1; my = (e.clientY / H) * 2 - 1;
+    look.x = Math.max(-1, Math.min(1, (e.clientX - W / 2 - mid.x) / (panel.offsetWidth * 0.62))); look.y = Math.max(-1, Math.min(1, (e.clientY - H / 2 + mid.y) / (panel.offsetHeight * 0.6)));
+    look.near = Math.abs(look.x) < 1 && Math.abs(look.y) < 1;
     // N-nsim dyal l-yed: l-curseur li kay-douz 7da l-fanous kay-dfe3o
     const k = (2 * HALF) / H, d = Math.hypot((e.clientX - W / 2) * k - rest.x, (H / 2 - e.clientY) * k - rest.y), near = Math.exp(-(d * d) / 3.2);
     if (dt < 0.1 && !typing && Math.abs((e.clientX - W / 2) - mid.x) < panel.offsetWidth * 0.6) slab.nudge(Math.max(-40, Math.min(40, dx)) * 0.0035);
@@ -383,6 +386,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   stage.addEventListener("focusin", onFocus);
   stage.addEventListener("focusout", onFocus);
 
+  const btn = panel.querySelector<HTMLElement>('[data-slab="button"]');
   let t = 0;
   const q = new Quaternion(), qy = new Quaternion(), qc = new Quaternion(), Y = new Vector3(0, 1, 0), tmp = new Vector3(), L = U.uL.value;
   const frame = (dt: number) => {
@@ -418,8 +422,11 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     calmEye = damp(calmEye, typing ? 0.25 : 1, 3, dt);
     const ex = cx * 0.62 * calmEye, ey = -cy * 0.34 * calmEye, k = (2 * HALF) / H;
     cam.zoom2 = damp(cam.zoom2, entering ? 0.82 : 1, 1.8, dt); cam.eye(ex, ey);
-    const css = slab.update(dt, { x: ex / k, y: ey / k, d: CAM_Z / k }, mid);
-    if (css !== lastCss) { const [o, m] = css.split("|"); panel.style.transformOrigin = o; panel.style.transform = m ?? ""; lastCss = css; }
+    look.typing = typing; if (coarse && tilt.on) { look.near = true; look.x = tilt.x; look.y = -tilt.y; }
+    const pose = slab.update(dt, { x: ex / k, y: ey / k, d: CAM_Z / k }, mid, look);
+    if (pose.css !== lastCss) { const [o, m] = pose.css.split("|"); panel.style.transformOrigin = o; panel.style.transform = m ?? ""; lastCss = pose.css; }
+    if (pose.facing !== lastFace) { lastFace = pose.facing; panel.style.visibility = pose.facing ? "" : "hidden"; } // d-dher: l-ktaba ma kat-banch
+    if (Math.abs(pose.bar - lastBar) > 0.05 || lastBar !== lastBar) { lastBar = pose.bar; btn?.style.setProperty("--z", `${pose.bar.toFixed(1)}px`); }
     rays.position.copy(L); rays.quaternion.copy(cam.quaternion); rays.scale.setScalar(s * 3.6);
     cam.updateMatrixWorld();
     cam.matrixWorld.extractBasis(U.uX.value, U.uY.value, U.uZ.value);
@@ -457,7 +464,6 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   const ro = new ResizeObserver(() => { refit(); if (reduced && lit) frame(4); });
   ro.observe(slot); ro.observe(panel); ro.observe(mount);
   // L-bouton: hover / daghet
-  const btn = panel.querySelector<HTMLElement>('[data-slab="button"]');
   const onBtn = (e: PointerEvent) => { const s = e.type; slab.button(s === "pointerenter" ? { hover: e.pointerType === "mouse" } : s === "pointerdown" ? { press: true } : s === "pointerleave" ? { hover: false, press: false } : { press: false }); };
   const BTN = ["pointerenter", "pointerleave", "pointerdown", "pointerup", "pointercancel"] as const;
   BTN.forEach((n) => btn?.addEventListener(n, onBtn));
@@ -486,7 +492,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     dispose: () => {
       stop(); offHold(); ro.disconnect(); slab.dispose();
       BTN.forEach((n) => btn?.removeEventListener(n, onBtn));
-      panel.style.transform = panel.style.transformOrigin = ""; delete panel.dataset.gone;
+      panel.style.transform = panel.style.transformOrigin = panel.style.visibility = ""; delete panel.dataset.gone;
       window.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);

@@ -1,6 +1,6 @@
 "use client";
 
-// "L-yawm": kol carte = chi 7aja 7a9i9iya b 3D, machi nefs l-mourabba3: mushaf 3la rehal (khatma), riwaq d 5 9was (salawat),
+// "L-yawm": kol carte = chi 7aja 7a9i9iya b 3D, machi nefs l-mourabba3: riwaq d 5 9was (salawat),
 // fanous (wird), khatem d dhab (niveau), sebha (adhkar), lwa7 l-msid (hifd). Kol wa7da kat-goul r-ra9m dyalha b chklha.
 // Kolhom kay-t-rsmo b renderer WA7ED (lib/three/atelier.ts); bla 3D kay-b9aw n-nosakh CSS (Flats.tsx).
 import React, { useRef, useState } from "react";
@@ -19,7 +19,6 @@ import { SectionHead } from "../SectionHead/SectionHead";
 import { DayTimes } from "../useDayTimes";
 import { HomeData } from "../useHomeData";
 import { FlatArches, FlatBeads, FlatBoards, FlatCoin, FlatLantern } from "./Flats";
-import { MushafCard } from "./MushafCard";
 import { usePhone } from "./usePhone";
 import styles from "./TodayBoard.module.css";
 
@@ -127,12 +126,11 @@ export const TodayBoard = ({ day, data }: Props) => {
     <section>
       <SectionHead title={t("home.today")} />
       <div ref={board} className={styles.board} data-stagger data-lands="deal">
-        <div className={styles.aBook}><MushafCard data={data} /></div>
-        <div className={styles.aWin}><Prayers day={day} data={data} /></div>
-        <div className={styles.aLan}><Lantern data={data} /></div>
-        <div className={styles.aCoin}><Coin data={data} /></div>
-        <div className={styles.aBeads}><Beads data={data} /></div>
-        <div className={styles.aFan}><Boards data={data} /></div>
+        <div className={styles.aWin} data-land="hinge"><Prayers day={day} data={data} /></div>
+        <div className={styles.aLan} data-land="swing"><Lantern data={data} /></div>
+        <div className={styles.aCoin} data-land="spin"><Coin data={data} /></div>
+        <div className={styles.aBeads} data-land="deal" data-land-from="start"><Beads data={data} /></div>
+        <div className={styles.aFan} data-land="deal" data-land-from="end"><Boards data={data} /></div>
       </div>
     </section>
   );

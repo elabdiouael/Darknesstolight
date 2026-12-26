@@ -19,6 +19,7 @@
 /* ---- Hero: s-salam f jiha, bab n-nhar f jiha ---- */
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 0 24px; min-height: min(calc(100svh - 330px), 560px); margin: -10px 0 calc(clamp(68px, 8vw, 116px) * -0.62); }
 .hello, .gate { position: relative; z-index: 1; }
+.sky { position: absolute; z-index: 0; inset: 0; pointer-events: none; }
 .hello { display: flex; flex-direction: column; align-items: flex-start; }
 .hello h1 { display: flex; flex-direction: column; font-weight: 400; }
 /* L-khett kay-dwi mn l-imin l l-iser (b7al l-ktaba), merra wa7da */
@@ -51,6 +52,15 @@
   .salam { font-size: clamp(2.6rem, 12.6vw, 4.2rem); line-height: 1.42; padding: 0 0 0.24em; margin-bottom: -0.05em; }
   .name { font-size: 1.3rem; }
   .ctas > * { padding: 12px 18px; white-space: nowrap; font-size: 1.02rem; }
+}
+/* Walk (Journey): l-hero = écran wa7ed bin l-header w d-dock, l-bab kay-khod l-blassa li b9at */
+@media (max-width: 860px) {
+  .hero[data-mode="walk"] { --free: calc(100svh - 174px - env(safe-area-inset-bottom)); position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-height: 0; margin: 0; padding: 0 14px 46px; }
+  .hero[data-mode="walk"] :is(.hello h1, .gate, .sky) { will-change: transform, opacity; }
+  .hero[data-mode="walk"] .hello h1 { position: relative; z-index: 1; }
+  .hero[data-mode="walk"] .gate { --gate-w: clamp(140px, min(51vw, calc((var(--free) - 336px) * 0.72)), 232px); }
+  .hero[data-mode="walk"] .date { order: 0; margin-top: -4px; font-size: 0.9rem; }
+  .hero[data-mode="walk"] :is(.ctas, .date) { position: relative; z-index: 1; }
 }
 @media (max-width: 380px) { .ctas > * { padding-inline: 11px; gap: 7px; font-size: 0.94rem; } }
 @media (prefers-reduced-motion: reduce) { .hero[data-lit] .salam { animation: none; background-position: 0 0; } }

@@ -1,8 +1,7 @@
-/* PC: 12 colonnes. Saff 1: mushaf (3ard kaml). Saff 2: riwaq + fanous. Saff 3: khatem, sebha, lwa7.
+/* PC: 12 colonnes. Saff 1: riwaq + fanous. Saff 2: khatem, sebha, lwa7. (L-mushaf: KhatmaStage)
    Tilifoun (<= 1000px): tertib akhor (ta7t). Kol carte: chrjem 3D (.view) + ktaba HTML fo9o. */
 .board { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
 .board > div { display: grid; min-width: 0; }
-.aBook { grid-column: 1 / -1; }
 .aWin { grid-column: 1 / 9; }
 .aLan { grid-column: 9 / 13; }
 .aCoin { grid-column: 1 / 4; }
@@ -22,38 +21,6 @@
 .under strong small { font-size: 0.66em; color: var(--text-muted); }
 .under > span { display: inline-flex; align-items: center; gap: 6px; font-size: 0.96rem; color: #c3d2c7; }
 .under svg { color: var(--gold-300); }
-
-/* ===================== Mushaf 3D ===================== */
-.mushaf { position: relative; isolation: isolate; display: grid; grid-template-columns: 62% minmax(0, 1fr); min-height: 600px; border: 1px solid var(--gold-500); border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #06281b, #04190f); box-shadow: 0 34px 60px -36px #000, inset 0 0 0 5px #062a1c, inset 0 0 0 6px rgba(227, 194, 122, 0.34); }
-.mushaf > .mushafView { position: absolute; inset: 6px; z-index: -1; border-radius: 9px; overflow: hidden; }
-/* L-jiha dyal l-ktaba: d-dow kay-n9es bach t-t9ra mezyan */
-.mushaf::after { content: ""; position: absolute; inset: 6px; z-index: -1; border-radius: 9px; pointer-events: none; background: linear-gradient(90deg, transparent 54%, rgba(3, 21, 13, 0.80) 72%, rgba(3, 21, 13, 0.88)); }
-:global(html[dir="rtl"]) .mushaf::after { background: linear-gradient(270deg, transparent 54%, rgba(3, 21, 13, 0.80) 72%, rgba(3, 21, 13, 0.88)); }
-.leaves { grid-area: 1 / 1; cursor: pointer; touch-action: pan-y; }
-.pager { grid-area: 1 / 1; align-self: end; justify-self: center; display: flex; align-items: center; gap: 6px; margin-bottom: 22px; padding: 4px; border: 1px solid rgba(227, 194, 122, 0.32); border-radius: 99px; background: rgba(3, 24, 15, 0.82); font-size: 0.95rem; color: var(--gold-100); font-variant-numeric: tabular-nums; }
-.pager button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: var(--gold-300); background: transparent; cursor: pointer; transition: background-color 0.3s; }
-.pager button:disabled { opacity: 0.35; cursor: default; }
-.pager span { min-width: 9.5em; text-align: center; }
-@media (hover: hover) { .pager button:not(:disabled):hover { background: rgba(227, 194, 122, 0.18); } }
-.pager button:focus-visible { outline: 2px solid var(--gold-300); }
-.mushafTxt { grid-area: 1 / 2; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; min-width: 0; padding: 40px 48px 40px 20px; padding-inline: 20px 48px; }
-.mushafTxt > strong { font-family: var(--font-display); font-size: clamp(1.7rem, 2.5vw, 2.3rem); font-weight: 400; line-height: 1.25; color: var(--gold-100); overflow-wrap: anywhere; }
-.where { font-size: 1.04rem; line-height: 1.5; color: var(--text-muted); }
-.nowAyah { width: 100%; margin: 12px 0 4px; font-size: clamp(1.35rem, 1.9vw, 1.7rem); line-height: 2.3; color: var(--ivory); text-align: start; }
-.bar { width: 100%; height: 6px; margin-top: 14px; border-radius: 9px; background: rgba(227, 194, 122, 0.18); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b98d3c, #f8ecc9); }
-.pct { font-family: var(--font-display); font-size: 2.9rem; line-height: 1.15; color: var(--gold-300); }
-.pct small { font-size: 0.5em; }
-.go { display: inline-flex; align-items: center; gap: 10px; min-height: 50px; margin-top: 10px; padding: 10px 26px; border-radius: 99px; font-weight: 700; color: #1d1706 !important; background: linear-gradient(135deg, #f8ecc9, #d9b562); box-shadow: 0 10px 26px -14px #000; }
-.go svg { transition: translate 0.4s var(--ease-lux); }
-.go:hover svg { translate: 4px 0; }
-/* Bla 3D: mushaf b CSS */
-.flatBook { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(74%, 520px); aspect-ratio: 1.42; margin-inline-end: 34%; direction: ltr; border-radius: 6px; box-shadow: 0 0 0 9px #0d4531, 0 0 0 10px var(--gold-500), 0 40px 50px -20px #000; }
-.flatBook canvas { display: block; width: 100%; height: auto; min-width: 0; box-shadow: inset 0 0 0 1px #c2a25c; }
-.flatBook::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, rgba(60, 44, 12, 0.34) 50%, transparent 60%); pointer-events: none; }
-.flatBook i { background: linear-gradient(90deg, transparent 78%, rgba(80, 66, 24, 0.32)), repeating-linear-gradient(180deg, transparent 0 17px, rgba(138, 112, 50, 0.3) 17px 18px) 0 0 / 100% 100% content-box no-repeat, #fbf4e0; padding: 12% 11%; }
-.flatBook i + i { background: linear-gradient(270deg, transparent 78%, rgba(80, 66, 24, 0.32)), repeating-linear-gradient(180deg, transparent 0 17px, rgba(138, 112, 50, 0.3) 17px 18px) 0 0 / 100% 100% content-box no-repeat, #fbf4e0; }
-.flatBook b { position: absolute; left: 56%; right: 6%; top: 9%; padding: 0 8px 0.4em; font-size: 1.5rem; font-weight: 400; line-height: 1.6; text-align: center; color: #f8ecc9; background: #0f4a35; border: 1px solid #c2a25c; }
 
 /* ===================== Riwaq d s-salawat ===================== */
 .arcade { justify-content: space-between; min-height: 372px; }
@@ -122,13 +89,6 @@
   .board > div { grid-column: 1 / -1; }
   .board > .aLan, .board > .aCoin { grid-column: auto; }
   .card { min-height: 320px; }
-  .mushaf { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(300px, 86vw, 600px) auto; min-height: 0; }
-  .mushaf > .mushafView { inset: 6px 6px auto; height: clamp(300px, 86vw, 600px); border-radius: 9px 9px 0 0; }
-  .mushaf::after, :global(html[dir="rtl"]) .mushaf::after { background: linear-gradient(180deg, transparent, #04190f) 0 calc(clamp(300px, 86vw, 600px) - 60px) / 100% 60px no-repeat; }
-  .pager { margin-bottom: 4px; }
-  .mushafTxt { grid-area: 2 / 1; padding: 22px 24px 26px; }
-  .flatBook { margin: 0; width: 82%; }
-  .go { width: 100%; justify-content: center; }
   .boards { justify-content: center; min-height: 236px; }
   .boardsTxt { width: 43%; margin-inline-start: auto; padding: 20px 18px 20px 0; padding-inline: 0 18px; background: none; }
   .hand { width: 62%; justify-self: start; }

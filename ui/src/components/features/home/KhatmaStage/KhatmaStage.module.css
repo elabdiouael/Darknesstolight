@@ -1,0 +1,62 @@
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); align-items: center; gap: 12px 48px; }
+/* Mi7rab mor l-mushaf: dlam mat3oub bach l-wra9 y-dwi */
+.niche { position: absolute; inset: -7% -6% -9%; z-index: -1; background: radial-gradient(50% 54% at 36% 47%, rgba(6, 44, 31, 0.97), rgba(3, 19, 13, 0.9) 55%, transparent); }
+:global(html[dir="rtl"]) .niche { background: radial-gradient(50% 54% at 64% 47%, rgba(6, 44, 31, 0.97), rgba(3, 19, 13, 0.9) 55%, transparent); }
+.view { position: relative; height: min(80vh, 720px); min-width: 0; }
+.canvas { position: absolute; inset: 0 calc(min(5vw, 84px) * -1); /* r-rehal 3ryed mn l-3amoud: ma kay-t9ette3-ch */ touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.canvas:active { cursor: grabbing; }
+/* L-7afa l-ta7tania dyal l-mechhed kat-doub (bla khett m9to3) */
+.canvas canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; -webkit-mask: linear-gradient(#000 80%, transparent 99%); mask: linear-gradient(#000 80%, transparent 99%); }
+.stage[data-up] .canvas canvas { opacity: 1; }
+
+.info { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.head { display: flex; flex-direction: column-reverse; gap: 16px; }
+.names { min-width: 0; }
+.names h2 { font-family: var(--font-display); font-size: clamp(1.9rem, 3vw, 2.7rem); font-weight: 400; line-height: 1.35; color: var(--ivory); text-wrap: balance; overflow-wrap: anywhere; text-align: start; }
+/* `dir=auto` 3la s-smiya: l-7rof s7a7, w l-mo7adat dima m3a l-page */
+:global(html[dir="ltr"]) .names h2 { text-align: left; }
+:global(html[dir="rtl"]) .names h2 { text-align: right; }
+.names p { margin-top: 8px; font-size: 1.08rem; line-height: 1.7; color: var(--text-muted); }
+.pct { font-family: var(--font-display); font-size: clamp(5rem, 8.6vw, 7.8rem); font-weight: 400; line-height: 0.95; color: var(--gold-100); font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fbf1d2 20%, #d9b562 78%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+:global(html[dir="rtl"]) .pct { text-align: right; }
+.pct small { font-size: 0.42em; letter-spacing: 0; }
+/* 30 juz2 */
+.juz { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; }
+.juz i { height: 10px; background: rgba(236, 208, 138, 0.17); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.juz i[data-s="done"] { background: #d9ae4a; }
+.juz i[data-s="now"] { background: #fff4d0; scale: 1.5; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row > a { flex: 1; justify-content: center; font-size: 1.1rem; letter-spacing: 0; }
+.flip { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; color: var(--gold-100); background: #0b3f2d; border: 1.5px solid rgba(227, 194, 122, 0.55); cursor: pointer; transition: background 0.2s, scale 0.2s; }
+.flip:active { scale: 0.92; background: #14634a; }
+.flip:disabled { opacity: 0.45; cursor: default; }
+.flip:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 3px; }
+@media (hover: hover) { .flip:hover:enabled { background: #14634a; } }
+
+/* ---- Bla WebGL: jouj sfe7at 7a9i9iyin fo9 ghlaf khder ---- */
+.stage[data-flat] .view { height: auto; padding: 26px 0 40px; }
+.flatLink { display: block; }
+.flatBook { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(100% - 28px, 620px); margin-inline: auto; border-radius: 6px; background: #f6ebcd; box-shadow: 0 0 0 10px #0d4531, 0 0 0 11px var(--gold-500), 0 44px 54px -20px #000; }
+.sheet { display: block; aspect-ratio: 720 / 1022; min-width: 0; }
+.sheet canvas { display: block; width: 100%; height: 100%; }
+
+@media (max-width: 860px) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 0; margin-inline: -14px; }
+  .niche, :global(html[dir="rtl"]) .niche { inset: -40px 0; background: radial-gradient(90% 50% at 50% 40%, rgba(6, 44, 31, 0.97), rgba(2, 16, 11, 0.93) 62%, rgba(2, 16, 11, 0.86) 80%, transparent); -webkit-mask: linear-gradient(transparent, #000 60px calc(100% - 60px), transparent); mask: linear-gradient(transparent, #000 60px calc(100% - 60px), transparent); }
+  .view { height: min(96vw, 58svh); }
+  .canvas { inset: 0; }
+  .info { gap: 13px; padding: 0 22px; }
+  .head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .names h2 { font-size: 1.42rem; }
+  .names p { margin-top: 3px; font-size: 0.92rem; line-height: 1.55; }
+  .pct { font-size: 3.9rem; }
+  .juz { gap: 1.5px; }
+  .juz i { height: 8px; }
+  .flip { width: 48px; height: 48px; }
+}
+
+/* ---- Walk: l-Journey hiya li kat-7ett kolchi (position absolute, transform b s-scroll) ---- */
+.stage[data-mode="walk"] { position: absolute; inset: 0; margin: 0; display: block; }
+.stage[data-mode="walk"] .niche { inset: calc(-1 * var(--head)) 0 calc(-1 * var(--under)); background: radial-gradient(95% 46% at 50% 38%, #083d2c, #031a11 70%, #02110b); -webkit-mask: linear-gradient(#000 calc(100% - 70px), transparent); mask: linear-gradient(#000 calc(100% - 70px), transparent); }
+.stage[data-mode="walk"] .view { position: absolute; inset: 0 0 var(--info); height: auto; will-change: transform; }
+.stage[data-mode="walk"] .info { position: absolute; inset: auto 0 0; height: var(--info); justify-content: flex-end; padding-bottom: 8px; will-change: transform, opacity; }
