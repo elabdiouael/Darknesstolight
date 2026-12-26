@@ -364,7 +364,11 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   };
   let textReady = false;
   const retext = () => { if (!textReady) return; bakeLine(salam, slots.salam, DUST); bakeLine(name, slots.name, 0); wake(1); };
+  const spotOf = (n: HTMLElement) => { let x = 0, y = 0; for (let e: HTMLElement | null = n; e; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; } return [x, y] as const; };
+  const spot = () => { const a = spotOf(slots.door), b = spotOf(mount), c = spotOf(slots.salam); return `${a[0] - b[0]},${a[1] - b[1]},${c[0] - b[0]},${c[1] - b[1]}`; };
+  let at = "";
   const resize = () => {
+    at = spot();
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
     renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9));
     const o = mount.getBoundingClientRect(), r = slots.door.getBoundingClientRect(), nw = Math.round(r.width), nh = Math.round(r.height);
@@ -414,8 +418,18 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   let raf = 0, acc = 0, seen = true, shown = false, still = false, scrolled = -1e9;
   const onScroll = () => { scrolled = performance.now(); };
   window.addEventListener("scroll", onScroll, { passive: true });
+  // L-bab t-7errek f la page bla ma kobro y-tbeddel (ktaba fo9o twalet...): ResizeObserver ma kay-choufhach -> kan-9arnou l-blassa (offset*: bla transform)
+  let looked = 0;
+  const follow = (now: number) => {
+    if (now - looked < 350) return;
+    looked = now;
+    const s = spot(); if (s === at) return;
+    if (Math.abs(slots.door.getBoundingClientRect().width - slots.door.offsetWidth) > 0.5) return; // m-kebber b s-scroll (Journey): mn ba3d
+    resize();
+  };
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
+    follow(now);
     const g = gov.tick(now); if (!g) return;
     acc += g; awake -= g;
     if (awake <= 0 && (acc < 1 / 34 || now - scrolled < 120)) return; // kolchi hani: 30 fps kafyin; f west s-scroll: l-GPU dyal l-page
