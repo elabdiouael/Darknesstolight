@@ -15,6 +15,10 @@
   pointer-events: none;
 }
 
+.bare { display: flex; flex-direction: column; color: #35260c; }
+.bare .head { justify-content: center; }
+.bare .kicker { display: none; }
+.bare .actions { margin-top: auto; padding-top: 18px; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .kicker {
   display: inline-flex;

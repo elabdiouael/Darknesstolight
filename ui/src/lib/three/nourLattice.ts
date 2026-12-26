@@ -1,18 +1,21 @@
-// "Jidar n-Nour" — background dyal l-app kamla (PC + tilifoun): chebbak zellige (najma d 8 + salib) f dlam,
-// w morah d-dow. Fin ma kayn l-curseur / s-sba3, l-moubba3at kay-t7ellou w d-dow kay-douz mnhom.
+// "Jidar n-Nour" — background dyal l-app kamla (PC + tilifoun): chebbak zellige (najma d 8 + salib) f dlam, w morah d-dow.
+// L-chebbak 7ay: fin ma daz l-curseur / s-sba3, CH-CHKEL dyalo kay-tbeddel, w kay-rje3 l blasto b chwiya.
 //
+//  - Toub (nourField): l-7it kay-t-jebbed w kay-t-mewwej t7t l-yed (membrane b ressorts), w l-click kay-dir mouja 7a9i9iya
+//  - Trousse (nourField): kol najma "gear" kat-dour m3a jarat-ha, kat-tfte7 w kat-kherrej werda dyal d-dhab mn l-west
+//  - D-dow kay-khelli atar morah (~1 s), machi ghir da2ira lass9a f l-curseur
 //  - Mn d-dolomat l n-nour: scroll = ch-chems kat-tla3 mor l-chebbak, w l-moubba3at kay-t7ellou b chwiya
-//  - Souris: fanous kay-tbe3 l-curseur. Lamsa: fanous t7t s-sba3
-//  - Tilifoun ("7ay"): ma kaynach souris -> jouj fwanis kay-tsaraw bo7dhom f l-7it kamel, mouja kol chi 6 s,
-//    l-chebbak kay-zle9 b chwiya, s-scroll kay-jerr d-dow, w l-mil dyal t-tilifoun (ila m-khtar) kay-7errek kolchi
-//  - Click / lamsa: mouja kat-7ell z-zellige f tri9ha. Tebdil dyal l-page = nefs l-mouja mn l-west
-//  - Lon d-dow 7sab s-sa3a: fajr werdi, nhar dhahbi, lil fe-ddi
+//  - Tilifoun ("7ay"): jouj fwanis kay-tsaraw bo7dhom f l-7it, w s-sba3 kay-7errek kolchi 7ta f west s-scroll (touch events)
+//  - Jouj alwan ghir: lkhder dyal l-mushaf w d-dhab (la azra9, la banafsaji, la 7mer). S-sa3a kat-beddel ghir d-dfa dyal d-dhab
 //
-// Khfif: WebGL brut (bla three.js), jouj passes (sma f 1/4 résolution + chebbak), texture wa7da m-bakiya (512², merra wa7da).
-// FPS: fps dyal l-écran mli kat-t7errek, 30 fps mli kolchi hani, résolution adaptative (governor),
+// Khfif: WebGL brut (bla three.js). Kol 7aja li hiya "l moubba3 kaml" (ch7al m-7loul, ch7al dayer) kat-t7seb f l-CPU merra
+// l kol moubba3 (~100) machi f kol pixel (millions) -> texture sghira 32x32. S-sma f 1/4 résolution.
+// PC: ghir l-manti9a li 7dya l-curseur kat-t-rsem f kol frame, l-ba9i dyal l-7it 15-20 fps (7arakto bti2a, ma kay-banch).
+// FPS: fps dyal l-écran mli kat-t7errek, 30 fps mli kolchi hani, résolution adaptative (governor) + budget dyal pixels,
 // 0 khdma f l-mushaf (still) / t7t l-overlays (hold) / onglet mkhbi.
 import { consumeWarp, getNourMood, isNourHeld, onNourStill } from "./nourMood";
 import { createFrameGovernor } from "./frameGovernor";
+import { Hand, TILES, createNourField } from "./nourField";
 import { reportSlowFrames } from "@/lib/perf";
 import { tilt } from "@/lib/motion/tilt";
 
@@ -61,8 +64,8 @@ void main() {
   vec4 N = texture2D(uTex, n * 0.5 + vec2(uTime * 0.004, -uScroll * 0.00005) - uPar * 0.00008);
   vec4 M = texture2D(uTex, n * 1.15 + vec2(0.37 - uTime * 0.006, 0.11 - uScroll * 0.0001) - uPar * 0.00016);
   float dens = smoothstep(0.34, 0.82, N.r) * (0.45 + 0.55 * M.b);
-  vec3 sky = mix(vec3(0.004, 0.030, 0.040), vec3(0.010, 0.026, 0.078), n.y + 0.5);
-  sky += mix(vec3(0.03, 0.12, 0.36), vec3(0.01, 0.30, 0.26), smoothstep(0.32, 0.68, N.g)) * dens * 0.9;
+  vec3 sky = mix(vec3(0.004, 0.046, 0.031), vec3(0.003, 0.030, 0.022), n.y + 0.5);
+  sky += mix(vec3(0.006, 0.120, 0.078), vec3(0.030, 0.205, 0.122), smoothstep(0.32, 0.68, N.g)) * dens * 0.62;
 
   // Ch-chems / l-9mar: t7t l-ofo9 f l-bdya, kay-tla3 m3a s-scroll
   vec2 ds = n - vec2(asp * 0.24, mix(-0.62, -0.12, uDawn));
@@ -71,133 +74,129 @@ void main() {
   float hz = exp(-max(n.y + 0.5, 0.0) * 2.6);
   vec3 light = uKey * (exp(-ld * 4.6) * 0.9 + exp(-ld * 1.7) * 0.26);
   light += uKey * smoothstep(0.42, 0.74, ray) * exp(-ld * 1.5) * 0.3;
-  light += mix(vec3(0.05, 0.10, 0.22), vec3(0.62, 0.27, 0.16), uDawn) * hz * (0.35 + 0.75 * uDawn);
-  sky += light * (0.45 + 0.8 * uDawn);
+  light += mix(vec3(0.02, 0.12, 0.08), vec3(0.30, 0.24, 0.10), uDawn) * hz * (0.35 + 0.5 * uDawn);
+  sky += light * (0.26 + 0.42 * uDawn);
   gl_FragColor = vec4(sqrt(sky / ${SKY_MAX}), 1.0);
 }`;
 
 /* ---------- L-chebbak (kol frame) — l-we7da: px CSS, l-asl f west l-écran, y l-fo9 ---------- */
-const MAIN = (ghosts: number) => `
-#define GHOSTS ${ghosts}
+const MAIN = (alive: boolean) => `
+${alive ? "#define ALIVE" : ""}
 precision highp float;
 varying vec2 vUv;
 uniform vec2 uRes;      // px CSS
-uniform float uDpr, uTile, uTime, uScroll, uDawn, uCalm, uLift;
-uniform vec4 uLamp;     // xy: blassa, z: 9owwa, w: reach (px)
+uniform float uDpr, uTile, uTime, uDawn, uCalm;
 uniform vec4 uRing;     // xy: asl l-mouja, z: rayon (px), w: 9owwa
-uniform vec2 uPar;      // parallax (px)
-uniform vec2 uPan;      // zel9a dyal l-chebbak (px)
-#if GHOSTS > 0
-uniform vec4 uGhost[GHOSTS]; // fwanis li kay-tsaraw bo7dhom: xy, z: 9owwa, w: reach
-uniform vec2 uTail[GHOSTS];  // jihet l-7araka (0..1): mor l-fanous l-moubba3at kay-b9aw m-7loulin chwiya ("dil")
-float tail(vec2 d, vec2 v) { return length(d - v * min(dot(d, v), 0.0) * 0.5); }
-#endif
+uniform vec2 uOff;      // blasst l-chebbak (scroll + parallax + zel9a)
 uniform vec3 uKey;      // lon d-dow
-uniform sampler2D uTex, uSky;
+uniform sampler2D uSky, uTiles, uField;
 
 const float R = 0.35355339;   // najma: jouj mrebb3at, r-rous kay-t9adsou m3a l-jiran
 
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 
 void main() {
-  vec2 p = gl_FragCoord.xy / uDpr - 0.5 * uRes;
-  vec2 n = p / uRes.y;                                   // y: -0.5 .. 0.5
-  float asp = uRes.x / uRes.y;
-
-  vec3 sky = texture2D(uSky, vUv).rgb;
+  vec2 p = (vUv - 0.5) * uRes;
+  mediump vec3 sky = texture2D(uSky, vUv).rgb;
   sky *= sky * ${SKY_MAX};
 
-  // ---- L-chebbak: najma + salib ----
-  vec2 off = vec2(-uPar.x, uScroll * 0.14 - uPar.y) + uPan;
-  vec2 g = (p - off) / uTile;
-  vec2 id = floor(g + 0.5);
-  vec2 q0 = g - id, q = abs(q0);
-  float a = max(q.x, q.y) - R, b = (q.x + q.y) * 0.70710678 - R;
-  float sd = min(a, b), h = abs(sd);
-  float star = step(sd, 0.0);
-  vec2 cid = mix(id + 0.5 * sign(q0), id, star);          // l-moubba3 li fih had l-pixel
-  vec2 c = cid * uTile + off;                             // l-west dyalo (px)
-  float rnd = h21(mod(cid * 2.0, 97.0) + 3.1);
+  // ---- Toub: l-7it m-jebbed t7t l-yed (rg: racine -> d9i9 9rib mn 0), w d-dow (b) ----
+  vec3 w = texture2D(uField, vUv).rgb;
+  vec2 pull = w.rg * 2.0 - 1.00392;
+  pull *= abs(pull) * 64.0;
+  mediump float lamp = w.b * 1.3;
 
-  // Ch7al m-7loul (kol moubba3 kay-t7ell kamel, machi pixel b pixel)
-  vec2 toLamp = c - uLamp.xy;
-  float open = uLamp.z * smoothstep(uLamp.w * 1.15, uLamp.w * 0.1, length(toLamp));
-#if GHOSTS > 0
-  for (int i = 0; i < GHOSTS; i++) open += uGhost[i].z * smoothstep(uGhost[i].w * 1.15, uGhost[i].w * 0.1, tail(c - uGhost[i].xy, uTail[i]));
-#endif
-  float dr = (length(c - uRing.xy) - uRing.z) / (uTile * 1.1);
-  float ring = uRing.w * exp(-dr * dr);
-  float breathe = smoothstep(0.52, 0.74, texture2D(uTex, cid * 0.041 + vec2(uTime * 0.007, 0.0)).r);
-  open += ring * 0.9 + breathe * (0.42 - 0.24 * uCalm) + uDawn * 0.4 * smoothstep(0.35, -0.5, c.y / uRes.y) + uLift;
-  open = clamp(open * (0.7 + 0.6 * rnd), 0.0, 1.0);
+  // ---- L-chebbak: najma + salib. Kol najma kat-dour 3aks jarat-ha (gears) -> r-rous dima m-t9ablin ----
+  vec2 g = (p - pull - uOff) / uTile;
+  vec2 id = floor(g + 0.5), q0 = g - id, a0 = abs(q0);
+  vec4 S = texture2D(uTiles, (id + 0.5) / ${TILES}.0);
+  float th = S.r * 0.78539816 * (mod(id.x + id.y, 2.0) * 2.0 - 1.0), t2 = th * th;
+  float cs = 1.0 + t2 * (-0.5 + t2 * 0.0410), sn = th * (1.0 + t2 * (-0.16660 + t2 * 0.0081)); // cos / sin 7ta l 45 daraja, bla trigo
+  vec2 q = vec2(cs * q0.x + sn * q0.y, cs * q0.y - sn * q0.x), aq = abs(q);
+  float a = max(aq.x, aq.y) - R, b = (aq.x + aq.y) * 0.70710678 - R;
+  float sd = min(a, b), line = abs(sd), star = step(sd, 0.0), h = line, open = S.g;
+  // S-salib: n-9ado b n-najma l-wa9fa -> jouj jiran dayrin b zawya mkhtalfa ma kay-khelliwch cha9 binathom
+  if (star < 0.5) {
+    h = min(line, abs(min(max(a0.x, a0.y), (a0.x + a0.y) * 0.70710678) - R));
+    open = texture2D(uTiles, (floor(g) + 0.5) / ${TILES}.0).b;
+  }
+
+  mediump float ring = 0.0;
+  if (uRing.w > 0.001) { float dr = (length(p - uRing.xy) - uRing.z) / (uTile * 1.1); ring = uRing.w * exp(-dr * dr); }
+  mediump float lit = min(lamp + ring, 1.0);
 
   float t = mix(mix(0.225, 0.372, star), 0.042, open);    // nos l-3ard dyal l-7atab
   float aa = 1.1 / (uTile * uDpr);
-  float hole = smoothstep(t - aa, t + aa, h);
+  mediump float hole = smoothstep(t - aa, t + aa, h);
+  mediump float inlay = 1.0 - smoothstep(0.004, 0.004 + aa * 1.6, line);   // khiT d-dhab li dayer b kol moubba3
 
-  // 7afa mechtoufa (bevel) kat-chedd d-dow dyal l-fanous
-  vec2 gr = a > b ? sign(q0) * 0.70710678 : (q.x > q.y ? vec2(sign(q0.x), 0.0) : vec2(0.0, sign(q0.y)));
-  vec2 nrm = gr * (1.0 - 2.0 * star);
-  float edge = smoothstep(t - 0.04, t, h) * (1.0 - hole);
-  vec2 pl = uLamp.xy - p;
-  float dp = length(pl);
-  float lamp = uLamp.z * exp(-dp * dp / (uLamp.w * uLamp.w * 0.42));
-  vec2 dir = pl / max(dp, 1.0) * lamp;
-  float glow = 0.0, core = 0.0;                           // d-dow li kay-douz mn l-moubba3at + l-fetila (mor l-chebbak)
-#if GHOSTS > 0
-  for (int i = 0; i < GHOSTS; i++) {
-    vec2 gl = uGhost[i].xy - p;
-    float dg = tail(-gl, uTail[i]), lg = uGhost[i].z * exp(-dg * dg / (uGhost[i].w * uGhost[i].w * 0.42));
-    lamp += lg; glow += lg;
-    core += uGhost[i].z * exp(-dot(gl, gl) / (uGhost[i].w * uGhost[i].w * 0.045));
-    dir += gl / max(length(gl), 1.0) * lg;
+  mediump vec3 gold = mix(vec3(0.95, 0.70, 0.30), uKey, 0.45);
+  mediump vec3 wall = vec3(0.008, 0.088, 0.060) + sky * 0.12;
+#ifdef ALIVE
+  const float INL = 0.18;
+#else
+  const float INL = 0.42;
+#endif
+  wall += gold * (inlay * (0.026 + 0.03 * S.a + INL * lamp + 0.28 * ring + 0.03 * uDawn) + 0.05 * lamp);
+
+  // 7afa mechtoufa (bevel) kat-chedd d-dow — ghir 7da t-tou9ba
+  if (h > t - 0.04 && hole < 1.0) {
+    vec2 gr = a > b ? sign(q) * 0.70710678 : (aq.x > aq.y ? vec2(sign(q.x), 0.0) : vec2(0.0, sign(q.y)));
+    gr = vec2(cs * gr.x - sn * gr.y, cs * gr.y + sn * gr.x) * (1.0 - 2.0 * star);
+    wall += gold * (smoothstep(t - 0.04, t, h) * (1.0 - hole) * min(1.0, 0.3 + 0.7 * max(-dot(gr, pull) * 0.08, 0.0)) * (0.06 * open + 0.42 * lamp + 0.3 * ring));
   }
-  lamp = min(lamp, 1.3);
-#endif
-  float facing = 0.3 + 0.7 * max(dot(nrm, dir / max(lamp, 0.001)), 0.0);
-  float inlay = 1.0 - smoothstep(0.004, 0.004 + aa * 1.6, h);   // khiT d-dhab li dayer b kol moubba3
 
-  vec3 gold = mix(vec3(0.95, 0.70, 0.30), uKey, 0.45);
-  vec3 wall = vec3(0.005, 0.019, 0.024) + sky * 0.13;
-  wall += gold * inlay * (0.05 + 0.10 * breathe + 0.62 * lamp + 0.45 * ring + 0.07 * uDawn);
-  wall += gold * edge * facing * (0.10 * open + 0.75 * lamp + 0.4 * ring);
-  wall += gold * 0.035 * lamp;
-  // 3om9: 7da l-7afa d-dow kay-tkhba chwiya (l-ghold dyal l-7atab)
-  vec3 through = sky * (1.0 + (0.9 - 0.6 * uDawn) * lamp + 0.6 * ring) * mix(0.45, 1.0, smoothstep(t, t + 0.09, h));
-  through += gold * (0.04 * lamp + glow * (0.13 + 0.11 * star) + core * 0.62);
-#if GHOSTS > 0
-  // Tele: vitrail. Kol moubba3 b lon dyal zjaj dyalo (3anbar, zomorrod, kobalt, yaqout): d-dow li kay-douz mennou kay-t-sbegh
-  float k = fract(rnd * 7.31);
-  vec3 glass = k < 0.30 ? vec3(1.18, 0.66, 0.14) : k < 0.56 ? vec3(0.10, 0.86, 0.56) : k < 0.80 ? vec3(0.22, 0.50, 1.42) : vec3(1.34, 0.17, 0.27);
-  through = mix(through, dot(through, vec3(0.30, 0.56, 0.14)) * glass * 1.5, 0.34 + 0.44 * min(lamp, 1.0));
+  mediump vec3 col = wall;
+  mediump float petal = 0.0;
+  if (hole > 0.0) {
+    // 3om9: 7da l-7afa d-dow kay-tkhba chwiya (l-ghold dyal l-7atab)
+    mediump vec3 through = sky * ((1.0 + (1.3 - 0.9 * uDawn) * lamp + 0.6 * ring) * mix(0.45, 1.0, smoothstep(t, t + 0.09, h))) + gold * (0.04 * lamp);
+    // Werda: mli l-moubba3 kay-t7ell, najma tanya kat-kber mn l-west w kat-dour 3aks l-loula. F s-salib: m3iyyen
+    vec2 qi = abs(vec2(cs * q0.x - sn * q0.y, cs * q0.y + sn * q0.x));
+    float inner = star > 0.5 ? min(max(qi.x, qi.y), (qi.x + qi.y) * 0.70710678) - R * (0.16 + 0.5 * open) : (0.98 - a0.x - a0.y - 0.11 * open) * 0.70710678;
+    petal = (1.0 - smoothstep(0.005, 0.005 + aa * 1.8, abs(inner))) * open * min(lamp * 1.25 + ring, 1.0) * hole;
+#ifdef ALIVE
+    through += gold * (lamp * (0.12 + 0.11 * star) + smoothstep(0.72, 1.15, lamp) * 0.34);
+    through = mix(through, dot(through, vec3(0.30, 0.56, 0.14)) * 1.25 * mix(vec3(0.05, 0.62, 0.40), vec3(0.20, 0.92, 0.56), S.a), 0.62 + 0.2 * min(lamp, 1.0));
 #endif
-  vec3 col = mix(wall, through, hole);
+    // Hadi: l-moubba3at li b3ad 3la d-dow kay-9erbou l lon l-7it (n9ch m-7four, machi tou9ba ke7la) -> n-nass kay-t9ra
+    col = mix(wall, mix(through, wall * 0.62, 0.84 * (1.0 - lit)), hole);
+  }
 
-  // ---- Ghobra d d-dow: kat-tla3 b chwiya, kat-ban 7da l-fanous ----
-  vec2 mg = (p + vec2(sin(uTime * 0.13) * 30.0, -uTime * 9.0) - off * 1.6 + uPar) / 74.0;
-  vec2 mi = floor(mg), mf = fract(mg) - 0.5;
+  // ---- Ghobra d d-dow: kat-tla3 b chwiya, kat-ban 7da l-yed ----
+  vec2 mg = (p + vec2(sin(uTime * 0.13) * 30.0, -uTime * 9.0) - pull * 1.8 - uOff * 1.6) / 74.0;
+  vec2 mi = floor(mg);
   float mr = h21(mod(mi, 89.0));
   if (mr > 0.7) {
-    vec2 mo = (vec2(h21(mod(mi, 83.0) + 1.7), mr * 3.33 - 2.33) - 0.5) * 0.7;
-    float md = length(mf - mo) * 74.0;
-    col += uKey * exp(-md * md / (0.8 + 2.4 * mr)) * (0.5 + 0.5 * sin(uTime * (0.6 + mr) + mr * 40.0)) * (0.28 + 0.9 * lamp);
+    vec2 mo = fract(mg) - 0.5 - (vec2(h21(mod(mi, 83.0) + 1.7), mr * 3.33 - 2.33) - 0.5) * 0.7;
+    float md = dot(mo, mo) * 5476.0;
+    if (md < 14.0) col += uKey * (exp(-md / (0.8 + 2.4 * mr)) * (0.5 + 0.5 * sin(uTime * (0.6 + mr) + mr * 40.0)) * (0.28 + 0.9 * lamp));
   }
 
   // ---- Calm / vignette / ton / dither (bla "banding" f l-alwan l-ghamqa) ----
-  col *= 1.0 - (GHOSTS > 0 ? 0.3 : 0.42) * uCalm;
-  vec2 vv = n * vec2(1.0 / max(asp, 0.75), 1.0);
-  col *= 1.0 - 0.55 * smoothstep(0.32, 0.78, length(vv));
-  col = 1.0 - exp(-col * 1.25);
-#if GHOSTS > 0
+#ifdef ALIVE
+  const float CALM = 0.3;
+#else
+  const float CALM = 0.42;
+#endif
+  vec2 vv = (vUv - 0.5) * vec2(min(1.0, uRes.x / uRes.y / 0.75), 1.0);
+  col *= (1.0 - CALM * uCalm) * (1.0 - 0.55 * smoothstep(0.32, 0.78, length(vv))) * 1.25;
+  col = 1.0 - 1.0 / (1.0 + col * (1.0 + col * (0.48 + col * 0.235)));   // = 1 - exp(-x)
+#ifdef ALIVE
   // N-nass kay-t-9ra direct fo9 l-chebbak: z-zjaj kay-b9a ghame9, l-fetila w khyout d-dhab homa li kay-lem3o
-  float lum = dot(col, vec3(0.30, 0.56, 0.14)), cap = 0.34 + 0.30 * min(core, 1.0);
+  mediump float lum = dot(col, vec3(0.30, 0.56, 0.14)), cap = 0.19 + 0.16 * smoothstep(0.72, 1.15, lamp);
   col = mix(col, col * (cap / max(lum, cap)), hole);
+#endif
+#ifdef ALIVE
+  col += gold * (petal * 0.28 * (1.0 - 0.45 * uCalm));
+#else
+  col += gold * (petal * 0.42 * (1.0 - 0.45 * uCalm));
 #endif
   col += (h21(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-const UNIFORMS = ["uRes", "uDpr", "uTile", "uTime", "uScroll", "uDawn", "uCalm", "uLift", "uLamp", "uRing", "uPar", "uPan", "uGhost", "uTail", "uKey", "uTex", "uSky"] as const;
+const UNIFORMS = ["uRes", "uDpr", "uTile", "uTime", "uScroll", "uDawn", "uCalm", "uRing", "uPar", "uOff", "uKey", "uTex", "uSky", "uTiles", "uField"] as const;
 
 const damp = (cur: number, target: number, lambda: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-lambda * dt));
 
@@ -219,12 +218,12 @@ const compile = (gl: WebGLRenderingContext, fs: string) => {
   return p;
 };
 
-/** Lon d-dow 7sab s-sa3a: fajr / ghroub werdi, nhar dhahbi, lil fe-ddi mzerre9 */
+/** D-dow dima dhabi; s-sa3a kat-beddel ghir d-dfa dyalo (ghroub skhen, lil hadi) */
 const keyColor = (h: number): [number, number, number] => {
-  if (h >= 5 && h < 8) return [1.0, 0.66, 0.5];
-  if (h >= 8 && h < 17) return [1.0, 0.79, 0.42];
-  if (h >= 17 && h < 20) return [1.0, 0.6, 0.38];
-  return [0.66, 0.79, 1.0];
+  if (h >= 5 && h < 8) return [1.0, 0.78, 0.46];
+  if (h >= 8 && h < 17) return [1.0, 0.81, 0.46];
+  if (h >= 17 && h < 20) return [1.0, 0.74, 0.40];
+  return [0.94, 0.84, 0.58];
 };
 
 /** `preview`: chrjem sghir (lou7a dyal l-qualité): bla lamsa, bla scroll, w ma kay-wqefch m3a l-overlays */
@@ -232,20 +231,27 @@ export interface LatticeOptions { lite: boolean; reduced: boolean; coarse: boole
 
 /** Kay-rkkeb l-background f `mount`. Kay-rejje3 t-tanḍif, wla `null` ila WebGL ma kaynch (kay-b9a l-background CSS). */
 export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, preview = false }: LatticeOptions): (() => void) | null => {
-  const alive = (coarse || preview) && !reduced, GHOSTS = alive ? 3 : 0;
+  const alive = (coarse || preview) && !reduced;
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%";
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: !coarse && !preview, powerPreference: "high-performance" });
   if (!gl) return null;
   mount.appendChild(canvas);
 
-  const dprMax = Math.min(window.devicePixelRatio || 1, lite ? 1.25 : 2);
+  // Budget dyal pixels: écran kbir / retina ma kay-khelles-ch ktar (khyout r9a9 3la dlam: 1.5x w 2x kay-banou b7al b7al)
+  const PX = lite ? 1.5e6 : 3.2e6, native = window.devicePixelRatio || 1;
+  const dprMax = Math.max(Math.min(1, native), Math.min(native, lite ? 1.25 : coarse ? 2 : 1.75, Math.sqrt(PX / Math.max(1, mount.clientWidth * mount.clientHeight))));
   const dprMin = Math.min(dprMax, 0.75);
   let dpr = dprMax, W = 0, H = 0, skyW = 0, skyH = 0;
 
   type Pass = { p: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> };
-  type GLRes = { main: Pass; sky: Pass; tex: WebGLTexture; skyTex: WebGLTexture; fb: WebGLFramebuffer; buf: WebGLBuffer };
+  type GLRes = { main: Pass; sky: Pass; tex: WebGLTexture; skyTex: WebGLTexture; tiles: WebGLTexture; field: WebGLTexture; fb: WebGLFramebuffer; buf: WebGLBuffer };
   let res: GLRes | null = null;
+  const field = createNourField(alive, reduced);
+  let fieldW = 0, fieldH = 0;
+  // Rasm b l-manti9a (PC): ch7al mn frame w ch7al mn we9t mn akher rasm kamel
+  let partN = 99, partT = 0, wasCalm = -1, wasDawn = -1;
+  const last = { x: 0, y: 0, w: 0, h: 0 };
 
   const init = (): GLRes => {
     const buf = gl.createBuffer()!;
@@ -254,16 +260,22 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    const texture = (unit: number, wrap: number) => {
+    const texture = (unit: number, wrap: number, filter: number = gl.LINEAR) => {
       const x = gl.createTexture()!;
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, x);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
       return x;
     };
+    // 7alt l-chebbak (nourField): moubba3at (NEAREST, torique), toub + 7rara (LINEAR)
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    const tiles = texture(2, gl.REPEAT, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TILES, TILES, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    const cloth = texture(3, gl.CLAMP_TO_EDGE);
+    fieldW = fieldH = 0;
     const skyTex = texture(1, gl.CLAMP_TO_EDGE);
     const bake = compile(gl, BAKE), S = 512;
     const tex = texture(0, gl.REPEAT);
@@ -284,10 +296,12 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
       const u = Object.fromEntries(UNIFORMS.map((n) => [n, gl.getUniformLocation(p, n)])) as Pass["u"];
       gl.uniform1i(u.uTex, 0);
       gl.uniform1i(u.uSky, 1);
+      gl.uniform1i(u.uTiles, 2);
+      gl.uniform1i(u.uField, 3);
       return { p, u };
     };
     skyW = skyH = 0;
-    return { sky: pass(SKY), main: pass(MAIN(GHOSTS)), tex, skyTex, fb, buf };
+    return { sky: pass(SKY), main: pass(MAIN(alive)), tex, skyTex, tiles, field: cloth, fb, buf };
   };
   try { res = init(); } catch { canvas.remove(); return null; }
 
@@ -297,28 +311,37 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
     if (bw === canvas.width && bh === canvas.height && w === W && h === H) return;
     W = w; H = h;
     canvas.width = bw; canvas.height = bh;
+    partT = 1; // buffer khawi -> rasm kamel
   };
   resize();
 
   // ---- Interactions ----
-  const target = { x: 0, y: 0 }, lamp = { x: W * 0.2, y: 0, z: 0 }, par = { x: 0, y: 0 };
-  const ring = { x: 0, y: 0, t: 1, power: 1, dur: 1.5 };
+  const target = { x: 0, y: 0 }, par = { x: 0, y: 0 };
+  const hand = (x = 0): Hand => ({ x, y: 0, z: 0, r: 200, vx: 0, vy: 0 });
+  // [0] = l-yed (curseur / sba3). F tilifoun: jouj fwanis zaydin kay-tsaraw bo7dhom.
+  const hands: Hand[] = alive ? [hand(), hand(), hand()] : [hand(W * 0.2)];
+  const lamp = hands[0];
+  const ring = { x: 0, y: 0, t: 1, power: 1, dur: 1.5, r: 0, w: 0 };
   let held = false;          // l-curseur f l-page / s-sba3 3la l-écran
   let lastInput = -1e9, lastScroll = -1e9;
   let scroll = window.scrollY, scrollS = scroll, dawn = 0, span = 1;
   let calm = !preview && getNourMood().calm ? 1 : 0, lift = 0;
-  // Fwanis bo7dhom: "yed" ma kat-bansh kat-tsara 3la l-7it (sor3a kat-tbeddel b7al yed 7a9i9iya)
-  const ghost = new Float32Array(Math.max(4, GHOSTS * 4)), tail = new Float32Array(Math.max(2, GHOSTS * 2));
-  let hand = Math.random() * 40, prevY = scroll, drag = 0, wave = 2.5;
+  let walk = Math.random() * 40, prevY = scroll, drag = 0, wave = 2.5;
 
-  const toLocal = (e: PointerEvent, out: { x: number; y: number }) => { out.x = e.clientX - W / 2; out.y = H / 2 - e.clientY; };
-  const onMove = (e: PointerEvent) => { toLocal(e, target); held = true; lastInput = performance.now(); };
-  const onDown = (e: PointerEvent) => {
-    onMove(e);
-    if (coarse) { lamp.x = target.x; lamp.y = target.y; }
-    toLocal(e, ring); ring.t = 0; ring.power = 1; ring.dur = 1.5;
+  const at = (x: number, y: number) => { target.x = x - W / 2; target.y = H / 2 - y; held = true; lastInput = performance.now(); };
+  /** D-darba: d-dow kay-tla3 t7t l-yed nichan (bla ma y-ji mn b3id), mouja f t-toub + mouja dyal d-dow */
+  const press = (x: number, y: number, jump: boolean) => {
+    at(x, y);
+    if (jump && lamp.z < 0.25) { lamp.x = target.x; lamp.y = target.y; }
+    ring.x = target.x; ring.y = target.y; ring.t = 0; ring.power = 1; ring.dur = 1.5;
+    field.strike(target.x, target.y, 1);
   };
-  const onEnd = (e: PointerEvent) => { if (e.pointerType !== "mouse") { held = false; lastInput = performance.now(); } };
+  const onMove = (e: PointerEvent) => { if (e.pointerType !== "touch") at(e.clientX, e.clientY); };
+  const onDown = (e: PointerEvent) => { if (e.pointerType !== "touch") press(e.clientX, e.clientY, false); };
+  // Lamsa b touch events: l-pointer events kay-t9et3ou (pointercancel) mli kay-bda s-scroll, hado la -> l-7it kay-tbe3 s-sba3 dima
+  const onTouch = (e: TouchEvent) => { const f = e.touches[0]; if (f) at(f.clientX, f.clientY); };
+  const onTouchStart = (e: TouchEvent) => { const f = e.touches[0]; if (f && e.touches.length === 1) press(f.clientX, f.clientY, true); };
+  const onTouchEnd = (e: TouchEvent) => { if (!e.touches.length) { held = false; lastInput = performance.now(); } };
   const onLeave = () => { held = false; };
   const onScroll = () => { scroll = window.scrollY; lastScroll = performance.now(); };
   // scrollHeight kay-t9ra ghir mrra f nos tanya (machi f kol frame = bla layout forcé)
@@ -326,11 +349,13 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
   measure();
   const measureId = window.setInterval(() => { if (!document.hidden) measure(); }, 500);
   const onResize = () => { resize(); if (reduced) frame(0); };
-  if (!preview) {
+  if (!preview && !reduced) {
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("pointerup", onEnd, { passive: true });
-    window.addEventListener("pointercancel", onEnd, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
   }
@@ -355,38 +380,61 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
       const v = dt > 0 ? (scroll - prevY) / dt : 0;
       prevY = scroll;
       drag = damp(drag, Math.max(-190, Math.min(190, v * 0.07)), 5, dt);
-      hand += dt * (0.66 + 0.34 * Math.sin(t * 0.43));
-      const reach = preview ? 92 : small ? 205 : 280, k = held ? 0.4 : 1;
+      walk += dt * (0.66 + 0.34 * Math.sin(t * 0.43));
+      const reach = preview ? 92 : small ? 200 : 270, k = held ? 0.25 : 1;
       const tx = tilt.x * W * 0.42, ty = -tilt.y * H * 0.32;
-      // l-kbir (kay-dour f l-écran kamel), t-tani (3aks jihto), w wa7ed sghir zerban b7al chi sba3 kay-tsara
-      const at = (i: number, x: number, y: number, power: number, r: number) => {
-        const o = i * 4, vx = x - ghost[o], vy = y - ghost[o + 1], sp = dt > 0 ? Math.hypot(vx, vy) / dt : 0;
-        if (sp > 1 && sp < 4000) {
-          const a = Math.min(1, sp / 90) / (sp * dt);
-          tail[i * 2] = damp(tail[i * 2], vx * a, 6, dt); tail[i * 2 + 1] = damp(tail[i * 2 + 1], vy * a, 6, dt);
-        }
-        ghost[o] = x; ghost[o + 1] = y; ghost[o + 2] = damp(ghost[o + 2], power * k, 3, dt); ghost[o + 3] = r;
+      // L-loul kbir (kay-dour f l-écran kamel), t-tani 3aks jihto
+      const roam = (h: Hand, x: number, y: number, power: number, r: number) => {
+        const dx = x - h.x, dy = y - h.y;
+        if (dt > 0 && Math.hypot(dx, dy) < 260) { h.vx = damp(h.vx, dx / dt, 8, dt); h.vy = damp(h.vy, dy / dt, 8, dt); } else h.vx = h.vy = 0;
+        h.x = x; h.y = y; h.z = damp(h.z, power * k, 3, dt); h.r = r;
       };
-      at(0, Math.sin(hand + 0.7 * Math.sin(t * 0.19)) * W * 0.42 + tx, Math.sin(hand * 0.71 + 1.1) * H * 0.42 + drag + ty, 0.88 + 0.12 * Math.sin(t * 1.7), reach);
-      at(1, Math.sin(hand * 0.58 + 2.6) * W * 0.46 - tx * 0.6, Math.sin(hand * 0.83 + 4.2) * H * 0.45 + drag * 0.6 - ty * 0.6, 0.64, reach * 0.78);
-      at(2, Math.sin(hand * 1.9 + Math.sin(hand * 0.6) * 1.3) * W * 0.4 + tx * 0.5, Math.sin(hand * 1.27 + 2.2) * H * 0.38 + drag * 1.3 + ty * 0.5, 0.5 + 0.25 * Math.sin(t * 0.9), reach * 0.46);
+      roam(hands[1], Math.sin(walk + 0.7 * Math.sin(t * 0.19)) * W * 0.42 + tx, Math.sin(walk * 0.71 + 1.1) * H * 0.42 + drag + ty, 0.62 + 0.1 * Math.sin(t * 1.7), reach); // khfaf: l-wad7 houwa li t7t s-sba3
+      roam(hands[2], Math.sin(walk * 0.58 + 2.6) * W * 0.46 - tx * 0.6, Math.sin(walk * 0.83 + 4.2) * H * 0.45 + drag * 0.6 - ty * 0.6, 0.46, reach * 0.74);
       // Mouja mn 3end l-fanous: kol 5-8 tawani, bla ma 7ed y-lmes
       wave -= dt;
       if (wave <= 0) {
         wave = 5 + Math.random() * 3;
-        if (ring.t >= 1) { ring.x = ghost[0]; ring.y = ghost[1]; ring.t = 0; ring.power = 0.72; ring.dur = 2.8; }
+        if (ring.t >= 1) { ring.x = hands[1].x; ring.y = hands[1].y; ring.t = 0; ring.power = 0.72; ring.dur = 2.8; }
       }
     }
 
     // L-fanous: l-curseur / s-sba3. PC bla souris: kay-tsara bo7do (Lissajous) b dow 9lil
     const tx = held ? target.x : Math.sin(t * 0.21) * W * 0.36;
     const ty = held ? target.y : Math.sin(t * 0.33 + 1.2) * H * 0.3;
-    lamp.x = damp(lamp.x, tx, held ? 9 : 1.1, dt);
-    lamp.y = damp(lamp.y, ty, held ? 9 : 1.1, dt);
-    lamp.z = damp(lamp.z, held ? 1 : alive ? 0 : 0.55, 3.2, dt);
+    const lx = lamp.x, ly = lamp.y;
+    lamp.x = damp(lamp.x, tx, held ? 13 : 1.1, dt);
+    lamp.y = damp(lamp.y, ty, held ? 13 : 1.1, dt);
+    lamp.z = damp(lamp.z, held ? 1 : alive ? 0 : 0.5, held ? 7 : 2.4, dt);
+    lamp.r = preview ? 92 : small ? 175 : 270;
+    if (dt > 0) { lamp.vx = damp(lamp.vx, (lamp.x - lx) / dt, 16, dt); lamp.vy = damp(lamp.vy, (lamp.y - ly) / dt, 16, dt); }
     par.x = damp(par.x, alive ? Math.sin(t * 0.47) * 13 + tilt.x * 26 : (target.x / Math.max(1, W)) * 26, 2.4, dt);
     par.y = damp(par.y, alive ? Math.cos(t * 0.36) * 10 - tilt.y * 20 : (target.y / Math.max(1, H)) * 18, 2.4, dt);
     if (ring.t < 1) ring.t = Math.min(1, ring.t + dt / ring.dur);
+    ring.r = (1 - (1 - ring.t) ** 2) * Math.hypot(W, H) * 0.62;
+    ring.w = ring.t < 1 ? ring.power * (1 - ring.t) : 0;
+
+    // ---- L-fizya (CPU) -> 2 textures sghar ----
+    const tile = preview ? 54 : small ? 96 : Math.max(138, W / 28);
+    const offX = alive ? t * 3.4 - par.x : 0, offY = scrollS * 0.14 + (alive ? t * 2.1 - par.y : 0);
+    field.resize(W, H);
+    const fresh = field.step(dt, { hands, offX, offY, tile, ring, t, dawn, lift: lift + Math.abs(drag) * 0.0013, calm });
+    gl.activeTexture(gl.TEXTURE2);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TILES, TILES, gl.RGBA, gl.UNSIGNED_BYTE, field.tiles);
+    if (fresh || fieldW !== field.gw || fieldH !== field.gh) {
+      const same = fieldW === field.gw && fieldH === field.gh;
+      fieldW = field.gw; fieldH = field.gh;
+      gl.activeTexture(gl.TEXTURE3);
+      if (same) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fieldW, fieldH, gl.RGBA, gl.UNSIGNED_BYTE, field.cloth);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fieldW, fieldH, 0, gl.RGBA, gl.UNSIGNED_BYTE, field.cloth);
+    }
+
+    // Kamel wla ghir l-manti9a? Scroll, mouja dyal d-dow, tebdil dyal l-page, resize -> kamel
+    partN++; partT += dt;
+    const full = coarse || preview || reduced || ring.w > 0.001 || lift > 0.004 || Math.abs(scroll - scrollS) > 0.2 || Math.abs(calm - wasCalm) > 0.004 || Math.abs(dawn - wasDawn) > 0.002
+      || (partN > 2 && partT > 0.045) || partT > 0.12 || !field.live.w;
+    const pad = tile * 0.75 + 24, now = field.live;
+    if (full) { partN = 0; partT = 0; wasCalm = calm; wasDawn = dawn; }
 
     const sw = Math.ceil(W / 4), sh = Math.ceil(H / 4);
     const begin = ({ p, u }: Pass) => {
@@ -404,34 +452,41 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
       gl.activeTexture(gl.TEXTURE1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, sw, sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, res.fb);
-    gl.viewport(0, 0, sw, sh);
-    begin(res.sky);
-    // L-texture li kan-ktbou fiha ma khass-hach tkoun mrbouta l l-9raya (feedback loop)
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindTexture(gl.TEXTURE_2D, res.skyTex);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (full) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, res.fb);
+      gl.viewport(0, 0, sw, sh);
+      begin(res.sky);
+      // L-texture li kan-ktbou fiha ma khass-hach tkoun mrbouta l l-9raya (feedback loop)
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindTexture(gl.TEXTURE_2D, res.skyTex);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     const u = begin(res.main);
     gl.uniform1f(u.uDpr, canvas.width / W);
-    gl.uniform1f(u.uTile, preview ? 54 : small ? 96 : 138);
+    gl.uniform1f(u.uTile, tile);
     gl.uniform1f(u.uCalm, calm);
-    gl.uniform1f(u.uLift, lift + Math.abs(drag) * 0.0013);
-    gl.uniform4f(u.uLamp, lamp.x, lamp.y, lamp.z, small ? 170 : 300);
-    if (alive) { gl.uniform2f(u.uPan, t * 3.4, t * 2.1); gl.uniform4fv(u.uGhost, ghost); gl.uniform2fv(u.uTail, tail); }
-    else gl.uniform2f(u.uPan, 0, 0);
-    const e = 1 - (1 - ring.t) ** 2;
-    gl.uniform4f(u.uRing, ring.x, ring.y, e * Math.hypot(W, H) * 0.62, ring.t < 1 ? ring.power * (1 - ring.t) : 0);
+    gl.uniform2f(u.uOff, offX, offY);
+    gl.uniform4f(u.uRing, ring.x, ring.y, ring.r, ring.w);
+    if (!full) {
+      // L-manti9a d daba + dyal l-frame li fat (l-atar li kay-tti)
+      const k = canvas.width / W, x0 = Math.min(now.x, last.w ? last.x : now.x) - pad, y0 = Math.min(now.y, last.w ? last.y : now.y) - pad;
+      const x1 = Math.max(now.x + now.w, last.w ? last.x + last.w : 0) + pad, y1 = Math.max(now.y + now.h, last.w ? last.y + last.h : 0) + pad;
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor(x0 * k), Math.floor(y0 * k), Math.ceil((x1 - x0) * k), Math.ceil((y1 - y0) * k));
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.SCISSOR_TEST);
+    Object.assign(last, now);
   };
 
   // ---- Boucle ----
   const gov = createFrameGovernor({
     maxFps: lite ? 60 : 120, dprMax, dprMin,
-    start: coarse ? Math.min(dprMax, lite ? 1 : 1.25) : undefined, memoKey: lite || preview ? undefined : "ltd.gov.lattice",
+    start: coarse ? Math.min(dprMax, lite ? 1 : 1.25) : undefined, memoKey: lite || preview ? undefined : "ltd.gov.lattice2",
     setDpr: (v) => { dpr = v; resize(); },
     onSlow: () => { if (!preview) reportSlowFrames(); },
   });
@@ -443,7 +498,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
     acc += gov.tick(now);
     if (acc <= 0) return;
     // Hani (bla souris, bla mouja): 30 fps kafyin. Lamsa + scroll: 30 fps 7ta hiya, bach l-GPU yb9a l s-scroll dyal l-page.
-    const busy = (ring.t < 1 && ring.dur < 2) || lift > 0.01 || (coarse ? held || now - lastInput < 700 : now - lastInput < 900 || now - lastScroll < 500);
+    const busy = (ring.t < 1 && ring.dur < 2) || lift > 0.01 || (coarse ? held || now - lastInput < 1400 : now - lastInput < 1600 || now - lastScroll < 500);
     if (acc < IDLE && (!busy || (coarse && now - lastScroll < 140))) return;
     const dt = acc;
     acc = 0;
@@ -452,9 +507,9 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
   };
   let still: ReturnType<typeof setInterval> | undefined;
   const start = () => {
-    // prefers-reduced-motion: mchhed tabt, kay-t3awd ghir m3a s-scroll / l-mood
-    if (reduced) { frame(1); still = setInterval(() => { if (!document.hidden) frame(1); }, 600); }
-    else { gov.reset(); acc = 0; raf = requestAnimationFrame(tick); }
+    // prefers-reduced-motion: tswira tabta. Kat-t-3awd ghir mli page kat-tleb "calm" (9bel: frame kol 600 ms = l-7it kay-n9ez)
+    if (reduced) { frame(0); frame(2); still = setInterval(() => { if (!document.hidden && Math.abs(calm - (getNourMood().calm ? 1 : 0)) > 0.02) frame(2); }, 600); }
+    else { gov.reset(); acc = 0; partT = 1; raf = requestAnimationFrame(tick); }
   };
   const stop = () => { cancelAnimationFrame(raf); clearInterval(still); };
   const canRun = () => !document.hidden && (preview || (!getNourMood().still && !isNourHeld()));
@@ -478,8 +533,10 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
     document.removeEventListener("visibilitychange", sync);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onDown);
-    window.removeEventListener("pointerup", onEnd);
-    window.removeEventListener("pointercancel", onEnd);
+    window.removeEventListener("touchstart", onTouchStart);
+    window.removeEventListener("touchmove", onTouch);
+    window.removeEventListener("touchend", onTouchEnd);
+    window.removeEventListener("touchcancel", onTouchEnd);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
     document.documentElement.removeEventListener("pointerleave", onLeave);
@@ -489,7 +546,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
       gl.deleteProgram(res.main.p);
       gl.deleteProgram(res.sky.p);
       gl.deleteTexture(res.tex);
-      gl.deleteTexture(res.skyTex);
+      for (const x of [res.skyTex, res.tiles, res.field]) gl.deleteTexture(x);
       gl.deleteFramebuffer(res.fb);
       gl.deleteBuffer(res.buf);
     }

@@ -1,33 +1,13 @@
 "use client";
 
-// Effets globaux: halo dyal nour kaytbe3 souris + splash "Bismillah" f kol bdya dyal l-app
+// Splash "Bismillah" f kol bdya dyal l-app (d-dow li kay-tbe3 s-souris wella dakhel l-background nnit: lib/three/nourLattice)
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useI18n } from "@/i18n/I18nProvider";
-import { usePerf } from "@/lib/perf";
 import { holdNour } from "@/lib/three/nourMood";
 import styles from "./Ambient.module.css";
 
 const noop = () => () => {};
-
-export const CursorGlow = () => {
-  const x = useMotionValue(-500), y = useMotionValue(-500);
-  const sx = useSpring(x, { stiffness: 120, damping: 20, mass: 0.6 });
-  const sy = useSpring(y, { stiffness: 120, damping: 20, mass: 0.6 });
-  // Ghir f desktop (souris), machi f telephone
-  const enabled = useSyncExternalStore(noop, () => window.matchMedia("(pointer: fine)").matches, () => false);
-
-  useEffect(() => {
-    if (!enabled) return;
-    const onMove = (e: PointerEvent) => { x.set(e.clientX); y.set(e.clientY); };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, [x, y, enabled]);
-
-  const { tier } = usePerf();
-  if (!enabled || tier !== "high") return null;
-  return <motion.div className={styles.cursor} style={{ x: sx, y: sy }} aria-hidden />;
-};
 
 // Splash: kayban f KOL bdya dyal l-app (reload / ouverture), machi f navigation dakhel l-app.
 // Variable f module: navigation client-side ma kat3awdch t-charger l-module -> ma kaybanch merra khra.
