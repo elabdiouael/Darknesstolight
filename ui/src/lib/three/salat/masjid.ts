@@ -11,7 +11,7 @@ export const TOP = 1.2;
 
 const jamur = (m: Mason, y: number, k: number) => { m.use(brass); m.lathe([[0.006 * k, y], [0.006 * k, y + 0.19 * k]], 6); [[0.030, 0.012], [0.022, 0.070], [0.014, 0.112]].forEach(([r, h]) => m.in(0, y + h * k, 0, 0, () => m.ball(r * k, 10))); };
 
-const minaret = (m: Mason) => {
+export const minaret = (m: Mason) => {
   const w = 0.215, H = 0.80;
   m.use(plaster, 0.5).box(w * 1.12, 0.06, w * 1.12);
   m.use(plaster, 0.35).box(w, H, w, { top: false, ao: 0.7 });

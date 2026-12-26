@@ -1,37 +1,45 @@
-/* --u = "we7da" dyal t-tswira (viewBox 360): ga3 l-9yasat kay-tb3ouha, bla media queries */
-.dar { --w: min(100vw - 28px, 560px); --u: calc(var(--w) / 360); position: relative; width: var(--w); height: calc(500 * var(--u)); margin-inline: auto; overflow: hidden; border-radius: calc(16 * var(--u)); isolation: isolate; background: #050b1c; }
+/* --u = "we7da" dyal t-tswira (360 u f l-3ard): ga3 l-9yasat kay-tb3ouha, w l-9asr 3D m-bni b nefs l-9yasat (DAR_H = 580 u) */
+.dar { --w: min(100vw - 30px, 520px); --u: calc(var(--w) / 360); position: relative; width: var(--w); height: calc(580 * var(--u)); margin-inline: auto; overflow: hidden; border-radius: calc(110 * var(--u)) calc(110 * var(--u)) 20px 20px / calc(64 * var(--u)) calc(64 * var(--u)) 20px 20px; isolation: isolate; background: #04190f; border: 1px solid rgba(227, 194, 122, 0.5); box-sizing: content-box; }
+.dar::after { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 5px rgba(4, 25, 16, 0.6), inset 0 0 0 6px rgba(227, 194, 122, 0.3); }
+.dar > .scene { position: absolute; inset: 0; z-index: -1; }
+/* L-3D wjed: ch-chrajem w l-bab d CSS kay-t-khebbaw, les boutons kay-b9aw nichan fo9 l-7jer */
+.scene[data-on] ~ .bays .win, .scene[data-on] ~ .door > * { opacity: 0; transition: opacity 0.5s; }
 /* Mn d-dlam l n-nour: s-sma kat-t-beddel m3a l-3adad (opacity ghir) */
-.sky { position: absolute; inset: 0; z-index: -2; background: linear-gradient(180deg, #060c22, #10214a 34%, #28305c); }
-.sky i { position: absolute; inset: 0; background: radial-gradient(60% 34% at 50% 26%, #ffe2a4, transparent 72%), linear-gradient(180deg, #1c4a78, #c98a63 26%, #f4c987 40%); opacity: calc(var(--p) * var(--p)); transition: opacity 1.4s ease; }
-.art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.sky { position: absolute; inset: 0; background: linear-gradient(180deg, #031009, #0a3323 34%, #14573d); }
+.sky i { position: absolute; inset: 0; background: radial-gradient(60% 34% at 50% 26%, #ffe2a4, transparent 72%), linear-gradient(180deg, #1f7d5a, #c9a353 28%, #f4dba0 42%); opacity: calc(var(--p) * var(--p)); transition: opacity 1.4s ease; }
+.art { position: absolute; inset: 0 0 auto; width: 100%; height: calc(500 * var(--u)); }
+.floor { position: absolute; inset: calc(500 * var(--u)) 0 0; background: repeating-conic-gradient(rgba(4, 25, 16, 0.55) 0 25%, transparent 0 50%) 50% 0 / calc(24 * var(--u)) calc(12 * var(--u)), linear-gradient(180deg, #a98c55, #6d5830); }
 .stars { fill: #fff3cf; opacity: calc(1 - var(--p) * 0.85); transition: opacity 1.4s ease; }
-.moon circle { fill: #1b2a55; opacity: 0.8; }
+.moon circle { fill: #0f3d2b; opacity: 0.8; }
 .moon path { fill: #fff3cf; }
-.tower { fill: color-mix(in srgb, #c5774a calc(var(--p) * 100%), #6d3b28); stroke: #2b140c; stroke-width: 1; transition: fill 1.2s ease; }
-.body { fill: color-mix(in srgb, #aa623b calc(var(--p) * 100%), #552d20); transition: fill 1.2s ease; }
-.line { stroke: #24100a; stroke-opacity: 0.6; stroke-width: 2; }
-.seam { stroke: #24100a; stroke-opacity: 0.28; stroke-width: 1.2; stroke-dasharray: 26 3 11 4; }
-.hole { fill: #24100a; opacity: 0.55; }
+.tower { fill: color-mix(in srgb, #dcc28c calc(var(--p) * 100%), #7d6a45); stroke: #2a2010; stroke-width: 1; transition: fill 1.2s ease; }
+.body { fill: color-mix(in srgb, #c9ab72 calc(var(--p) * 100%), #665637); transition: fill 1.2s ease; }
+.line { stroke: #2a2010; stroke-opacity: 0.6; stroke-width: 2; }
+.seam { stroke: #2a2010; stroke-opacity: 0.28; stroke-width: 1.2; stroke-dasharray: 26 3 11 4; }
+.hole { fill: #2a2010; opacity: 0.55; }
 
 /* ---- 6 blouk, kol wa7ed b jouj chrajem ---- */
 .bays { position: absolute; inset: calc(146 * var(--u)) 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(128 * var(--u)); }
-.bay { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: 0; background: none; color: #fbe9cb; cursor: pointer; font: inherit; line-height: 1.2; transition: none; }
+.bay { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: 0; background: none; color: #f8ecc9; cursor: pointer; font: inherit; line-height: 1.2; transition: none; }
 .bay:disabled { cursor: default; }
-.pair { display: flex; gap: calc(9 * var(--u)); margin-bottom: calc(8 * var(--u)); transition: transform 0.5s var(--spring); }
+.pair { display: flex; gap: calc(9 * var(--u)); margin-bottom: calc(4 * var(--u)); transition: transform 0.5s var(--spring); }
 .bay:not(:disabled):active { scale: 1; }
 .bay:not(:disabled):active .pair { transform: scale(0.93); transition-duration: 0.12s; }
-.bay strong { font-size: calc(12.6 * var(--u)); font-weight: 700; text-shadow: 0 1px 2px #1d0d07; }
-.bay small { min-height: 1.2em; font-size: calc(11.6 * var(--u)); color: #f0c99a; font-variant-numeric: tabular-nums; }
-.bay:disabled { color: #dcb794; }
+/* Lou7a khedra t7t kol jouj chrajem (f 3D: m-n9oucha f l-7jer f nefs l-blassa) */
+.plaque { display: flex; flex-direction: column; align-items: center; justify-content: center; width: calc(106 * var(--u)); height: calc(38 * var(--u)); text-align: center; background: #07291c; border: 1px solid rgba(227, 194, 122, 0.6); border-radius: 2px; transition: background 0.4s, border-color 0.4s; }
+.scene[data-on] ~ .bays .plaque { background: none; border-color: transparent; }
+.plaque strong { font-size: calc(12.8 * var(--u)); font-weight: 700; line-height: 1.25; }
+.plaque small { font-size: calc(11.6 * var(--u)); line-height: 1.25; color: #e3c27a; font-variant-numeric: tabular-nums; }
+.bay:disabled { color: #d9c79a; }
 
 .win { position: relative; width: calc(44 * var(--u)); height: calc(66 * var(--u)); }
 /* L-jir l-byed dayer b ch-chrjem */
-.win::before { content: ""; position: absolute; inset: calc(-4 * var(--u)); clip-path: var(--arch); background: linear-gradient(180deg, #ecd9b2, #c9a878); opacity: 0.72; transition: opacity 0.6s; }
-.pane { position: absolute; inset: 0; clip-path: var(--arch); background: #160b08; }
+.win::before { content: ""; position: absolute; inset: calc(-4 * var(--u)); clip-path: var(--arch); background: linear-gradient(180deg, #f8ecc9, #c9a353); opacity: 0.72; transition: opacity 0.6s; }
+.pane { position: absolute; inset: 0; clip-path: var(--arch); background: #04190f; }
 .pane::before { content: ""; position: absolute; inset: 0; background: radial-gradient(88% 56% at 50% 60%, #fffdee, rgba(255, 240, 190, 0) 74%), linear-gradient(180deg, #ffdc92, #f2a540); opacity: 0; transition: opacity 0.55s ease calc(var(--k) * 0.14s); }
-.pane b { position: absolute; top: 0; bottom: 0; width: 50.6%; background: repeating-linear-gradient(45deg, rgba(20, 8, 2, 0.5) 0 1px, transparent 1px calc(5.5 * var(--u))), repeating-linear-gradient(-45deg, rgba(20, 8, 2, 0.5) 0 1px, transparent 1px calc(5.5 * var(--u))), linear-gradient(90deg, #7e4f2b, #5d371c); transition: transform 0.95s var(--spring) calc(var(--k) * 0.14s); }
-.pane b:first-child { left: 0; transform-origin: 0 50%; border-right: 1px solid #2c1509; }
-.pane b:last-child { right: 0; transform-origin: 100% 50%; border-left: 1px solid #2c1509; }
+.pane b { position: absolute; top: 0; bottom: 0; width: 50.6%; background: repeating-linear-gradient(45deg, rgba(20, 8, 2, 0.5) 0 1px, transparent 1px calc(5.5 * var(--u))), repeating-linear-gradient(-45deg, rgba(20, 8, 2, 0.5) 0 1px, transparent 1px calc(5.5 * var(--u))), linear-gradient(90deg, #17694c, #0b3f2d); transition: transform 0.95s var(--spring) calc(var(--k) * 0.14s); }
+.pane b:first-child { left: 0; transform-origin: 0 50%; border-right: 1px solid #04190f; }
+.pane b:last-child { right: 0; transform-origin: 100% 50%; border-left: 1px solid #04190f; }
 .bay:disabled .pane b { filter: brightness(0.72); }
 .glow { position: absolute; left: 50%; top: 52%; width: calc(116 * var(--u)); height: calc(116 * var(--u)); margin: calc(-58 * var(--u)) 0 0 calc(-58 * var(--u)); border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 128, 0.62), rgba(255, 180, 84, 0.2) 44%, transparent 68%); opacity: 0; transform: scale(0.4); transition: opacity 0.7s ease calc(var(--k) * 0.14s), transform 0.9s var(--spring) calc(var(--k) * 0.14s); }
 .bay[data-on] .pane::before { opacity: 1; }
@@ -55,25 +63,26 @@
 @keyframes shutE { from { transform: perspective(300px) rotateY(0deg); } }
 
 /* ---- L-bab w l-7sab 3la jnabo ---- */
-.door { position: absolute; left: 50%; bottom: 0; width: calc(86 * var(--u)); height: calc(108 * var(--u)); margin-left: calc(-43 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
+.door { position: absolute; left: 50%; top: calc(392 * var(--u)); width: calc(86 * var(--u)); height: calc(108 * var(--u)); margin-left: calc(-43 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; }
 .leafs { position: absolute; inset: 0; clip-path: var(--arch); background: radial-gradient(80% 70% at 50% 92%, #fffdf0, #ffdf94 40%, #e39a3c); }
-.leafs i { position: absolute; inset: 0; background: #1a0d08; opacity: calc(1 - var(--p) * 1.6); transition: opacity 1s; }
-.leafs b { position: absolute; top: 0; bottom: 0; width: 50.4%; transition: transform 1.3s var(--spring-soft) 0.15s; background: radial-gradient(circle, #e9c878 0 calc(1.5 * var(--u)), transparent calc(1.9 * var(--u))) 0 0 / calc(8.6 * var(--u)) calc(9 * var(--u)), linear-gradient(90deg, #12574a, #0b3a33); }
-.leafs b:nth-of-type(1) { left: 0; transform-origin: 0 50%; transform: perspective(600px) rotateY(calc(var(--p) * var(--p) * 84deg)); border-right: 1px solid #041714; }
-.leafs b:nth-of-type(2) { right: 0; transform-origin: 100% 50%; transform: perspective(600px) rotateY(calc(var(--p) * var(--p) * -84deg)); border-left: 1px solid #041714; }
+.leafs i { position: absolute; inset: 0; background: #04190f; opacity: calc(1 - var(--p) * 1.6); transition: opacity 1s; }
+.leafs b { position: absolute; top: 0; bottom: 0; width: 50.4%; transition: transform 1.3s var(--spring-soft) 0.15s; background: radial-gradient(circle, #e9c878 0 calc(1.5 * var(--u)), transparent calc(1.9 * var(--u))) 0 0 / calc(8.6 * var(--u)) calc(9 * var(--u)), linear-gradient(90deg, #17694c, #0b3f2d); }
+.leafs b:nth-of-type(1) { left: 0; transform-origin: 0 50%; transform: perspective(600px) rotateY(calc(var(--p) * var(--p) * 84deg)); border-right: 1px solid #031009; }
+.leafs b:nth-of-type(2) { right: 0; transform-origin: 100% 50%; transform: perspective(600px) rotateY(calc(var(--p) * var(--p) * -84deg)); border-left: 1px solid #031009; }
 .door svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #ecd9b2; stroke-width: calc(5 * var(--u)); }
 .door path { vector-effect: non-scaling-stroke; }
 .door[data-knock] .leafs { animation: knock 0.5s ease-in-out; }
 @keyframes knock { 20% { transform: translate3d(-2px, 0, 0); } 40% { transform: translate3d(3px, 0, 0); } 60% { transform: translate3d(-2px, 0, 0); } 80% { transform: translate3d(1px, 0, 0); } }
 .door:focus-visible { outline: 2px solid #fff3cf; outline-offset: -4px; border-radius: 12px; }
 
-.num { position: absolute; bottom: calc(14 * var(--u)); width: calc(124 * var(--u)); display: flex; flex-direction: column; align-items: center; color: #fff1d0; line-height: 1; text-shadow: 0 2px 4px #1d0d07; }
+.num { position: absolute; top: calc(408 * var(--u)); width: calc(120 * var(--u)); display: flex; flex-direction: column; align-items: center; color: #fff1d0; line-height: 1; text-shadow: 0 2px 4px #04190f; }
 .num[data-side="s"] { inset-inline-start: 0; }
 .num[data-side="e"] { inset-inline-end: 0; }
-.num b { font-family: var(--font-display); font-size: calc(56 * var(--u)); font-weight: 700; line-height: 0.86; font-variant-numeric: tabular-nums; animation: carve 0.7s var(--spring) backwards; }
+.num b { font-family: var(--font-display); font-size: calc(44 * var(--u)); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; animation: carve 0.7s var(--spring) backwards; }
 @keyframes carve { from { opacity: 0; transform: translate3d(0, 40%, 0) scale(0.6); } }
 .num span { font-size: calc(13 * var(--u)); font-weight: 700; line-height: 1.4; }
-.num[data-side="e"] b { color: #f3c592; }
+.num[data-side="e"] b { color: #e3c27a; }
 .dar[data-full] .num[data-side="e"] b { color: #fff6da; }
-@media (min-width: 1000px) { .dar { --w: min(46vw, 600px); } }
+/* PC: l-9asr kaml kay-dkhol f l-chacha b l-7ajm dyalha */
+@media (min-width: 1000px) { .dar { --w: clamp(380px, (100svh - 210px) * 0.62, min(42vw, 500px)); } }
 :global(html[data-perf="low"]) .glow { animation: none !important; }

@@ -112,12 +112,12 @@ export class Mason {
     return this;
   }
   /** 7it b 9was. arches: { x (west), w, h, y? }. Kol 9ews: 7afa, 3om9, w lou7a m-dwiya f l-9a3 (glow, a = nemra). */
-  arcade(w: number, h: number, arches: { x: number; w: number; h: number; y?: number; lit?: number }[], o: { kind?: ArchKind; deep?: number; wall?: [number, number?, number?]; every?: number; back?: boolean; sill?: boolean } = {}) {
+  arcade(w: number, h: number, arches: { x: number; w: number; h: number; y?: number; lit?: number; /** false: te9ba bla lou7a mora-ha (chi mesh akhor kay-t-7ett temma) */ back?: boolean }[], o: { kind?: ArchKind; deep?: number; wall?: [number, number?, number?]; every?: number; back?: boolean; sill?: boolean } = {}) {
     const deep = o.deep ?? 0.05, wall = o.wall ?? [MAT.plaster], holes = arches.map((q) => archPts(o.kind ?? "horseshoe", q.w, q.h, o.every ?? 4).map(([x, y]) => [x + q.x, y + (q.y ?? 0)] as P2));
     this.use(wall[0], wall[1], wall[2]).plate([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], holes.map((q) => q.map(([x, y]) => [x, Math.max(y, 1e-4)] as P2)), 0, (y) => 0.62 + 0.38 * Math.min(1, y / (h * 0.6)));
     holes.forEach((q, i) => {
       this.use(wall[0], wall[1], wall[2]).reveal([...q].reverse(), 0, -deep);
-      if (o.back !== false) this.use(MAT.glow, arches[i].lit ?? 7).plate(q, [], -deep);
+      if (o.back !== false && arches[i].back !== false) this.use(MAT.glow, arches[i].lit ?? 7).plate(q, [], -deep);
     });
     return this;
   }
@@ -192,17 +192,17 @@ void main() {
   } else if (id < 2.5) {                                       // zellige
     float s = vM.y > 0.0 ? vM.y : 11.0; vec4 z = zellige(p * s); float w = aa * s, line = (1.0 - smoothstep(0.022, 0.022 + w * 1.4, z.x)) * smoothstep(1.1, 0.35, w), r = hash21(z.zw + 1.7);
     vec3 A = vM.z > 0.5 ? vec3(0.66, 0.56, 0.36) : vec3(0.014, 0.170, 0.115), B = vM.z > 0.5 ? vec3(0.020, 0.260, 0.170) : vec3(0.030, 0.300, 0.200);
-    col = mix(A, B, z.y) * (0.72 + 0.5 * r); col = mix(col, vec3(0.80, 0.58, 0.26), line * 0.85); spec = 0.45; N = normalize(N + (vec3(r, fract(r * 9.0), fract(r * 23.0)) - 0.5) * 0.07);
+    col = mix(A, B, z.y) * (0.72 + 0.5 * r) * (vM.z < -0.5 ? 0.62 : 1.0); col = mix(col, vec3(0.80, 0.58, 0.26), line * 0.85); spec = 0.45; N = normalize(N + (vec3(r, fract(r * 9.0), fract(r * 23.0)) - 0.5) * 0.07);
   } else if (id < 3.5) { metal = 1.0; col = vec3(0.0);         // n7as
   } else if (id < 4.5) {                                       // dakhel l-9was: d-dow
-    float on = uLit[int(vM.y + 0.5)]; col = vec3(0.020, 0.030, 0.020); e = vec3(1.0, 0.50, 0.13) * on * (0.72 + 0.75 * exp(-p.y * 9.0)) * (0.92 + 0.08 * sin(uTime * 2.3 + vM.y * 4.0));
+    float on = uLit[int(vM.y + 0.5)]; col = vec3(0.020, 0.030, 0.020); e = mix(vec3(1.0, 0.50, 0.13), vec3(1.0, 0.66, 0.28), clamp(on - 1.0, 0.0, 1.0)) * on * (0.72 + 0.75 * exp(-p.y * 9.0)) * (0.92 + 0.08 * sin(uTime * 2.3 + vM.y * 4.0));
   } else if (id < 5.5) {                                       // khcheb
     float g = vnoise(vec2(p.x * 60.0, p.y * 9.0)), k = smoothstep(0.06, 0.0, abs(fract(p.x * 12.0) - 0.5) - 0.44); col = mix(vec3(0.150, 0.072, 0.026), vec3(0.270, 0.140, 0.052), g) * (1.0 - 0.5 * k); spec = 0.12;
   } else if (id < 6.5) {                                       // ma
     float t = uTime * 0.9; vec2 q = p * 26.0; vec2 w = vec2(vnoise(q + vec2(t, 0.0)) - vnoise(q - vec2(t * 0.7, 3.0)), vnoise(q + vec2(5.0, t)) - vnoise(q - vec2(9.0, t * 0.8)));
     N = normalize(N + vec3(w.x, 0.0, w.y) * 0.34); vec3 R = reflect(-V, N); col = vec3(0.010, 0.130, 0.105); e = mix(uFloor, uSky, R.y * 0.5 + 0.5) * (0.35 + 0.65 * pow(1.0 - max(dot(N, V), 0.0), 3.0)) * 0.8; spec = 1.5;
   } else if (id < 7.5) {                                       // nabat
-    float g = vnoise(p * 48.0 + vO.y * 20.0), h = vnoise(vO.xz * 70.0 + vO.y * 55.0); col = mix(vec3(0.016, 0.120, 0.050), vec3(0.085, 0.300, 0.105), g * 0.5 + h * 0.5) * (0.75 + 0.4 * vM.y); N = normalize(N + (vec3(g, h, fract(g * 7.0)) - 0.5) * 0.9);
+    float g = vnoise(vO.xy * 44.0 + vO.z * vec2(31.0, 17.0)), h = vnoise(vO.xz * 70.0 + vO.y * 55.0); col = mix(vec3(0.016, 0.120, 0.050), vec3(0.085, 0.300, 0.105), g * 0.5 + h * 0.5) * (0.75 + 0.4 * vM.y); N = normalize(N + (vec3(g, h, fract(g * 7.0)) - 0.5) * 0.9);
   } else if (id < 8.5) {                                       // rkham
     float v = vnoise(p * 9.0 + 3.0 * vnoise(p * 4.0)); col = mix(vec3(0.50, 0.44, 0.31), vec3(0.66, 0.58, 0.42), v) * (0.9 + 0.1 * vM.y); spec = 0.3;
   } else if (id < 9.5) {                                       // sebka (gebs m-n9ouch: chebka d m3ayyenat)

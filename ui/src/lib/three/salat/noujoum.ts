@@ -1,12 +1,13 @@
-// Suivi: 35 najma d zellige (5 salawat x 7 ayam). T-sellat: n-najma kat-t-9leb 3la wjehha d dhab. L-blassa dyalhom kat-t-9ra mn [data-cell] f DOM
+// Suivi: najmat d zellige (Salat: 5 x 7, Nawafil: 14 x 7). T-sellat: n-najma kat-t-9leb 3la wjehha d dhab. L-blassa dyalhom kat-t-9ra mn [data-cell] f DOM
 // (les boutons homa homa: l-clavier, l-lmes w l-lecteur d'écran khdamin kima kano). 2 draw calls.
 import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Scene, Vector3 } from "three";
 import type { Env, Hand, Make, Piece } from "../atelier";
 import { GOLD, Spring, WindowCamera, clamp, damp, spring } from "../kit";
+import { spotsIn } from "../place";
 import { toolbox } from "../today/studio";
 
 /** 0 = mazal, 1 = t-sellat, 2 = mazal ma wsel we9tha. `dir`: bach n-3awdo n-9iso ila tbeddlat l-lougha */
-export interface NoujoumData { cells: number[]; dir: string }
+export interface NoujoumData { cells: number[]; dir: string; /** 3adad l-a3mida (dkhla b mouja) */ cols?: number; /** kobr n-najma nisbatan l l-khana */ fill?: number }
 
 /** Najma d tmenya b 7afa m-ma2la, jouj wjouh: aF = 1 mina khedra, -1 dhab, 0 l-7afa d n7as */
 const tileGeo = () => {
@@ -36,23 +37,22 @@ const DARK = /* glsl */ `
 varying vec2 vUv; varying vec3 vC; void main() { vec2 q = (vUv - 0.5) * 2.0; float a = exp(-dot(q, q) * 3.0) * smoothstep(1.0, 0.6, length(q)); gl_FragColor = vec4(vec3(0.0, 0.012, 0.007), 1.0) * a * 0.75; }`;
 
 export const makeNoujoum: Make<NoujoumData> = (env: Env): Piece<NoujoumData> => {
-  const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), MAX = 35, info = new InstancedBufferAttribute(new Float32Array(MAX * 3), 3), geo = T.keep(tileGeo()), flat = T.keep(new PlaneGeometry(1, 1));
+  const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), MAX = 98, info = new InstancedBufferAttribute(new Float32Array(MAX * 3), 3), geo = T.keep(tileGeo()), flat = T.keep(new PlaneGeometry(1, 1));
   geo.setAttribute("aC", info); flat.setAttribute("aC", info); flat.setAttribute("aF", new BufferAttribute(new Float32Array(4), 1));
   const dark = T.keep(new InstancedMesh(flat, T.mat(DARK, {}, { vert: V, ...T.soft, depthTest: false }), MAX)), tiles = T.keep(new InstancedMesh(geo, T.mat(TILE, {}, { vert: V }), MAX)); dark.frustumCulled = tiles.frustumCulled = false; tiles.renderOrder = 1; scene.add(dark, tiles);
   let data: NoujoumData = { cells: [], dir: "" }, w = 1, h = 1, size = 30, n = 0, clock = 0; const flip: Spring[] = Array.from({ length: MAX }, () => ({ x: 0, v: 0 })), px = new Float32Array(MAX), py = new Float32Array(MAX), dim = new Float32Array(MAX), m = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), k = new Vector3(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
-  // offsetLeft/Top (machi getBoundingClientRect): dkhla dyal l-page (scale, mil) ma kat-ghelletch l-9yas
   const measure = () => {
-    const cv = env.host.querySelector("canvas")?.parentElement, list = env.host.querySelectorAll<HTMLElement>("[data-cell]"); if (!cv || !list.length) return;
-    n = Math.min(MAX, list.length); list.forEach((e, i) => { if (i >= MAX) return; px[i] = e.offsetLeft + e.offsetWidth / 2 - cv.offsetLeft - w / 2; py[i] = h / 2 - (e.offsetTop + e.offsetHeight / 2 - cv.offsetTop); size = Math.min(e.offsetWidth, e.offsetHeight); }); dark.count = tiles.count = n;
+    const list = spotsIn(env.host, "[data-cell]"); if (!list.length) return;
+    n = Math.min(MAX, list.length); list.forEach((e, i) => { if (i >= MAX) return; px[i] = e.x + e.w / 2 - w / 2; py[i] = h / 2 - e.y - e.h / 2; size = Math.min(e.w, e.h); }); size *= data.fill ?? 1; dark.count = tiles.count = n;
   };
   return {
     scene, cam,
     set: (d) => { const turned = d.dir !== data.dir; data = d; if (turned) requestAnimationFrame(() => { measure(); env.wake(0.6); }); },
     size: (a, b) => { w = a; h = b; cam.size(w, h, 620); measure(); },
     frame: (dt, t, hand: Hand) => {
-      T.time.value = t; clock += dt; let live = clock < 1.6; cam.eye(hand.on * clamp(hand.x, -w / 2, w / 2) * 0.5, hand.on * clamp(hand.y, -h / 2, h / 2) * 0.5 + 40);
+      T.time.value = t; clock += dt; let live = clock < 1.8; cam.eye(hand.on * clamp(hand.x, -w / 2, w / 2) * 0.5, hand.on * clamp(hand.y, -h / 2, h / 2) * 0.5 + 40);
       for (let i = 0; i < n; i++) {
-        const c = data.cells[i] ?? 0, wait = !env.reduced && clock < 0.25 + (i % 7) * 0.07 + Math.floor(i / 7) * 0.05, to = c === 1 && !wait ? 1 : 0, s = flip[i];
+        const c = data.cells[i] ?? 0, wait = !env.reduced && clock < 0.25 + (i % (data.cols ?? 7)) * 0.07 + Math.floor(i / (data.cols ?? 7)) * 0.04, to = c === 1 && !wait ? 1 : 0, s = flip[i];
         if (env.reduced) s.x = to; else if (spring(s, to, 62, 8.5, dt)) live = true;
         const dx = hand.x - px[i], dy = hand.y - py[i], near = hand.on * Math.exp(-(dx * dx + dy * dy) / (size * size * 1.5)), was = dim[i]; dim[i] = damp(dim[i], c === 2 ? 1 : 0, 6, env.reduced ? 1e3 : dt); if (Math.abs(was - dim[i]) > 0.004) live = true;
         const lift = Math.sin(clamp(s.x) * Math.PI) * size * 0.75, idle = env.reduced ? 0 : 0.10 * Math.sin(t * 0.8 + i * 0.7);

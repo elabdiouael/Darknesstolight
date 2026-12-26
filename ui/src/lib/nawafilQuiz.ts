@@ -11,11 +11,11 @@ export type Quiz =
   | (Base & { k: "fill"; ar: string; a: string[]; tr: { fr: string; en: string } });
 
 export const THEMES: { id: QuizTheme; hue: number; name: L3 }[] = [
-  { id: "nafila", hue: 42, name: { fr: "Les nawafil", en: "Nawafil", ar: "النوافل" } },
-  { id: "salat", hue: 158, name: { fr: "La prière", en: "Prayer", ar: "الصلاة" } },
-  { id: "siyam", hue: 12, name: { fr: "Le jeûne", en: "Fasting", ar: "الصيام" } },
-  { id: "dhikr", hue: 280, name: { fr: "Le dhikr", en: "Dhikr", ar: "الذكر" } },
-  { id: "wudu", hue: 200, name: { fr: "Les ablutions", en: "Ablution", ar: "الوضوء" } },
+  { id: "nafila", hue: 158, name: { fr: "Les nawafil", en: "Nawafil", ar: "النوافل" } },
+  { id: "salat", hue: 42, name: { fr: "La prière", en: "Prayer", ar: "الصلاة" } },
+  { id: "siyam", hue: 148, name: { fr: "Le jeûne", en: "Fasting", ar: "الصيام" } },
+  { id: "dhikr", hue: 34, name: { fr: "Le dhikr", en: "Dhikr", ar: "الذكر" } },
+  { id: "wudu", hue: 168, name: { fr: "Les ablutions", en: "Ablution", ar: "الوضوء" } },
 ];
 
 export const QUIZ: Quiz[] = [

@@ -1,8 +1,11 @@
 "use client";
 
-// S-sjell: 14 nafila x 7 iyam. Najma 3amra = dertha, khawya = la. Kol khana bouton (t-sel7a dyal li nsiti t-sejjel).
+// S-sjell: 14 nafila x 7 iyam. Kol khana = najma d zellige li kat-t-9leb l dhab mli t-dar (3D: nefs l-9et3a d Suivi d s-salat). Kol khana bouton (t-sel7a dyal li nsiti t-sejjel).
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import theme from "@/components/common/Theme/theme.module.css";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
+import { View3D } from "@/components/three/View3D/View3D";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
@@ -21,7 +24,7 @@ const S = {
   yes: { fr: "fait", en: "done", ar: "تمّ" },
   no: { fr: "pas fait", en: "not done", ar: "لم يتم" },
 };
-const STAR = "M12 1L14.900 5H19V9.100L23 12L19 14.900V19H14.900L12 23L9.100 19H5V14.900L1 12L5 9.100V5H9.100Z";
+const loadNoujoum = () => import("@/lib/three/salat/noujoum").then((m) => m.makeNoujoum);
 
 interface Props { log: NawafilLog; today: string; locale: string; onToggle: (day: string, id: string) => void; locked: (id: string) => boolean }
 
@@ -33,15 +36,17 @@ export const Register = ({ log, today, locale, onToggle, locked }: Props) => {
   const long = (key: string) => at(key).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
   const span = `${at(days[0]).toLocaleDateString(locale, { day: "numeric", month: "short" })} – ${at(days[6]).toLocaleDateString(locale, { day: "numeric", month: "short" })}`;
   const Prev = dir === "rtl" ? ChevronRight : ChevronLeft, Next = dir === "rtl" ? ChevronLeft : ChevronRight;
+  const state = (id: string, d: string) => (log[d]?.includes(id) ? 1 : d === today && locked(id) ? 2 : 0);
+  const cells = [...RAWATIB, ...PLANTS.map((p) => p.id)].flatMap((id) => days.map((d) => state(id, d)));
   const row = (id: string, name: string) => (
     <tr key={id}>
       <th scope="row">{name}</th>
       {days.map((d) => {
-        const on = !!log[d]?.includes(id), off = d === today && !on && locked(id);
+        const on = state(id, d) === 1, off = state(id, d) === 2;
         return (
           <td key={d} data-today={d === today || undefined}>
-            <button type="button" aria-pressed={on} disabled={off} aria-label={`${name}, ${long(d)}, ${pick(on ? S.yes : S.no, lang)}`} onClick={() => { haptic(on ? "tick" : "tap"); onToggle(d, id); }}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d={STAR} /></svg>
+            <button type="button" data-cell aria-pressed={on} disabled={off} aria-label={`${name}, ${long(d)}, ${pick(on ? S.yes : S.no, lang)}`} onClick={() => { haptic(on ? "tick" : "tap"); onToggle(d, id); }}>
+              <i />
             </button>
           </td>
         );
@@ -50,9 +55,9 @@ export const Register = ({ log, today, locale, onToggle, locked }: Props) => {
   );
   return (
     <section className={styles.register}>
-      <h2>{pick(S.title, lang)}</h2>
-      <p className={styles.sub}>{pick(S.sub, lang)}</p>
-      <div className={styles.sheet} data-land="hinge">
+      <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
+      <div className={`${theme.slab} ${styles.sheet}`} data-card data-bare>
+        <View3D load={loadNoujoum} className={styles.view} data={{ cells, dir: `${lang}${dir}`, cols: 7, fill: 0.86 }} />
         <div className={styles.week}>
           <button type="button" className="icon-btn" onClick={() => setBack((b) => Math.min(12, b + 1))} disabled={back === 12} aria-label={pick(S.prev, lang)}><Prev size={18} /></button>
           <p aria-live="polite">{span}</p>

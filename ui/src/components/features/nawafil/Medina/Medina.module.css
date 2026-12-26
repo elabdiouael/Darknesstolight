@@ -1,36 +1,45 @@
 .medina { display: flex; flex-direction: column; gap: 14px; }
-.medina h2 { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.1; color: var(--gold-100); }
-:global(html[dir="rtl"]) .medina h2 { font-family: var(--font-ar-ui); font-size: 1.34rem; line-height: 1.5; }
-.sub { margin-top: -8px; font-size: 0.96rem; line-height: 1.5; color: #c3cfc0; text-wrap: pretty; }
-.hill { position: relative; margin-inline: -14px; padding: 58px 6px 0; overflow: hidden; background: linear-gradient(180deg, rgba(10, 26, 58, 0), #0c2146 34%, #10284f); }
-/* J-jbel mora d-dyour */
-.hill::before { content: ""; position: absolute; inset: 34px -10% 0; background: #0a1c3c; clip-path: polygon(0 40%, 16% 24%, 34% 9%, 50% 0, 68% 8%, 84% 26%, 100% 42%, 100% 100%, 0 100%); }
-.minaret { position: absolute; top: 2px; left: 50%; width: 52px; height: 62px; margin-left: -26px; }
-/* L-ro9ya: s-soufouf l-fo9aniyin sghar */
-.row { position: relative; z-index: var(--row); display: grid; grid-template-columns: repeat(6, 1fr); width: calc(80% + var(--row) * 5%); margin: 0 auto; }
-.row + .row { margin-top: -14px; }
-.house { position: relative; min-width: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transition: none; top: var(--up); }
-.house svg { display: block; width: 104%; margin-inline: -2%; overflow: hidden; }
-.wall { fill: color-mix(in srgb, var(--c) calc(38% + var(--row) * 11%), #0b1f40); stroke: #081731; stroke-width: 1; }
-.base { fill: #0a1f45; opacity: 0.4; }
-.pane { fill: #0a1a36; }
+/* --cw = 3ard dar f s-saff l-lwel. S-soufouf l-b3ad kay-sgharo b 7 % : l-3D kay-7sseb l-3om9 mn had l-3ard */
+.hill { --top: 1.6; --step: 1; position: relative; isolation: isolate; container-type: inline-size; margin-inline: -14px; }
+.hill > .view { position: absolute; inset: 0; z-index: -1; }
+.town { --cw: calc(100cqw / var(--cols)); position: relative; height: calc(var(--cw) * (var(--top) + var(--step) * (var(--rows) - 1) + 1.26)); }
+.house { --k: calc(1 - 0.07 * (var(--rows) - 1 - var(--r))); position: absolute; top: calc(var(--cw) * (var(--top) + var(--step) * var(--r))); inset-inline-start: calc(50% + var(--cw) * var(--k) * (var(--x) - 0.5)); width: calc(var(--cw) * var(--k)); height: var(--cw); padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transition: none; scale: none !important; }
+.house svg { position: absolute; left: 0; bottom: 0; display: block; width: 100%; overflow: hidden; }
+.view[data-on] ~ .town svg { visibility: hidden; }
+.wall { fill: color-mix(in srgb, var(--c) calc(46% + var(--r) * 9%), #06261a); stroke: #04190f; stroke-width: 1; }
+.base { fill: #06261a; opacity: 0.35; }
+.pane { fill: #04190f; }
 .pane[data-on] { fill: #ffd36f; }
-.door { fill: #0b1b38; }
+.door { fill: #04190f; }
 .bush { fill: #3f9a5f; }
 .lamp circle { fill: #ffdf92; opacity: 0.3; }
 .lamp path { fill: #fff0b8; }
-.house span { position: absolute; left: 50%; bottom: 3px; translate: -50% 0; min-width: 22px; padding: 1px 4px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; line-height: 1.3; text-align: center; color: #eaf3ff; background: #0b1b38; font-variant-numeric: tabular-nums; }
+.house span { position: absolute; left: 50%; bottom: 3px; translate: -50% 0; min-width: 24px; padding: 1px 5px; border-radius: 7px; border: 1px solid rgba(227, 194, 122, 0.4); font-size: 0.76rem; font-weight: 700; line-height: 1.3; text-align: center; color: var(--gold-100); background: #06261a; font-variant-numeric: tabular-nums; }
 .house[data-sel] { z-index: 6; }
-.house[data-sel] .wall { stroke: #ffe08a; stroke-width: 2.4; fill: color-mix(in srgb, var(--c) 92%, #0b1f40); }
-.house[data-sel] span { color: #1b1305; background: #ffe08a; }
-.house:focus-visible { outline: 2px solid #fff3cf; outline-offset: -2px; border-radius: 6px; }
+.house[data-sel] .wall { stroke: #ffe08a; stroke-width: 2.4; fill: var(--c); }
+.house[data-sel] span { color: #1b1305; background: #ffe08a; border-color: #fff3cf; }
+.house:focus-visible { outline: 2px solid var(--gold-300); outline-offset: -2px; border-radius: 8px; }
+/* J-jbel mora d-dyour (bla 3D) */
+.mount { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 25, 15, 0), #0a3323 60%, #06261a); clip-path: polygon(0 40%, 16% 24%, 34% 9%, 50% 0, 68% 8%, 84% 26%, 100% 42%, 100% 100%, 0 100%); }
+.minaret { position: absolute; top: 2%; left: 50%; width: 64px; height: 76px; margin-left: -32px; }
+
 .pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
 .pick :is(p, button), .stats { text-shadow: var(--halo); }
-.pick p { display: flex; flex-direction: column; font-size: 0.92rem; line-height: 1.4; color: #c3cfc0; }
+.pick p { display: flex; flex-direction: column; font-size: 0.92rem; line-height: 1.4; color: var(--text-muted); }
 .pick strong { font-size: 1.02rem; color: var(--ivory); }
 .pick button { flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(236, 208, 138, 0.45); background: rgba(236, 208, 138, 0.1); color: var(--gold-100); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-top: 12px; border-top: 1px solid rgba(214, 198, 152, 0.2); }
-.stats dd { font-family: var(--font-display); font-size: 2.3rem; font-weight: 700; line-height: 1; color: var(--gold-300); font-variant-numeric: tabular-nums; }
-.stats dt { margin-top: 2px; font-size: 0.84rem; line-height: 1.35; color: #c3cfc0; text-wrap: balance; }
+.stats dd { font-family: var(--font-display); font-size: 2.3rem; font-weight: 400; line-height: 1; color: var(--gold-300); font-variant-numeric: tabular-nums; }
+.stats dt { margin-top: 2px; font-size: 0.84rem; line-height: 1.35; color: var(--text-muted); text-wrap: balance; }
 .stats div { display: flex; flex-direction: column; }
-@media (min-width: 700px) { .hill { margin-inline: 0; border-radius: 18px; padding-top: 74px; } .minaret { width: 70px; height: 84px; margin-left: -35px; } .hill::before { inset-block-start: 48px; } .house span { font-size: 0.8rem; bottom: 6px; } }
+@media (min-width: 700px) {
+  .hill { --top: 1.42; --step: 0.9; margin-inline: 0; }
+  .house span { font-size: 0.9rem; }
+  .minaret { width: 110px; height: 130px; margin-left: -55px; }
+}
+@media (min-width: 900px) {
+  /* L-khtiyar w l-a39dad f saff wa7ed t7t l-mdina */
+  .medina { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 18px 60px; align-items: center; }
+  .medina > :is(header, .hill) { grid-column: 1 / -1; }
+  .stats { padding-top: 0; border-top: 0; }
+}

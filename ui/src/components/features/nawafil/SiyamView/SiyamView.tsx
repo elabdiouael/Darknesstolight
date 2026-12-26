@@ -3,6 +3,7 @@
 // Tab "Siyam": l-kas li kay-t3emmer mn l-fajr l l-maghrib + dou3a dyal l-iftar, ch-cher b l-9mer dyalo, w l-fihris dyal siyam t-tatawwo3.
 import React from "react";
 import { Check } from "lucide-react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { L3, pick } from "@/lib/adhkar";
 import { useLocalState } from "@/lib/localStore";
@@ -99,8 +100,8 @@ export const SiyamView = ({ day }: { day: NafilaDay }) => {
       </section>
       <a className={`btn-ghost ${styles.more}`} href="#goul/siyam">{pick(S.more, lang)}</a>
       <MoonMonth now={now} locale={day.locale} has={has} onToggle={toggle} />
-      <section className={styles.set}><h2>{pick(S.yes, lang)}</h2><p>{pick(S.yesSub, lang)}</p><Drawers items={FASTS.filter((f) => f.ok).map(drawer)} tone={1} /></section>
-      <section className={styles.set}><h2>{pick(S.no, lang)}</h2><p>{pick(S.noSub, lang)}</p><Drawers items={FASTS.filter((f) => !f.ok).map(drawer)} tone={2} /></section>
+      <section className={styles.set}><SectionHead title={pick(S.yes, lang)} sub={pick(S.yesSub, lang)} /><Drawers items={FASTS.filter((f) => f.ok).map(drawer)} tone={1} /></section>
+      <section className={styles.set}><SectionHead title={pick(S.no, lang)} sub={pick(S.noSub, lang)} /><Drawers items={FASTS.filter((f) => !f.ok).map(drawer)} tone={2} /></section>
     </div>
   );
 };

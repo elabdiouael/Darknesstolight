@@ -3,6 +3,7 @@
 // Ch-cher l-hijri b l-9mer dyalo: kol nhar b chkel l-9mer l-7a9i9i dyal dak l-lila. Dayra dehbiya = siyam mosta7ab, khett 7mer = ma kay-t-samch.
 import React, { useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { dayKey } from "@/lib/adhkarStore";
@@ -69,7 +70,7 @@ export const MoonMonth = ({ now, locale, has, onToggle }: Props) => {
   const fasted = has(cur.key), future = cur.key > todayKey, slide = way * (dir === "rtl" ? -1 : 1);
   return (
     <section className={styles.month}>
-      <h2>{pick(S.title, lang)}</h2>
+      <SectionHead title={pick(S.title, lang)} />
       <div className={styles.sky} data-reveal>
         <div className={styles.head}>
           <button type="button" className="icon-btn" onClick={() => flip(-1)} disabled={move <= -12} aria-label={pick(S.prev, lang)}><Prev size={20} /></button>

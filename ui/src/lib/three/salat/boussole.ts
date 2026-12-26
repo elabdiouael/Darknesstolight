@@ -77,7 +77,7 @@ export const makeBoussole: Make<BoussoleData> = (env: Env): Piece<BoussoleData> 
   const lathe = (pts: [number, number][]) => { const g = new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg); g.rotateX(Math.PI / 2); return T.keep(g); };
   const add = (to: Group | Scene, g: BufferGeometry, m: ReturnType<typeof T.mat>, order = 0) => { const x = new Mesh(T.keep(g), m); x.frustumCulled = false; x.renderOrder = order; to.add(x); return x; };
   const brass = T.mat(METAL, { uOk, uKnurl }, T.two), plain = T.mat(METAL, { uOk, uKnurl: { value: 0 } }, T.two);
-  const halo = add(scene, new PlaneGeometry(1, 1), T.mat(HALO, { uOk }, { ...T.soft, depthTest: false }), -5), dark = add(scene, new PlaneGeometry(1, 1), T.mat(SHADOW_FRAG, { uDark: { value: 0.8 } }, { ...T.soft, depthTest: false }), -4);
+  const halo = add(scene, new PlaneGeometry(1, 1), T.mat(HALO, { uOk }, T.soft), -5), dark = add(scene, new PlaneGeometry(1, 1), T.mat(SHADOW_FRAG, { uDark: { value: 0.8 } }, T.soft), -4);
   scene.add(body); body.rotation.x = LEAN; body.add(base, ring); ring.add(bowl); bowl.add(spin);
   add(bowl, lathe([[0, -0.44], [0.52, -0.42], [0.88, -0.33], [1.08, -0.21], [1.16, -0.13], [1.175, -0.10], [1.175, 0.03], [1.15, 0.075], [1.10, 0.10], [1.05, 0.10], [1.012, 0.075], [1.0, 0.02], [1.0, -0.03]]), brass);
   const dial = new CircleGeometry(1.004, seg); add(spin, dial, T.mat(DIAL, { uMap, uB, uSun, uOk }));

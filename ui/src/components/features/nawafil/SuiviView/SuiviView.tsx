@@ -3,6 +3,7 @@
 // Tab "Suivi": n-nhar li kan-choufo (l-yum wla qdim), d-dar, l-7zam, r-riad, l-mdina, s-sjell.
 import React, { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { srcOf } from "@/lib/nawafil";
@@ -55,7 +56,7 @@ export const SuiviView = ({ day }: { day: NafilaDay }) => {
           <p aria-live="polite"><strong>{live ? pick(S.today, lang) : long}</strong><span>{live ? (early ? pick(S.night, lang) : long) : ""}</span></p>
           <button type="button" className="icon-btn" onClick={() => go(1)} disabled={live} aria-label={pick(S.next, lang)}><Next size={20} /></button>
         </div>
-        <Dar key={key} has={(id) => has(key, id)} onToggle={(id) => toggle(key, id)} count={rakat(key)} phase={moonPhase(date)} locked={lockedAt} now={open(now.bays)} onDoor={() => to(garden.current)} />
+        <Dar has={(id) => has(key, id)} onToggle={(id) => toggle(key, id)} count={rakat(key)} phase={moonPhase(date)} locked={lockedAt} now={open(now.bays)} onDoor={() => to(garden.current)} />
       </div>
       <blockquote className={styles.quote}>
         <p className="quran-text" lang="ar" dir="rtl" data-reveal="ink">{HADITH}</p>
@@ -64,9 +65,8 @@ export const SuiviView = ({ day }: { day: NafilaDay }) => {
       </blockquote>
       <div className={styles.now}><NowRibbon day={day} /></div>
       <section ref={garden} className={styles.garden}>
-        <h2>{pick(S.garden, lang)}</h2>
-        <p className={styles.sub}>{pick(S.gardenSub, lang)}</p>
-        <Riad key={key} has={(id) => has(key, id)} onToggle={(id) => toggle(key, id)} locked={lockedAt} now={open(now.plants)} />
+        <SectionHead title={pick(S.garden, lang)} sub={pick(S.gardenSub, lang)} />
+        <Riad day={key} has={(id) => has(key, id)} onToggle={(id) => toggle(key, id)} locked={lockedAt} now={open(now.plants)} />
       </section>
       <Medina log={log} today={day.key} day={key} onDay={(k) => setChosen(k === day.key ? null : k)} onOpen={() => to(top.current)} locale={day.locale} />
       <Register log={log} today={day.key} locale={day.locale} onToggle={toggle} locked={(id) => { const at = day.openAt[id as RawatibId]; return Number.isFinite(at) && day.now < at; }} />

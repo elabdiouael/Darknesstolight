@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { BookMarked, House, MessageCircleHeart, MoonStar, Sparkles } from "lucide-react";
+import theme from "@/components/common/Theme/theme.module.css";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
@@ -83,7 +84,7 @@ export const NawafilView = () => {
   };
   const slide = way * (dir === "rtl" ? -1 : 1);
   return (
-    <div className={styles.page}>
+    <div className={`${theme.theme} ${styles.page}`}>
       <header className={styles.hero}>
         <h1>{pick(S.title, lang)}</h1>
         <blockquote>

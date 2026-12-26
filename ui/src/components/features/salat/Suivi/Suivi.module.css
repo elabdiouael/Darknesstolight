@@ -1,6 +1,6 @@
 .panel { display: flex; flex-direction: column; }
 .grid { position: relative; isolation: isolate; flex: 1; display: grid; grid-template-columns: minmax(58px, auto) repeat(7, minmax(0, 1fr)); align-items: center; justify-items: center; gap: clamp(8px, 1vw, 14px) 4px; }
-.view { position: absolute; inset: -14px; z-index: -1; pointer-events: none; }
+.grid > .view { position: absolute; inset: -14px; z-index: -1; pointer-events: none; }
 .grid > small { max-width: 100%; overflow: hidden; font-size: 0.88rem; line-height: 1.5; white-space: nowrap; text-overflow: clip; text-transform: capitalize; color: var(--text-muted); }
 .grid > small[data-today] { font-weight: 800; color: var(--gold-100); }
 .grid > b { justify-self: start; font-size: 1rem; font-weight: 700; }
