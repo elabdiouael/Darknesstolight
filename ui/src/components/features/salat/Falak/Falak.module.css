@@ -33,19 +33,19 @@
 .hours button:focus-visible { outline: 2px solid var(--gold-300); }
 @media (hover: hover) { .hours button:hover b { color: var(--gold-100); } }
 
-@media (min-width: 861px) {
+@media (min-width: 1081px) {
   .falak { padding: 34px 104px 14px; }
   .falak .dial { width: 100%; max-width: 540px; }
-  .hours { position: absolute; inset: 34px 104px 14px; pointer-events: none; }
+  .hours { position: absolute; inset: 34px 0 14px; width: min(540px, calc(100% - 208px)); margin-inline: auto; pointer-events: none; }
   .hours li { position: absolute; left: calc(50% + var(--x) * 51.5%); top: calc(50% + var(--y) * 51.5%); direction: ltr; }
   .hours button { pointer-events: auto; }
   .hours li[data-side="left"] { translate: calc(-100% + 2px) -50%; text-align: right; }
   .hours li[data-side="right"] { translate: -2px -50%; text-align: left; }
   .hours li[data-side="top"] { translate: -50% -100%; text-align: center; }
 }
-@media (max-width: 860px) {
-  .falak { --d: min(100%, 460px, 54svh); }
-  .hours { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; margin-top: 8px; padding: 6px 2px; border-block: 1px solid var(--line); }
+@media (max-width: 1080px) {
+  .falak { --d: max(250px, min(100%, 480px, 54svh)); }
+  .hours { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; max-width: 640px; margin-top: 8px; padding: 6px 2px; border-block: 1px solid var(--line); }
   .hours button { align-items: center; width: 100%; min-height: 48px; justify-content: center; padding: 4px 0; text-align: center; }
   .hours b { font-size: 0.8rem; }
   .hours span { font-size: 0.86rem; }

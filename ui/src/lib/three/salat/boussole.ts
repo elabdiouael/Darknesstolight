@@ -36,7 +36,7 @@ void main() {
   // Dell d l-ibra (d-dow jay mn l-fo9 l-iser) w l-7afa
   vec2 s = p + uSun * 0.075, d = vec2(sin(uB), cos(uB)); float sh = seg(s, -d * 0.40, d * 0.58); c *= 1.0 - 0.62 * smoothstep(0.075, 0.010, sh); c *= 1.0 - 0.55 * smoothstep(0.86, 1.0, length(p + uSun * 0.055)); c *= mix(0.62, 1.0, smoothstep(1.0, 0.90, r));
   // T-tejwih s7i7: chou3a3 khder mn l-west l Kaaba
-  float da = abs(mod(a - uB + 3.14159265, 6.2831853) - 3.14159265); c += EM * uOk * (0.55 * smoothstep(0.30, 0.0, da) * smoothstep(0.0, 0.5, r) + 0.10);
+  float da = abs(mod(a - uB + 3.14159265, 6.2831853) - 3.14159265); c += EM * uOk * (0.36 * smoothstep(0.30, 0.0, da) * smoothstep(0.0, 0.5, r) + 0.045);
   gl_FragColor = vec4(ton(c * 1.12) + (hash21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 const NEEDLE = COMMON + /* glsl */ `
@@ -111,7 +111,7 @@ export const makeBoussole: Make<BoussoleData> = (env: Env): Piece<BoussoleData> 
       const to = (d.heading ?? 0) * RAD; goal += Math.atan2(Math.sin(to - goal), Math.cos(to - goal));
     },
     size: (a, b) => {
-      w = a; h = b; cam.size(w, h, Math.max(520, h * 2.3)); R = Math.min(w / 3.9, h / 3.42); body.scale.setScalar(R); body.position.set(0, R * 0.20, 0);
+      w = a; h = b; cam.size(w, h, Math.max(520, h * 2.3)); R = Math.min(w / 3.9, h / 3.42); body.scale.setScalar(R); body.position.set(0, R * 0.26, 0);
       halo.scale.set(R * 4.6, R * 4.4, 1); halo.position.set(0, body.position.y, -R * 1.9); dark.scale.set(R * 4.2, R * 2.4, 1); dark.position.set(0, body.position.y - R * 1.05, -R * 0.9);
     },
     frame: (dt, t, hand: Hand) => {
