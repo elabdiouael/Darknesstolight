@@ -75,6 +75,7 @@ export const FlyingBanner = () => {
           ))}
         </div>
       </div>
+      <span className={styles.roll} aria-hidden />
       <span className={styles.shadow} aria-hidden />
     </div>
   );

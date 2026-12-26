@@ -1,110 +1,102 @@
-/* --open: 0 = m-sdoud, 0.2 = m-7loul chwiya, 1 = m-7loul kaml. Ga3 l-7araka kat-t7seb mno. */
-.wrap { text-align: center; }
-.title { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 3.1rem); text-wrap: balance; font-weight: 700; line-height: 1.05; }
-:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.4; }
-.sub { margin: 8px auto 0; max-width: 46ch; color: var(--text-muted); line-height: 1.6; }
+/* --open: 0 = m-sdoud, 0.18 = m-7loul chwiya (bab had l-we9t), 1 = m-7loul kaml. Ga3 l-7araka kat-t7seb mno. */
+.riwaq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 270px); align-items: center; gap: clamp(28px, 4vw, 56px); padding: clamp(24px, 3vw, 40px) clamp(20px, 3.4vw, 48px) 26px; border-radius: 12px; border: 1px solid var(--line); background: var(--lacquer); box-shadow: var(--bezel); }
 
-.rail { display: grid; grid-template-columns: 1fr 1.08fr 1.26fr 1.08fr 1fr; align-items: end; gap: 18px; margin-top: 34px; padding-bottom: 8px; }
-.door { --open: 0; --t: 0.95s; position: relative; display: block; min-width: 0; color: var(--ivory); border-radius: 14px; transition: opacity 0.4s; }
-.door:focus-visible { outline-offset: 6px; }
+.rail { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: clamp(12px, 2.2vw, 30px); }
+.door { --open: 0; --t: 0.95s; position: relative; display: block; min-width: 0; color: var(--ivory); text-align: center; }
+.door:focus-visible { outline-offset: 6px; border-radius: 6px; }
+.door[data-now] { --open: 0.18; }
 .door:is([data-open], :focus-visible) { --open: 1; }
 
-/* L-7it li fih l-bab: naqch khfif b lon dyal l-bab */
-.wall { position: relative; display: block; padding: 20px 18px 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, var(--wall-a), var(--wall-b)); border: 1px solid var(--rim); border-bottom: 0; transition: transform 0.7s var(--ease-lux); }
-.wall::before { content: ""; position: absolute; inset: 6px 6px 0; border: 1px solid var(--rim); border-bottom: 0; border-radius: 4px 4px 0 0; opacity: 0.55; }
-/* L-3tba */
-.wall::after { content: ""; position: absolute; inset: auto -8px -9px; height: 9px; border-radius: 2px; background: linear-gradient(180deg, color-mix(in srgb, var(--rim) 80%, #fff 20%), var(--wall-b)); }
-.well { position: relative; display: block; aspect-ratio: 0.66; }
+/* L-7it li fih l-bab, w l-3tba */
+.wall { position: relative; display: block; padding: 9px 9px 0; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #0b3a2a, #052016); border: 1px solid var(--line); border-bottom: 0; transition: transform 0.7s var(--ease-lux), border-color 0.5s; }
+.wall::after { content: ""; position: absolute; inset: auto -6px -7px; height: 7px; border-radius: 1px; background: linear-gradient(180deg, #efd592, #8b6c31); }
+.door:is([data-now], [data-open], :focus-visible) .wall { border-color: var(--gold-300); }
+.well { position: relative; display: block; aspect-ratio: 0.64; }
 
-.scene { position: absolute; inset: 0; display: block; overflow: hidden; background: #000; }
-.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(calc(1.14 - 0.14 * var(--open))); transition: transform calc(var(--t) * 1.4) var(--ease-lux); }
-.lit { opacity: calc(0.15 + 0.85 * var(--open)); transition: opacity var(--t) 0.15s; }
-.rise { transform: translateY(calc((1 - var(--open)) * 46px)); transition: transform calc(var(--t) * 1.35) var(--ease-lux); }
-.shaft { opacity: calc(0.12 + 0.5 * var(--open)); transition: opacity calc(var(--t) * 1.2) 0.1s; }
+.scene { position: absolute; inset: 0; display: block; overflow: hidden; background: #03150d; }
+.scene > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(calc(1.16 - 0.16 * var(--open))); transition: transform calc(var(--t) * 1.4) var(--ease-lux); }
+.lit { opacity: calc(0.2 + 0.8 * var(--open)); transition: opacity var(--t) 0.15s; }
+.rise { transform: translateY(calc((1 - var(--open)) * 60px)); transition: transform calc(var(--t) * 1.45) var(--ease-lux) 0.1s; }
+.shaft { opacity: calc(0.1 + 0.55 * var(--open)); transform-origin: 184px 0; transform: rotate(calc((1 - var(--open)) * -14deg)); transition: opacity calc(var(--t) * 1.2) 0.2s, transform calc(var(--t) * 1.8) var(--ease-lux) 0.2s; }
 .rift { transform-origin: 100px 0; transform: scaleX(calc(0.25 + 0.95 * var(--open))); transition: transform calc(var(--t) * 1.2) var(--ease-lux) 0.1s; }
 
-.inside {
-  position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 34px 8px 18px; color: #fff; text-shadow: 0 1px 10px rgba(2, 5, 12, 0.9);
-  background: linear-gradient(180deg, transparent, rgba(3, 6, 10, 0.62) 46%); opacity: calc(var(--open) * 2 - 0.9); transform: translateY(calc((1 - var(--open)) * 18px));
-  transition: opacity 0.5s 0.12s, transform 0.7s var(--ease-lux) 0.12s;
-}
-.inside em { font-family: var(--font-display); font-style: normal; font-size: 1.32rem; font-weight: 700; line-height: 1.1; }
-.inside small { font-size: 0.86rem; opacity: 0.86; }
-.read { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 8px 16px; border-radius: 6px; font-size: 0.92rem; font-weight: 800; color: #171003; text-shadow: none; background: var(--glow); }
-
-/* ---- D-deffat ---- */
-.leaves { position: absolute; inset: 0; display: block; perspective: 1000px; }
-.leaf { position: absolute; top: 0; width: 50%; height: 100%; display: block; overflow: hidden; transition: transform var(--t) cubic-bezier(0.3, 0.02, 0.1, 1); }
-/* Transform 3D ghir l l-bab li m-7loul: rotateY(0deg) f 10 deffat = 25 layer GPU bla fayda f kol scroll */
-.leafL { left: 0; transform-origin: 0 50%; }
-.leafR { right: 0; transform-origin: 100% 50%; }
-.door:is([data-open], [data-now], [data-mid], :hover, :focus-visible) .leafL { transform: rotateY(calc(var(--open) * 81deg)); }
-.door:is([data-open], [data-now], [data-mid], :hover, :focus-visible) .leafR { transform: rotateY(calc(var(--open) * -81deg)); }
-/* N-naqch kay-koun wa7ed 3la l-jouj deffat: s-smiya kat-t9esem mli l-bab kay-t7ell */
-.art { position: absolute; inset-block: 0; left: 0; width: 200%; display: grid; place-items: center; background-position: 50% 0; background-color: var(--wall-b); }
-.leafR .art { left: auto; right: 0; }
-.art b { position: relative; display: grid; place-items: center; width: 66%; aspect-ratio: 1; margin-top: 14%; padding-bottom: 0.62em; font-size: var(--name, 2.1rem); font-weight: 400; line-height: 1.5; color: var(--glow); isolation: isolate; }
-.art b::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--plaque);
-  clip-path: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%);
-}
-/* Dell: l-7afa d l-west, w d-deffa li kat-dour kat-dlam */
-.leaf i { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.38), transparent 22% 88%, rgba(0, 0, 0, 0.75)); }
-.leafR i { transform: scaleX(-1); }
-.leaf::after { content: ""; position: absolute; inset: 0; background: #02040a; opacity: calc(var(--open) * 0.55); transition: opacity var(--t); }
-/* 7el9a d n-n7as */
-.leaf::before { content: ""; position: absolute; z-index: 1; top: 70%; width: 15px; height: 15px; border-radius: 50%; border: 3px solid var(--glow); }
-.leafL::before { right: 7px; }
-.leafR::before { left: 7px; }
+/* Smiyt s-soura m-n9oucha 3la l-bab: kat-dhoub mli kay-t7ell */
+.sig { position: absolute; inset: 47% 0 auto; display: block; font-size: clamp(1.15rem, 1.75vw, 1.6rem); font-weight: 400; line-height: 2; text-align: center; color: #fbf1d2; text-shadow: 0 1px 0 #20180a, 0 0 12px rgba(3, 21, 13, 0.95), 0 0 5px rgba(3, 21, 13, 0.9); opacity: calc(1 - var(--open) * 1.9); translate: 0 -50%; transform: translateY(calc(var(--open) * -14px)); transition: opacity 0.35s, transform 0.6s var(--ease-lux); }
+.door[data-now]:not([data-open], :focus-visible, :hover) .sig { opacity: 1; }
 
 .frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
-.frame path { stroke: var(--glow); stroke-width: 3.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: calc(0.62 + 0.38 * var(--open)); transition: opacity 0.5s; }
+.frame path { stroke: var(--gold-300); stroke-width: 2.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 
-.spill { position: relative; display: block; height: 44px; margin: 9px -14px 0; background: linear-gradient(180deg, var(--glow), transparent); clip-path: polygon(17% 0, 83% 0, 100% 100%, 0 100%); opacity: calc(var(--open) * 0.5); transform: scaleY(calc(0.3 + 0.7 * var(--open))); transform-origin: 50% 0; transition: opacity var(--t), transform var(--t) var(--ease-lux); }
-.plate { position: relative; display: flex; flex-direction: column; gap: 2px; margin-top: -34px; }
-.plate strong { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.15; }
-:global(html[dir="rtl"]) .plate strong { font-family: var(--font-quran); font-size: 1.35rem; line-height: 1.7; }
-.plate span { font-size: 0.9rem; color: var(--text-muted); }
-.door[data-now] .plate span { color: var(--glow); font-weight: 700; }
+/* ---- 67: sma mor sma ---- */
+.heavens { position: absolute; inset: 0; width: 100%; height: 100%; }
+.heavens path { stroke: #d9b562; stroke-width: 1.1; vector-effect: non-scaling-stroke; transform-box: view-box; transform-origin: 50% 100%; transform: scale(calc(1 + var(--open) * var(--k))); transition: transform calc(var(--t) * 1.15) cubic-bezier(0.5, 0, 0.2, 1) calc(var(--n) * 55ms); }
+.heavens path[data-last] { opacity: calc(1 - var(--open) * 1.6); transition: transform var(--t) cubic-bezier(0.5, 0, 0.2, 1) 0.3s, opacity 0.5s 0.3s; }
+/* ---- 36 / 56: jouj deffat ---- */
+.leaves { position: absolute; inset: 0; display: block; perspective: 700px; }
+.leafL, .leafR { position: absolute; top: 0; width: 50.4%; height: 100%; display: block; overflow: hidden; background: #093527; transition: transform calc(var(--t) * 1.1) cubic-bezier(0.35, 0.02, 0.1, 1); }
+.leafL { left: 0; transform-origin: 0 50%; }
+.leafR { right: 0; transform-origin: 100% 50%; }
+.leaves i { position: absolute; inset: 0; background-position: 100% 0; }
+.leafR i { background-position: 0 0; }
+.leaves :is(.leafL, .leafR)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3, 21, 13, 0.35), transparent 30% 84%, rgba(3, 21, 13, 0.8)); }
+.leaves .leafR::after { transform: scaleX(-1); }
+.leaves[data-kind="hinge"] .leafL { transform: rotateY(calc(var(--open) * 82deg)); }
+.leaves[data-kind="hinge"] .leafR { transform: rotateY(calc(var(--open) * -82deg)); }
+.leaves[data-kind="scale"] .leafL { transform: translateY(calc(var(--open) * 101%)); }
+.leaves[data-kind="scale"] .leafR { transform: translateY(calc(var(--open) * -101%)); }
+/* ---- 18: s-skhra kat-tdegdeg (mesafa = dayra · zawya) ---- */
+.rock { position: absolute; left: -13%; bottom: -5%; width: 126%; aspect-ratio: 1; display: block; transform: translateX(calc(var(--open) * 101%)) rotate(calc(var(--open) * 116deg)); transition: transform calc(var(--t) * 1.35) cubic-bezier(0.5, 0, 0.25, 1); filter: drop-shadow(0 0 8px rgba(3, 16, 9, 0.8)); }
+.rock svg { display: block; width: 100%; }
+/* ---- 93: mrew7a ---- */
+.fan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fan path { stroke: #d9b562; stroke-width: 1; vector-effect: non-scaling-stroke; transform-origin: 100px 300px; transform: rotate(calc(var(--open) * var(--to))); transition: transform calc(var(--t) * 1.15) cubic-bezier(0.5, 0, 0.2, 1) calc(var(--n) * 34ms); }
 
-/* ---- Alwan dyal kol bab ---- */
-.mulk { --wall-a: #101a45; --wall-b: #070c26; --rim: rgba(168, 186, 245, 0.5); --glow: #dbe4ff; --plaque: #0a1238; }
-.yasin { --wall-a: #0c4a37; --wall-b: #04251b; --rim: rgba(143, 217, 176, 0.5); --glow: #f3e2a0; --plaque: #04281d; }
-.waqia { --wall-a: #3f1650; --wall-b: #1b0724; --rim: rgba(226, 170, 238, 0.48); --glow: #ffdcb4; --plaque: #250a30; }
-.duha { --wall-a: #9a5f17; --wall-b: #56300a; --rim: rgba(255, 224, 154, 0.6); --glow: #fff0c4; --plaque: #6b3c0c; }
-.kahf { --wall-a: #6a6358; --wall-b: #37322b; --rim: rgba(205, 192, 168, 0.4); --glow: #ffe2a0; --plaque: transparent; --t: 1.15s; --name: 3rem; }
+.kahf .frame path { stroke-width: 2; stroke: #a98a4c; }
+.kahf .sig { inset-block-start: 62%; }
+.duha .sig { inset-block-start: 56%; }
 
-/* Al-Kahf: machi bab d l-khcheb — jbel, w jouj s-skhour li kay-t-zel9ou l l-jnab */
-.kahf .wall { border: 0; border-radius: 0; padding: 40px 26px 0; clip-path: polygon(0 100%, 3% 68%, 0 52%, 9% 30%, 16% 24%, 24% 10%, 36% 7%, 47% 0, 61% 4%, 70% 9%, 80% 15%, 87% 29%, 97% 41%, 95% 60%, 100% 78%, 100% 100%); }
-.kahf .wall::before { inset: 0; border: 0; opacity: 1; border-radius: 0; background: linear-gradient(120deg, rgba(255, 240, 210, 0.2), transparent 34%), linear-gradient(200deg, transparent 50%, rgba(0, 0, 0, 0.45)), conic-gradient(from 210deg at 30% 20%, #7a7266, #544d43 90deg, #6a6358 160deg, #433d35 250deg, #7a7266); }
-.kahf .wall::after { display: none; }
-.door.kahf .leafL.leaf.leaf { transform: translateX(calc(var(--open) * -94%)) rotate(calc(var(--open) * -2deg)); }
-.door.kahf .leafR.leaf.leaf { transform: translateX(calc(var(--open) * 94%)) rotate(calc(var(--open) * 2deg)); }
-.kahf .leaf::before { display: none; }
-.kahf .leaf::after { opacity: calc(var(--open) * 0.25); }
-.kahf .art b { color: #fff0c9; text-shadow: 0 2px 0 #1c1813, 0 -1px 0 rgba(0, 0, 0, 0.6); }
-.kahf .frame path { stroke: #1d1914; stroke-width: 5; opacity: 1; }
-.kahf .spill { margin-top: 0; }
+/* D-dow li kay-khrej 3la l-ard */
+.spill { position: relative; display: block; height: 26px; margin: 7px -10px 0; background: linear-gradient(180deg, #f3dda3, transparent); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); opacity: calc(var(--open) * 0.55); transform: scaleY(calc(0.3 + 0.7 * var(--open))); transform-origin: 50% 0; transition: opacity var(--t), transform var(--t) var(--ease-lux); }
+.plate { position: relative; display: block; margin-top: -8px; font-family: var(--font-display); font-size: 1.08rem; font-weight: 400; line-height: 1.5; color: var(--text-muted); transition: color 0.3s; }
+:global(html[dir="rtl"]) .plate { font-family: var(--font-quran); font-size: 1rem; line-height: 1.8; }
+.door:is([data-now], [data-open], :focus-visible) .plate { color: var(--gold-100); }
 
-@media (hover: hover) and (min-width: 1001px) {
-  .door[data-now] { --open: 0.2; }
-  .door:is(:hover, :focus-visible) { --open: 1; }
-  .rail:has(.door:hover) .door:not(:hover) { opacity: 0.55; }
-  .door:hover .wall { transform: translateY(-4px); }
-  .door:active .wall { transform: translateY(-1px); }
+/* ---- L-lou7a ---- */
+.info { display: grid; justify-items: center; gap: 8px; padding-inline-start: clamp(20px, 3vw, 44px); border-inline-start: 1px solid rgba(227, 194, 122, 0.26); text-align: center; animation: infoIn 0.45s var(--ease-lux); }
+@keyframes infoIn { from { opacity: 0; transform: translateY(8px); } }
+.infoAr { font-size: 3.1rem; line-height: 1.75; color: var(--gold-300); }
+.infoTxt { display: grid; gap: 2px; margin-bottom: 8px; line-height: 1.5; }
+.infoTxt strong { font-family: var(--font-display); font-size: 1.6rem; font-weight: 400; line-height: 1.3; }
+.infoTxt em { font-style: normal; color: var(--ivory); }
+.infoTxt span, .infoTxt small { font-size: 0.98rem; color: var(--text-muted); }
+
+@media (hover: hover) {
+  .door:hover { --open: 1; }
+  .door:hover .wall { transform: translateY(-3px); border-color: var(--gold-300); }
+  .door:hover .plate { color: var(--gold-100); }
 }
 
-/* ---- Tilifoun / tablette: s-saff kay-tscrolla b s-sba3, bab wa7ed f l-west ---- */
+/* ---- Tablette / tilifoun: l-5 biban dima banin kamlin, w l-lou7a ta7thom ---- */
 @media (max-width: 1000px) {
-  .rail {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(60vw, 280px); gap: 16px; margin: 16px -14px 0; padding: 4px max(14px, calc(50% - min(30vw, 140px))) 6px;
-    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-  }
-  .rail::-webkit-scrollbar { display: none; }
-  .door { scroll-snap-align: center; }
-  .wall { transform: scale(0.93); transform-origin: 50% 100%; }
-  .door[data-mid] .wall { transform: none; }
-  .door[data-mid]:not([data-open], :focus-visible) { --open: 0.2; }
-  .kahf .wall { padding-top: 34px; }
+  .riwaq { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .info { grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 16px; padding: 14px 0 0; text-align: start; border-inline-start: 0; border-top: 1px solid rgba(227, 194, 122, 0.22); }
+  .infoAr { font-size: 1.9rem; }
+  .infoTxt { margin: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .door { --t: 0.01s; } }
+@media (max-width: 640px) {
+  .riwaq { padding: 18px 12px 14px; margin-inline: -4px; }
+  .rail { gap: 9px; }
+  .wall { padding: 5px 4px 0; }
+  .wall::after { inset-inline: -3px; height: 5px; bottom: -5px; }
+  .spill { height: 18px; margin: 5px -4px 0; }
+  .sig { font-size: 0.95rem; }
+  .frame path { stroke-width: 1.7; }
+  .plate { margin-top: -6px; font-size: clamp(0.66rem, 3.1vw, 0.8rem); white-space: nowrap; }
+  :global(html[dir="rtl"]) .plate { font-size: 0.78rem; }
+  .info { gap: 2px 12px; padding: 12px 4px 0; }
+  .infoTxt em { display: none; }
+  .infoTxt strong { font-size: 1.2rem; }
+  .infoTxt span, .infoTxt small { font-size: 0.86rem; line-height: 1.4; }
+  .info :global(.btn-ghost) { padding: 10px 14px; font-size: 0.98rem; }
+}
+@media (prefers-reduced-motion: reduce) { .door { --t: 0.01s; } .info { animation: none; } }

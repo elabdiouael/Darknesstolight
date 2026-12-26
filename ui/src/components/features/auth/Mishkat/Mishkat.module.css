@@ -1,0 +1,10 @@
+/* Absolute (machi fixed): f tilifoun l-canvas kay-scrolli m3a l-inputs -> l-7fari dima t7thom nichan */
+.scene { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
+.scene[data-on] { opacity: 1; }
+
+/* L-fanous l-mrsoum (9bel l-3D / "Léger") */
+.mark { height: 78%; max-height: 420px; overflow: visible; filter: drop-shadow(0 0 44px rgba(255, 196, 102, 0.4)); }
+.line { stroke: #a37a35; stroke-width: 1.6; }
+.brass { fill: #c79a4b; }
+.body { fill: #6d4b1c; stroke: #d9b166; stroke-width: 1.6; }
+.holes { fill: #ffe2a0; }

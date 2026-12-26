@@ -1,0 +1,67 @@
+/* ---- Medaillat (onglets) ---- */
+.tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 26px; }
+.tabs button { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 8px 20px; border: 1px solid rgba(227, 194, 122, 0.34); border-radius: 999px; font: inherit; font-size: 1rem; font-weight: 600; color: var(--text-muted); background: rgba(6, 38, 26, 0.72); cursor: pointer; transition: color 0.3s, background-color 0.3s, border-color 0.3s; }
+.tabs button svg { color: var(--gold-300); transition: color 0.3s; }
+.tabs button[aria-selected="true"] { color: #1d1706; background: linear-gradient(135deg, #f8ecc9, #d9b562); border-color: #f3dda3; }
+.tabs button[aria-selected="true"] svg { color: #1d1706; }
+.tabs button:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 3px; }
+@media (hover: hover) { .tabs button:not([aria-selected="true"]):hover { color: var(--ivory); border-color: var(--gold-300); } }
+
+/* ---- L-parafane: kay-tle3 barra l-conteneur (100vw) bach l-jnab yakhdo ra7thom ---- */
+.stage { position: relative; width: 100vw; margin-inline: calc(50% - 50vw); padding: 10px 0 46px; overflow: hidden; touch-action: pan-y; cursor: grab; perspective: 2100px; perspective-origin: 50% 42%; -webkit-user-select: none; user-select: none; }
+.stage:active { cursor: grabbing; }
+.screen { position: relative; display: grid; justify-content: center; transform-style: preserve-3d; }
+.leaf { --h: 104px; --edge: #c99b43; grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; width: min(700px, 100vw - 48px); min-height: 452px; will-change: transform; backface-visibility: hidden; }
+/* L-fond (kaghet / lacquer) b chkel l-9ews: mask wa7ed, bla khit bin l-9ews w l-jism */
+.leaf::before { content: ""; position: absolute; inset: 0; background: var(--skin); border-radius: 0 0 8px 8px; --arch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 120' preserveAspectRatio='none'%3E%3Cpath d='M1 121V96C1 52 78 46 142 30 178 21 204 14 220 1c16 13 42 20 78 29 64 16 141 22 141 66v25z'/%3E%3C/svg%3E"); -webkit-mask: var(--arch) 0 0 / 100% var(--h) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--h) - 1px) / 100% 100% no-repeat; mask: var(--arch) 0 0 / 100% var(--h) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--h) - 1px) / 100% 100% no-repeat; }
+.crest { position: relative; display: block; flex: none; width: 100%; height: var(--h); overflow: visible; }
+.crest path { fill: none; stroke: var(--edge); stroke-width: 4; vector-effect: non-scaling-stroke; }
+.crest path + path { stroke-width: 1; opacity: 0.6; }
+.body { position: relative; flex: 1; display: flex; padding: 0 clamp(26px, 5vw, 62px) 26px; border: solid var(--edge); border-width: 0 4px 4px; border-radius: 0 0 8px 8px; box-shadow: 0 46px 40px -40px #000; }
+.body::before { content: ""; position: absolute; inset: 0 8px 8px; border: solid var(--edge); border-width: 0 1px 1px; opacity: 0.6; pointer-events: none; }
+.inner { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; margin-top: calc(var(--h) * -0.36); text-align: center; }
+.inner h3 { font-family: var(--font-display); font-size: 1.62rem; font-weight: 400; line-height: 1.35; }
+/* D-dell dyal d-dfat l-m-lwiyin (nefs l-mask) */
+.shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, #03130c, #020d08); border-radius: 0 0 8px 8px; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 120' preserveAspectRatio='none'%3E%3Cpath d='M0 121V96C0 51 77 45 141 29 177 20 203 13 220 0c17 13 43 20 79 29 64 16 141 22 141 67v25z'/%3E%3C/svg%3E") 0 0 / 100% var(--h) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--h) - 1px) / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 120' preserveAspectRatio='none'%3E%3Cpath d='M0 121V96C0 51 77 45 141 29 177 20 203 13 220 0c17 13 43 20 79 29 64 16 141 22 141 67v25z'/%3E%3C/svg%3E") 0 0 / 100% var(--h) no-repeat, linear-gradient(#000 0 0) 0 calc(var(--h) - 1px) / 100% 100% no-repeat; }
+/* Dow mn l-fo9 3la d-dfa li 9eddamek */
+.beam { position: absolute; left: 50%; top: -40px; width: min(980px, 120vw); height: 110%; translate: -50% 0; background: radial-gradient(50% 60% at 50% 38%, rgba(243, 214, 140, 0.17), transparent); pointer-events: none; }
+
+.ar { margin: auto 0 0; font-size: clamp(1.5rem, 2.5vw, 2.05rem); line-height: 2.05; text-wrap: balance; }
+.tr { max-width: 56ch; margin: 10px auto auto; font-size: 1.06rem; line-height: 1.65; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; margin-top: 18px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent); }
+.foot cite { font-style: normal; font-size: 0.94rem; opacity: 0.86; }
+.foot a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.foot a svg { transition: translate 0.4s var(--ease-lux); }
+.foot a:hover svg { translate: 4px 0; }
+:global(html[dir="rtl"]) .foot a svg { transform: scaleX(-1); }
+
+/* ---- Aya: sef7a d l-mushaf ---- */
+.leaf[data-kind="ayah"] { --skin: radial-gradient(70% 60% at 50% 46%, #fbf5e3, transparent), linear-gradient(90deg, #dccb9c, #f3e9cd 12% 88%, #dccb9c); color: var(--ink); }
+.ayah { flex: 1; display: flex; }
+.ayah > section { flex: 1; }
+.ayah p:first-of-type { margin-block: auto 14px; padding-top: 10px; font-size: clamp(1.7rem, 3vw, 2.5rem); text-wrap: balance; }
+.ayah p + p { margin-bottom: auto; font-size: 1.06rem; }
+/* ---- Dou3a: lacquer khder ---- */
+.leaf[data-kind="dua"] { --skin: radial-gradient(80% 60% at 50% 30%, rgba(45, 148, 108, 0.5), transparent 72%), var(--engrave) 50% 0 / 66px, linear-gradient(180deg, #0f503a, #07291c); --edge: #dcb35c; color: var(--ivory); }
+.leaf[data-kind="dua"] :is(h3, a) { color: var(--gold-300); }
+.leaf[data-kind="dua"] .tr { color: #c3d8cb; }
+/* ---- 7adith: re99 (jeld) ---- */
+.leaf[data-kind="hadith"] { --skin: radial-gradient(60% 50% at 24% 78%, rgba(150, 108, 44, 0.16), transparent), radial-gradient(50% 40% at 82% 30%, rgba(150, 108, 44, 0.14), transparent), linear-gradient(160deg, #ecdcb0, #dcc48c); --edge: #a97b2e; color: #2b2a18; }
+.leaf[data-kind="hadith"] .ar { color: var(--ink); }
+.leaf[data-kind="hadith"] .tr { color: #55471f; }
+.leaf[data-kind="hadith"] a { color: #0e4a35; }
+
+@media (max-width: 860px) {
+  .tabs { gap: 6px; margin-bottom: 18px; }
+  .tabs button { flex: 1; flex-direction: column; gap: 3px; min-height: 58px; padding: 8px 4px; border-radius: 14px; font-size: 0.82rem; line-height: 1.2; }
+  .stage { padding-bottom: 34px; perspective: 1100px; }
+  .leaf { --h: 74px; width: calc(100vw - 52px); min-height: 430px; }
+  .crest path { stroke-width: 3; }
+  .body { padding: 0 26px 18px; border-width: 0 3px 3px; }
+  .inner { margin-top: calc(var(--h) * -0.3); }
+  .inner h3 { font-size: 1.35rem; }
+  .ar { font-size: 1.42rem; line-height: 1.95; }
+  .tr { font-size: 0.97rem; line-height: 1.56; }
+  .ayah p:first-of-type { font-size: 1.6rem; line-height: 2; }
+  .ayah p + p { font-size: 0.97rem; }
+}

@@ -1,0 +1,3 @@
+/* L-canvas kay-tla3 chwiya barra l-hero: l-hala dyal l-bab w d-dow 3la l-ard ma y-t9et3ouch */
+.sky { position: absolute; z-index: 0; inset: -34px calc(min(5vw, 70px) * -1) -26px; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+.sky[data-on] { opacity: 1; }

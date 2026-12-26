@@ -19,18 +19,21 @@ export const useHomeData = (today: string) => {
   const adhkar = useAdhkarProgress();
   const [list, setList] = useState<Khatma[]>([]);
   const [hifd, setHifd] = useState<HifdSurah[]>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
     Promise.all([khatmaService.list(), hifdService.summary()])
       .then(([k, h]) => { if (alive) { setList(k); setHifd(h); } })
-      .catch(() => { /* bla data: l-cartes kay-bano b l-7ala l-khawya */ });
+      .catch(() => { /* bla data: l-cartes kay-bano b l-7ala l-khawya */ })
+      .finally(() => { if (alive) setReady(true); });
     return () => { alive = false; };
   }, []);
 
   const active = list.filter((k) => !k.completed);
   const khatma = active[0] as Khatma | undefined;
   return {
+    ready,
     khatma,
     khatmaHref: khatma ? `/khatma/${khatma.id}` : "/khatma",
     khatmaCount: active.length,
