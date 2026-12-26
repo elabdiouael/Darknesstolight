@@ -28,5 +28,4 @@
 .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btns > * { justify-content: center; }
 @media (max-width: 860px) { .clay { min-height: 270px; padding-bottom: 20px; } }
-@media (prefers-reduced-motion: reduce) { .ink > span { animation: none; } }
 :global(html[data-perf="low"]) .ink > span { animation: none; }

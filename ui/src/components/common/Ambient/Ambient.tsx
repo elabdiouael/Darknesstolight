@@ -3,6 +3,7 @@
 // Splash "Bismillah" f kol bdya dyal l-app (d-dow li kay-tbe3 s-souris wella dakhel l-background nnit: lib/three/nourLattice)
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { isStill } from "@/lib/motionPref";
 import { useI18n } from "@/i18n/I18nProvider";
 import { holdNour } from "@/lib/three/nourMood";
 import styles from "./Ambient.module.css";
@@ -50,13 +51,13 @@ export const Splash = () => {
     document.body.style.overflow = "hidden";
     // N-tsennaw l-khatt (Amiri Quran) bach r-rasm dyal l-basmala ykoun b l-khatt s7i7 (max 1.2s)
     const fonts = document.fonts?.load('64px "Amiri Quran"').catch(() => undefined) ?? Promise.resolve();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = isStill();
     let done: ReturnType<typeof setTimeout> | undefined;
     // L-basmala kat-tersem kamla (rasm + dhab) 9bel ma t-tfte7 l-app
     Promise.race([fonts, new Promise((r) => setTimeout(r, 1200))]).then(() => {
       if (!alive) return;
       setPhase("draw");
-      done = setTimeout(() => alive && setPhase("done"), reduced ? 900 : SPLASH_MS);
+      done = setTimeout(() => alive && setPhase("done"), still ? 900 : SPLASH_MS);
     });
     return () => { alive = false; clearTimeout(done); release(); document.body.style.overflow = prev; };
   }, [wanted]);

@@ -6,6 +6,7 @@
 // T-touj: chrayet b CSS transforms (compositor) — 0 JS ila ma kan la scroll la souris.
 import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { isStill } from "@/lib/motionPref";
 import { useUncovered } from "@/lib/useUncovered";
 import styles from "./FlyingBanner.module.css";
 
@@ -22,7 +23,7 @@ export const FlyingBanner = () => {
     const el = ref.current;
     if (!el || !shown) return;
     el.removeAttribute("data-away");
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && document.documentElement.dataset.perf !== "low") {
+    if (!isStill() && document.documentElement.dataset.perf !== "low") {
       el.animate([{ transform: "none" }, { transform: "translate(46px, -40px) rotate(-11deg)" }, { transform: "translate(84px, -8px) rotate(7deg)" }, { transform: "none" }], { duration: 1500, easing: "cubic-bezier(0.4, 0, 0.3, 1)" });
     }
     if (!reading(path)) return;

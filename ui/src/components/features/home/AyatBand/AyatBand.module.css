@@ -33,8 +33,5 @@
   .ref b { font-size: 0.95rem; }
 }
 /* Li tafi l-7araka f l-jihaz dyalo: nefs l-ayat, w kay-jerrhom b yeddo */
-@media (prefers-reduced-motion: reduce) {
-  .band { overflow-x: auto; scrollbar-width: none; }
-  .track { animation: none; }
-  .track ul + ul { display: none; }
-}
+:global(html[data-still]) .band { overflow-x: auto; scrollbar-width: none; }
+:global(html[data-still]) .track ul + ul { display: none; }

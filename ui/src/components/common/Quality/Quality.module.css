@@ -52,4 +52,3 @@
 .switch:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 2px; }
 
 :global(html[data-perf="low"]) .hang { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .hang { animation: none !important; } }

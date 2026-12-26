@@ -99,4 +99,4 @@
   .infoTxt span, .infoTxt small { font-size: 0.86rem; line-height: 1.4; }
   .info :global(.btn-ghost) { padding: 10px 14px; font-size: 0.98rem; }
 }
-@media (prefers-reduced-motion: reduce) { .door { --t: 0.01s; } .info { animation: none; } }
+:global(html[data-still]) .door { --t: 0.01s; }

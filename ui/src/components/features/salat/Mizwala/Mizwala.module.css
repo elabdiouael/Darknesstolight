@@ -33,5 +33,4 @@
 .big small { font-size: 0.5em; color: var(--text-muted); }
 .bar { position: relative; width: 62%; height: 4px; margin-top: 10px; overflow: hidden; border-radius: 4px; background: rgba(255, 244, 214, 0.14); }
 .bar i { position: absolute; inset: 0; transform-origin: 0 50%; background: var(--gold-300); transition: transform 1s linear; }
-@media (prefers-reduced-motion: reduce) { .arm { animation: none; transition: none; } }
 :global(html[data-perf="low"]) .arm { animation: none; }

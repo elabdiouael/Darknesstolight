@@ -17,4 +17,3 @@
 }
 .wrap[data-variant="reader"] .body { min-height: 60vh; }
 @keyframes sk { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .wrap i { animation: none; } }

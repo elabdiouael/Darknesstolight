@@ -22,4 +22,3 @@
 .now:active .bead { transform: scale(0.9); transition-duration: 0.12s; }
 @media (hover: hover) { .now:hover .ring { transform: rotate(33deg); } .now:hover .bead { transform: scale(1.04); } .now:hover .go { background: #fff0c4; } .now:hover .go svg { translate: 4px 0; } }
 @media (max-width: 640px) { .now { gap: 16px; } .beadBox { width: 132px; } .txt strong { font-size: 1.35rem; } .ar { font-size: 1.12rem; } .go { padding: 10px 13px; gap: 8px; font-size: 0.92rem; margin-top: 8px; } }
-@media (prefers-reduced-motion: reduce) { .ring circle[data-on] { animation: none; } }

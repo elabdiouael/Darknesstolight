@@ -111,9 +111,9 @@ export const AuthForm = () => {
           <path className={styles.thread} d="M10 121V99c0-37 72-41 136-57 34-8 58-16 74-29 16 13 40 21 74 29 64 16 136 20 136 57v22" />
         </svg>
         <div className={styles.body}>
-          <p className={`quran-text ${styles.verse}`}>ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ</p>
+          <p className={`quran-text ${styles.verse}`} data-lift="10">ٱللَّهُ نُورُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ</p>
 
-          <h1 key={isLogin ? "l" : "r"} className={styles.title}>{isLogin ? t("auth.welcome") : t("auth.create")}</h1>
+          <h1 key={isLogin ? "l" : "r"} className={styles.title} data-lift="16">{isLogin ? t("auth.welcome") : t("auth.create")}</h1>
           <p className={styles.subtitle}>{t("auth.subtitle")}</p>
 
           {error && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className={styles.error}>{error}</motion.p>}

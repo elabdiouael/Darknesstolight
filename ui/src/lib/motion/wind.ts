@@ -3,6 +3,7 @@
 //   - li kat-dkhol ta7t l-header kat-t-tewa l-lour b7al wer9a, w li kat-hbet mor d-dock kat-t-tewa 7ta hiya
 //   - les carrousels (.fx-rail): coverflow (Safari dyal iOS ma 3endouch view-timeline li t9der t3ewwel 3lih)
 // Kifach khfif: boucle wa7da, ghir f we9t s-scroll; blassat m-9riyin merra (offsetTop), w ghir `transform` kay-t-kteb.
+import { isCalm } from "@/lib/motionPref";
 
 type Leaf = { el: HTMLElement; top: number; h: number; side: number; p: number; v: number; w: number; on: boolean };
 export type Wind = { add: (el: HTMLElement) => void; remove: (root: Element) => void; rail: (el: HTMLElement) => void; stop: () => void };
@@ -13,6 +14,7 @@ const pageTop = (el: HTMLElement) => { let y = 0; for (let n: HTMLElement | null
 
 export const startWind = (): Wind => {
   const leaves = new Map<Element, Leaf>(), live = new Set<Leaf>(), rails = new Map<HTMLElement, () => void>();
+  const soft = isCalm() ? 0.35 : 1; // "Réduire les animations": nefs r-rri7, khfif
   let vh = window.innerHeight, head = 0, foot = 0, y = window.scrollY, vel = 0, raf = 0, last = 0, finger = vh * 0.6, count = 0, stale = true;
 
   const frameOf = () => {
@@ -24,7 +26,7 @@ export const startWind = (): Wind => {
   const measure = (l: Leaf) => { l.top = pageTop(l.el); l.h = l.el.offsetHeight; };
 
   const write = (l: Leaf, fold: number) => {
-    const f = fold * l.w, p = l.p * l.w;
+    const f = fold * l.w * soft, p = l.p * l.w * soft;
     if (!f && !p) {
       if (l.on) { l.el.style.transform = ""; l.on = false; }
       return;

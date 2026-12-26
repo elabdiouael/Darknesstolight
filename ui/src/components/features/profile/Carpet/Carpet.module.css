@@ -30,5 +30,4 @@
 .key { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; color: var(--text-muted); }
 .key i { width: 13px; height: 13px; background: #571518; }
 @media (min-width: 900px) { .band { --s: 26px; } .field { gap: 3px; } }
-@media (prefers-reduced-motion: reduce) { .field i { animation: none; } }
 :global(html[data-perf="low"]) .field i { animation: none; }

@@ -44,6 +44,5 @@
   .orbIcon { position: relative; display: grid; place-items: center; }
 }
 @keyframes orbTurn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .orbStar { animation: none; } }
 :global(html[data-perf="low"]) .orbStar { animation: none; }
 :global(body.ltd-focus) .dock { opacity: 0; pointer-events: none; }

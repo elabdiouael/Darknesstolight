@@ -190,7 +190,7 @@ export interface Fanous {
   dispose: () => void;
 }
 export interface FanousOptions {
-  lite: boolean; reduced: boolean; coarse: boolean;
+  lite: boolean; /** Page wa9fa */ reduced: boolean; /** Bla dawrat kbar */ calm: boolean; coarse: boolean;
   /** Blasst l-fanous f la page (div khawi): l-CSS kay-7ekkem f l-layout, machi l-3D */
   slot: HTMLElement;
   /** Fin kay-t-jer l-fanous b l-yed */
@@ -232,7 +232,7 @@ export const lanternGeometry = (lite: boolean) => {
   return { body, metal };
 };
 
-export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, stage, panel, rtl, onReady }: FanousOptions): Fanous | null => {
+export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, slot, stage, panel, rtl, onReady }: FanousOptions): Fanous | null => {
   let renderer: WebGLRenderer;
   // MSAA l l-7wafi dyal l-lou7a: PC 9wi w tilifoun (GPU "tile": kayji b-blach te9riban); PC d3if: bla
   try { renderer = new WebGLRenderer({ antialias: !lite || coarse, alpha: false, stencil: false, powerPreference: "high-performance" }); } catch { return null; }
@@ -306,7 +306,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   scene.add(rays, dust);
 
   // ---- L-formulaire ----
-  const slab = createSlab(U, PIERCED, { reduced, rtl }), mid = { x: 0, y: 0 };
+  const slab = createSlab(U, PIERCED, { reduced, calm, rtl }), mid = { x: 0, y: 0 };
   scene.add(slab.group);
   const measure = (now = false) => {
     if ((slab.busy && !now) || !panel.offsetWidth) return;
@@ -350,7 +350,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
   // ---- L-7araka: bendoul (jouj zwaya) + dawran ----
   let ax = 0, az = 0, vax = 0, vaz = 0, yaw = 0.35, spin = 0.16;
   let mx = 0, my = 0, cx = 0, cy = 0, fill = 0, energy = 0, boost = 0, flick = 0, entering = false, lit = false;
-  let drag: { id: number } | null = null, lastX = 0, lastY = 0, lastT = 0, typing = false, calmEye = 1, lastCss = "", lastBar = NaN, lastFace = true;
+  let drag: { id: number } | null = null, lastX = 0, lastY = 0, lastT = 0, typing = false, calmEye = 1, lastCss = "", lastFace = true;
   const look: Look = { x: 0, y: 0, near: false, typing: false };
   const onMove = (e: PointerEvent) => {
     const now = performance.now(), dt = Math.max(8, now - lastT) / 1000;
@@ -426,7 +426,9 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
     const pose = slab.update(dt, { x: ex / k, y: ey / k, d: CAM_Z / k }, mid, look);
     if (pose.css !== lastCss) { const [o, m] = pose.css.split("|"); panel.style.transformOrigin = o; panel.style.transform = m ?? ""; lastCss = pose.css; }
     if (pose.facing !== lastFace) { lastFace = pose.facing; panel.style.visibility = pose.facing ? "" : "hidden"; } // d-dher: l-ktaba ma kat-banch
-    if (Math.abs(pose.bar - lastBar) > 0.05 || lastBar !== lastBar) { lastBar = pose.bar; btn?.style.setProperty("--z", `${pose.bar.toFixed(1)}px`); }
+    const [sx, sy] = pose.slip, raise = (e: HTMLElement, z: number) => { const m = `translate(${(sx * z).toFixed(1)}px, ${(sy * z).toFixed(1)}px)`; if (e.style.transform !== m) e.style.transform = m; };
+    panel.querySelectorAll<HTMLElement>("[data-lift]").forEach((e) => raise(e, Number(e.dataset.lift)));
+    if (btn) raise(btn, pose.bar);
     rays.position.copy(L); rays.quaternion.copy(cam.quaternion); rays.scale.setScalar(s * 3.6);
     cam.updateMatrixWorld();
     cam.matrixWorld.extractBasis(U.uX.value, U.uY.value, U.uZ.value);
@@ -493,6 +495,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, coarse, slot, s
       stop(); offHold(); ro.disconnect(); slab.dispose();
       BTN.forEach((n) => btn?.removeEventListener(n, onBtn));
       panel.style.transform = panel.style.transformOrigin = panel.style.visibility = ""; delete panel.dataset.gone;
+      [btn, ...panel.querySelectorAll<HTMLElement>("[data-lift]")].forEach((e) => e?.style.removeProperty("transform"));
       window.removeEventListener("pointermove", onMove);
       stage.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);

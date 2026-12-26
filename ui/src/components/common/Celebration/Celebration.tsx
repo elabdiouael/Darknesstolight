@@ -3,6 +3,7 @@
 // Ihtifal dyal nour: confettis dhahabiyin (canvas) mli kaytsjel checkpoint, w overlay kbir mli tkemmel l-khatma
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { isStill } from "@/lib/motionPref";
 import { useNourHold } from "@/lib/three/useNourHold";
 import styles from "./Celebration.module.css";
 
@@ -95,7 +96,7 @@ export const CelebrationProvider = ({ children }: { children: React.ReactNode })
   };
 
   const celebrate = useCallback((o: Opts = {}) => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (isStill()) {
       if (o.big && o.title) { setOverlay({ title: o.title, subtitle: o.subtitle }); setTimeout(() => setOverlay(null), 2600); }
       return;
     }

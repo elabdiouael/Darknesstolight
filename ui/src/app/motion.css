@@ -4,7 +4,7 @@
    (2) T7t s-sba3    : .fx-card kat-ghres w kat-mil l-jihet s-sba3, w kat-rje3 b spring (FxPointer.tsx)
    (3) Sba3 3la s-ster: useNear (near.ts) = l-7aja li 7da s-sba3 kat-tla3 (sebha, zellige, zerbiya)
    (4) Dkhla         : data-reveal="tile | stamp | ink" zyada 3la soft / side / group (revealEngine.ts)
-   perf "low" w reduced-motion: kolchi tabet.
+   perf "low" w data-still (lib/motionPref.ts): kolchi tabet. "Réduire les animations": l-7arakat l-kbar khfaf.
    ===================================================================================== */
 
 /* ---- (1) Bin l-pages ---- */
@@ -59,7 +59,14 @@ html[data-nav="door"]::view-transition-group(.pg-out) { z-index: 5; }
 /* Bla View Transitions: l-dkhla l-9dima (globals.css: pageInSoft). B-ha: machi jouj animations fo9 ba3diyathom */
 html[data-vt] main[data-enter] > * { animation: none !important; }
 html[data-perf="low"]::view-transition-group(*), html[data-perf="low"]::view-transition-old(*), html[data-perf="low"]::view-transition-new(*) { animation-duration: 0.001s !important; animation-delay: 0s !important; }
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.001s !important; animation-delay: 0s !important; } }
+html[data-still]::view-transition-group(*), html[data-still]::view-transition-old(*), html[data-still]::view-transition-new(*) { animation-duration: 0.001s !important; animation-delay: 0s !important; }
+/* "Réduire les animations" f l-jihaz: bla zoom w bla page kamla kat-zle9, ghir fondu b 7araka sghira */
+@media (prefers-reduced-motion: reduce) {
+  html:root::view-transition-old(.pg-out) { animation-name: pgCalmOut; animation-duration: 0.2s; animation-delay: 0s; }
+  html:root::view-transition-new(.pg-in) { animation-name: pgCalmIn; animation-duration: 0.36s; animation-delay: 0s; }
+}
+@keyframes pgCalmOut { to { opacity: 0; } }
+@keyframes pgCalmIn { from { opacity: 0; transform: translateY(12px); } }
 
 /* ---- (2) T7t s-sba3: l-carte kat-ghres fin lmesti, w kat-nettel b spring ---- */
 @media (hover: none) {
