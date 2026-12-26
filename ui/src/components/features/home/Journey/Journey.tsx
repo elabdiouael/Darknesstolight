@@ -19,7 +19,7 @@ const inside = (el: HTMLElement, root: HTMLElement) => { let x = 0, y = 0; for (
 
 interface Props { mode: StageMode; data: HomeData; lit: boolean; /** L-9ews dyal l-bab: west l-tekbira */ door: React.RefObject<HTMLElement | null>; /** 0 = l-hero f blassto, 1 = l-kamira fatet l-bab */ onWalk: (g: number) => void; children: React.ReactNode }
 
-/** Marahil b svh: bab 0 -> .5, dow .2 -> .6, aya .48 -> .77, l-mushaf .66 -> .84, l-7alla .74 -> 1.22, l-ma3loma 1.02 -> 1.24 */
+/** Marahil b svh: bab 0 -> .5, dow .2 -> .6, aya .48 -> .73, l-mushaf .71 -> .85, l-7alla .74 -> 1.22, l-ma3loma 1.02 -> 1.24 */
 export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
   const on = mode === "walk", root = useRef<HTMLDivElement>(null), book = useRef<StageHandle>(null), clear = useRef(lit), walk = useRef(onWalk);
   useEffect(() => { clear.current = lit; walk.current = onWalk; });
@@ -44,7 +44,7 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
       const p = y / vh, g = clamp01(p / 0.5), past = g >= 1, info = part("info"), view = part("book");
       if (g > 0 && !moved) { moved = true; pin(); } else if (g <= 0) moved = false;
       const set = (n: HTMLElement | null, transform: string, opacity: number) => { if (n) { n.style.transform = transform; n.style.opacity = opacity.toFixed(3); } };
-      if (hero) hero.style.visibility = past ? "hidden" : "";
+      if (hero) { hero.style.visibility = past ? "hidden" : ""; hero.toggleAttribute("data-asleep", past); }
       // Fatet l-bab: l-hero kay-rje3 l blassto (mkhebbi) -> ila t-9as f had l-w9t, l-9yas s7i7
       const s = past ? 1 : 1 + (far < 1 ? 0.22 : 3.4) * g * g, sink = past ? 0 : g * g * vh * 0.06 * far, grow = `translate3d(0,${sink.toFixed(1)}px,0) scale(${s.toFixed(3)})`, gone = 1 - smooth(g, 0.56, 0.94);
       set(sky, past ? "" : grow, gone); set(gate, past ? "" : grow, gone);
@@ -52,9 +52,9 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
       if (date) date.style.opacity = (1 - smooth(g, 0, 0.22)).toFixed(3);
       set(ctas, past ? "" : `translate3d(0,${(g * 150 * far).toFixed(1)}px,0)`, 1 - smooth(g, 0, 0.35));
       if (light) { const v = smooth(p, 0.2, 0.42) * (1 - smooth(p, 0.44, 0.6)); light.style.opacity = v.toFixed(3); light.style.transform = `scale(${(1.3 - 0.7 * far * (1 - smooth(p, 0.2, 0.68))).toFixed(3)})`; }
-      set(verse, `translate3d(0,0,0) scale(${(1 + (0.3 * clamp01((p - 0.4) / 0.34) - 0.18) * far).toFixed(3)})`, smooth(p, 0.48, 0.58) * (1 - smooth(p, 0.66, 0.77)));
-      if (stage) { stage.style.opacity = smooth(p, 0.12, 0.42).toFixed(3); stage.style.pointerEvents = p > 1.05 ? "" : "none"; }
-      set(view, `translate3d(0,${((1 - smooth(p, 0.64, 0.94)) * 70 * far).toFixed(1)}px,0) scale(${(1 - 0.16 * far * (1 - smooth(p, 0.64, 1.14))).toFixed(3)})`, smooth(p, 0.66, 0.84));
+      set(verse, `translate3d(0,0,0) scale(${(1 + (0.3 * clamp01((p - 0.4) / 0.34) - 0.18) * far).toFixed(3)})`, smooth(p, 0.48, 0.58) * (1 - smooth(p, 0.64, 0.73)));
+      if (stage) { stage.style.opacity = smooth(p, 0.12, 0.42).toFixed(3); stage.style.pointerEvents = p > 1.05 ? "" : "none"; stage.toggleAttribute("data-asleep", p < 0.67); }
+      set(view, `translate3d(0,${((1 - smooth(p, 0.64, 0.94)) * 70 * far).toFixed(1)}px,0) scale(${(1 - 0.16 * far * (1 - smooth(p, 0.64, 1.14))).toFixed(3)})`, smooth(p, 0.71, 0.85));
       set(info, `translate3d(0,${((1 - smooth(p, 1.02, 1.24)) * 90 * far).toFixed(1)}px,0)`, smooth(p, 1.02, 1.2));
       book.current?.show(p > 0.67); // machi 9bel ma yban: frames mkhebbiyin kay-t-ra9mou f l-GPU w kay-we9fou s-scroll
       book.current?.open(clamp01((p - 0.74) / 0.48));
@@ -66,7 +66,7 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
     });
     return () => {
       off(); release?.(); claim(false); shown?.show(true); walk.current(0);
-      [hello, gate, sky, ctas, date, light, verse, stage, hero, part("info"), part("book")].forEach((n) => { if (n) n.style.cssText = ""; });
+      [hello, gate, sky, ctas, date, light, verse, stage, hero, part("info"), part("book")].forEach((n) => { if (n) { n.style.cssText = ""; n.removeAttribute("data-asleep"); } });
     };
   }, [mode, door]);
 

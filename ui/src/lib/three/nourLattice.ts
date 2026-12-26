@@ -13,7 +13,7 @@
 // PC: ghir l-manti9a li 7dya l-curseur kat-t-rsem f kol frame, l-ba9i dyal l-7it 15-20 fps (7arakto bti2a, ma kay-banch).
 // FPS: fps dyal l-écran mli kat-t7errek, 30 fps mli kolchi hani, résolution adaptative (governor) + budget dyal pixels,
 // 0 khdma f l-mushaf (still) / t7t l-overlays (hold) / onglet mkhbi.
-import { consumeWarp, getNourMood, isNourHeld, onNourStill } from "./nourMood";
+import { consumeStrike, consumeWarp, getNourMood, isNourHeld, onNourStill } from "./nourMood";
 import { createFrameGovernor } from "./frameGovernor";
 import { Hand, TILES, createNourField } from "./nourField";
 import { reportSlowFrames } from "@/lib/perf";
@@ -370,6 +370,8 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
     // Tebdil dyal l-page: mouja mn l-west
     const warp = dt > 0 && !preview ? consumeWarp() : 0;
     if (warp > 0) { ring.x = 0; ring.y = 0; ring.t = 0; ring.power = warp; ring.dur = 1.5; lift = 0.3; key = keyColor(new Date().getHours()); measure(); }
+    const hit = dt > 0 && !preview ? consumeStrike() : null;
+    if (hit) { ring.x = hit.x - W / 2; ring.y = H / 2 - hit.y; ring.t = 0; ring.power = 0.95; ring.dur = 1.9; }
     lift *= Math.exp(-1.8 * dt);
     scrollS = damp(scrollS, scroll, 10, dt);
     dawn = damp(dawn, span > 200 ? Math.min(1, scroll / span) : 0, 3, dt);

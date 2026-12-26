@@ -3,6 +3,7 @@
 // w s-sba3 (wla s-souris) kay-9leb l-wra9. L-canvas kay-t-crea f l-effect: m3a Activity / StrictMode kol merra context jdid.
 import React, { useEffect, useImperativeHandle, useRef } from "react";
 import { paintPage } from "@/lib/mushafPaint";
+import { type Job, enqueue, hurry } from "@/lib/three/queue";
 import { TOTAL_PAGES } from "@/lib/mushafPages";
 import type { MushafScene } from "@/lib/three/mushaf3d";
 import styles from "./KhatmaStage.module.css";
@@ -49,8 +50,10 @@ export const Mushaf3D = ({ ref, page, read, surah, ayah, marked, from, to, accen
       } catch { canvas?.remove(); if (!gone) cb.current.onFail(); }
     };
     io.observe(host); ro.observe(host);
-    void boot();
-    return () => { gone = true; io.disconnect(); ro.disconnect(); scene.current?.dispose(); scene.current = null; canvas?.remove(); };
+    // Nefs t-tertib d l-cartes: 9et3a we7da f kol merra. Tilifoun: "9rib" = l-user bda s-scroll (l-mushaf mor l-bab)
+    const job: Job = { near: false, run: boot }, drop = enqueue(job), rush = () => { job.near = true; hurry(); };
+    window.addEventListener("scroll", rush, { once: true, passive: true });
+    return () => { gone = true; drop(); window.removeEventListener("scroll", rush); io.disconnect(); ro.disconnect(); scene.current?.dispose(); scene.current = null; canvas?.remove(); };
   }, [page, read, surah, ayah, marked, from, to, accent, high]);
 
   // S-sba3: l-imin / l-iser = 9leb l-wer9a (scroll d l-page b l-fo9 / l-ta7t kay-b9a khddam: touch-action pan-y)

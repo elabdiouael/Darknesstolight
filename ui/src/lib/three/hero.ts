@@ -18,7 +18,7 @@ import { isNourHeld, onNourStill } from "./nourMood";
 export type Phase = "dawn" | "day" | "dusk" | "night";
 export interface HeroState { phase: Phase; /** ch-chems / l-9mar: 0..1 f l-bab (y l-ta7t) */ here: P2; /** ch7al mn n-nhar daz (3la l-9ews), 0 f l-lil */ done: number; rtl: boolean; stops: { at: P2; state: "past" | "next" | "later" }[] }
 export interface HeroSlots { salam: HTMLElement; name: HTMLElement; door: HTMLElement }
-export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; dispose: () => void }
+export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; /** false: l-bab fat (Journey) -> 0 frame, wakha l-canvas mazal f l-écran */ show: (on: boolean) => void; dispose: () => void }
 
 /* ---------- Relief d l-ktaba ---------- */
 const TEXT_F = /* glsl */ `
@@ -417,6 +417,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   });
   renderer.setPixelRatio(dprMax); dust.uPt.value = dprMax;
   let raf = 0, acc = 0, seen = true, shown = false, still = false, scrolled = -1e9;
+  let away = false;
   const onScroll = () => { scrolled = performance.now(); };
   window.addEventListener("scroll", onScroll, { passive: true });
   // L-bab t-7errek f la page bla ma kobro y-tbeddel (ktaba fo9o twalet...): ResizeObserver ma kay-choufhach -> kan-9arnou l-blassa (offset*: bla transform)
@@ -439,7 +440,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const sync = () => {
     stop();
-    if (document.hidden || isNourHeld() || !seen || !textReady) return;
+    if (document.hidden || isNourHeld() || !seen || away || !textReady) return;
     if (!shown) { shown = true; onReady(); }
     if (reduced) { frame(4); return; }
     gov.reset(); acc = 0; raf = requestAnimationFrame(tick);
@@ -464,6 +465,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     retext: () => { void fontsReady([font(slots.name)]).then(() => { if (!still) { retext(); if (reduced && shown) frame(4); } }); },
     open: () => { opened = true; wake(3); if (reduced && shown) frame(4); },
     hover: (on) => { over = on; wake(1.5); },
+    show: (on) => { if (away === on) { away = !on; sync(); } },
     refit: () => { if (!still) { resize(); wake(0.4); if (reduced && shown) frame(4); } },
     dispose: () => {
       still = true; stop(); offHold(); io.disconnect(); ro.disconnect();

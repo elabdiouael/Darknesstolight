@@ -1,0 +1,31 @@
+/* L-khayt mor l-cartes (.page: isolation) w fo9 z-zellige */
+.root { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.root svg { display: block; overflow: visible; fill: none; }
+.pane { position: absolute; top: 0; overflow: hidden; }
+.ink { position: absolute; inset: 0; }
+.ink svg { position: absolute; top: 0; left: 0; overflow: hidden; }
+.root[data-live] :is(.pane, .ink, .ink svg) { will-change: transform; }
+/* Sfifa: 7bel ghame9, ghorza dhabiya fo9o, w 3o9da sghira kol 88px */
+.cord { stroke: #86652a; stroke-width: 3; }
+.stitch { stroke: #f3dda3; stroke-width: 1.5; stroke-dasharray: 7 3; }
+.beads { stroke: #e3c27a; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 88; stroke-dashoffset: -44; }
+
+/* D-dow f ras l-khayt: ras + dil mor meno */
+.light { position: absolute; top: 0; left: 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+.light i { position: absolute; right: 0; top: -2.5px; width: 150px; height: 5px; border-radius: 5px; transform: scaleX(0.12); transform-origin: 100% 50%; background: linear-gradient(90deg, transparent, rgba(227, 194, 122, 0.5) 55%, #fff6da); }
+.light b { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; background: radial-gradient(circle, #fffaf0 0 7%, rgba(248, 220, 150, 0.75) 14%, rgba(227, 194, 122, 0.24) 38%, transparent 68%); }
+
+/* N-najma: m-tfiya sghira, w mli l-khyout kay-tla9aw kat-t-chi3el w kat-dour */
+.knot { position: absolute; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+.knot svg { width: 100%; height: 100%; transform: scale(0.42) rotate(-90deg); transition: transform 0.9s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.knot path { fill: #0b3f2d; stroke: rgba(227, 194, 122, 0.55); stroke-width: 1.6; transition: fill 0.35s, stroke 0.35s; }
+.knot circle { fill: #c9a353; transition: fill 0.35s; }
+.knot[data-lit] svg { transform: none; }
+.knot[data-lit] path { fill: #e3c27a; stroke: #fff3cf; }
+.knot[data-lit] circle { fill: #0b3f2d; }
+.knot::before { content: ""; position: absolute; inset: -46px; background: radial-gradient(circle, rgba(248, 220, 150, 0.5), rgba(227, 194, 122, 0.14) 40%, transparent 68%); opacity: 0; transform: scale(0.3); transition: opacity 0.6s, transform 0.9s cubic-bezier(0.23, 1, 0.32, 1); }
+.knot[data-lit]::before { opacity: 0.55; transform: none; }
+.root[data-live] .knot[data-lit]::after { content: ""; position: absolute; inset: -30px; border: 1.5px solid #f8ecc9; border-radius: 50%; opacity: 0; animation: burst 0.95s cubic-bezier(0.16, 0.8, 0.3, 1); }
+@keyframes burst { from { opacity: 0.95; transform: scale(0.12); } to { opacity: 0; transform: scale(1.5); } }
+@media (max-width: 860px) { .knot::before { inset: -26px; } .knot { width: 32px; height: 32px; margin: -16px 0 0 -16px; } .light i { width: 96px; } }
+@media (prefers-reduced-motion: reduce) { .root[data-live] .knot[data-lit]::after { animation: none; } .knot svg { transition-duration: 0.4s; transition-timing-function: ease; } }

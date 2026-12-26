@@ -56,3 +56,5 @@
   .strip { animation-delay: calc(var(--i) * -0.3s), calc(var(--i) * -0.3s - 0.525s); }
 }
 :global(html[data-perf="low"]) :is(.cloth, .strip) { animation: none; }
+/* F west s-scroll: ghir l-mil (transform d JS) kay-b9a */
+:global(html[data-rolling]) :is(.cloth, .strip) { animation-play-state: paused !important; }

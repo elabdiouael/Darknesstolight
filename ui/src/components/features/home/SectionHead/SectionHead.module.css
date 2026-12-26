@@ -13,5 +13,8 @@
     linear-gradient(90deg, transparent, var(--gold-600)) 0 50% / calc(100% - 15px) 1px no-repeat;
 }
 .head h2::after { transform: scaleX(-1); }
+/* GoldThread: l-khtout kay-kherjo mn l-west mli n-najma fo9 l-3onwan t-tchi3el (::after m9loub -> nefs l-9ess) */
+.head[data-gate="sew"] h2::before, .head[data-gate="sew"] h2::after { clip-path: inset(0 0 0 100%); transition: clip-path 0.9s cubic-bezier(0.23, 1, 0.32, 1); }
+.head[data-gate="sew"][data-lit] h2::before, .head[data-gate="sew"][data-lit] h2::after { clip-path: inset(0); }
 .head p { max-width: 46ch; color: var(--text-muted); line-height: 1.6; }
 @media (max-width: 640px) { .head h2 { gap: 10px; font-size: 1.62rem; } .head p { font-size: 0.95rem; } }

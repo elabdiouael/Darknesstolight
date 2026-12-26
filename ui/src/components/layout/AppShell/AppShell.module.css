@@ -765,3 +765,5 @@ body:global(.ltd-focus) .toTop { display: none; }
 @media (pointer: coarse) {
   .bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+/* F west s-scroll (tilifoun): z-zwaq kay-tsenna (lib/motion/nap.ts) */
+:global(html[data-rolling]) :is(.barBorder i, .logoSvg, .logoHalo, .logoRing, .hud i, .meRing) { animation-play-state: paused !important; }

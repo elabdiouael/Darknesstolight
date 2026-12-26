@@ -46,3 +46,4 @@
 @keyframes orbTurn { to { transform: rotate(360deg); } }
 :global(html[data-perf="low"]) .orbStar { animation: none; }
 :global(body.ltd-focus) .dock { opacity: 0; pointer-events: none; }
+:global(html[data-rolling]) .orbStar { animation-play-state: paused !important; }
