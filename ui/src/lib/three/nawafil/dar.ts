@@ -142,7 +142,7 @@ export const makeDar: StageMake<DarData> = (env): StagePiece<DarData> => {
       T.time.value = t; clock += dt; let live = clock < 2.4; const calm = env.calm ? 0.35 : 1;
       const was = p; p = damp(p, data.count / 12, 1.6, dt); if (Math.abs(was - p) > 2e-4) live = true;
       const alt = -0.34 + 0.375 * p * p, hour = hourAt(alt), night = nightAt(alt), power = (0.46 + 0.54 * Math.min(1, Math.abs(alt - 0.03) * 4)) * hour.power; G.uSunCol.value.set(hour.sun[0], hour.sun[1], hour.sun[2]).multiplyScalar(power);
-      ([["uSky", hour.sky], ["uFloor", hour.floor], ["uTop", hour.top], ["uMid", hour.mid], ["uLow", hour.low], ["uEdge", hour.edge]] as const).forEach(([n, v]) => G[n].value.set(v[0], v[1], v[2])); G.uNight.value = night; G.uDawn.value = clamp(p * p * 1.1);
+      ([["uSky", hour.sky], ["uFloor", hour.floor], ["uTop", hour.top], ["uMid", hour.mid], ["uLow", hour.low], ["uEdge", hour.edge]] as const).forEach(([n, v]) => G[n].value.set(v[0], v[1], v[2])); const moon = 1 + 0.55 * (1 - p); G.uSunCol.value.multiplyScalar(moon); G.uSky.value.multiplyScalar(moon); G.uNight.value = night; G.uDawn.value = clamp(p * p * 1.1);
       sun.set(-0.62 + 0.28 * p, 0.74 - 0.22 * p, 0.66).normalize();
       for (let i = 0; i < 6; i++) {
         since[i] += dt; const s = data.bays[i], breathe = 0.5 + 0.5 * Math.sin(t * 2.1 + i), late = clock < 0.35 + i * 0.13;

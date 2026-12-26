@@ -48,7 +48,7 @@ export const makeNoujoum: Make<NoujoumData> = (env: Env): Piece<NoujoumData> => 
   return {
     scene, cam,
     set: (d) => { const turned = d.dir !== data.dir; data = d; if (turned) requestAnimationFrame(() => { measure(); env.wake(0.6); }); },
-    size: (a, b) => { w = a; h = b; cam.size(w, h, 620); measure(); },
+    size: (a, b) => { w = a; h = b; cam.size(w, h, Math.max(620, h * 1.9)); /* jedwal twil: nefs d-dow mn l-fo9 l l-te7t */ measure(); },
     frame: (dt, t, hand: Hand) => {
       T.time.value = t; clock += dt; let live = clock < 1.8; cam.eye(hand.on * clamp(hand.x, -w / 2, w / 2) * 0.5, hand.on * clamp(hand.y, -h / 2, h / 2) * 0.5 + 40);
       for (let i = 0; i < n; i++) {
