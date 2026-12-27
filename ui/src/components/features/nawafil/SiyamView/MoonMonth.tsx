@@ -1,8 +1,11 @@
 "use client";
 
 // Ch-cher l-hijri b l-9mer dyalo: kol nhar b chkel l-9mer l-7a9i9i dyal dak l-lila. Dayra dehbiya = siyam mosta7ab, khett 7mer = ma kay-t-samch.
+// L-9mor 3D: lib/three/nawafil/moons.ts (kat-9ra blasst kol [data-moon]). SVG = l-version bla 3D.
 import React, { useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
+import { View3D } from "@/components/three/View3D/View3D";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { dayKey } from "@/lib/adhkarStore";
@@ -35,7 +38,8 @@ const nameOf = (d: Date, locale: string, opt: Intl.DateTimeFormatOptions) => {
   return ["day", "month", "year"].map((k) => p.find((x) => x.type === k)?.value).filter(Boolean).join(" ");
 };
 
-export const Moon = ({ date, className }: { date: Date; className?: string }) => <svg className={className} viewBox="-17 -17 34 34" aria-hidden><circle r="14" /><path d={moonPath(moonPhase(date), 14)} /></svg>;
+const loadMoons = () => import("@/lib/three/nawafil/moons").then((m) => m.makeMoons);
+const Moon = ({ date, className }: { date: Date; className: string }) => <span className={className} data-moon><svg viewBox="-17 -17 34 34" aria-hidden><circle r="14" /><path d={moonPath(moonPhase(date), 14)} /></svg></span>;
 
 interface Props { now: number; locale: string; has: (key: string) => boolean; onToggle: (key: string) => void }
 
@@ -69,8 +73,9 @@ export const MoonMonth = ({ now, locale, has, onToggle }: Props) => {
   const fasted = has(cur.key), future = cur.key > todayKey, slide = way * (dir === "rtl" ? -1 : 1);
   return (
     <section className={styles.month}>
-      <h2>{pick(S.title, lang)}</h2>
-      <div className={styles.sky} data-reveal>
+      <SectionHead title={pick(S.title, lang)} />
+      <div className={styles.sky} data-card data-bare data-reveal>
+        <View3D load={loadMoons} className={styles.view} data={{ phases: days.map((d) => +moonPhase(d.date).toFixed(4)), marks: days.map(({ i }) => (i.no ? 2 : i.duty ? 3 : i.why.length ? 1 : 0)), sel: days.indexOf(cur), month: `${move}/${off}`, way: slide, dir }} />
         <div className={styles.head}>
           <button type="button" className="icon-btn" onClick={() => flip(-1)} disabled={move <= -12} aria-label={pick(S.prev, lang)}><Prev size={20} /></button>
           <p aria-live="polite"><strong>{nameOf(shift(days[Math.min(14, days.length - 1)].date, off), locale, { month: "long", year: "numeric" })}</strong><span>{days[0].date.toLocaleDateString(locale, { day: "numeric", month: "short" })} – {days[days.length - 1].date.toLocaleDateString(locale, { day: "numeric", month: "short" })}</span></p>

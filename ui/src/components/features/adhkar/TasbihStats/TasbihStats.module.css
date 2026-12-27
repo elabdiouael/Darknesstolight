@@ -99,4 +99,3 @@
   .list li { padding: 10px 12px; border-radius: 16px; }
   .ar { font-size: 1.02rem; }
 }
-@media (prefers-reduced-motion: reduce) { .col i, .track i { transition: none; } }

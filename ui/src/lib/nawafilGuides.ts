@@ -57,7 +57,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "wudu", hue: 200,
+    id: "wudu", hue: 42,
     name: { fr: "Aux ablutions", en: "At ablution", ar: "عند الوضوء" },
     sub: { fr: "L'ordre, puis les deux paroles à dire", en: "The order, then the two things to say", ar: "الترتيب ثم ما يقال" },
     steps: [
@@ -70,7 +70,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "adhan", hue: 42,
+    id: "adhan", hue: 148,
     name: { fr: "À l'adhan", en: "At the adhan", ar: "عند الأذان" },
     sub: { fr: "Répondre, puis demander", en: "Answer, then ask", ar: "الإجابة ثم الدعاء" },
     steps: [
@@ -81,7 +81,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "masjid", hue: 28,
+    id: "masjid", hue: 34,
     name: { fr: "À la mosquée", en: "At the mosque", ar: "في المسجد" },
     sub: { fr: "En entrant et en sortant", en: "Going in and coming out", ar: "عند الدخول والخروج" },
     steps: [
@@ -92,7 +92,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "witr", hue: 250,
+    id: "witr", hue: 168,
     name: { fr: "La nuit et le witr", en: "The night and witr", ar: "الليل والوتر" },
     sub: { fr: "Du réveil au dernier mot", en: "From waking to the last word", ar: "من الاستيقاظ إلى آخر كلمة" },
     steps: [
@@ -105,7 +105,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "siyam", hue: 12,
+    id: "siyam", hue: 48,
     name: { fr: "Le jour où vous jeûnez", en: "On the day you fast", ar: "يوم صيامك" },
     sub: { fr: "Du suhur à l'iftar", en: "From suhur to iftar", ar: "من السحور إلى الإفطار" },
     steps: [
@@ -119,7 +119,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "dhikr", hue: 280,
+    id: "dhikr", hue: 158,
     name: { fr: "En marchant, en attendant", en: "Walking, waiting", ar: "وأنت تمشي أو تنتظر" },
     sub: { fr: "Cinq phrases légères sur la langue", en: "Five phrases light on the tongue", ar: "خمس كلمات خفيفة على اللسان" },
     link: { href: "/adhkar#misbaha", label: { fr: "Compter avec la misbaha", en: "Count with the misbaha", ar: "عدّ بالمسبحة" } },
@@ -132,7 +132,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "istikhara", hue: 176,
+    id: "istikhara", hue: 42,
     name: { fr: "Pour une décision", en: "For a decision", ar: "عند اتخاذ قرار" },
     sub: { fr: "L'istikhara, étape par étape", en: "Istikhara, step by step", ar: "الاستخارة خطوةً خطوة" },
     steps: [
@@ -143,7 +143,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "sahw", hue: 340,
+    id: "sahw", hue: 148,
     name: { fr: "Un doute, un oubli", en: "A doubt, a slip", ar: "الشك والسهو" },
     sub: { fr: "Réparer sa prière sans la recommencer", en: "Repair the prayer without starting over", ar: "تجبر صلاتك دون إعادتها" },
     steps: [
@@ -153,7 +153,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: "sajda", hue: 95,
+    id: "sajda", hue: 34,
     name: { fr: "En lisant le Coran", en: "Reading the Quran", ar: "عند تلاوة القرآن" },
     sub: { fr: "Avant, pendant, et au verset de prosternation", en: "Before, during, and at a verse of prostration", ar: "قبل التلاوة وأثناءها وعند السجدة" },
     link: { href: "/quran", label: { fr: "Ouvrir le Coran", en: "Open the Quran", ar: "افتح المصحف" } },
@@ -175,18 +175,18 @@ export type TipTag = keyof typeof TIP_TAG;
 export interface Tip { id: string; hue: number; tag: TipTag; t: L3; body: L3; ar: string; src: string }
 
 export const TIPS: Tip[] = [
-  { id: "small", hue: 42, tag: "nafila", t: { fr: "Peu, mais chaque jour", en: "Little, but every day", ar: "قليل دائم" }, body: { fr: "Deux rak'at gardées toute l'année pèsent plus que douze tenues une semaine. Fixez le minimum que vous ferez même fatigué.", en: "Two rak'at kept all year weigh more than twelve kept for a week. Set the minimum you will do even when tired.", ar: "ركعتان تداوم عليهما خير من اثنتي عشرة تتركها بعد أسبوع. حدّد أقل ما تفعله ولو كنت متعبًا." }, ar: "أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ", src: "bukhari 6464, muslim 783" },
-  { id: "fill", hue: 158, tag: "nafila", t: { fr: "Les nawafil comblent les manques", en: "Nawafil fill the gaps", ar: "النوافل تجبر النقص" }, body: { fr: "Si la prière obligatoire a été distraite, Allah demandera : « Voyez si Mon serviteur a des prières volontaires », et elles la complètent.", en: "If the obligatory prayer was lacking, Allah will say: “See whether My servant has voluntary prayers”, and they complete it.", ar: "إن انتقص من الفريضة شيء قال الرب: «انظروا هل لعبدي من تطوع؟» فيُكمَّل بها." }, ar: "انْظُرُوا هَلْ لِعَبْدِي مِنْ تَطَوُّعٍ", src: "tirmidhi 413, abudawud 864" },
-  { id: "home", hue: 28, tag: "nafila", t: { fr: "Priez-les à la maison", en: "Pray them at home", ar: "صلّها في بيتك" }, body: { fr: "Un coin propre, un tapis qui reste déplié : la maison devient un lieu de prière et personne ne vous voit.", en: "A clean corner, a rug left unrolled: the home becomes a place of prayer and no one is watching.", ar: "ركن نظيف وسجادة مفروشة، فيصير البيت موضع صلاة ولا يراك أحد." }, ar: "فَإِنَّ أَفْضَلَ الصَّلَاةِ صَلَاةُ الْمَرْءِ فِي بَيْتِهِ إِلَّا الْمَكْتُوبَةَ", src: "bukhari 731, muslim 781" },
-  { id: "munajat", hue: 176, tag: "salat", t: { fr: "Une phrase comprise par semaine", en: "One phrase understood each week", ar: "افهم كل أسبوع كلمة" }, body: { fr: "Choisissez une seule phrase de la prière, apprenez son sens et dites-la lentement toute la semaine. Vous parlez à votre Seigneur.", en: "Choose one phrase of the prayer, learn its meaning and say it slowly all week. You are speaking to your Lord.", ar: "اختر كلمة واحدة من صلاتك، وتعلّم معناها، وقلها بتأنٍّ أسبوعًا كاملًا. فأنت تناجي ربك." }, ar: "إِنَّ أَحَدَكُمْ إِذَا قَامَ فِي صَلَاتِهِ فَإِنَّهُ يُنَاجِي رَبَّهُ", src: "bukhari 405" },
-  { id: "sujud", hue: 200, tag: "salat", t: { fr: "Gardez votre demande pour la prosternation", en: "Keep your request for prostration", ar: "اجعل حاجتك في السجود" }, body: { fr: "Avant de prier, choisissez une chose précise à demander. Dites-la dans chaque prosternation.", en: "Before praying, choose one precise thing to ask for. Say it in every prostration.", ar: "قبل أن تصلي حدّد حاجة واحدة، واسألها في كل سجدة." }, ar: "أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ", src: "muslim 482" },
-  { id: "light", hue: 250, tag: "layl", t: { fr: "Commencez la nuit par du léger", en: "Start the night light", ar: "افتتح الليل بخفيفتين" }, body: { fr: "Deux rak'at courtes réveillent le corps. Le reste vient tout seul ; et s'il ne vient pas, vous avez déjà prié la nuit.", en: "Two short rak'at wake the body. The rest follows; and if it does not, you have already prayed the night.", ar: "ركعتان خفيفتان توقظان الجسد، وما بعدهما يأتي وحده، فإن لم يأتِ فقد قمت الليل." }, ar: "إِذَا قَامَ أَحَدُكُمْ مِنَ اللَّيْلِ فَلْيَفْتَتِحْ صَلَاتَهُ بِرَكْعَتَيْنِ خَفِيفَتَيْنِ", src: "muslim 768" },
-  { id: "makeup", hue: 230, tag: "layl", t: { fr: "Une nuit manquée se rattrape", en: "A missed night can be made up", ar: "ما فاتك من الليل تقضيه" }, body: { fr: "Lisez entre le Fajr et le Dhuhr ce que vous aviez prévu pour la nuit : il est écrit comme lu la nuit.", en: "Read between Fajr and Dhuhr what you had planned for the night: it is written as if read at night.", ar: "اقرأ ما بين الفجر والظهر ما نويته لليل، يُكتب لك كأنما قرأته من الليل." }, ar: "مَنْ نَامَ عَنْ حِزْبِهِ… فَقَرَأَهُ فِيمَا بَيْنَ صَلَاةِ الْفَجْرِ وَصَلَاةِ الظُّهْرِ كُتِبَ لَهُ كَأَنَّمَا قَرَأَهُ مِنَ اللَّيْلِ", src: "muslim 747" },
-  { id: "zur", hue: 12, tag: "siyam", t: { fr: "Faites jeûner la langue aussi", en: "Let the tongue fast too", ar: "ليصم لسانك أيضًا" }, body: { fr: "Avant de sortir, décidez d'une chose que vous ne direz pas aujourd'hui : une moquerie, une plainte, un mensonge.", en: "Before going out, decide on one thing you will not say today: a mockery, a complaint, a lie.", ar: "قبل أن تخرج اعزم على شيء لن تقوله اليوم: سخرية أو شكوى أو كذبة." }, ar: "مَنْ لَمْ يَدَعْ قَوْلَ الزُّورِ وَالْعَمَلَ بِهِ فَلَيْسَ لِلَّهِ حَاجَةٌ فِي أَنْ يَدَعَ طَعَامَهُ وَشَرَابَهُ", src: "bukhari 1903" },
-  { id: "feed", hue: 20, tag: "siyam", t: { fr: "Offrez une datte", en: "Offer a date", ar: "فطّر صائمًا ولو بتمرة" }, body: { fr: "Vous ne pouvez pas jeûner ? Donnez de quoi rompre le jeûne : vous avez la même récompense, sans rien enlever à la sienne.", en: "Cannot fast? Give someone what breaks their fast: you have the same reward, without lessening theirs.", ar: "إن لم تستطع الصيام ففطّر صائمًا يكن لك مثل أجره دون أن ينقص من أجره شيء." }, ar: "مَنْ فَطَّرَ صَائِمًا كَانَ لَهُ مِثْلُ أَجْرِهِ", src: "tirmidhi 807" },
-  { id: "tongue", hue: 280, tag: "dhikr", t: { fr: "Accrochez le dhikr à un geste", en: "Hang dhikr on a gesture", ar: "اربط الذكر بعادة" }, body: { fr: "Une porte, un escalier, un feu rouge : choisissez un geste de la journée et une phrase qui va avec.", en: "A door, a staircase, a red light: choose one gesture of the day and a phrase to go with it.", ar: "باب تفتحه أو درج تصعده أو إشارة حمراء: اختر عادة واربط بها كلمة." }, ar: "لَا يَزَالُ لِسَانُكَ رَطْبًا مِنْ ذِكْرِ اللَّهِ", src: "tirmidhi 3375" },
-  { id: "haste", hue: 95, tag: "dua", t: { fr: "Ne vous lassez pas de demander", en: "Do not tire of asking", ar: "لا تستعجل الإجابة" }, body: { fr: "Écrivez votre demande avec sa date. Relisez-la dans un an avant de dire qu'elle n'a pas été exaucée.", en: "Write your request with its date. Read it again in a year before saying it was not answered.", ar: "اكتب دعاءك وتاريخه، ثم اقرأه بعد سنة قبل أن تقول لم يُستجب لي." }, ar: "يُسْتَجَابُ لِأَحَدِكُمْ مَا لَمْ يَعْجَلْ، يَقُولُ: دَعَوْتُ فَلَمْ يُسْتَجَبْ لِي", src: "bukhari 6340, muslim 2735" },
-  { id: "letter", hue: 60, tag: "quran", t: { fr: "Une page, à heure fixe", en: "One page, at a set time", ar: "صفحة في وقت ثابت" }, body: { fr: "Chaque lettre compte une bonne œuvre, multipliée par dix. Une page après le Fajr suffit pour commencer.", en: "Each letter counts as a good deed, multiplied by ten. A page after Fajr is enough to begin.", ar: "بكل حرف حسنة والحسنة بعشر أمثالها، وصفحة بعد الفجر تكفي للبداية." }, ar: "مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا", src: "tirmidhi 2910" },
-  { id: "smile", hue: 345, tag: "sadaqa", t: { fr: "Rien à donner ? Souriez", en: "Nothing to give? Smile", ar: "لا تملك شيئًا؟ تبسّم" }, body: { fr: "Un sourire, un caillou retiré du chemin, un bon mot : l'aumône n'attend pas l'argent.", en: "A smile, a stone moved off the path, a kind word: charity does not wait for money.", ar: "ابتسامة أو حجر تزيحه عن الطريق أو كلمة طيبة، فالصدقة لا تنتظر المال." }, ar: "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ", src: "tirmidhi 1956" },
-  { id: "balance", hue: 130, tag: "nafila", t: { fr: "Gardez votre équilibre", en: "Keep your balance", ar: "أعطِ كل ذي حق حقه" }, body: { fr: "Une nafila ne doit coûter ni votre santé, ni votre famille, ni votre travail. Salman l'a dit, et le Prophète ﷺ l'a approuvé.", en: "A nafila must not cost your health, your family or your work. Salman said so, and the Prophet ﷺ approved.", ar: "لا تكن النافلة على حساب صحتك أو أهلك أو عملك. قالها سلمان فقال النبي ﷺ: «صدق سلمان»." }, ar: "إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلِأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ", src: "bukhari 1968" },
+  { id: "small", hue: 158, tag: "nafila", t: { fr: "Peu, mais chaque jour", en: "Little, but every day", ar: "قليل دائم" }, body: { fr: "Deux rak'at gardées toute l'année pèsent plus que douze tenues une semaine. Fixez le minimum que vous ferez même fatigué.", en: "Two rak'at kept all year weigh more than twelve kept for a week. Set the minimum you will do even when tired.", ar: "ركعتان تداوم عليهما خير من اثنتي عشرة تتركها بعد أسبوع. حدّد أقل ما تفعله ولو كنت متعبًا." }, ar: "أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ", src: "bukhari 6464, muslim 783" },
+  { id: "fill", hue: 42, tag: "nafila", t: { fr: "Les nawafil comblent les manques", en: "Nawafil fill the gaps", ar: "النوافل تجبر النقص" }, body: { fr: "Si la prière obligatoire a été distraite, Allah demandera : « Voyez si Mon serviteur a des prières volontaires », et elles la complètent.", en: "If the obligatory prayer was lacking, Allah will say: “See whether My servant has voluntary prayers”, and they complete it.", ar: "إن انتقص من الفريضة شيء قال الرب: «انظروا هل لعبدي من تطوع؟» فيُكمَّل بها." }, ar: "انْظُرُوا هَلْ لِعَبْدِي مِنْ تَطَوُّعٍ", src: "tirmidhi 413, abudawud 864" },
+  { id: "home", hue: 148, tag: "nafila", t: { fr: "Priez-les à la maison", en: "Pray them at home", ar: "صلّها في بيتك" }, body: { fr: "Un coin propre, un tapis qui reste déplié : la maison devient un lieu de prière et personne ne vous voit.", en: "A clean corner, a rug left unrolled: the home becomes a place of prayer and no one is watching.", ar: "ركن نظيف وسجادة مفروشة، فيصير البيت موضع صلاة ولا يراك أحد." }, ar: "فَإِنَّ أَفْضَلَ الصَّلَاةِ صَلَاةُ الْمَرْءِ فِي بَيْتِهِ إِلَّا الْمَكْتُوبَةَ", src: "bukhari 731, muslim 781" },
+  { id: "munajat", hue: 34, tag: "salat", t: { fr: "Une phrase comprise par semaine", en: "One phrase understood each week", ar: "افهم كل أسبوع كلمة" }, body: { fr: "Choisissez une seule phrase de la prière, apprenez son sens et dites-la lentement toute la semaine. Vous parlez à votre Seigneur.", en: "Choose one phrase of the prayer, learn its meaning and say it slowly all week. You are speaking to your Lord.", ar: "اختر كلمة واحدة من صلاتك، وتعلّم معناها، وقلها بتأنٍّ أسبوعًا كاملًا. فأنت تناجي ربك." }, ar: "إِنَّ أَحَدَكُمْ إِذَا قَامَ فِي صَلَاتِهِ فَإِنَّهُ يُنَاجِي رَبَّهُ", src: "bukhari 405" },
+  { id: "sujud", hue: 168, tag: "salat", t: { fr: "Gardez votre demande pour la prosternation", en: "Keep your request for prostration", ar: "اجعل حاجتك في السجود" }, body: { fr: "Avant de prier, choisissez une chose précise à demander. Dites-la dans chaque prosternation.", en: "Before praying, choose one precise thing to ask for. Say it in every prostration.", ar: "قبل أن تصلي حدّد حاجة واحدة، واسألها في كل سجدة." }, ar: "أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ", src: "muslim 482" },
+  { id: "light", hue: 48, tag: "layl", t: { fr: "Commencez la nuit par du léger", en: "Start the night light", ar: "افتتح الليل بخفيفتين" }, body: { fr: "Deux rak'at courtes réveillent le corps. Le reste vient tout seul ; et s'il ne vient pas, vous avez déjà prié la nuit.", en: "Two short rak'at wake the body. The rest follows; and if it does not, you have already prayed the night.", ar: "ركعتان خفيفتان توقظان الجسد، وما بعدهما يأتي وحده، فإن لم يأتِ فقد قمت الليل." }, ar: "إِذَا قَامَ أَحَدُكُمْ مِنَ اللَّيْلِ فَلْيَفْتَتِحْ صَلَاتَهُ بِرَكْعَتَيْنِ خَفِيفَتَيْنِ", src: "muslim 768" },
+  { id: "makeup", hue: 158, tag: "layl", t: { fr: "Une nuit manquée se rattrape", en: "A missed night can be made up", ar: "ما فاتك من الليل تقضيه" }, body: { fr: "Lisez entre le Fajr et le Dhuhr ce que vous aviez prévu pour la nuit : il est écrit comme lu la nuit.", en: "Read between Fajr and Dhuhr what you had planned for the night: it is written as if read at night.", ar: "اقرأ ما بين الفجر والظهر ما نويته لليل، يُكتب لك كأنما قرأته من الليل." }, ar: "مَنْ نَامَ عَنْ حِزْبِهِ… فَقَرَأَهُ فِيمَا بَيْنَ صَلَاةِ الْفَجْرِ وَصَلَاةِ الظُّهْرِ كُتِبَ لَهُ كَأَنَّمَا قَرَأَهُ مِنَ اللَّيْلِ", src: "muslim 747" },
+  { id: "zur", hue: 42, tag: "siyam", t: { fr: "Faites jeûner la langue aussi", en: "Let the tongue fast too", ar: "ليصم لسانك أيضًا" }, body: { fr: "Avant de sortir, décidez d'une chose que vous ne direz pas aujourd'hui : une moquerie, une plainte, un mensonge.", en: "Before going out, decide on one thing you will not say today: a mockery, a complaint, a lie.", ar: "قبل أن تخرج اعزم على شيء لن تقوله اليوم: سخرية أو شكوى أو كذبة." }, ar: "مَنْ لَمْ يَدَعْ قَوْلَ الزُّورِ وَالْعَمَلَ بِهِ فَلَيْسَ لِلَّهِ حَاجَةٌ فِي أَنْ يَدَعَ طَعَامَهُ وَشَرَابَهُ", src: "bukhari 1903" },
+  { id: "feed", hue: 148, tag: "siyam", t: { fr: "Offrez une datte", en: "Offer a date", ar: "فطّر صائمًا ولو بتمرة" }, body: { fr: "Vous ne pouvez pas jeûner ? Donnez de quoi rompre le jeûne : vous avez la même récompense, sans rien enlever à la sienne.", en: "Cannot fast? Give someone what breaks their fast: you have the same reward, without lessening theirs.", ar: "إن لم تستطع الصيام ففطّر صائمًا يكن لك مثل أجره دون أن ينقص من أجره شيء." }, ar: "مَنْ فَطَّرَ صَائِمًا كَانَ لَهُ مِثْلُ أَجْرِهِ", src: "tirmidhi 807" },
+  { id: "tongue", hue: 34, tag: "dhikr", t: { fr: "Accrochez le dhikr à un geste", en: "Hang dhikr on a gesture", ar: "اربط الذكر بعادة" }, body: { fr: "Une porte, un escalier, un feu rouge : choisissez un geste de la journée et une phrase qui va avec.", en: "A door, a staircase, a red light: choose one gesture of the day and a phrase to go with it.", ar: "باب تفتحه أو درج تصعده أو إشارة حمراء: اختر عادة واربط بها كلمة." }, ar: "لَا يَزَالُ لِسَانُكَ رَطْبًا مِنْ ذِكْرِ اللَّهِ", src: "tirmidhi 3375" },
+  { id: "haste", hue: 168, tag: "dua", t: { fr: "Ne vous lassez pas de demander", en: "Do not tire of asking", ar: "لا تستعجل الإجابة" }, body: { fr: "Écrivez votre demande avec sa date. Relisez-la dans un an avant de dire qu'elle n'a pas été exaucée.", en: "Write your request with its date. Read it again in a year before saying it was not answered.", ar: "اكتب دعاءك وتاريخه، ثم اقرأه بعد سنة قبل أن تقول لم يُستجب لي." }, ar: "يُسْتَجَابُ لِأَحَدِكُمْ مَا لَمْ يَعْجَلْ، يَقُولُ: دَعَوْتُ فَلَمْ يُسْتَجَبْ لِي", src: "bukhari 6340, muslim 2735" },
+  { id: "letter", hue: 48, tag: "quran", t: { fr: "Une page, à heure fixe", en: "One page, at a set time", ar: "صفحة في وقت ثابت" }, body: { fr: "Chaque lettre compte une bonne œuvre, multipliée par dix. Une page après le Fajr suffit pour commencer.", en: "Each letter counts as a good deed, multiplied by ten. A page after Fajr is enough to begin.", ar: "بكل حرف حسنة والحسنة بعشر أمثالها، وصفحة بعد الفجر تكفي للبداية." }, ar: "مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا", src: "tirmidhi 2910" },
+  { id: "smile", hue: 158, tag: "sadaqa", t: { fr: "Rien à donner ? Souriez", en: "Nothing to give? Smile", ar: "لا تملك شيئًا؟ تبسّم" }, body: { fr: "Un sourire, un caillou retiré du chemin, un bon mot : l'aumône n'attend pas l'argent.", en: "A smile, a stone moved off the path, a kind word: charity does not wait for money.", ar: "ابتسامة أو حجر تزيحه عن الطريق أو كلمة طيبة، فالصدقة لا تنتظر المال." }, ar: "تَبَسُّمُكَ فِي وَجْهِ أَخِيكَ لَكَ صَدَقَةٌ", src: "tirmidhi 1956" },
+  { id: "balance", hue: 42, tag: "nafila", t: { fr: "Gardez votre équilibre", en: "Keep your balance", ar: "أعطِ كل ذي حق حقه" }, body: { fr: "Une nafila ne doit coûter ni votre santé, ni votre famille, ni votre travail. Salman l'a dit, et le Prophète ﷺ l'a approuvé.", en: "A nafila must not cost your health, your family or your work. Salman said so, and the Prophet ﷺ approved.", ar: "لا تكن النافلة على حساب صحتك أو أهلك أو عملك. قالها سلمان فقال النبي ﷺ: «صدق سلمان»." }, ar: "إِنَّ لِرَبِّكَ عَلَيْكَ حَقًّا، وَلِنَفْسِكَ عَلَيْكَ حَقًّا، وَلِأَهْلِكَ عَلَيْكَ حَقًّا، فَأَعْطِ كُلَّ ذِي حَقٍّ حَقَّهُ", src: "bukhari 1968" },
 ];

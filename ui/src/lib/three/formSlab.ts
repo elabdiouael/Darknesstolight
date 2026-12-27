@@ -3,7 +3,7 @@
 //  - L-9et3a 3emmerha ma wa9fa: kat-dour chwiya (l-jenb l-ghlid kay-ban w kay-dwi mn l-fanous), kat-tbe3 s-souris, w mli l-user kay-kteb
 //    kat-dour lih nichan (0 mil) -> l-ktaba nadya.
 //  - Les inputs dyal l-HTML homa homa (ktaba, coller, autofill, 1Password, clavier, lecteur d'écran): kan-3tiw l l-DOM nefs l-matrice dyal
-//    l-9et3a (projection 3la l-moustawa z = 0), b `preserve-3d` -> l-3onwan w smiyt l-bouton 7ta homa 3ndhom z dyalhom.
+//    l-9et3a (projection 3la l-moustawa z = 0), w l-3onwan w smiyt l-bouton kay-zel9o 7sab l-3louw dyalhom (`slip`).
 //  - Kol 7erf = najma d n-n7as 3la l-7afa kat-che3el, w d-dhab m-dewweb kay-jri f 9a3 l-7efra. Khana s7i7a = l-7afa kamla kat-che3el.
 //  - Login <-> compte: dawra kamla (kay-ban dherha), l-khanat kay-t-beddlou f nos d-dawra. Ghalat: kat-t-hezz. Dkhoul: kat-t7ell b7al bab.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Euler, ExtrudeGeometry, Group, IUniform, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Shape, ShaderMaterial, Vector2, Vector4 } from "three";
@@ -212,6 +212,11 @@ const column = (x: number, y0: number, y1: number, z: number, r: number, turn: n
   return mergeGeometries([g, cap(y1, 1), cap(y0, -1)])!;
 };
 
+/** L-3in f l-moustawa dyal l-lou7a -> l-mayl dyal n-nadra */
+const slip = (m: ArrayLike<number>, x: number, y: number, z: number, hinge: number): [number, number] => {
+  const d = m[8] * x + m[9] * y + m[10] * z || 1;
+  return [-(m[0] * x + m[1] * y + m[2] * z + hinge) / d, (m[4] * x + m[5] * y + m[6] * z) / d];
+};
 export interface Slab {
   group: Group;
   /** L-9yas dyal l-DOM -> geometrie jdida */
@@ -224,12 +229,12 @@ export interface Slab {
   open: () => void;
   nudge: (v: number) => void;
   /** Kay-rejje3 l-matrice CSS dyal l-panneau (`origin|matrix3d`), wach wejho kay-ban, w 3louw wejh l-bouton */
-  update: (dt: number, eye: { x: number; y: number; d: number }, center: { x: number; y: number }, look: Look) => { css: string; facing: boolean; bar: number };
+  update: (dt: number, eye: { x: number; y: number; d: number }, center: { x: number; y: number }, look: Look) => { css: string; facing: boolean; bar: number; /** Chi 7aja 3alya b 1 px kat-ban zal9a b had l-9ed (px CSS, x l l-imin, y l t7t) */ slip: [number, number] };
   readonly busy: boolean;
   dispose: () => void;
 }
 
-export const createSlab = (U: Uniforms, pierced: string, { reduced, rtl }: { reduced: boolean; rtl: boolean }): Slab => {
+export const createSlab = (U: Uniforms, pierced: string, { reduced, calm, rtl }: { reduced: boolean; calm: boolean; rtl: boolean }): Slab => {
   const head = LAMP(pierced), mats: ShaderMaterial[] = [];
   const mat = (frag: string, own: Uniforms = {}, vertexShader = VERT, extra: object = {}) => {
     const m = new ShaderMaterial({ vertexShader, fragmentShader: head + frag, uniforms: { ...U, ...own }, ...extra }); mats.push(m); return m;
@@ -326,7 +331,7 @@ export const createSlab = (U: Uniforms, pierced: string, { reduced, rtl }: { red
     nudge: (v) => { if (flipT < 0) turn.v += v; },
     get busy() { return flipT >= 0; },
     update: (dt, eye, c, look) => {
-      if (!L) return { css: "", facing: true, bar: 0 };
+      if (!L) return { css: "", facing: true, bar: 0, slip: [0, 0] };
       const d = Math.min(dt, 0.05);
       // --- l-khanat ---
       err = damp(err, 0, 1.5, dt);
@@ -351,21 +356,22 @@ export const createSlab = (U: Uniforms, pierced: string, { reduced, rtl }: { red
       else { spring(yaw, y1, look.typing ? 60 : 26, look.typing ? 13 : 8.6, d); spring(lean, p1, look.typing ? 60 : 26, look.typing ? 13 : 8.6, d); }
 
       // --- dawra kamla (login <-> compte): t-tebdil f n-nos, mli dherha houwa li kay-ban ---
-      let th = yaw.x, hinge = 0;
+      let th = yaw.x, hinge = 0, veil = false;
       if (flipT >= 0) {
         const was = flipT; flipT += dt / 1.15;
         if (was < 0.5 && flipT >= 0.5) { flipT = 0.5; swap?.(); swap = null; }
-        const k = clamp(flipT); th += dir.value * Math.PI * 2 * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+        // "calm": bla dawra 360 — l-lou7a kat-mil chwiya, l-ktaba kat-tbeddel w hiya mkhebbya, w kat-rje3
+        const k = clamp(flipT); if (calm) { th += dir.value * 0.42 * Math.sin(Math.PI * k); veil = k > 0.36 && k < 0.62; } else th += dir.value * Math.PI * 2 * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
         if (flipT >= 1) { flipT = -1; th = yaw.x; }
       }
       spring(turn, 0, 150, 11, d); turn.x = clamp(turn.x, -0.2, 0.2); th += turn.x;
-      if (opening >= 0) { opening = Math.min(1, opening + dt / 0.7); th += dir.value * 1.3 * ease(opening) * opening; hinge = dir.value * L.w / 2; uOpen.value = ease(opening) * 0.8; glowMesh.visible = true; }
+      if (opening >= 0) { opening = Math.min(1, opening + dt / 0.7); th += dir.value * (calm ? 0.4 : 1.3) * ease(opening) * opening; hinge = dir.value * L.w / 2; uOpen.value = ease(opening) * 0.8; glowMesh.visible = true; }
       pivot.position.x = hinge; body.position.x = -hinge; pivot.rotation.set(lean.x, th, 0);
 
       // Nefs l-7araka f CSS (y l t7t): projection 3la l-moustawa z = 0 mn 3in l-camera, transform-origin = l-mefsla
       const m = rot.makeRotationFromEuler(eul.set(lean.x, th, 0)).elements, X = (eye.x - c.x - hinge) / eye.d, Y = -(eye.y - c.y) / eye.d, q = (n: number) => +n.toFixed(6);
       const col = (j: number, s: number) => { const x = m[j * 4] * s, y = -m[j * 4 + 1] * s, z = m[j * 4 + 2] * s; return `${q(x - X * z)},${q(y - Y * z)},${q(z)},${q(-z / eye.d)}`; };
-      return { css: `${hinge + L.w / 2}px 50%|matrix3d(${col(0, 1)},${col(1, -1)},${col(2, 1)},0,0,0,1)`, facing: m[8] * X + m[9] * -Y + m[10] > 0.02, bar: lift.x + BAR_Z + BAR + 6 };
+      return { css: `${hinge + L.w / 2}px 50%|matrix3d(${col(0, 1)},${col(1, -1)},${col(2, 1)},0,0,0,1)`, facing: !veil && m[8] * X + m[9] * -Y + m[10] > 0.02, bar: lift.x + BAR_Z + BAR + 6, slip: slip(m, eye.x - c.x - hinge, eye.y - c.y, eye.d, hinge) };
     },
     dispose: () => { geos.forEach((x) => x.dispose()); mats.forEach((x) => x.dispose()); gemGeo.dispose(); gems.dispose(); glowMesh.geometry.dispose(); dark.geometry.dispose(); },
   };

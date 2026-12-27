@@ -44,5 +44,4 @@
   .cap { flex-wrap: wrap; gap: 10px 16px; padding-top: 16px; }
   .cap > a { width: 100%; justify-content: center; }
 }
-@media (prefers-reduced-motion: reduce) { .vol { animation: none; } }
 :global(html[data-perf="low"]) .vol { animation: none; }

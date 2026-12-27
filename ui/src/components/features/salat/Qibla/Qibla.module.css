@@ -1,0 +1,20 @@
+/* Khlwa b 9ews: l-boussole ma7touta fiha */
+.qibla { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: clamp(44px, 4.6vw, 62px) 24px 26px; text-align: center; border: 1px solid rgba(227, 194, 122, 0.5); border-radius: 240px 240px 14px 14px; background: var(--lacquer); box-shadow: var(--bezel); transition: border-color 0.5s, box-shadow 0.5s; }
+.qibla[data-aligned] { border-color: var(--emerald-300); box-shadow: var(--bezel), 0 0 70px -14px rgba(95, 211, 160, 0.8); }
+.qibla h2 { font-family: var(--font-display); font-size: clamp(1.7rem, 2.4vw, 2.1rem); font-weight: 400; line-height: 1.3; color: var(--gold-100); }
+.qibla small { font-size: 0.96rem; color: var(--text-muted); }
+.dial { position: relative; width: 100%; max-width: 440px; height: clamp(290px, 27vw, 350px); }
+.dial > .view { position: absolute; inset: 0; }
+.mark { position: absolute; top: 2px; left: 50%; margin-left: -9px; border: 9px solid transparent; border-top: 13px solid var(--gold-100); z-index: 1; transition: border-color 0.3s; }
+.qibla[data-aligned] .mark { border-top-color: var(--emerald-300); }
+.face { width: min(76%, 260px); overflow: visible; }
+.ring { fill: #06281b; stroke: #e3c27a; stroke-width: 5; }
+.face line { stroke: #e3c27a; stroke-width: 1.5; }
+.face text { font: 700 15px var(--font-display); text-anchor: middle; fill: #f8ecc9; }
+.hand { fill: #e3c27a; }
+.kaaba { fill: #0b0b0b; stroke: #e3c27a; }
+.qibla strong { font-family: var(--font-display); font-size: 1.6rem; font-weight: 400; line-height: 1.35; color: var(--gold-100); }
+.qibla[data-aligned] strong { color: var(--emerald-300); }
+.qibla p { max-width: 42ch; margin-top: 6px; font-size: 0.95rem; line-height: 1.6; color: var(--text-muted); }
+.qibla > button { margin-top: 16px; }
+@media (max-width: 640px) { .qibla { padding: 40px 14px 24px; border-radius: 180px 180px 14px 14px; } .dial { height: 300px; } }

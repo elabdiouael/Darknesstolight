@@ -39,4 +39,3 @@
 .count { font-size: 0.85rem; font-weight: 700; color: var(--ivory); margin-top: -4px; }
 .note { font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); }
 .warn { color: #ffb4a8; }
-@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }

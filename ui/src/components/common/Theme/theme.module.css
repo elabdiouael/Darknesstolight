@@ -1,0 +1,25 @@
+/* Nefs l-alwan dyal l'accueil (khder l-mushaf, dhab, kaghet) l s-safa7at li jaw mn b3d: Salat, Nawafil.
+   L-tokens dyal l-app kay-t3awdou ghir hna -> l-boutons w l-composants l-mechtarkin kay-tbe3ou bo7dhom. */
+.theme {
+  --night: #04190f; --deep: #06261a; --green: #0b3f2d; --mushaf: #12593f; --lit: #1f7d5a;
+  --gold-600: #a07f3e; --gold-500: #c9a353; --gold-300: #e3c27a; --gold-100: #f8ecc9; --emerald-300: #7fd0a6;
+  --paper: #f5edd6; --paper-2: #e6d8b0; --ink: #0d3a29; --ink-soft: #5d5533;
+  --ivory: #f6efdc; --text-main: #f6efdc; --text-muted: #adc7b8; --text-dim: #8fae9d;
+  --border-gold: rgba(227, 194, 122, 0.42); --border-glass: rgba(227, 194, 122, 0.2); --line: rgba(227, 194, 122, 0.4);
+  --glow-gold: 0 12px 30px -20px #000;
+  --font-display: "Aref Ruqaa", "Amiri", serif;
+  --engrave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='66' viewBox='-69 -69 138 138'%3E%3Cpath d='M0-69L20.2-48.8H48.8V-20.2L69 0 48.8 20.2V48.8H20.2L0 69-20.2 48.8H-48.8V20.2L-69 0-48.8-20.2V-48.8H-20.2Z' fill='none' stroke='%23e3c27a' stroke-opacity='.13' stroke-width='2'/%3E%3C/svg%3E");
+  --lacquer: radial-gradient(110% 80% at 50% 0%, rgba(45, 148, 108, 0.34), transparent 70%), var(--engrave) 50% 0 / 66px, linear-gradient(180deg, #0c4431, #062619);
+  --bezel: inset 0 0 0 5px rgba(4, 25, 16, 0.55), inset 0 0 0 6px rgba(227, 194, 122, 0.2), 0 30px 46px -34px #000;
+  display: flex; flex-direction: column; gap: clamp(60px, 7vw, 104px);
+}
+.theme > * { min-width: 0; }
+@media (max-width: 860px) { .theme { gap: 52px; } }
+
+/* Lou7a: khchba khedra b 7afa d dhab (nefs l-modda d l'accueil) */
+.slab { position: relative; min-width: 0; padding: clamp(20px, 2.4vw, 34px); color: var(--ivory); border: 1px solid rgba(227, 194, 122, 0.5); border-radius: 14px; background: var(--lacquer); box-shadow: var(--bezel); }
+.slabHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 18px; }
+.slabHead h2 { font-family: var(--font-display); font-size: clamp(1.5rem, 2.2vw, 1.9rem); font-weight: 400; line-height: 1.3; color: var(--gold-100); }
+.slabHead small { display: inline-flex; align-items: center; gap: 6px; font-size: 0.96rem; color: var(--text-muted); }
+.slabHead small svg { color: var(--gold-300); }
+@media (max-width: 640px) { .slab { padding: 22px 16px; } }

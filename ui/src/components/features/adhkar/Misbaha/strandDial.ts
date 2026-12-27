@@ -1,5 +1,6 @@
 // T-tasbi7 2D (canvas): nefs l-khit w nefs l-7abbat dyal 3D (atlas m-tboukh f bake.ts), b drawImage bark.
 // L-boucle kat-dour GHIR mli chi 7aja kat-t7errek (~0.5 s mor kol lamsa) -> 0 khdma mli l-page wa9fa.
+import { isStill } from "@/lib/motionPref";
 import { ANGLES, bakeBeads, type Atlas, type BeadAtlas } from "@/components/three/FocusSanctuary3D/bake";
 import { BEADS, SEP_SLOTS, SLOTS, beadGlow, createFlow, createStrand, slotOfBead, type StrandPoint, type StrandPose } from "@/lib/misbaha/strand";
 import { SURFACE_SIZE, paintSurface, type SurfaceId } from "@/lib/misbaha/surfaces";
@@ -25,7 +26,7 @@ export interface DialStyle { kind: BeadKind; color: string; theme: TasbihThemeDe
 
 export const createStrandDial = (ground: HTMLCanvasElement, top: HTMLCanvasElement, first: DialStyle, count0: number) => {
   const g = top.getContext("2d")!, strand = createStrand(), flow = createFlow(count0);
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = isStill();
   const dark = blob("0,0,0"), p: StrandPoint = { x: 0, y: 0, z: 0, tx: 1, ty: 0 };
   let st = first, glow = blob(rgbOf(st.theme.accent).join(",")), skin: BeadAtlas | null = null, size = 0, dpr = 1, k = 1, seen = false, raf = 0, last = 0, bakeT = 0;
   let dirA = 0, dirV = 0, dirT = 0, swing = 0, swingV = 0, fresh = true, flash = 0, flashAt = 0;

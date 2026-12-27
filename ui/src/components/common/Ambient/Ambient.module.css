@@ -81,6 +81,4 @@
   color: var(--gold-300);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawing .bText { stroke-dashoffset: 0; fill-opacity: 1; }
-}
+:global(html[data-still]) .drawing .bText { stroke-dashoffset: 0; fill-opacity: 1; }

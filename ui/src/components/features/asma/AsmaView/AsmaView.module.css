@@ -140,8 +140,4 @@
   .today { width: min(100%, 430px); }
 }
 @media (hover: hover) { .today:hover { scale: 1.03; } }
-@media (prefers-reduced-motion: reduce) {
-  .rays { animation: none; }
-  .qBad { animation: none; }
-}
 :global(html[data-perf="low"]) .rays { animation: none; }

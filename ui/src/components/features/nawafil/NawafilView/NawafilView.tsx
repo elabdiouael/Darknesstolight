@@ -1,16 +1,19 @@
 "use client";
 
-// /nawafil: suivi, fihris, siyam, chno n-goul, tests. 5 biban f s-saff; kol tab kay-t-charja bo7do (l-contenu t9il: 7ta kay-t-tleb).
+// /nawafil: suivi, fihris, siyam, chno n-goul, tests. 5 tou7af 3D f r-reff = 5 biban; kol tab kay-t-charja bo7do (l-contenu t9il: 7ta kay-t-tleb).
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { BookMarked, House, MessageCircleHeart, MoonStar, Sparkles } from "lucide-react";
+import { View3D } from "@/components/three/View3D/View3D";
+import theme from "@/components/common/Theme/theme.module.css";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
 import { srcOf } from "@/lib/nawafil";
 import { useNafilaDay } from "@/lib/nawafilTime";
 import { SuiviView } from "../SuiviView/SuiviView";
+import { Tohfa } from "../Tohfa/Tohfa";
 import styles from "./NawafilView.module.css";
 
 const Wait = () => <div className={styles.wait} aria-hidden />;
@@ -26,7 +29,6 @@ const SayView = dynamic(load.goul, { loading: Wait });
 const TestView = dynamic(load.tests, { loading: Wait });
 
 const S = {
-  title: { fr: "Nawafil", en: "Nawafil", ar: "النوافل" },
   hadith: { fr: "« Mon serviteur ne cesse de se rapprocher de Moi par les œuvres surérogatoires jusqu'à ce que Je l'aime. »", en: "“My servant keeps drawing near to Me with voluntary deeds until I love him.”", ar: "" },
   tabs: { fr: "Parties de la page", en: "Parts of the page", ar: "أقسام الصفحة" },
 };
@@ -39,6 +41,7 @@ const TABS = [
   { id: "tests", icon: Sparkles, t: { fr: "Tests", en: "Tests", ar: "اختبر نفسك" } },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+const loadRff = () => import("@/lib/three/nawafil/rff").then((m) => m.makeRff);
 
 /** L-panneau li kharej: la focus la lamsa fih ma7ed-ou kay-zle9 */
 const Leaf = ({ children }: { children: React.ReactNode }) => <div inert={!useIsPresent()}>{children}</div>;
@@ -81,23 +84,15 @@ export const NawafilView = () => {
     choose(TABS[n].id);
     bar.current?.querySelectorAll<HTMLElement>("[role=tab]")[n]?.focus();
   };
-  const slide = way * (dir === "rtl" ? -1 : 1);
+  const here = TABS.find((t) => t.id === tab)!, slide = way * (dir === "rtl" ? -1 : 1);
   return (
-    <div className={styles.page}>
-      <header className={styles.hero}>
-        <h1>{pick(S.title, lang)}</h1>
-        <blockquote>
-          <p className="quran-text" lang="ar" dir="rtl">{HADITH}</p>
-          {lang !== "ar" && <p>{pick(S.hadith, lang)}</p>}
-          <cite>{srcOf("bukhari 6502", lang)}</cite>
-        </blockquote>
-      </header>
-
-      <div ref={bar} className={styles.tabs} role="tablist" aria-label={pick(S.tabs, lang)} onKeyDown={keys} data-reveal-off>
+    <div className={`${theme.theme} ${styles.page}`}>
+      <div ref={bar} className={styles.tabs} role="tablist" aria-label={pick(S.tabs, lang)} onKeyDown={keys} data-reveal-off data-card data-bare data-no-wind>
+        <View3D load={loadRff} className={styles.shelf} data={{ sel: TABS.findIndex((t) => t.id === tab), dir }} />
         {TABS.map(({ id, icon: Icon, t }) => (
           <button key={id} type="button" role="tab" id={`naf-${id}`} aria-selected={tab === id} aria-controls="naf-body" tabIndex={tab === id ? 0 : -1} onClick={() => choose(id)}>
             {tab === id && <motion.i layoutId="naf-door" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-            <Icon size={20} strokeWidth={1.9} /><span>{pick(t, lang)}</span>
+            <span className={styles.thing} data-tohfa><Icon size={24} strokeWidth={1.7} /></span><span>{pick(t, lang)}</span>
           </button>
         ))}
       </div>
@@ -107,10 +102,15 @@ export const NawafilView = () => {
           <motion.div key={tab} className={styles.pane} custom={slide}
             variants={{ in: (s: number) => ({ x: `${s * 46}%`, opacity: 0 }), on: { x: 0, opacity: 1 }, out: (s: number) => ({ x: `${s * -30}%`, opacity: 0 }) }}
             initial="in" animate="on" exit="out" transition={{ type: "spring", stiffness: 300, damping: 34, mass: 0.8 }}>
-            <Leaf>{tab === "suivi" ? <SuiviView day={day} /> : tab === "liste" ? <ListView /> : tab === "siyam" ? <SiyamView day={day} /> : tab === "goul" ? <SayView /> : <TestView />}</Leaf>
+            <Leaf>{tab !== "suivi" && <Tohfa id={tab} title={pick(here.t, lang)} icon={here.icon} />}{tab === "suivi" ? <SuiviView day={day} /> : tab === "liste" ? <ListView /> : tab === "siyam" ? <SiyamView day={day} /> : tab === "goul" ? <SayView /> : <TestView />}</Leaf>
           </motion.div>
         </AnimatePresence>
       </div>
+      <blockquote className={styles.motto}>
+        <p className="quran-text" lang="ar" dir="rtl">{HADITH}</p>
+        {lang !== "ar" && <p>{pick(S.hadith, lang)}</p>}
+        <cite>{srcOf("bukhari 6502", lang)}</cite>
+      </blockquote>
     </div>
   );
 };

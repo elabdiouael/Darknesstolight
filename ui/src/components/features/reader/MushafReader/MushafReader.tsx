@@ -1104,7 +1104,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
     : 0;
 
   return (
-    <MotionConfig reducedMotion={motionLevel === "off" ? "always" : "user"}>
+    <MotionConfig reducedMotion={motionLevel === "off" ? "always" : "never"}>
     <div
       data-motion={motionLevel}
       className={`${styles.wrap} ${focus ? styles.focus : ""} ${focus && zenHidden ? styles.zenHidden : ""} ${focus && zenDim ? styles.zenDim : ""}`}

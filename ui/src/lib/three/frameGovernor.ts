@@ -5,7 +5,9 @@
 //    ila kolchi mzyan 3 t-tawani -> zid. Ila z-ziyada fchlat, kay-tsenna ktar 9bel ma y-3awd (backoff).
 //  - 9bel ma n-n9so: wach l-écran nnit li tte9al? iPhone f "Mode économie d'énergie" (w Safari mli y-skhen) kay-dir rAF = 30 fps
 //    wakha l-GPU mrta7. Kan-khelliw ~10 frames bla rasm: ila l-iqa3 b9a bti2 -> l-écran 30 Hz, machi 7na (0 tan9iss).
-//  - Akhir 7al (a9all résolution w mazal t9il): frame mn jouj (`allowHalf`), mn ba3d `onSlow` (ex: hbet l-niveau).
+//  - Akhir 7al (a9all résolution w mazal t9il): frame mn jouj (`allowHalf`), mn ba3d `onSlow` (hbet l-niveau, w f l-akher "lean" = 30 fps: lib/perf.ts).
+
+import { isLean } from "@/lib/perf";
 
 const STEP = 0.125;
 
@@ -96,7 +98,7 @@ export const createFrameGovernor = ({ maxFps, dprMax, dprMin, setDpr, allowHalf 
     }
     bareAgain -= raw;
     // Ch7al mn vsync bin jouj rendus: 1 f 60 / 90 / 120 Hz (Max), 2 f 144 Hz+, 2-4 f Équilibré (30 fps)
-    const base = Math.max(1, Math.ceil(1 / (vsync * maxFps) - 0.15));
+    const base = Math.max(1, Math.ceil(1 / (vsync * (isLean() ? Math.min(30, maxFps) : maxFps)) - 0.15));
     // "Frame mn jouj" ghir f 60-120 Hz: f 144 Hz+ (wla 30 fps) deja kan-rendriw frame mn jouj
     const canHalf = allowHalf && base === 1;
     if (raw > 0.004 && raw < 0.05) {

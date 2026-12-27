@@ -5,6 +5,7 @@
 // "Léger" / bla WebGL: fanous SVG + dow CSS (0 khdma l l-GPU).
 import React, { useEffect, useRef } from "react";
 import type { Fanous } from "@/lib/three/fanous";
+import { isCalm, useStill } from "@/lib/motionPref";
 import { usePerf } from "@/lib/perf";
 import styles from "./Mishkat.module.css";
 
@@ -12,7 +13,7 @@ interface MishkatProps { live: boolean; rtl: boolean; slot: React.RefObject<HTML
 
 export const Mishkat = ({ live, rtl, slot, stage, panel, onScene }: MishkatProps) => {
   const box = useRef<HTMLDivElement>(null);
-  const { tier } = usePerf();
+  const { tier } = usePerf(), still = useStill();
 
   useEffect(() => {
     const el = box.current, at = slot.current, on = stage.current, form = panel.current;
@@ -22,14 +23,14 @@ export const Mishkat = ({ live, rtl, slot, stage, panel, onScene }: MishkatProps
       if (gone) return;
       scene = mountFanous(el, {
         lite: tier === "medium", slot: at, stage: on, panel: form, rtl,
-        reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        reduced: still, calm: isCalm(),
         coarse: window.matchMedia("(pointer: coarse)").matches,
         onReady: () => { el.dataset.on = ""; form.dataset.solid = ""; }, // l-lou7a 3D wajda -> l-fond CSS kay-ghber
       });
       onScene(scene);
     }).catch(() => undefined); // réseau: l-fanous SVG kay-b9a
     return () => { gone = true; onScene(null); scene?.dispose(); delete el.dataset.on; delete form.dataset.solid; };
-  }, [live, tier, rtl, slot, stage, panel, onScene]);
+  }, [live, tier, still, rtl, slot, stage, panel, onScene]);
 
   return <div ref={box} className={styles.scene} aria-hidden />;
 };

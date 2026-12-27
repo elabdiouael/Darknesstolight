@@ -141,4 +141,3 @@
 .empty { padding: 40px 16px; text-align: center; color: var(--text-muted); }
 
 :global(html[data-perf="low"]) :is(.quality, .lines > *, .beam, .eyeIn, .spot, .corner) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .quality, .lines > *, .beam, .eyeIn, .spot, .corner { animation: none; } .beam, .rose { transition: none; } }

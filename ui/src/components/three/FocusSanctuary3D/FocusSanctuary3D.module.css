@@ -536,9 +536,6 @@
   .codex { --fk: 0.85; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ripple, .bIn, .bOut, .moreBtn { animation: none; }
-}
 
 /* =====================================================================================
    OPTIONS dyal l-Sanctuaire: pénombre, guide dyal r-rythme, mode Zen, panneau
@@ -606,4 +603,4 @@
 .range { display: grid; gap: 8px; }
 .range input { width: 100%; accent-color: var(--gold-300); }
 @media (max-width: 380px) { .swGrid { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .pace { animation-duration: 0s !important; opacity: 0.5; } }
+:global(html[data-still]) .pace { animation-duration: 0s !important; opacity: 0.5; }

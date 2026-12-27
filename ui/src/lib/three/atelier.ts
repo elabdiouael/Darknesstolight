@@ -4,7 +4,8 @@
 //  - l-canvas dyal kol carte houwa 3onsor 3adi: kay-scrolli m3a l-ktaba bla ta2khir
 //  - 9et3a barra l-écran: 0 khdma. Li ma kat-t7errek-ch: ma kat-t-rsem-ch. Li kat-tnefess ghir: ~24 fps, jouj f kol frame b tertib.
 import { Scene, WebGLRenderer } from "three";
-import { reportSlowFrames } from "@/lib/perf";
+import { isStill } from "@/lib/motionPref";
+import { isLean, reportSlowFrames } from "@/lib/perf";
 import { createFrameGovernor } from "./frameGovernor";
 import { WindowCamera, damp, newRenderer } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
@@ -34,7 +35,7 @@ let shop: Shop | null = null, closing = 0;
 const REST = 1 / 24;
 
 const openShop = (lite: boolean): Shop | null => {
-  const coarse = window.matchMedia("(pointer: coarse)").matches, reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarse = window.matchMedia("(pointer: coarse)").matches, reduced = isStill();
   let renderer: WebGLRenderer;
   try { renderer = newRenderer({ alpha: true, antialias: true }); } catch { return null; }
   renderer.autoClear = false; renderer.setPixelRatio(1);
@@ -69,7 +70,7 @@ const openShop = (lite: boolean): Shop | null => {
     raf = requestAnimationFrame(tick);
     const dt = gov.tick(now); if (!dt) return;
     // F west s-scroll l-GPU dyal l-page: t-tsawer li f l-canvas kay-b9aw kima homa, ghir li mazal ma t-rsemt-ch kat-t-rsem (wa7da f kol frame).
-    const list = live(), rolling = now - scrolled < 120; let quota = rolling ? 0 : 2, heavy = rolling ? 1 : 9;
+    const list = live(), rolling = now - scrolled < 120; let quota = rolling || isLean() ? 0 : 2, heavy = rolling ? 1 : 9;
     for (let i = 0; i < list.length; i++) {
       const v = list[(i + turn) % list.length]; v.acc += dt; if (rolling && !v.dirty) continue;
       v.awake -= dt;

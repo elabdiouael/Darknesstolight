@@ -103,4 +103,3 @@
   .spill { height: 44px; }
 }
 :global(html[data-perf="low"]) .here::before { animation: none; }
-@media (prefers-reduced-motion: reduce) { .here::before { animation: none; } }

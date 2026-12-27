@@ -5,6 +5,7 @@
 // T7t: réglages sghar (fxPrefs): l-7it l-7ay, l-7araka dyal les cartes, l-mil dyal t-tilifoun, l-haz.
 import React, { useEffect, useRef, useState } from "react";
 import { Layers, Smartphone, Vibrate, Waves } from "lucide-react";
+import { isStill } from "@/lib/motionPref";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { FxPrefs, setFx, useFx } from "@/lib/fxPrefs";
@@ -56,7 +57,7 @@ const LiveWindow = ({ lite }: { lite: boolean }) => {
     let off: (() => void) | null = null;
     // Mn ba3d l-7araka dyal l-ouverture: shaders ma kay-t-compilawch f nefs l-we9t
     const id = window.setTimeout(() => {
-      off = mountNourLattice(el, { lite, coarse: true, preview: true, reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+      off = mountNourLattice(el, { lite, coarse: true, preview: true, reduced: isStill() });
       el.dataset.on = "";
     }, 520);
     return () => { clearTimeout(id); off?.(); };

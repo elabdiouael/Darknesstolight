@@ -5,6 +5,7 @@
 // PC w l-7alat l-khfaf: l-hero bo7dou hna, w l-mushaf 9ism bo7do (HomeView).
 import React, { useEffect, useRef } from "react";
 import { clamp01, scrub, smooth } from "@/lib/motion/scrub";
+import { isCalm } from "@/lib/motionPref";
 import { holdNour } from "@/lib/three/nourMood";
 import { getSurah, toArabicDigits } from "@/lib/quran";
 import { claimRug } from "@/lib/useRug";
@@ -28,7 +29,8 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
     if (!el || mode !== "walk") return;
     const part = (k: string) => el.querySelector<HTMLElement>(`[data-walk="${k}"]`);
     const hello = part("hello"), gate = part("gate"), sky = part("sky"), ctas = part("ctas"), date = part("date"), light = part("light"), verse = part("verse"), stage = part("stage"), hero = part("hero");
-    const shown = book.current;
+    // "Réduire les animations": nefs l-mechya, walakin bla zoom kbir (l-bab kay-kber ghir chwiya w kay-doub f d-dow)
+    const shown = book.current, far = isCalm() ? 0.28 : 1;
     let release: (() => void) | null = null, rug = false, moved = false;
     const claim = (on: boolean) => { if (on !== rug) { rug = on; claimRug(on ? 1 : -1); } };
     // Nefs n-no9ta l l-canvas 3D w l l-ktaba dyal l-bab -> kay-kebro m3a be3diyathom
@@ -44,16 +46,16 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
       const set = (n: HTMLElement | null, transform: string, opacity: number) => { if (n) { n.style.transform = transform; n.style.opacity = opacity.toFixed(3); } };
       if (hero) hero.style.visibility = past ? "hidden" : "";
       // Fatet l-bab: l-hero kay-rje3 l blassto (mkhebbi) -> ila t-9as f had l-w9t, l-9yas s7i7
-      const s = past ? 1 : 1 + 3.4 * g * g, sink = past ? 0 : g * g * vh * 0.06, grow = `translate3d(0,${sink.toFixed(1)}px,0) scale(${s.toFixed(3)})`, gone = 1 - smooth(g, 0.56, 0.94);
+      const s = past ? 1 : 1 + (far < 1 ? 0.22 : 3.4) * g * g, sink = past ? 0 : g * g * vh * 0.06 * far, grow = `translate3d(0,${sink.toFixed(1)}px,0) scale(${s.toFixed(3)})`, gone = 1 - smooth(g, 0.56, 0.94);
       set(sky, past ? "" : grow, gone); set(gate, past ? "" : grow, gone);
-      set(hello, past ? "" : `translate3d(0,${(-g * 130).toFixed(1)}px,0) scale(${(1 - g * 0.12).toFixed(3)})`, 1 - smooth(g, 0.05, 0.5));
+      set(hello, past ? "" : `translate3d(0,${(-g * 130 * far).toFixed(1)}px,0) scale(${(1 - g * 0.12 * far).toFixed(3)})`, 1 - smooth(g, 0.05, 0.5));
       if (date) date.style.opacity = (1 - smooth(g, 0, 0.22)).toFixed(3);
-      set(ctas, past ? "" : `translate3d(0,${(g * 150).toFixed(1)}px,0)`, 1 - smooth(g, 0, 0.35));
-      if (light) { const v = smooth(p, 0.2, 0.42) * (1 - smooth(p, 0.44, 0.6)); light.style.opacity = v.toFixed(3); light.style.transform = `scale(${(0.6 + 0.7 * smooth(p, 0.2, 0.68)).toFixed(3)})`; }
-      set(verse, `translate3d(0,0,0) scale(${(0.82 + 0.3 * clamp01((p - 0.4) / 0.34)).toFixed(3)})`, smooth(p, 0.48, 0.58) * (1 - smooth(p, 0.66, 0.77)));
+      set(ctas, past ? "" : `translate3d(0,${(g * 150 * far).toFixed(1)}px,0)`, 1 - smooth(g, 0, 0.35));
+      if (light) { const v = smooth(p, 0.2, 0.42) * (1 - smooth(p, 0.44, 0.6)); light.style.opacity = v.toFixed(3); light.style.transform = `scale(${(1.3 - 0.7 * far * (1 - smooth(p, 0.2, 0.68))).toFixed(3)})`; }
+      set(verse, `translate3d(0,0,0) scale(${(1 + (0.3 * clamp01((p - 0.4) / 0.34) - 0.18) * far).toFixed(3)})`, smooth(p, 0.48, 0.58) * (1 - smooth(p, 0.66, 0.77)));
       if (stage) { stage.style.opacity = smooth(p, 0.12, 0.42).toFixed(3); stage.style.pointerEvents = p > 1.05 ? "" : "none"; }
-      set(view, `translate3d(0,${((1 - smooth(p, 0.64, 0.94)) * 70).toFixed(1)}px,0) scale(${(0.84 + 0.16 * smooth(p, 0.64, 1.14)).toFixed(3)})`, smooth(p, 0.66, 0.84));
-      set(info, `translate3d(0,${((1 - smooth(p, 1.02, 1.24)) * 90).toFixed(1)}px,0)`, smooth(p, 1.02, 1.2));
+      set(view, `translate3d(0,${((1 - smooth(p, 0.64, 0.94)) * 70 * far).toFixed(1)}px,0) scale(${(1 - 0.16 * far * (1 - smooth(p, 0.64, 1.14))).toFixed(3)})`, smooth(p, 0.66, 0.84));
+      set(info, `translate3d(0,${((1 - smooth(p, 1.02, 1.24)) * 90 * far).toFixed(1)}px,0)`, smooth(p, 1.02, 1.2));
       book.current?.show(p > 0.67); // machi 9bel ma yban: frames mkhebbiyin kay-t-ra9mou f l-GPU w kay-we9fou s-scroll
       book.current?.open(clamp01((p - 0.74) / 0.48));
       claim(p > 0.7 && y < h - vh * 0.5);
