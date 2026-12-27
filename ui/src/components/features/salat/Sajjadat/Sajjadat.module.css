@@ -1,0 +1,33 @@
+.deck { position: relative; height: clamp(330px, 34vw, 430px); }
+.deck > .view { position: absolute; inset: 0; }
+.row { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 2px; list-style: none; }
+.row li { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; line-height: 1.3; }
+.row button { flex: 1 1 auto; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; scale: none !important; }
+.row button:disabled { cursor: default; }
+.row button:focus-visible { outline: 2px solid var(--gold-300); outline-offset: -6px; }
+.row strong { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 26px; margin-top: 14px; font-size: clamp(0.95rem, 1.5vw, 1.1rem); font-weight: 700; white-space: nowrap; }
+.row li > span { height: 32px; font-family: var(--font-display); font-size: clamp(1.15rem, 2vw, 1.55rem); line-height: 32px; font-variant-numeric: tabular-nums; }
+.row small { height: 22px; font-size: 0.88rem; line-height: 22px; color: var(--text-muted); white-space: nowrap; }
+.row li:is([data-state="done"], [data-state="next"]) strong { color: var(--gold-300); }
+.row li[data-state="next"] > span { color: var(--gold-100); }
+.row li[data-state="later"] :is(strong, span) { color: var(--text-muted); }
+
+/* L-version bla 3D: sajjada mferrcha wla melwiya */
+.flat { position: absolute; inset: 0 2px var(--foot); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; justify-items: center; border-bottom: 10px solid #0b3f2d; }
+.flat > span { position: relative; width: 74%; height: 92%; }
+.flat i { position: absolute; inset: 0; border: 3px double #e3c27a; background: linear-gradient(180deg, #1f7d5a, #0b3f2d); transition: clip-path 0.7s var(--ease-lux); }
+.flat svg { position: absolute; inset: 16% 18% 12%; width: 64%; height: 72%; fill: rgba(4, 25, 15, 0.55); stroke: #e3c27a; stroke-width: 2; }
+.flat path { vector-effect: non-scaling-stroke; }
+.flat span:not([data-state="done"]) i { inset: 78% 0 0; border-radius: 12px; }
+.flat span:not([data-state="done"]) svg { display: none; }
+.flat span[data-state="later"] { opacity: 0.55; }
+
+@media (max-width: 860px) {
+  .deck { height: 290px; margin-inline: -6px; }
+  .row, .flat { padding-inline: 0; }
+  .row strong { height: 20px; margin-top: 8px; gap: 3px; font-size: 0.88rem; }
+  .row strong svg { width: 12px; }
+  .row li > span { height: 26px; line-height: 26px; font-size: 1.14rem; }
+  .row small { height: 18px; font-size: 0.72rem; line-height: 18px; letter-spacing: -0.02em; }
+}
+@media (max-width: 380px) { .row strong { font-size: 0.8rem; } .row li > span { font-size: 1.02rem; } .row small { font-size: 0.66rem; } }

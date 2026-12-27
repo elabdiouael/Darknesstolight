@@ -1,0 +1,8 @@
+// Li dayer b l-ghers (ghers.ts): dell t7t kol nebta, dayra d dhab l li we9tha daba, w l-ghobar d dhab melli nebta kat-kber
+/** Dell t7t kol nebta + dayra d dhab l li we9tha daba */
+export const SPOT_V = "attribute vec2 aS; varying vec2 vUv, vS; void main() { vUv = uv; vS = aS; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }";
+export const SPOT_F = /* glsl */ `
+varying vec2 vUv, vS; uniform float uTime; void main() { vec2 q = (vUv - 0.5) * 2.0; float d = length(q), a = exp(-dot((q - vec2(0.10, 0.05)) * 1.25, (q - vec2(0.10, 0.05)) * 1.25) * 3.4) * 0.72 * vS.x * smoothstep(1.0, 0.7, d); float t = fract(uTime * 0.45), r = smoothstep(0.05, 0.0, abs(d - 0.30 - 0.60 * t)) * (1.0 - t) + smoothstep(0.035, 0.0, abs(d - 0.52)) * 0.5; gl_FragColor = vec4(vec3(0.0, 0.012, 0.006) * a + vec3(1.0, 0.74, 0.34) * r * vS.y * 0.8, a); }`;
+export const DUST_V = "attribute vec4 aR; uniform vec4 uBurst; uniform float uAge, uPt; varying float vA; void main() { float t = clamp(uAge - aR.x * 0.25, 0.0, 1.5) / 1.2, e = 1.0 - exp(-t * 3.2), a = aR.y * 6.2831853; vec3 p = uBurst.xyz + uBurst.w * vec3(cos(a) * e * (0.25 + 0.45 * aR.w), 0.25 + 0.85 * aR.z + e * 0.35 - t * t * 0.45, sin(a) * e * (0.25 + 0.45 * aR.w)); vA = smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.4, 1.0, t)); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); gl_PointSize = uPt * (0.5 + aR.w); }";
+export const DUST_F = "varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.82, 0.45) * vA * smoothstep(0.5, 0.05, d), 0.0); }";
+

@@ -5,6 +5,7 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpenText, GlassWater, HandCoins, HandHeart, HeartHandshake, LucideIcon, Moon, MoonStar, Orbit, Undo2 } from "lucide-react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
@@ -29,8 +30,7 @@ export const TipsDeck = () => {
   const next = (side: number) => { haptic("tap"); setAt(([a]) => [a + 1, side]); };
   return (
     <section className={styles.tips}>
-      <h2>{pick(S.title, lang)}</h2>
-      <p className={styles.sub}>{pick(S.sub, lang)}</p>
+      <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
       <div className={styles.deck} data-land="deal">
         <AnimatePresence initial={false} custom={fly}>
           {[2, 1, 0].map((d) => {
