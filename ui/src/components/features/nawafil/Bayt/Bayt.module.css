@@ -1,97 +1,61 @@
-/* Kolchi f chacha we7da. Tilifoun: smiya + n-nhar, d-dar, 6 boutons (3 x 2, nefs blayes ch-chrajem). PC: d-dar jiha, les boutons jiha. */
+/* Espace wa7ed: d-dar b chrajem-ha w smiyat-ha, w j-jnan 9eddam-ha. Tilifoun: 3la 3erd l-écran kamel. PC: l-ktaba jiha, d-dar jiha. */
 .world { display: flex; flex-direction: column; scroll-margin-top: 150px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .top h1 { font-family: var(--font-display); font-size: clamp(2rem, 10vw, 2.5rem); font-weight: 400; line-height: 1.1; color: var(--gold-300); text-shadow: var(--halo); }
 :global(html[dir="rtl"]) .top h1 { font-size: 2.7rem; line-height: 1.5; }
-.stage { position: relative; width: 100vw; height: clamp(310px, 50svh, 430px); margin: 0 calc(50% - 50vw); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stage { position: relative; width: 100vw; height: clamp(480px, 152vw, 700px); margin: 0 calc(50% - 50vw); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stage:active { cursor: grabbing; }
 .stage > .view { position: absolute; inset: 0; }
-.flat { position: absolute; inset: 0; width: 100%; height: 100%; }
-.num { position: absolute; top: 16px; display: flex; flex-direction: column; align-items: center; min-width: 62px; pointer-events: none; text-shadow: var(--halo); }
+.num { position: absolute; top: 14px; display: flex; flex-direction: column; align-items: center; min-width: 62px; pointer-events: none; text-shadow: var(--halo); }
 .num[data-side="s"] { inset-inline-start: 14px; }
 .num[data-side="e"] { inset-inline-end: 14px; }
 .num b { font-family: var(--font-display); font-size: 3.1rem; font-weight: 400; line-height: 1; color: var(--gold-100); font-variant-numeric: tabular-nums; animation: rise 0.6s var(--spring) backwards; }
 .num span { font-size: 0.86rem; line-height: 1.3; color: var(--text-muted); }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 50%, 0) scale(0.6); } }
-
-.rail h2 { font-family: var(--font-display); font-size: 1.62rem; font-weight: 400; line-height: 1.35; color: var(--gold-100); text-shadow: var(--halo); }
-.rail > p { font-size: 0.94rem; line-height: 1.45; color: var(--text-muted); text-shadow: var(--halo); }
-.rail[data-rail="bays"] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* n-nemra fo9 d-dar kat-goul nefs l-7aja */
-.keys { display: grid; }
-.rail button { min-width: 0; padding: 0; border: 0; background: none; color: var(--ivory); font: inherit; line-height: 1.2; cursor: pointer; }
-.rail button:disabled { cursor: default; }
-.rail button:focus-visible { outline: 2px solid var(--gold-100); outline-offset: 2px; }
-.rail small { display: block; font-size: 0.8rem; font-weight: 600; line-height: 1.3; color: var(--gold-300); font-variant-numeric: tabular-nums; }
-
-/* ---- 6 boutons = 6 khanat d l-wajiha ---- */
-[data-rail="bays"] .keys { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-inline: -4px; }
-.rail .bay { position: relative; display: flex; align-items: center; gap: 7px; height: 64px; padding: 0 6px 0 8px; overflow: hidden; border: 1px solid rgba(227, 194, 122, 0.5); border-radius: 14px; background: linear-gradient(180deg, #0f4d38, #06291d); text-align: start; transition: color 0.3s, border-color 0.3s; }
-:global(html[dir="rtl"]) .rail .bay { padding: 0 8px 0 6px; }
-.bay::before { content: ""; position: absolute; inset: 0; opacity: 0; background: linear-gradient(180deg, #fff3cc, #f0ca70 56%, #d3a144); transition: opacity 0.45s; }
-.bay > * { position: relative; }
-.bay svg { width: 34px; height: 26px; flex: none; overflow: visible; }
-.bay path { fill: #031610; stroke: #c9a353; stroke-width: 1.6; transition: fill 0.4s; }
-.bay span { min-width: 0; }
-.bay strong { display: block; font-size: 0.86rem; font-weight: 700; line-height: 1.18; }
-.bay[data-on] { color: #261a03; border-color: #fff0c4; }
-.bay[data-on]::before { opacity: 1; }
-.bay[data-on] path { fill: #fffbe8; stroke: #7c5412; }
-.bay[data-on] path + path { transition-delay: 0.14s; }
-.bay[data-now] { border-color: #ffe3a0; box-shadow: 0 0 0 1.5px #ffe3a0; }
-.bay[data-now] path { fill: #e09a34; animation: glow 1.8s ease-in-out infinite alternate; }
-@keyframes glow { from { opacity: 0.5; } to { opacity: 1; } }
-.bay:disabled { color: var(--text-muted); border-color: rgba(227, 194, 122, 0.28); }
-.bay:disabled path { stroke: rgba(201, 163, 83, 0.5); }
-
-.line { min-height: 3em; margin-top: 10px; font-size: 0.96rem; line-height: 1.5; color: var(--text-muted); text-shadow: var(--halo); text-wrap: pretty; animation: say 0.45s var(--ease-lux) backwards; }
+.line { min-height: 3em; margin-top: 6px; font-size: 0.98rem; line-height: 1.5; color: var(--text-muted); text-align: center; text-shadow: var(--halo); text-wrap: pretty; animation: say 0.45s var(--ease-lux) backwards; }
 @keyframes say { from { opacity: 0; transform: translate3d(0, 9px, 0); } }
 .line cite { margin-inline-start: 8px; font-style: normal; font-size: 0.84rem; color: var(--gold-300); white-space: nowrap; }
 
-/* ---- 8 nabtat 3la reff d n7as ---- */
-.rail[data-rail="plants"] { margin-top: 18px; }
-[data-rail="plants"] .keys { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 0; margin: 8px -6px 0; }
-.rail .pot { display: flex; flex-direction: column; align-items: center; }
-.herb { position: relative; display: block; width: 100%; height: 84px; border-bottom: 5px solid; border-image: linear-gradient(180deg, #f4d78c, #8a6420) 1; background: radial-gradient(46% 46% at 50% 88%, rgba(127, 208, 166, 0.24), transparent); }
-.herb svg { position: absolute; left: 50%; bottom: 0; width: 66px; height: 82px; translate: -50% 0; overflow: visible; }
-.pot strong { padding: 7px 3px 0; font-size: 0.84rem; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; text-shadow: var(--halo); }
-.pot:disabled strong { color: var(--text-muted); }
-.pot[data-on] strong { color: var(--gold-300); }
-.pot[data-now] .herb { background: radial-gradient(60% 60% at 50% 92%, rgba(242, 206, 120, 0.42), transparent); }
-.plant { transform-origin: 50% 98%; transform: scale(0.06); opacity: 0; transition: transform 0.5s var(--ease-lux), opacity 0.3s; }
-.sprout { transform-origin: 50% 98%; transition: transform 0.4s var(--spring), opacity 0.2s; }
-.pot[data-on] .plant { transform: none; opacity: 1; transition: transform 1.1s var(--spring), opacity 0.2s; }
-.pot[data-on] .sprout { transform: scale(0.2); opacity: 0; }
-.pot:disabled .sprout { transform: scale(0.7); opacity: 0.55; }
-.bloom { transform: scale(0); transition: transform 0.2s; }
-.pot[data-on] .bloom { transform: none; transition: transform 0.8s var(--spring) calc(0.42s + var(--b) * 0.07s); }
-.pot[data-now] .sprout { animation: nod 2.4s ease-in-out infinite; }
-@keyframes nod { 0%, 100% { transform: rotate(-7deg) scale(1.02); } 50% { transform: rotate(7deg) scale(1.16); } }
+/* ---- Nefs d-dar b HTML: kat-ban ghir ila l-3D ma tcharja-ch (wla mazal), w l-clavier dima kay-l9a l-boutons ---- */
+.dom { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; max-width: 460px; margin: 0 auto; padding: 86px 16px 8px; animation: wait 0.5s 1.2s backwards; }
+@keyframes wait { from { opacity: 0; } }
+.view[data-on] ~ .dom { pointer-events: none; animation: none; }
+.view[data-on] ~ .dom button:not(:focus-visible) { opacity: 0; }
+.dom button { min-width: 0; padding: 0; border: 0; background: none; color: var(--ivory); font: inherit; line-height: 1.2; cursor: pointer; }
+.dom button:disabled { cursor: default; }
+.dom button:focus-visible { outline: 3px solid #fff3cb; outline-offset: 2px; }
+.facade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.view:not([data-on]) ~ .dom .facade { padding: 12px 10px; border-top: 14px solid #12593f; border-bottom: 10px solid #12593f; background: linear-gradient(180deg, #e9dcb6, #c9b482); }
+.dom .bay { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bay svg { width: 78%; height: 78px; overflow: visible; }
+.bay path { fill: #0b3f2d; stroke: #b98d3e; stroke-width: 1.4; transition: fill 0.4s; }
+.bay[data-on] path { fill: #ffd36f; }
+.bay[data-now] path { fill: #e09a34; }
+.bay span { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 42px; padding: 3px 6px; border: 2px solid #c9a353; background: linear-gradient(180deg, #0f553d, #063022); text-align: start; }
+.bay[data-on] span { color: #2b1c02; background: linear-gradient(180deg, #fff3cb, #f1cb74 50%, #c99439); }
+.bay b { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1; color: #ffd987; }
+.bay[data-on] b { color: #6d4506; }
+.bay strong { min-width: 0; font-size: 0.8rem; font-weight: 700; line-height: 1.15; }
+.bay small { position: absolute; top: 34px; padding: 1px 7px; border: 1px solid #c9a353; background: #06291d; font-size: 0.78rem; font-weight: 700; color: #ffe2a0; font-variant-numeric: tabular-nums; }
+.jnan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; }
+.dom .pot { display: flex; flex-direction: column; align-items: center; }
+.pot svg { width: 58px; height: 72px; overflow: visible; opacity: 0.55; transform: scale(0.7); transform-origin: 50% 98%; transition: transform 0.8s var(--spring), opacity 0.3s; }
+.pot[data-on] svg { opacity: 1; transform: none; }
+.pot strong { display: grid; place-items: center; width: 100%; min-height: 36px; padding: 2px 4px; border: 2px solid #c9a353; background: linear-gradient(180deg, #0f553d, #063022); font-size: 0.78rem; font-weight: 700; line-height: 1.15; text-align: center; }
+.pot[data-on] strong { color: #2b1c02; background: linear-gradient(180deg, #fff3cb, #f1cb74 50%, #c99439); }
 
-@media (max-width: 374px) { .rail .bay { gap: 5px; } .bay svg { width: 26px; height: 20px; } .bay strong { font-size: 0.8rem; } }
-@media (min-width: 700px) and (max-width: 1079px) {
-  .stage { height: min(70vw, 620px); }
-  .rail .bay { height: 74px; gap: 14px; padding-inline: 16px; }
-  .bay strong { font-size: 1rem; }
-}
-/* PC: d-dar jiha, l-lou7a d les boutons jiha */
+@media (min-width: 700px) and (max-width: 1079px) { .stage { height: min(112vw, 900px); } .line { font-size: 1.05rem; } }
+/* PC: smiya, n-nhar w l-jomla f l-iser, d-dar kbira f l-imin */
 @media (min-width: 1080px) {
-  .world { display: grid; grid-template-columns: minmax(0, 1fr) 500px; grid-template-rows: auto auto auto auto 1fr; column-gap: 34px; align-items: start; }
-  .stage { grid-area: 1 / 1 / 6 / 2; width: 100%; height: clamp(560px, 80vh, 780px); margin: 0; }
-  .top { grid-area: 1 / 2; padding-top: 12px; }
-  .top h1, :global(html[dir="rtl"]) .top h1 { font-size: 4rem; }
-  .rail[data-rail="bays"] { grid-area: 2 / 2; margin-top: 20px; }
-  .line { grid-area: 3 / 2; }
-  .rail[data-rail="plants"] { grid-area: 4 / 2; margin-top: 8px; }
-  .num { top: 24px; }
-  .num[data-side="s"] { inset-inline-start: 7%; }
-  .num[data-side="e"] { inset-inline-end: 7%; }
-  .num b { font-size: 4.4rem; }
+  .world { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 24px; align-items: start; min-height: clamp(640px, 92vh, 940px); }
+  .stage { grid-area: 1 / 2 / 4 / 3; width: 100%; height: clamp(640px, 92vh, 940px); margin: 0; }
+  .top { grid-area: 1 / 1; flex-direction: column; align-items: flex-start; gap: 18px; padding-top: 16vh; }
+  .top h1, :global(html[dir="rtl"]) .top h1 { font-size: 5.4rem; }
+  .line { grid-area: 2 / 1; margin-top: 22px; font-size: 1.16rem; text-align: start; }
+  .num { top: 30px; }
+  .num[data-side="s"] { inset-inline-start: calc(50% - 330px); }
+  .num[data-side="e"] { inset-inline-end: calc(50% - 330px); }
+  .num b { font-size: 4.2rem; }
   .num span { font-size: 1rem; }
-  [data-rail="bays"] .keys { gap: 10px; margin: 0; }
-  .rail .bay { height: 76px; gap: 10px; padding-inline: 12px; }
-  .bay strong { font-size: 0.96rem; }
-  .bay svg { width: 40px; height: 30px; }
-  .bay:not(:disabled):hover { border-color: #ffe3a0; }
-  .pot:not(:disabled):hover .herb { background: radial-gradient(60% 60% at 50% 92%, rgba(242, 206, 120, 0.34), transparent); }
+  .dom { padding-top: 150px; }
 }
-:global(html[data-perf="low"]) :is(.bay path, .sprout) { animation: none !important; }

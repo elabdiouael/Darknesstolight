@@ -75,7 +75,8 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   const enter = (e: PointerEvent) => { box = null; hand.over = false; at(e); hand.over = true; }, leave = () => { hand.over = hand.down = false; hand.pull = 0; box = null; wake(1.5); };
   let from = { x: 0, y: 0, t: 0 };
   const down = (e: PointerEvent) => { if (!hand.over) enter(e); hand.down = true; hand.pull = 0; from = { x: e.clientX, y: e.clientY, t: e.timeStamp }; };
-  const drag = (e: PointerEvent) => { at(e); if (hand.down && e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !touch.hasPointerCapture(e.pointerId)) touch.setPointerCapture(e.pointerId); };
+  let hovered = 0;
+  const drag = (e: PointerEvent) => { at(e); if (piece.pick && box && e.pointerType === "mouse" && !hand.down && e.timeStamp - hovered > 60) { hovered = e.timeStamp; touch.style.cursor = piece.pick(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2) ? "pointer" : ""; } if (hand.down && e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !touch.hasPointerCapture(e.pointerId)) touch.setPointerCapture(e.pointerId); };
   const up = (e: PointerEvent) => {
     if (piece.pick && box && hand.down && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9) { const hit = piece.pick(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2); if (hit) o.onEvent?.(`tap:${hit[0]}`, hit[1]); }
     hand.down = false; hand.pull = 0; if (e.pointerType !== "mouse") leave();
