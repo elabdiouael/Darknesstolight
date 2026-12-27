@@ -53,7 +53,7 @@
 @media (max-width: 640px) { .wheel { width: calc(100% + 16px); margin-inline: -8px; } .petal > svg path:nth-child(3) { stroke-width: 1.1; } }
 :global(html[data-perf="low"]) .petal { transition: none; transform: none; opacity: 1; }
 :global(html[data-perf="low"]) .back g { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .petal { transition: none; transform: none; opacity: 1; } .coreTxt { animation: none; } }
+:global(html[data-still]) .petal { transition: none; transform: none; opacity: 1; }
 
 /* ===== PC: nos chamsa mn l-ofo9 — l-wra9 kay-t-fre9 mn l-iser l l-imin b7al ch-chems li kat-tle3 ===== */
 @media (min-width: 1001px) {

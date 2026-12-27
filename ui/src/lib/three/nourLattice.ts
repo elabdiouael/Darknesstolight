@@ -507,7 +507,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
   };
   let still: ReturnType<typeof setInterval> | undefined;
   const start = () => {
-    // prefers-reduced-motion: tswira tabta. Kat-t-3awd ghir mli page kat-tleb "calm" (9bel: frame kol 600 ms = l-7it kay-n9ez)
+    // Page wa9fa (lib/motionPref: "still"): tswira tabta. Kat-t-3awd ghir mli page kat-tleb "calm" (9bel: frame kol 600 ms = l-7it kay-n9ez)
     if (reduced) { frame(0); frame(2); still = setInterval(() => { if (!document.hidden && Math.abs(calm - (getNourMood().calm ? 1 : 0)) > 0.02) frame(2); }, 600); }
     else { gov.reset(); acc = 0; partT = 1; raf = requestAnimationFrame(tick); }
   };

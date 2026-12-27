@@ -263,7 +263,7 @@
   30% { transform: perspective(420px) rotateX(38deg) rotateZ(-10deg) skewX(7deg) translate3d(14px, 6px, 18px); }
   65% { transform: perspective(420px) rotateX(52deg) rotateZ(-17deg) skewX(-5deg) translate3d(-8px, 12px, -10px); }
 }
-@media (prefers-reduced-motion: reduce) { .pvWind i { animation: none; transform: perspective(420px) rotateX(46deg) rotateZ(-14deg); } }
+:global(html[data-still]) .pvWind i { animation: none; transform: perspective(420px) rotateX(46deg) rotateZ(-14deg); }
 .live3d { position: absolute; top: 5px; inset-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font: 800 0.56rem/1.5 var(--font-display); letter-spacing: 0.06em; color: #04211f; background: var(--tf); }
 .pvTex { position: absolute; inset: 0; z-index: -1; background: var(--texture, none); pointer-events: none; }
 .pvFrame { position: absolute; inset: 6px; z-index: -1; border-radius: 13px; border: 1.2px solid color-mix(in srgb, var(--frame) 60%, transparent); pointer-events: none; }

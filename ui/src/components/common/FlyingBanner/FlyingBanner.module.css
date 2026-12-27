@@ -56,4 +56,3 @@
   .strip { animation-delay: calc(var(--i) * -0.3s), calc(var(--i) * -0.3s - 0.525s); }
 }
 :global(html[data-perf="low"]) :is(.cloth, .strip) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .cloth, .strip { animation: none; } }

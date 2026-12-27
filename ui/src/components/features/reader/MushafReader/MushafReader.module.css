@@ -836,7 +836,6 @@
 .dot { transition: scale 0.2s var(--ease-lux); }
 .dot:hover { scale: 1.6; }
 
-@media (prefers-reduced-motion: reduce) { .scrolling { animation: none; } }
 
 
 /* ================= Upgrade 2: surligneur, mode hifd, wird, scrubber ================= */
@@ -1358,7 +1357,6 @@
 /* ---- Dhour dyal l-ayat: wa7da mora wa7da, b dow kay-tfi ---- */
 .reveal .ayah:not(.isPlaying) { animation: ayahIn 0.75s var(--ease-lux) backwards; animation-delay: calc(var(--i, 0) * 26ms + 120ms); }
 @keyframes ayahIn { from { opacity: 0; color: var(--ink-gold); text-shadow: 0 0 18px var(--frame); } }
-@media (prefers-reduced-motion: reduce) { .reveal .ayah { animation: none !important; } }
 :global(html[data-perf="low"]) .reveal .ayah { animation: none !important; }
 /* Lamsa: l-ayat kaybano dghya (cascade + text-shadow animé = repaint dyal n-nass f kol frame -> lag f tilifoun) */
 @media (pointer: coarse) { .reveal .ayah { animation: none !important; } }
@@ -1430,7 +1428,6 @@
   .zenBtn { width: 38px; height: 38px; }
   .zenHint { white-space: normal; text-align: center; width: calc(100vw - 40px); }
 }
-@media (prefers-reduced-motion: reduce) { .zenBg { animation: none; } }
 :global(html[data-perf="low"]) .zenBg { animation: none; }
 /* Khalwa: retouches */
 .zenTitle span { white-space: nowrap; }
@@ -1765,10 +1762,6 @@
     color: var(--ink-gold);
     text-shadow: 0 0 22px var(--frame);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal .ayah { animation: none !important; }
-  .eqBars b { animation: none !important; }
 }
 
 /* =====================================================================================

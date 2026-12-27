@@ -140,4 +140,4 @@
   .card:hover .go svg { translate: 5px 0; }
   :global(html[dir="rtl"]) .card:hover .go svg { translate: -5px 0; }
 }
-@media (prefers-reduced-motion: reduce) { .lamp > span { transform: none !important; } }
+:global(html[data-still]) .lamp > span { transform: none !important; }

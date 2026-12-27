@@ -22,6 +22,7 @@ import {
   applyStudioEnvironment, createEnergyRing, createGirihFloor, createGlowTexture, createNourParticles,
   createRubElHizbGeometry, disposeScene, goldMaterial,
 } from "@/lib/three/nour3d";
+import { isStill } from "@/lib/motionPref";
 import { BEAD_KINDS, BeadKind, BeadSwatch, colorOf, kindDef, TASBIH_THEMES, TasbihThemeDef, themeVars, useMisbahaStyle } from "@/lib/misbahaStyle";
 import { DictKey } from "@/i18n/dictionaries";
 import { BEADS, POSES, createFlow, createStrand } from "@/lib/misbaha/strand";
@@ -383,7 +384,7 @@ export const FocusSanctuary3D = ({
     const mount = mountRef.current, stage = stageRef.current;
     if (!mount || !stage) return;
     const low = tier === "low", lite = tier !== "high";
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = isStill();
 
     let renderer: THREE.WebGLRenderer;
     try {

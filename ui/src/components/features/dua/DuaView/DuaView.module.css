@@ -126,5 +126,4 @@
   .search { order: 3; width: 100%; }
 }
 @media (max-width: 560px) { .moment { padding: 26px 20px 18px; } .panel { padding: 18px 16px; } }
-@media (prefers-reduced-motion: reduce) { .flap, .seal { animation: none; } .fold, .fold > div { transition: none; } }
 :global(html[data-perf="low"]) :is(.flap, .seal) { animation: none; }

@@ -12,7 +12,7 @@ import { isNourHeld, onNourStill } from "@/lib/three/nourMood";
 //    w l-page ma "kat-ghberch w t-rje3" (l-page kamla 3endha dkhla dyalha: pageIn).
 //  - Contenu jdid f nefs l-page (filtre, catégorie, data li wselat mn ba3d): li f l-écran kay-dkhol b fade.
 //  - Cascade sghira ghir bin l-3anasir li dkhlou m3a ba3d (max 5 drajat), b tartib l-9raya (RTL: mn l-imin).
-//  - Off: prefers-reduced-motion w data-perf="low" (CSS + JS).
+//  - Off: data-still (lib/motionPref.ts) w data-perf="low" (CSS + JS).
 // Candidates: [data-reveal] (explicite), .fx-card, h2, [data-stagger] > *, w [data-flow] > * ghir ila ma fihch candidates sghar.
 //   data-reveal="soft"  : dkhla khfifa (listes twal: ayat, adhkar)
 //   data-reveal="side"  : mn l-jenb (listes dyal stour)
@@ -41,10 +41,9 @@ export type RevealEngine = { stop: () => void; nav: () => void };
 
 export const startReveal = (root: HTMLElement): RevealEngine => {
   const html = document.documentElement;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const STEP = 70;
-  const off = () => reduce.matches || html.dataset.perf === "low" || html.hasAttribute("data-calm-cards");
+  const off = () => html.hasAttribute("data-still") || html.dataset.perf === "low" || html.hasAttribute("data-calm-cards");
   const wind = coarse ? startWind() : null;
   const blow = (el: HTMLElement) => { if (wind && !off() && el.matches(WINDY) && !el.parentElement?.closest(`${WINDY}, [data-no-wind]`)) wind.add(el); };
   let beat = 0, turn = 0;
