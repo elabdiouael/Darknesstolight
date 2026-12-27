@@ -1,14 +1,13 @@
 .suivi { display: flex; flex-direction: column; gap: clamp(56px, 7vw, 96px); }
 .first { scroll-margin-top: 150px; }
-.day { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: min(100%, 520px); margin-inline: auto; }
-.day p, .quote { text-shadow: var(--halo); }
-.day p { display: flex; flex-direction: column; align-items: center; text-align: center; }
-.day strong { font-size: 1.16rem; font-weight: 700; line-height: 1.3; color: var(--gold-100); }
+.day { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.day p { display: flex; flex-direction: column; align-items: center; min-width: 88px; text-align: center; text-shadow: var(--halo); }
+.day strong { font-size: 1.02rem; font-weight: 700; line-height: 1.25; color: var(--gold-100); }
 .day strong::first-letter { text-transform: uppercase; }
-.day span { min-height: 1.35em; font-size: 0.9rem; line-height: 1.35; color: var(--text-muted); }
-.day :global(.icon-btn) { width: 46px; height: 46px; }
+.day span { font-size: 0.82rem; line-height: 1.3; color: var(--text-muted); }
+.day :global(.icon-btn) { width: 44px; height: 44px; flex: none; }
 .day :global(.icon-btn):disabled { opacity: 0.25; }
-.quote { width: min(100%, 560px); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.quote { text-shadow: var(--halo); width: min(100%, 560px); margin: 0 auto; display: flex; flex-direction: column; gap: 8px; text-align: center; }
 .quote > p:first-child { font-size: 1.44rem; line-height: 2; color: var(--gold-300); text-wrap: balance; }
 .quote > p + p { font-size: 1.02rem; line-height: 1.55; color: var(--ivory); text-wrap: pretty; }
 .quote cite { font-style: normal; font-size: 0.9rem; color: var(--text-muted); }

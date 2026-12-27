@@ -33,7 +33,7 @@ export const SuiviView = ({ day }: { day: NafilaDay }) => {
   const [hour, setHour] = useState<number | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const key = chosen ?? day.key, live = key === day.key;
-  const date = new Date(`${key}T12:00:00`), long = date.toLocaleDateString(day.locale, { weekday: "long", day: "numeric", month: "long" });
+  const date = new Date(`${key}T12:00:00`);
   const early = day.key !== day.today;
   /** Ghir n-nhar dyal daba 3endo l-9fel: li fat kay-t-sel7a kamel */
   const lockedAt = (id: RawatibId | PlantId) => { const at = day.openAt[id]; return live && Number.isFinite(at) && day.now < at ? day.fmt(at) : null; };
@@ -52,7 +52,7 @@ export const SuiviView = ({ day }: { day: NafilaDay }) => {
         <Bayt day={key} has={(id) => has(key, id)} onToggle={(id) => toggle(key, id)} count={rakat(key)} phase={moonPhase(date)} sun={sunOf(day, hour ?? day.now)} locked={lockedAt} now={{ bays: open(now.bays), plants: open(now.plants) }}>
           <div className={styles.day}>
             <button type="button" className="icon-btn" onClick={() => go(-1)} aria-label={pick(S.prev, lang)}><Prev size={20} /></button>
-            <p aria-live="polite"><strong>{live ? pick(S.today, lang) : long}</strong><span>{live ? (early ? pick(S.night, lang) : long) : ""}</span></p>
+            <p aria-live="polite"><strong>{live ? pick(S.today, lang) : date.toLocaleDateString(day.locale, { weekday: "long" })}</strong><span>{live && early ? pick(S.night, lang) : date.toLocaleDateString(day.locale, { day: "numeric", month: "long" })}</span></p>
             <button type="button" className="icon-btn" onClick={() => go(1)} disabled={live} aria-label={pick(S.next, lang)}><Next size={20} /></button>
           </div>
         </Bayt>
