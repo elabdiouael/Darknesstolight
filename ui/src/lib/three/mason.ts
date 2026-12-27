@@ -172,7 +172,7 @@ float shaded(vec3 p, vec3 N) {
 vec3 daylight(vec3 N, float sh, float ao) { return uSunCol * max(dot(N, uSun), 0.0) * sh + mix(uFloor, uSky, N.y * 0.5 + 0.5) * ao; }`;
 
 /** uLit[i]: ch7al m-dwiya kol 9ews (glow, a = i). uLamp: 9nadel (xyz, 9owwa) f l-monde. extra: chi modda zayda (id >= 20) */
-export const masonFrag = (o: { lamps?: number; extra?: string; head?: string } = {}) => /* glsl */ `
+export const masonFrag = (o: { lamps?: number; extra?: string; head?: string; pre?: string; post?: string } = {}) => /* glsl */ `
 ${GLSL}
 ${SUNLIGHT}
 varying vec3 vP, vN, vO; varying vec2 vUv; varying vec4 vM;
@@ -180,6 +180,7 @@ uniform float uTime, uNight, uLit[16]; uniform vec3 uPlaster, uPlasterB;
 ${o.lamps ? `uniform vec4 uLamp[${o.lamps}];` : ""}
 ${o.head ?? ""}
 void main() {
+  ${o.pre ?? ""}
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N;
   float id = floor(vM.x + 0.5), ao = vM.w; vec2 p = vUv; vec3 col, e = vec3(0.0); float spec = 0.0, metal = 0.0;
   float aa = clamp((fwidth(p.x) + fwidth(p.y)), 1e-5, 1.0);
@@ -217,9 +218,10 @@ void main() {
   if (metal > 0.5) { vec3 R = reflect(-V, N); R.x = min(R.x, 0.62); col = env(R, 0.35 + 0.4 * uNight) * BRASS * (0.55 + 0.5 * (L.g)) + ${GOLD} * uSunCol * sh * pow(max(dot(N, normalize(uSun + V)), 0.0), 28.0) * 0.9; }
   else { vec3 H = normalize(uSun + V); col = col * L + uSunCol * sh * spec * pow(max(dot(N, H), 0.0), 34.0) * 0.6; }
   ${o.lamps ? `for (int i = 0; i < ${o.lamps}; i++) { vec3 d = uLamp[i].xyz - vP; float r = length(d) / uScale; col += ${GOLD} * uLamp[i].w * (0.30 + 0.70 * max(dot(N, d / (r * uScale)), 0.0)) * (metal > 0.5 ? 0.5 : 0.62) / (1.0 + r * r * 26.0) * ao; }` : ""}
+  ${o.post ?? ""}
   gl_FragColor = vec4(ton(col + e) + (hash21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 
 /** L-modda dyal l-maquette. FINE: dell rtab (9 n9at), l l-jihaz l-9wi */
-export const masonMaterial = (uniforms: Record<string, IUniform>, o: { fine: boolean; lamps?: number; extra?: string; head?: string; vert?: string }) =>
+export const masonMaterial = (uniforms: Record<string, IUniform>, o: { fine: boolean; lamps?: number; extra?: string; head?: string; pre?: string; post?: string; vert?: string }) =>
   new ShaderMaterial({ vertexShader: o.vert ?? MASON_VERT, fragmentShader: masonFrag(o), uniforms, defines: o.fine ? { FINE: "" } : {}, side: DoubleSide });

@@ -3,7 +3,8 @@
 //  - Résolution + frame b frame: governor (kay-n9es r-résolution f tilifoun d3if, w 3emmro ma kay-w9ef l-7araka)
 //  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma. Kolchi hani: 30 fps (tilifoun d3if: 20)
 //  - "calm" (réduire les animations): l-7araka l-hadya kat-b9a, ghir d-dawrat l-kbar d l-camera kay-t-7eyydou
-import type { WebGLRenderer } from "three";
+import type { Camera, WebGLRenderer } from "three";
+import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
 import type { Env, Hand, Make, Piece } from "./atelier";
 import { createFrameGovernor } from "./frameGovernor";
@@ -11,21 +12,21 @@ import { clamp, damp, newRenderer } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
 
 export interface StageHand extends Hand { /** 0 = l-9et3a f blasstha, 1 = khrejt mn l-fo9 */ scroll: number; /** -1 .. 1: mil d t-tilifoun wla l-curseur 3la l-page */ lookX: number; lookY: number; /** l-yed kat-jerr l-maquette (px mn l-bdya) */ pull: number }
-export interface StageEnv extends Env { calm: boolean }
-export interface StagePiece<D> extends Omit<Piece<D>, "frame"> { frame: (dt: number, t: number, hand: StageHand) => boolean }
+export interface StageEnv extends Env { calm: boolean; /** L-9et3a kat-goul l React chno w9e3 (dawrat 7ta l chi wjeh...) */ emit: (name: string, value: number) => void }
+export interface StagePiece<D> extends Omit<Piece<D>, "frame" | "cam"> { cam: Camera; /** Chno kayn t7t s-sba3 (x, y: -1 .. 1) */ pick?: (x: number, y: number) => [string, number] | null; frame: (dt: number, t: number, hand: StageHand) => boolean }
 export type StageMake<D> = (env: StageEnv) => StagePiece<D>;
 export interface StageHandle<D> { set: (d: D) => void; dispose: () => void }
-export interface StageOptions { lite: boolean; memoKey: string; /** ch7al mn px (canvas) kat-t-rsem */ onReady: () => void }
+export interface StageOptions { lite: boolean; memoKey: string; /** ch7al mn px (canvas) kat-t-rsem */ onReady: () => void; /** 7adat mn l-9et3a; "tap:..." = lamsa (bla jerr) 3la chi 7aja fiha */ onEvent?: (name: string, value: number) => void }
 
 export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, data: D, o: StageOptions): StageHandle<D> | null => {
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, coarse = window.matchMedia("(pointer: coarse)").matches;
+  const calm = isCalm(), coarse = window.matchMedia("(pointer: coarse)").matches;
   let renderer: WebGLRenderer;
   try { renderer = newRenderer({ alpha: true, antialias: true }); } catch { return null; }
   const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true"); host.append(el);
   const touch = host.closest<HTMLElement>("[data-card]") ?? host;
   let awake = 4, w = 1, h = 1, gone = false, ready = false;
   const wake = (s = 0.4) => { awake = Math.max(awake, s); };
-  const piece = (make as StageMake<D>)({ renderer, lite: o.lite, reduced: false, calm, coarse, host, wake });
+  const piece = (make as StageMake<D>)({ renderer, lite: o.lite, reduced: false, calm, coarse, host, wake, emit: (n, v) => o.onEvent?.(n, v) });
   piece.set(data);
 
   const hand: StageHand = { x: 0, y: 0, on: 0, over: false, down: false, dx: 0, dy: 0, scroll: 0, lookX: 0, lookY: 0, pull: 0 };
@@ -52,7 +53,7 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
     const g = gov.tick(now); if (!g) return;
     acc += g; awake -= g;
     const rolling = now - scrolled < 140;
-    if (awake <= 0 && !rolling && acc < (o.lite ? 1 / 24 : 1 / 34)) return;
+    if (awake <= 0 && !rolling && acc < (o.lite ? 1 / 30 : 1 / 40)) return;
     const dt = Math.min(acc, 0.1); acc = 0; draw(dt);
   };
   const sync = () => {
@@ -72,10 +73,16 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
     hand.x = x; hand.y = y; wake(1.2);
   };
   const enter = (e: PointerEvent) => { box = null; hand.over = false; at(e); hand.over = true; }, leave = () => { hand.over = hand.down = false; hand.pull = 0; box = null; wake(1.5); };
-  const down = (e: PointerEvent) => { if (!hand.over) enter(e); hand.down = true; hand.pull = 0; }, up = (e: PointerEvent) => { hand.down = false; hand.pull = 0; if (e.pointerType !== "mouse") leave(); };
+  let from = { x: 0, y: 0, t: 0 };
+  const down = (e: PointerEvent) => { if (!hand.over) enter(e); hand.down = true; hand.pull = 0; from = { x: e.clientX, y: e.clientY, t: e.timeStamp }; };
+  const drag = (e: PointerEvent) => { at(e); if (hand.down && e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !touch.hasPointerCapture(e.pointerId)) touch.setPointerCapture(e.pointerId); };
+  const up = (e: PointerEvent) => {
+    if (piece.pick && box && hand.down && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9) { const hit = piece.pick(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2); if (hit) o.onEvent?.(`tap:${hit[0]}`, hit[1]); }
+    hand.down = false; hand.pull = 0; if (e.pointerType !== "mouse") leave();
+  };
   const onScroll = () => { scrolled = performance.now(); box = null; };
   const onLook = (e: PointerEvent) => { if (e.pointerType === "touch") return; const n = performance.now(); if (n - looks < 24) return; looks = n; lx = (e.clientX / window.innerWidth) * 2 - 1; ly = 1 - (e.clientY / window.innerHeight) * 2; if (seen) wake(0.8); };
-  const on: [string, (e: PointerEvent) => void][] = [["pointerenter", enter], ["pointermove", at], ["pointerleave", leave], ["pointerdown", down], ["pointerup", up], ["pointercancel", leave]];
+  const on: [string, (e: PointerEvent) => void][] = [["pointerenter", enter], ["pointermove", drag], ["pointerleave", leave], ["pointerdown", down], ["pointerup", up], ["pointercancel", leave]];
   on.forEach(([k, f]) => touch.addEventListener(k, f as EventListener, { passive: true }));
   window.addEventListener("scroll", onScroll, { passive: true }); if (!coarse) window.addEventListener("pointermove", onLook, { passive: true });
   document.addEventListener("visibilitychange", sync);

@@ -21,11 +21,13 @@ const S = {
 const ICONS: Record<string, React.ElementType> = { duha: Sun, dhuhr: SunMedium, isha: Moon, last: MoonStar };
 const STEP = 15 * 60_000;
 
-export const NowRibbon = ({ day }: { day: NafilaDay }) => {
+/** onHour: s-sa3a li ta7t s-sba3 (null = daba) -> dow d l-maquette */
+export const NowRibbon = ({ day, onHour }: { day: NafilaDay; onHour?: (at: number | null) => void }) => {
   const { lang, dir } = useI18n();
   const belt = useRef<HTMLDivElement>(null);
   const seen = useRef("");
-  const [other, setOther] = useState<number | null>(null);
+  const [other, keep] = useState<number | null>(null);
+  const setOther = (v: number | null) => { keep(v); onHour?.(v); };
   const { segs, now, nextFajr, fmt } = day;
   if (!segs.length) return null;
   const from = segs[0].from, span = nextFajr - from;
