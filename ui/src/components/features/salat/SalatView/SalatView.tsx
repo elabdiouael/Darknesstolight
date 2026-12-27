@@ -2,7 +2,7 @@
 
 // Page dyal s-salat: aw9at (7sab falaki), 3add tanazoli l s-salat l-jaya, tanbih, qibla, suivi,
 // 3alamat n-nhar w l-lil, rak'at, w a7adith.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { MapPin, LocateFixed, Settings2, Bell, BellOff, ChevronLeft, ChevronRight, Copy, Minus, Plus, HandHeart, MoonStar, Search } from "lucide-react";
@@ -16,6 +16,7 @@ import { HADITHS_SALAT, HADITH_TOPICS, HadithTopic } from "@/lib/hadithSalat";
 import { playAdhan } from "@/lib/adhan";
 import { DEFAULT_IQAMA } from "@/lib/salatStore";
 import { trOf } from "@/lib/typo";
+import { useRugIn } from "@/lib/useRugIn";
 import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import theme from "@/components/common/Theme/theme.module.css";
 import { Falak } from "../Falak/Falak";
@@ -41,6 +42,8 @@ export const SalatView = () => {
   const toast = useToast();
   const [settings, setSettings] = useSalatSettings();
   const salatLog = useSalatLog();
+  const page = useRef<HTMLDivElement>(null);
+  useRugIn(page, "[data-text]");
   const [now, setNow] = useState(() => Date.now());
   const [panel, setPanel] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -155,10 +158,10 @@ export const SalatView = () => {
   const place = settings.coords ? `${t("salat.myPosition")} (${settings.coords.lat.toFixed(2)}, ${settings.coords.lng.toFixed(2)})` : lang === "ar" ? input.labelAr : input.label;
 
   return (
-    <div className={`${theme.theme} ${styles.page}`} data-flow>
+    <div className={`${theme.theme} ${styles.page}`} data-flow ref={page}>
       {/* ===== L-3onwan + falak (24 h, 3D) ===== */}
       <section className={styles.hero}>
-        <div className={styles.heroTxt} data-bare>
+        <div className={styles.heroTxt} data-bare data-text>
           <h1 className={styles.title}>{t("salat.title")}</h1>
           <p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p>
           <p className={styles.dates}><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p>
@@ -234,7 +237,7 @@ export const SalatView = () => {
       </AnimatePresence>
 
       {/* ===== 5 sajjadat: lmes wa7da mli tselli ===== */}
-      <section>
+      <section data-text>
         <SectionHead title={t("salat.today")} sub={t("salat.tracker.today", { n: doneToday })} />
         <Sajjadat times={times} now={now} current={current} nextId={next?.at === (next && times[next.id]?.getTime()) ? next?.id : undefined} name={pName} fmt={fmt}
           done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
@@ -246,13 +249,13 @@ export const SalatView = () => {
       </section>
 
       {/* ===== Qibla + suivi ===== */}
-      <div className={styles.duo}>
+      <div className={styles.duo} data-text>
         <Qibla lat={input.lat} lng={input.lng} />
         <Suivi days={last7} today={today} now={now} times={times} locale={locale} streak={salatLog.streak} has={salatLog.has} toggle={salatLog.toggle} />
       </div>
 
       {/* ===== 3alamat n-nhar w l-lil ===== */}
-      <section>
+      <section data-text>
         <SectionHead title={t("salat.extra")} />
         <dl className={styles.extras}>
           {extras.map((e) => <div key={e.label}><dt>{t(e.label)}</dt><dd>{e.value}</dd></div>)}
@@ -263,7 +266,7 @@ export const SalatView = () => {
       <AdhanPanel settings={settings} onChange={setSettings} />
 
       {/* ===== Hadith dyal l-yawm ===== */}
-      <section id="hadith" className={styles.hadithDay}>
+      <section id="hadith" className={styles.hadithDay} data-text>
         <header>
           <h2>{t("salat.hadith.today")}</h2>
           <div className={styles.hNav}>
@@ -284,7 +287,7 @@ export const SalatView = () => {
       </section>
 
       {/* ===== Rak'at + 7 ayam ===== */}
-      <div className={styles.tables}>
+      <div className={styles.tables} data-text>
         <section className={theme.slab}>
           <header className={theme.slabHead}><h2>{t("salat.rakat")}</h2></header>
           <table className={styles.table}>
@@ -322,7 +325,7 @@ export const SalatView = () => {
       </div>
 
       {/* ===== Ga3 l-a7adith ===== */}
-      <section>
+      <section data-text>
         <SectionHead title={t("salat.hadith.all")} sub={String(HADITHS_SALAT.length)} />
         <div className={styles.hFilters}>
           <label className={styles.hSearch}>

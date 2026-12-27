@@ -15,6 +15,9 @@ export class Mason {
   private p: number[] = []; private nn: number[] = []; private uv: number[] = []; private m: number[] = []; private ix: number[] = [];
   private at = new Matrix4(); private nm = new Matrix3(); private stack: Matrix4[] = [];
   private mat: [number, number, number] = [0, 0, 0];
+  /** "Blaset": kol sat7 = mustatil f l-atlas (bake.ts). [awwel sommet, akhir sommet] */
+  private charts: [number, number][] = []; private deep = 0;
+  private chart(f: () => void) { const from = this.p.length / 3; this.deep++; f(); this.deep--; if (!this.deep) this.charts.push([from, this.p.length / 3]); return this; }
 
   use(id: number, x = 0, y = 0) { this.mat = [id, x, y]; return this; }
   /** Blassa jdida (nisbiya l li 9belha). Khass `up()` mn ba3d. */
@@ -40,14 +43,19 @@ export class Mason {
   quad(q0: V3, q1: V3, q2: V3, q3: V3, uv?: readonly [P2, P2, P2, P2], ao: readonly [number, number] = [1, 1]) {
     b.set(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]); c.set(q3[0] - q0[0], q3[1] - q0[1], q3[2] - q0[2]);
     const w = b.length(), h = c.length(), k = b.clone().cross(c).normalize(), U = uv ?? [[0, 0], [w, 0], [w, h], [0, h]];
-    const i = this.push(q0, k.x, k.y, k.z, U[0][0], U[0][1], ao[0]);
-    this.push(q1, k.x, k.y, k.z, U[1][0], U[1][1], ao[0]); this.push(q2, k.x, k.y, k.z, U[2][0], U[2][1], ao[1]); this.push(q3, k.x, k.y, k.z, U[3][0], U[3][1], ao[1]);
-    this.ix.push(i, i + 1, i + 2, i, i + 2, i + 3); return this;
+    return this.chart(() => {
+      const i = this.push(q0, k.x, k.y, k.z, U[0][0], U[0][1], ao[0]);
+      this.push(q1, k.x, k.y, k.z, U[1][0], U[1][1], ao[0]); this.push(q2, k.x, k.y, k.z, U[2][0], U[2][1], ao[1]); this.push(q3, k.x, k.y, k.z, U[3][0], U[3][1], ao[1]);
+      this.ix.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    });
   }
   tri(q0: V3, q1: V3, q2: V3, uv: readonly [P2, P2, P2], ao: readonly [number, number, number] = [1, 1, 1]) {
     b.set(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]); c.set(q2[0] - q0[0], q2[1] - q0[1], q2[2] - q0[2]);
-    const k = b.clone().cross(c).normalize(), i = this.push(q0, k.x, k.y, k.z, uv[0][0], uv[0][1], ao[0]);
-    this.push(q1, k.x, k.y, k.z, uv[1][0], uv[1][1], ao[1]); this.push(q2, k.x, k.y, k.z, uv[2][0], uv[2][1], ao[2]); this.ix.push(i, i + 1, i + 2); return this;
+    const k = b.clone().cross(c).normalize();
+    return this.chart(() => {
+      const i = this.push(q0, k.x, k.y, k.z, uv[0][0], uv[0][1], ao[0]);
+      this.push(q1, k.x, k.y, k.z, uv[1][0], uv[1][1], ao[1]); this.push(q2, k.x, k.y, k.z, uv[2][0], uv[2][1], ao[2]); this.ix.push(i, i + 1, i + 2);
+    });
   }
   /** Sendou9: 9a3 f y = 0, west f x / z. taper: l-fo9 sghar mn l-ta7t */
   box(w: number, h: number, d: number, o: { taper?: number; top?: boolean; faces?: string; ao?: number } = {}) {
@@ -71,7 +79,9 @@ export class Mason {
   /** Mejmou3a dyal n9at [r, y] kay-dour 3la y */
   lathe(profile: readonly P2[], seg = 16, o: { from?: number; to?: number; ao?: number; flute?: number } = {}) {
     const from = o.from ?? 0, to = o.to ?? Math.PI * 2; let run = 0;
-    for (let j = 0; j < profile.length - 1; j++) {
+    // Dayra kbira: 4 blaset (atlas), bach l-3erd dyalha ma y-khsserch d-di99a d kolchi
+    if (!(seg % 4) && (to - from) * Math.max(...profile.map((q) => q[0])) > 3) { for (let k = 0; k < 4; k++) this.lathe(profile, seg / 4, { ...o, from: from + ((to - from) * k) / 4, to: from + ((to - from) * (k + 1)) / 4 }); return this; }
+    return this.chart(() => { for (let j = 0; j < profile.length - 1; j++) {
       const [r0, y0] = profile[j], [r1, y1] = profile[j + 1], l = Math.hypot(r1 - r0, y1 - y0) || 1e-6, nr = (y1 - y0) / l, ny = -(r1 - r0) / l, base = this.p.length / 3;
       for (let i = 0; i <= seg; i++) {
         const t = from + ((to - from) * i) / seg, s = Math.sin(t), k = Math.cos(t), fl = o.flute ? 1 + 0.07 * (i % 2) * o.flute : 1;
@@ -79,14 +89,14 @@ export class Mason {
       }
       for (let i = 0; i < seg; i++) { const q = base + i * 2; this.ix.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
       run += l;
-    }
-    return this;
+    } });
   }
   /** 9orss: uv = (x, z) -> n-n9ch ma kay-t-3awwejch */
   disc(r: number, y: number, seg = 32) {
-    const i0 = this.push([0, y, 0], 0, 1, 0, 0, 0, 1);
-    for (let i = 0; i <= seg; i++) { const t = (i / seg) * Math.PI * 2, x = Math.sin(t) * r, z = Math.cos(t) * r; this.push([x, y, z], 0, 1, 0, x, z, 1); if (i) this.ix.push(i0, i0 + i, i0 + i + 1); }
-    return this;
+    return this.chart(() => {
+      const i0 = this.push([0, y, 0], 0, 1, 0, 0, 0, 1);
+      for (let i = 0; i <= seg; i++) { const t = (i / seg) * Math.PI * 2, x = Math.sin(t) * r, z = Math.cos(t) * r; this.push([x, y, z], 0, 1, 0, x, z, 1); if (i) this.ix.push(i0, i0 + i, i0 + i + 1); }
+    });
   }
   /** Qobba (nos kora) */
   dome(r: number, h: number, seg = 16, rings = 6, flute = 0) { return this.lathe(Array.from({ length: rings + 1 }, (_, i) => { const t = (i / rings) * (Math.PI / 2); return [r * Math.cos(t), h * Math.sin(t)] as const; }), seg, { flute }); }
@@ -97,19 +107,16 @@ export class Mason {
     if (ShapeUtils.isClockWise(o)) o.reverse();
     hs.forEach((q) => { if (!ShapeUtils.isClockWise(q)) q.reverse(); });
     const all = [...o, ...hs.flat()], base = this.p.length / 3;
-    all.forEach((v) => this.push([v.x, v.y, z], 0, 0, 1, v.x, v.y, ao(v.y)));
-    ShapeUtils.triangulateShape(o, hs).forEach((t) => this.ix.push(base + t[0], base + t[1], base + t[2]));
-    return this;
+    return this.chart(() => { all.forEach((v) => this.push([v.x, v.y, z], 0, 0, 1, v.x, v.y, ao(v.y))); ShapeUtils.triangulateShape(o, hs).forEach((t) => this.ix.push(base + t[0], base + t[1], base + t[2])); });
   }
   /** Jidar dakhlani dyal t-te9ba: mn z0 (barra) l z1 (dakhel) */
   reveal(path: readonly P2[], z0: number, z1: number) {
     let run = 0;
-    for (let i = 0; i < path.length - 1; i++) {
+    return this.chart(() => { for (let i = 0; i < path.length - 1; i++) {
       const [x0, y0] = path[i], [x1, y1] = path[i + 1], l = Math.hypot(x1 - x0, y1 - y0), d = Math.abs(z1 - z0);
       if (l < 1e-6) continue;
       this.quad([x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0], [[run, 0], [run, d], [run + l, d], [run + l, 0]], [0.85, 0.85]); run += l;
-    }
-    return this;
+    } });
   }
   /** 7it b 9was. arches: { x (west), w, h, y? }. Kol 9ews: 7afa, 3om9, w lou7a m-dwiya f l-9a3 (glow, a = nemra). */
   arcade(w: number, h: number, arches: { x: number; w: number; h: number; y?: number; lit?: number; /** false: te9ba bla lou7a mora-ha (chi mesh akhor kay-t-7ett temma) */ back?: boolean }[], o: { kind?: ArchKind; deep?: number; wall?: [number, number?, number?]; every?: number; back?: boolean; sill?: boolean } = {}) {
@@ -139,6 +146,28 @@ export class Mason {
     g.setAttribute("position", new BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(this.nn), 3));
     g.setAttribute("uv", new BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute("aM", new BufferAttribute(new Float32Array(this.m), 4)); g.setIndex(this.ix);
     return g;
+  }
+  /** L-9rab mn l-3in kay-t-rsem l-lewwel (z kbir): li mora-h l-GPU ma kay-7esbou-ch */
+  sortFront(far: (x: number, y: number, z: number) => number = (_, __, z) => z) {
+    const { p, ix } = this, n = ix.length / 3, key = new Float32Array(n), order = Array.from({ length: n }, (_, i) => i); for (let i = 0; i < n; i++) { let k = 0; for (let j = 0; j < 3; j++) { const v = ix[i * 3 + j] * 3; k += far(p[v], p[v + 1], p[v + 2]); } key[i] = k; }
+    order.sort((x, y) => key[y] - key[x]); this.ix = order.flatMap((i) => [ix[i * 3], ix[i * 3 + 1], ix[i * 3 + 2]]); return this;
+  }
+  /** Atlas: kol sat7 kay-akhod mustatil b nefs l-kobr nisbi. weight: ch7al dyal d-di99a (l-mora = 9lil). Kay-rejje3 uv jdad (aB) w mustatilat bach n-tebkho-hom */
+  atlas(size: number, skip: (id: number) => boolean, weight: (n: V3, at: V3) => number) {
+    const PAD = 2, list = this.charts.flatMap(([a0, a1]) => {
+      const id = this.m[a0 * 4]; if (skip(id)) return []; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const at: [number, number, number] = [0, 0, 0], nn: [number, number, number] = [0, 0, 0];
+      for (let i = a0; i < a1; i++) { u0 = Math.min(u0, this.uv[i * 2]); u1 = Math.max(u1, this.uv[i * 2]); v0 = Math.min(v0, this.uv[i * 2 + 1]); v1 = Math.max(v1, this.uv[i * 2 + 1]); for (let k = 0; k < 3; k++) { at[k] += this.p[i * 3 + k] / (a1 - a0); nn[k] += this.nn[i * 3 + k] / (a1 - a0); } }
+      return [{ a0, a1, u0, v0, du: u1 - u0, dv: v1 - v0, k: weight(nn, at), x: 0, y: 0, w: 0, h: 0 }];
+    });
+    const pack = (d: number) => { list.forEach((c) => { c.w = Math.ceil(c.du * d * c.k) + PAD * 2; c.h = Math.ceil(c.dv * d * c.k) + PAD * 2; }); list.sort((p, q) => q.h - p.h); let x = 0, y = 0, row = 0; for (const c of list) { if (c.w > size) return false; if (x + c.w > size) { x = 0; y += row; row = 0; } c.x = x; c.y = y; x += c.w; row = Math.max(row, c.h); if (y + row > size) return false; } return true; };
+    let lo = 10, hi = 900; for (let i = 0; i < 12; i++) { const d = (lo + hi) / 2; if (pack(d)) lo = d; else hi = d; } pack(lo);
+    const aB = new Float32Array((this.p.length / 3) * 2), pos: number[] = [], uv: number[] = [], m: number[] = [], ix: number[] = [];
+    list.forEach((c, i) => {
+      const su = (c.w - PAD * 2) / Math.max(1e-6, c.du), sv = (c.h - PAD * 2) / Math.max(1e-6, c.dv); for (let k = c.a0; k < c.a1; k++) { aB[k * 2] = (c.x + PAD + (this.uv[k * 2] - c.u0) * su) / size; aB[k * 2 + 1] = (c.y + PAD + (this.uv[k * 2 + 1] - c.v0) * sv) / size; }
+      ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).forEach(([a_, b_]) => { pos.push(((c.x + a_ * c.w) / size) * 2 - 1, ((c.y + b_ * c.h) / size) * 2 - 1, 0); uv.push(c.u0 + (a_ * c.w - PAD) / su, c.v0 + (b_ * c.h - PAD) / sv); m.push(...this.m.slice(c.a0 * 4, c.a0 * 4 + 4)); }); ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    const rects = new BufferGeometry(); rects.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); rects.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); rects.setAttribute("aM", new BufferAttribute(new Float32Array(m), 4)); rects.setIndex(ix);
+    return { aB: new BufferAttribute(aB, 2), rects, density: lo };
   }
 }
 
@@ -172,7 +201,7 @@ float shaded(vec3 p, vec3 N) {
 vec3 daylight(vec3 N, float sh, float ao) { return uSunCol * max(dot(N, uSun), 0.0) * sh + mix(uFloor, uSky, N.y * 0.5 + 0.5) * ao; }`;
 
 /** uLit[i]: ch7al m-dwiya kol 9ews (glow, a = i). uLamp: 9nadel (xyz, 9owwa) f l-monde. extra: chi modda zayda (id >= 20) */
-export const masonFrag = (o: { lamps?: number; extra?: string; head?: string; pre?: string; post?: string } = {}) => /* glsl */ `
+export const masonFrag = (o: { lamps?: number; extra?: string; head?: string; pre?: string; post?: string; /** ghir l-lewn d l-modda (bake.ts), bla dow */ bake?: boolean } = {}) => /* glsl */ `
 ${GLSL}
 ${SUNLIGHT}
 varying vec3 vP, vN, vO; varying vec2 vUv; varying vec4 vM;
@@ -214,6 +243,7 @@ void main() {
     float s = 20.0; vec2 q = p * s; q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = abs(fract(q) - 0.5); float j = smoothstep(0.42, 0.48, max(f.x, f.y)) * smoothstep(0.9, 0.3, aa * s); col = mix(uPlasterB, uPlaster, hash21(floor(q))) * (1.0 - 0.35 * j);
   } else if (id < 11.5) { float g = vnoise(p * 40.0); col = mix(vec3(0.085, 0.052, 0.022), vec3(0.150, 0.092, 0.042), g); }
   ${o.extra ?? ""}
+  ${o.bake ? "gl_FragColor = vec4(sqrt(clamp(col, 0.0, 1.0)), clamp(spec, 0.0, 1.0)); return;" : ""}
   float sh = shaded(vP, N); vec3 L = daylight(N, sh, ao);
   if (metal > 0.5) { vec3 R = reflect(-V, N); R.x = min(R.x, 0.62); col = env(R, 0.35 + 0.4 * uNight) * BRASS * (0.55 + 0.5 * (L.g)) + ${GOLD} * uSunCol * sh * pow(max(dot(N, normalize(uSun + V)), 0.0), 28.0) * 0.9; }
   else { vec3 H = normalize(uSun + V); col = col * L + uSunCol * sh * spec * pow(max(dot(N, H), 0.0), 34.0) * 0.6; }

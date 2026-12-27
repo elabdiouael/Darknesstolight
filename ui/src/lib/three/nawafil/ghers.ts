@@ -192,6 +192,31 @@ void main() {
   for (int i = 0; i < 2; i++) { vec3 q = uLamp[i].xyz - vP; float r = dot(q, q); col += c * vec3(1.0, 0.62, 0.26) * uLamp[i].w * (0.45 + 0.55 * abs(dot(N, normalize(q)))) / (0.12 + r) * ao; }
   gl_FragColor = vec4(ton(col), alpha);
 }`;
+/* Tilifoun: d-dow kamel f les sommets (l-wra9 sghar), l-pixel = tsswira x lewn */
+const VL_ = V_.replace("varying vec3 vP, vN, vO; varying vec2 vUv; varying vec4 vQ;", `${SUNLIGHT.replace(/#ifdef FINE[^]*?#else/, "").replace("#endif", "")} varying vec3 vMul, vAdd, vHue; varying vec2 vUv; varying float vK; uniform vec4 uLamp[2]; float n1(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }`).replace("vQ = aQ; vUv = uv; vO = position;", "vUv = uv;").replace(/vP = q\.xyz; vN = mat3\(modelMatrix\) \* normal; gl_Position = projectionMatrix \* viewMatrix \* q;\n\}$/, `gl_Position = projectionMatrix * viewMatrix * q;
+  float k = floor(aQ.w + 0.5), ao = clamp(aQ.x, 0.0, 1.0), thin = k < 1.5 ? (aQ.z > 0.001 ? 1.0 : 0.0) : k < 2.5 ? 0.25 : k > 6.5 && k < 7.5 ? 0.4 : k > 8.5 ? 0.5 : 0.0, rnd = n1(floor(position.xy * 90.0)); vK = k;
+  vHue = k < 2.5 ? mix(vec3(0.62, 0.36, 0.01), vec3(0.98, 0.72, 0.06), 0.3 + 0.7 * rnd) : k < 3.5 ? mix(vec3(0.030, 0.016, 0.030), vec3(0.13, 0.17, 0.03), step(0.7, rnd)) : k < 4.5 ? mix(vec3(0.20, 0.06, 0.012), vec3(0.52, 0.22, 0.03), rnd) : k < 5.5 ? vec3(0.010, 0.100, 0.085) : k < 6.5 ? vec3(0.57, 0.50, 0.35) : k < 7.5 ? mix(vec3(0.07, 0.18, 0.03), vec3(0.17, 0.32, 0.07), uv.x) : k < 8.5 ? vec3(0.012, 0.050, 0.020) : vec3(0.88, 0.60, 0.08);
+  vec3 P = q.xyz, V = normalize(cameraPosition - P), N = normalize(mat3(modelMatrix) * normal); bool back = dot(N, V) < 0.0; if (back && k > 1.5) N = -N; float sh = shaded(P, vec3(0.0, 1.0, 0.0)), dn = dot(N, uSun), wrap = thin > 0.5 ? max((dn + 0.35) / 1.35, 0.0) : max(dn, 0.0);
+  vMul = uSunCol * sh * wrap * mix(0.55, 1.0, ao) + mix(uFloor, uSky, N.y * 0.5 + 0.5) * ao * 1.15 + vec3(1.25, 1.30, 0.55) * thin * (max(-dn, 0.0) * 0.75 + 0.55 * pow(max(dot(-V, uSun), 0.0), 3.0)) * uSunCol * sh * ao;
+  for (int j = 0; j < 2; j++) { vec3 l = uLamp[j].xyz - P; float r = dot(l, l); vMul += vec3(1.0, 0.62, 0.26) * uLamp[j].w * (0.45 + 0.55 * abs(dot(N, normalize(l)))) / (0.12 + r) * ao; }
+  vAdd = uSunCol * sh * (k < 1.5 ? 0.16 : k > 5.5 && k < 6.5 ? 0.0 : 0.5) * pow(max(dot(back ? -N : N, normalize(uSun + V)), 0.0), 22.0) * 0.55 * ao; if (k > 4.5 && k < 5.5) vAdd += mix(uFloor, uSky, 0.8) * 0.42;
+}`);
+const FL_ = /* glsl */ `
+${GLSL}
+varying vec3 vMul, vAdd, vHue; varying vec2 vUv; varying float vK; uniform sampler2D uTex;
+void main() {
+  vec3 c = vHue; float alpha = 1.0;
+  if (vK < 1.5) {
+    vec4 t = texture2D(uTex, vUv);
+#ifdef COVER
+    alpha = clamp((t.a - 0.42) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0); if (alpha < 0.04) discard;
+#else
+    if (t.a < 0.42) discard;
+#endif
+    c = t.rgb * t.rgb * 1.28;
+  }
+  gl_FragColor = vec4(ton(c * vMul + vAdd), alpha);
+}`;
 /** cover: l-canvas fiha MSAA -> l-7afat d l-wra9 rtab bla blending. RGB kay-t-ktab nichan, alpha = max (l-page ma kat-ban-ch mora l-wra9) */
-export const ghersMaterial = (uniforms: Record<string, IUniform>, o: { cover: boolean; fine: boolean }) =>
-  new ShaderMaterial({ vertexShader: V_, fragmentShader: F_, uniforms, side: DoubleSide, defines: { ...(o.cover ? { COVER: "" } : {}), ...(o.fine ? { FINE: "" } : {}) }, alphaToCoverage: o.cover, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
+export const ghersMaterial = (uniforms: Record<string, IUniform>, o: { cover: boolean; lite: boolean }) =>
+  new ShaderMaterial({ vertexShader: o.lite ? VL_ : V_, fragmentShader: o.lite ? FL_ : F_, uniforms, side: DoubleSide, defines: o.cover ? { COVER: "" } : {}, alphaToCoverage: o.cover, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });

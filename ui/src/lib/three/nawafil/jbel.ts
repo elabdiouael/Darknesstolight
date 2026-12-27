@@ -4,12 +4,13 @@
 //  - Lamsa 3la chi dar -> pick() -> n-nhar dyalha
 import { BufferGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Group } from "three";
 import { Spring, clamp, damp, ease, mix, newBin, spring } from "../kit";
+import { Baked, bakeMason, bakedMaterial } from "../bake";
 import { Mason, MAT, masonMaterial } from "../mason";
 import { minaret } from "../salat/masjid";
 import type { StageHand, StageMake, StagePiece } from "../stage";
 import { newShade } from "../sunlight";
 import { toolbox } from "../today/studio";
-import { HOUSE_HEAD, HOUSE_V, HOUSE_X, KINDS, house } from "./dyour";
+import { HOUSE_BAKE, HOUSE_BH, HOUSE_BV, HOUSE_BVH, HOUSE_GLOW, HOUSE_HEAD, HOUSE_LIVE, HOUSE_V, HOUSE_X, KINDS, house } from "./dyour";
 import { STAR_F, drop, kewkebGeometry } from "./qaida";
 
 /** Kolchi mn l-9dim (0) l l-yum (29). win: 6 bits d r-rawatib, extra: ch7al mn nafila zayda, sel: n-nhar l-mekhtar */
@@ -42,26 +43,29 @@ const landGeometry = (sign: number, lite: boolean) => {
   });
   // 7awd d l-ma dayer b j-jbel + l-9a3ida
   m.use(water).disc(1.99, -0.045, 48); m.use(stone, 0.8).lathe([[1.98, -0.06], [1.98, 0.0], [2.07, 0.0], [2.07, -0.03]], 56); m.use(brass).lathe([[2.085, -0.045], [2.085, -0.015]], 56); m.use(zellige, 7).lathe([[2.06, -0.20], [2.06, -0.045]], 56); m.use(brass).lathe([[2.095, -0.235], [2.095, -0.20]], 56); m.use(wood).lathe([[1.75, -0.31], [2.08, -0.225]], 40); drop(m, 1.55, -0.30, 1.0, 5);
-  return m.build();
+  return m.sortFront((x, _, z) => Math.hypot(x, z));
 };
 /** Li kay-dir d-dell: j-jbel + sendou9 f blasst kol dar */
 const shadowGeometry = (sign: number) => { const m = new Mason(); for (let u = 0; u < N; u++) { const a = sign * u * STEP; m.in(Math.sin(a) * (radius(u) - S * 0.46), height(u), Math.cos(a) * (radius(u) - S * 0.46), a, () => { m.box(S, S * 0.98, S * 0.9); m.in(0, S * 0.98, 0, 0, () => m.hip(S * 0.9, S * 0.8, S * 0.22)); }); } return m.build(); };
-const X = /* glsl */ `else if (id > 26.5) { float r = uDay[int(vM.y + 0.5)]; col = BRASS * 0.45; metal = 0.6; e = mix(vec3(0.10, 0.075, 0.03), vec3(1.0, 0.68, 0.26) * 1.7, r); }`;
+/** 7afat t-tri9: kol nhar kay-dwi 3la 9ed rak3ato */
+const RIM_GLOW = "if (id > 26.5) e = mix(vec3(0.10, 0.075, 0.03), vec3(1.0, 0.68, 0.26) * 1.7, uDay[int(vM.y + 0.5)]);";
 const BEAM_F = "varying vec2 vUv; uniform float uTime, uE; void main() { float x = abs(vUv.x - 0.5) * 2.0, y = vUv.y, w = mix(0.30, 0.75, y), a = smoothstep(w, 0.0, x) * pow(1.0 - y, 1.6) * smoothstep(0.0, 0.06, y); gl_FragColor = vec4(vec3(1.0, 0.76, 0.36) * a * uE * (0.9 + 0.1 * sin(uTime * 2.0)), 0.0); }";
 const AURA_F = "varying vec2 vUv; uniform float uTime; void main() { vec2 q = (vUv - 0.5) * 2.0; float d = length(q); vec3 c = vec3(0.055, 0.215, 0.150) * exp(-d * d * 7.0) * smoothstep(1.0, 0.4, d); vec2 g = q * 17.0, i = floor(g); float r = hash21(i), s = smoothstep(0.10, 0.0, length(fract(g) - 0.5 - 0.3 * (vec2(r, hash21(i + 7.0)) - 0.5))) * step(0.80, r) * (0.55 + 0.45 * sin(uTime * (0.6 + r) + r * 40.0)); c += vec3(0.95, 0.88, 0.62) * s * smoothstep(0.85, 0.40, d) * smoothstep(-0.5, 0.2, q.y) * 0.75; gl_FragColor = vec4(c, 0.0); }";
 
 export const makeJbel: StageMake<JbelData> = (env): StagePiece<JbelData> => {
   const T = toolbox(env), bin = newBin(), scene = new Scene(), cam = new PerspectiveCamera(24, 1, 0.5, 60), root = new Group(), lite = env.lite, V3 = (x: number, y: number, z: number) => ({ value: new Vector3(x, y, z) }); scene.add(root);
-  const geo = { land: new BufferGeometry(), cast: new BufferGeometry() }, caster = new Mesh(geo.cast), land = new Mesh<BufferGeometry>(geo.land); let shade = newShade(env.renderer, [], 64), sign = 0;
-  const G = { uTime: T.time, uSunCol: V3(0.66, 0.68, 0.52), uSky: V3(0.150, 0.225, 0.185), uFloor: V3(0.090, 0.085, 0.045), uShade: { value: null as unknown }, uShadeM: { value: new Matrix4() }, uShadeK: { value: shade.uniforms.uShadeK.value }, uSun: { value: new Vector3() }, uScale: { value: 1.5 }, uNight: { value: 1 }, uLit: { value: new Array<number>(16).fill(1.1) }, uPlaster: V3(0.82, 0.71, 0.50), uPlasterB: V3(0.62, 0.48, 0.29), uDay: { value: new Array<number>(N).fill(0) }, uE: { value: 0 } };
-  land.material = bin.keep(masonMaterial(G, { fine: !lite, head: `uniform float uDay[${N}];`, extra: X })); land.frustumCulled = false; root.add(land);
-  const mat = bin.keep(masonMaterial(G, { fine: false, vert: HOUSE_V, head: HOUSE_HEAD, extra: HOUSE_X })), kindOf = (n: number) => (n * 7 + Math.floor(n / 6) * 2) % KINDS, slot: number[] = [], kinds = Array.from({ length: KINDS }, (_, k) => { const g = bin.keep(house(k, true)), info = new InstancedBufferAttribute(new Float32Array(N * 4), 4); g.setAttribute("aI", info); const mesh = bin.keep(new InstancedMesh(g, mat, N)); mesh.frustumCulled = false; mesh.count = 0; root.add(mesh); return { mesh, info }; });
+  const geo = { land: new BufferGeometry(), cast: new BufferGeometry() }, caster = new Mesh(geo.cast), land = new Mesh<BufferGeometry>(geo.land), shiny = new Mesh<BufferGeometry>(geo.land); let baked: Baked | null = null; let shade = newShade(env.renderer, [], 64), sign = 0;
+  const G = { uTime: T.time, uSunCol: V3(0.66, 0.68, 0.52), uSky: V3(0.150, 0.225, 0.185), uFloor: V3(0.090, 0.085, 0.045), uShade: { value: null as unknown }, uShadeM: { value: new Matrix4() }, uShadeK: { value: shade.uniforms.uShadeK.value }, uSun: { value: new Vector3() }, uScale: { value: 1.5 }, uNight: { value: 1 }, uLit: { value: new Array<number>(16).fill(1.1) }, uPlaster: V3(0.82, 0.71, 0.50), uPlasterB: V3(0.62, 0.48, 0.29), uDay: { value: new Array<number>(N).fill(0) }, uE: { value: 0 }, uBake: { value: null as unknown } }, big = env.renderer.capabilities.maxTextureSize, HEAD_L = `uniform float uDay[${N}];`;
+  land.material = bin.keep(bakedMaterial(G, { fine: !lite, head: HEAD_L, glow: RIM_GLOW })); shiny.material = bin.keep(masonMaterial(G, { fine: false })); [land, shiny].forEach((x) => { x.frustumCulled = false; x.renderOrder = 1; root.add(x); }); // d-dyour l-lewwel: li mora-hom kay-t-khbba
+  const mat = bin.keep(masonMaterial(G, { fine: false, vert: HOUSE_V, head: HOUSE_HEAD, extra: HOUSE_X })), kindOf = (n: number) => (n * 7 + Math.floor(n / 6) * 2) % KINDS, slot: number[] = [], kinds = Array.from({ length: KINDS }, (_, k) => { const m = house(k, true), b = bin.keep(bakeMason(env.renderer, m, bin.keep(m.build()), { size: lite ? 512 : 1024, uniforms: G, extra: HOUSE_BAKE, live: HOUSE_LIVE })), info = new InstancedBufferAttribute(new Float32Array(N * 4), 4); [b.geo, b.live].forEach((g) => bin.keep(g).setAttribute("aI", info)); const mesh = bin.keep(new InstancedMesh(b.geo, bin.keep(bakedMaterial({ ...G, uBake: b.uniform }, { many: true, head: HOUSE_BH, vertHead: HOUSE_BVH, vert: HOUSE_BV, glow: HOUSE_GLOW })), N)), lamps = bin.keep(new InstancedMesh(b.live, mat, N)); lamps.instanceMatrix = mesh.instanceMatrix; [mesh, lamps].forEach((x) => { x.frustumCulled = false; root.add(x); }); mesh.count = 0; return { mesh, lamps, info, again: b.again }; });
   for (let i = 0; i < N; i++) slot[i] = kinds[kindOf(i)].mesh.count++;
+  kinds.forEach((x) => { x.lamps.count = x.mesh.count; });
   const star = new Mesh(bin.keep(kewkebGeometry()), T.mat(STAR_F, { uE: { value: 0.8 } }, { ...T.two })); star.frustumCulled = false; root.add(star);
   const plane = bin.keep(new PlaneGeometry(1, 1)), beam = new Mesh(plane, T.mat(BEAM_F, { uE: G.uE }, T.soft)), aura = new Mesh(plane, T.mat(AURA_F, {}, T.soft)); [beam, aura].forEach((x, i) => { x.frustumCulled = false; x.renderOrder = i ? -10 : 8; scene.add(x); });
   const build = (dir: string) => {
-    const s = dir === "rtl" ? 1 : -1; if (s === sign) return; sign = s; [land.geometry, geo.cast].forEach((g) => g.dispose()); land.geometry = landGeometry(s, lite); geo.cast = shadowGeometry(s); caster.geometry = geo.cast;
-    shade.dispose(); shade = newShade(env.renderer, [{ geo: land.geometry, like: root }, { geo: geo.cast, like: root }], lite ? 768 : 1536); G.uShade.value = shade.uniforms.uShade.value; G.uShadeK.value = shade.uniforms.uShadeK.value; G.uSun.value = shade.uniforms.uSun.value; stamp = NaN;
+    const s = dir === "rtl" ? 1 : -1; if (s === sign) return; sign = s; [land.geometry, geo.cast].forEach((g) => g.dispose()); geo.land.dispose(); shiny.geometry.dispose(); baked?.dispose(); const m = landGeometry(s, lite), full = m.build(); geo.land = full;
+    baked = bakeMason(env.renderer, m, full, { size: !lite && big >= 8192 ? 4096 : big >= 2048 ? 2048 : 1024, uniforms: G, extra: "else if (id > 26.5) { col = BRASS * 0.45; }", weight: (n) => (n[1] < -0.5 ? 0.3 : 1) }); land.geometry = baked.geo; shiny.geometry = baked.live; G.uBake.value = baked.uniform.value; geo.cast = shadowGeometry(s); caster.geometry = geo.cast;
+    shade.dispose(); shade = newShade(env.renderer, [{ geo: full, like: root }, { geo: geo.cast, like: root }], lite ? 768 : 1536); G.uShade.value = shade.uniforms.uShade.value; G.uShadeK.value = shade.uniforms.uShadeK.value; G.uSun.value = shade.uniforms.uSun.value; stamp = NaN;
   };
   const sun = new Vector3(-0.60, 0.74, 0.62).normalize(), mid = new Vector3(0, 0.7, 0), m4 = new Matrix4(), r4 = new Matrix4(), castM = new Matrix4(), castInv = new Matrix4(), v = new Vector3();
   let data: JbelData = { win: [], extra: [], sel: LAST, dir: "ltr" }, first = true, clock = 0, stamp = NaN, dist = 12, w = 1, aspect = 1, u = 0, vel = 0, goal = 0, close = 0, shown = -1, rested = -1, dragging = false, moved = false, near = 0;
@@ -102,6 +106,7 @@ export const makeJbel: StageMake<JbelData> = (env): StagePiece<JbelData> => {
       v.set(Math.sin(a + yaw) * r, root.position.y + uy + S * 0.8 + 0.62, Math.cos(a + yaw) * r); beam.position.copy(v); beam.scale.set(0.62, 1.5, 1); aura.position.copy(cam.position).setY(cam.position.y - ty).multiplyScalar(-2.7 / d); aura.position.y += ty + 0.1; aura.scale.set(7.2, 7.2, 1); aura.quaternion.copy(cam.quaternion);
       return live;
     },
-    dispose: () => { land.geometry.dispose(); geo.cast.dispose(); shade.dispose(); bin.empty(); T.empty(); },
+    restore: () => { baked?.again(); kinds.forEach((x) => x.again()); },
+    dispose: () => { [geo.land, land.geometry, shiny.geometry].forEach((g) => g.dispose()); baked?.dispose(); geo.cast.dispose(); shade.dispose(); bin.empty(); T.empty(); },
   };
 };

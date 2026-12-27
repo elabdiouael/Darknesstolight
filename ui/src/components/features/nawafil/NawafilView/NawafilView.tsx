@@ -12,6 +12,7 @@ import { pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
 import { srcOf } from "@/lib/nawafil";
 import { useNafilaDay } from "@/lib/nawafilTime";
+import { useRugIn } from "@/lib/useRugIn";
 import { SuiviView } from "../SuiviView/SuiviView";
 import { Tohfa } from "../Tohfa/Tohfa";
 import styles from "./NawafilView.module.css";
@@ -51,6 +52,7 @@ export const NawafilView = () => {
   const day = useNafilaDay();
   const [[tab, way], setTab] = useState<[Tab, number]>(["suivi", 0]);
   const bar = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
+  useRugIn(body, "[data-flow] > *, [data-reveal-off]:not([data-card])");
 
   const show = useCallback((id: Tab, jump: boolean) => {
     setTab(([old]) => [id, Math.sign(TABS.findIndex((t) => t.id === id) - TABS.findIndex((t) => t.id === old))]);
