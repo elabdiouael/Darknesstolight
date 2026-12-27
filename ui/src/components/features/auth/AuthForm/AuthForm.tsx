@@ -39,10 +39,11 @@ export const AuthForm = () => {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [flat, setFlat] = useState(false); // l-3D ma bghatch t-tla3 f had l-jihaz
   const hydrated = useHydrated();
 
   const stage = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), fanous = useRef<Fanous | null>(null);
-  const live = tier !== "low" && bg;
+  const live = tier !== "low" && bg && !flat;
 
   const ok = { username: formData.username.trim().length > 1, email: /^\S+@\S+\.\S+$/.test(formData.email), password: formData.password.length > 5 };
   const fill = isLogin ? (+ok.email + +ok.password) / 2 : (+ok.username + +ok.email + +ok.password) / 3;
@@ -55,6 +56,7 @@ export const AuthForm = () => {
     if (fanous.current) push.current(fanous.current);
   });
   const onScene = useCallback((f: Fanous | null) => { fanous.current = f; if (f) push.current(f); }, []);
+  const onFail = useCallback(() => setFlat(true), []);
   const hold = (k: string) => ({ onFocus: () => setFocus(k), onBlur: () => setFocus((x) => (x === k ? "" : x)) });
 
   // Tilifoun, "Créer un compte": l-formulaire twil -> l-bsat "Made by" kay-t7eyyed mn fo9 l-bouton t-ta7tani
@@ -100,7 +102,7 @@ export const AuthForm = () => {
   return (
     <div ref={stage} className={styles.stage}>
       <NourMood still={live} />
-      <Mishkat live={live} rtl={dir === "rtl"} slot={slot} stage={stage} panel={panel} onScene={onScene} />
+      <Mishkat live={live} rtl={dir === "rtl"} slot={slot} stage={stage} panel={panel} onScene={onScene} onFail={onFail} />
 
       <div className={styles.lang}><LangSwitcher /></div>
       <div ref={slot} className={styles.slot} data-flat={!live || undefined}>{!live && <FanousMark />}</div>

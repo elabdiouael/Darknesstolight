@@ -9,9 +9,9 @@ import { isCalm, useStill } from "@/lib/motionPref";
 import { usePerf } from "@/lib/perf";
 import styles from "./Mishkat.module.css";
 
-interface MishkatProps { live: boolean; rtl: boolean; slot: React.RefObject<HTMLElement | null>; stage: React.RefObject<HTMLElement | null>; panel: React.RefObject<HTMLElement | null>; onScene: (f: Fanous | null) => void }
+interface MishkatProps { live: boolean; rtl: boolean; slot: React.RefObject<HTMLElement | null>; stage: React.RefObject<HTMLElement | null>; panel: React.RefObject<HTMLElement | null>; onScene: (f: Fanous | null) => void; /** Bla WebGL / réseau tay7: l-fanous l-mrsoum kay-khod blassto */ onFail: () => void }
 
-export const Mishkat = ({ live, rtl, slot, stage, panel, onScene }: MishkatProps) => {
+export const Mishkat = ({ live, rtl, slot, stage, panel, onScene, onFail }: MishkatProps) => {
   const box = useRef<HTMLDivElement>(null);
   const { tier } = usePerf(), still = useStill();
 
@@ -27,10 +27,10 @@ export const Mishkat = ({ live, rtl, slot, stage, panel, onScene }: MishkatProps
         coarse: window.matchMedia("(pointer: coarse)").matches,
         onReady: () => { el.dataset.on = ""; form.dataset.solid = ""; }, // l-lou7a 3D wajda -> l-fond CSS kay-ghber
       });
-      onScene(scene);
-    }).catch(() => undefined); // réseau: l-fanous SVG kay-b9a
+      if (scene) onScene(scene); else onFail(); // null = bla WebGL
+    }).catch(() => { if (!gone) onFail(); });
     return () => { gone = true; onScene(null); scene?.dispose(); delete el.dataset.on; delete form.dataset.solid; };
-  }, [live, tier, still, rtl, slot, stage, panel, onScene]);
+  }, [live, tier, still, rtl, slot, stage, panel, onScene, onFail]);
 
   return <div ref={box} className={styles.scene} aria-hidden />;
 };
