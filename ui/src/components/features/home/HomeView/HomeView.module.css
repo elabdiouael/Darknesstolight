@@ -12,7 +12,7 @@
   /* Lacquer: l-khchba l-khedra dyal ga3 les cartes l-ghamqin (nefs l-modda, chkel mkhtalef) */
   --lacquer: radial-gradient(110% 80% at 50% 0%, rgba(45, 148, 108, 0.42), transparent 70%), var(--engrave) 50% 0 / 66px, linear-gradient(180deg, #0e4a35, #07291c);
   --bezel: inset 0 0 0 5px rgba(4, 25, 16, 0.55), inset 0 0 0 6px rgba(227, 194, 122, 0.2), 0 30px 46px -34px #000;
-  display: flex; flex-direction: column; gap: clamp(68px, 8vw, 116px);
+  position: relative; isolation: isolate; display: flex; flex-direction: column; gap: clamp(68px, 8vw, 116px);
 }
 .page > * { min-width: 0; }
 
@@ -42,7 +42,7 @@
 
 
 @media (max-width: 860px) {
-  .page { gap: 58px; }
+  .page { gap: 58px; padding-bottom: 40px; } /* akher najma d GoldThread kat-ban fo9 d-dock */
   .hero { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; justify-items: center; text-align: center; margin: -14px 0 -26px; }
   .hello { display: contents; }
   .hello h1 { align-items: center; order: 0; }

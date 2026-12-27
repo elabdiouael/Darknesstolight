@@ -52,3 +52,4 @@
 .switch:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 2px; }
 
 :global(html[data-perf="low"]) .hang { animation: none !important; }
+:global(html[data-rolling]) .hang { animation-play-state: paused !important; }

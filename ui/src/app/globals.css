@@ -272,7 +272,7 @@ input { font: inherit; }
 }
 
 /* L-user bgha page wa9fa (lib/motionPref.ts: "still"). "Réduire les animations" bo7dha ma kat-tfi walo: l-7arakat l-kbar ghir kay-khfafo. */
-html[data-still] :is(*, *::before, *::after) { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; }
+html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; }
 
 /* Loader global */
 .spin-anim { color: var(--gold-300); animation: spin-global 0.9s linear infinite; }
@@ -627,6 +627,8 @@ html[data-perf="low"] :is(main[data-enter] > *, [data-hero], [data-hero] > *, [d
 @media (pointer: coarse) {
   :is(.fx-card, main h2, [data-hero] > *, [data-flow] > *, [data-stagger] > *):not([data-rv="in"]) { animation: none !important; }
 }
+/* 9ism barra l-écran (lib/motion/nap.ts) */
+[data-asleep], [data-asleep] *, [data-asleep] *::before, [data-asleep] *::after { animation-play-state: paused !important; }
 html[data-still] :is([data-hero], [data-flow] > *, [data-stagger] > *, .morph-medal > svg) { animation: none !important; }
 
 /* =====================================================================================

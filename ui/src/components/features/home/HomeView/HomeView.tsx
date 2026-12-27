@@ -8,11 +8,13 @@ import Link from "next/link";
 import { BookOpen, DoorOpen } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useMe } from "@/components/layout/AppShell/AppShell";
+import { useNap } from "@/lib/motion/nap";
 import { useStage } from "@/lib/useStage";
 import { useUncovered } from "@/lib/useUncovered";
 import type { Hero, HeroState } from "@/lib/three/hero";
 import { AyatBand } from "../AyatBand/AyatBand";
 import { DayGate } from "../DayGate/DayGate";
+import { GoldThread } from "../GoldThread/GoldThread";
 import { Hero3D } from "../Hero3D/Hero3D";
 import { Journey } from "../Journey/Journey";
 import { KhatmaStage } from "../KhatmaStage/KhatmaStage";
@@ -36,15 +38,16 @@ export const HomeView = () => {
   // B l-3arbiya s-salam deja mektoub kbir -> ghir s-smiya
   const hero = useRef<HTMLElement>(null), salam = useRef<HTMLSpanElement>(null), name = useRef<HTMLSpanElement>(null), door = useRef<HTMLSpanElement>(null);
   const scene = useRef<Hero | null>(null), gate = useRef<HeroState | null>(null);
+  const page = useNap<HTMLDivElement>();
   const at = useRef(0), askew = useRef(false);
-  const onScene = useCallback((h: Hero | null) => { scene.current = h; askew.current = !!h && at.current > 0; if (h && gate.current) h.set(gate.current); }, []);
+  const onScene = useCallback((h: Hero | null) => { scene.current = h; askew.current = !!h && at.current > 0; if (h && gate.current) h.set(gate.current); h?.show(at.current < 1); }, []);
   // L-hero 3D twlad w l-page f west s-scroll (l-bab m-kebber): mli kan-rej3o l l-fo9, l-9yas kay-t-3awd
-  const onWalk = useCallback((g: number) => { at.current = g; if (!g && askew.current) { askew.current = false; scene.current?.refit(); } }, []);
+  const onWalk = useCallback((g: number) => { at.current = g; scene.current?.show(g < 1); if (!g && askew.current) { askew.current = false; scene.current?.refit(); } }, []);
   const onGate = useCallback((s: HeroState) => { gate.current = s; scene.current?.set(s); }, []);
   const hello = lang === "ar" ? me?.username : me ? t("home.greeting", { name: me.username }) : t("home.salam");
 
   return (
-    <div className={styles.page}>
+    <div ref={page} className={styles.page}>
       <Journey mode={mode} data={data} lit={lit} door={door} onWalk={onWalk}>
         <section ref={hero} className={styles.hero} data-bare data-lit={lit || undefined} data-mode={mode} data-walk="hero">
           <div className={styles.sky} data-walk="sky"><Hero3D root={hero} salam={salam} name={name} door={door} text={hello ?? ""} open={lit} onScene={onScene} /></div>
@@ -63,6 +66,7 @@ export const HomeView = () => {
         </section>
       </Journey>
 
+      <GoldThread live={scrubs} />
       <AyatBand now={day.now} />
       <Compass day={day} data={data} scrubs={scrubs} />
       {mode !== "walk" && <KhatmaStage data={data} mode={mode} lit={lit} />}

@@ -34,5 +34,9 @@ export const holdNour = () => {
 // "Warp": daf3a dyal sor3a f l-background mli kat-tbeddel l-page (template.tsx kay-3iyet liha)
 let warp = 0;
 export const triggerWarp = (power = 1) => { warp = Math.max(warp, power); };
+// "Strike": mouja d d-dow mn no9ta f l-écran (px), mn chi 3onsor d l-page (najma d GoldThread)
+let hit: { x: number; y: number } | null = null;
+export const strikeNour = (x: number, y: number) => { hit = { x, y }; };
+export const consumeStrike = () => { const h = hit; hit = null; return h; };
 /** L-background kay-khod l-daf3a merra we7da */
 export const consumeWarp = () => { const w = warp; warp = 0; return w; };

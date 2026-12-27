@@ -44,6 +44,9 @@ const openShop = (lite: boolean): Shop | null => {
 
   // L-atelier kay-kber ghir (bla realloc f kol frame)
   const grow = (w: number, h: number) => { const el = renderer.domElement; if (w > el.width || h > el.height) renderer.setSize(Math.max(el.width, w), Math.max(el.height, h), false); };
+  // L-9yas l-kbir mn l-bdya: setSize f west s-scroll kay-w9ef l-page 7ta y-khwa l-GPU
+  const slots = [...document.querySelectorAll<HTMLElement>("[data-view3d]")], most = (f: (e: HTMLElement) => number) => Math.round(Math.max(1, ...slots.map(f)) * dprMax);
+  grow(most((e) => e.clientWidth), most((e) => e.clientHeight));
   const fit = (v: View) => {
     const w = Math.max(1, Math.round(v.w * dpr)), h = Math.max(1, Math.round(v.h * dpr));
     if (w !== v.pw || h !== v.ph) { v.pw = v.canvas.width = w; v.ph = v.canvas.height = h; v.dirty = true; }
@@ -70,7 +73,7 @@ const openShop = (lite: boolean): Shop | null => {
     raf = requestAnimationFrame(tick);
     const dt = gov.tick(now); if (!dt) return;
     // F west s-scroll l-GPU dyal l-page: t-tsawer li f l-canvas kay-b9aw kima homa, ghir li mazal ma t-rsemt-ch kat-t-rsem (wa7da f kol frame).
-    const list = live(), rolling = now - scrolled < 120; let quota = rolling || isLean() ? 0 : 2, heavy = rolling ? 1 : 9;
+    const list = live(), rolling = now - scrolled < 120; let quota = rolling || isLean() ? 0 : 2, heavy = rolling ? 1 : lite ? 2 : 9; // tilifoun: jouj 9eta3 f kol frame, b tertib
     for (let i = 0; i < list.length; i++) {
       const v = list[(i + turn) % list.length]; v.acc += dt; if (rolling && !v.dirty) continue;
       v.awake -= dt;
