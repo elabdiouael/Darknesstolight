@@ -1,7 +1,7 @@
 // 8 nabatat dyal r-riad (viewBox 88 x 112, l-ard f y = 106). `.bloom` = l-juz2 li kay-t-fette7 lowel mor l-akhor.
 import React from "react";
 import type { PlantId } from "@/lib/nawafil";
-import styles from "./Riad.module.css";
+import styles from "./Bayt.module.css";
 
 const at = (x: number, y: number, i: number): React.CSSProperties => ({ transformOrigin: `${x}px ${y}px`, "--b": i } as React.CSSProperties);
 const star5 = (cx: number, cy: number, r: number) => `M${Array.from({ length: 10 }, (_, i) => {

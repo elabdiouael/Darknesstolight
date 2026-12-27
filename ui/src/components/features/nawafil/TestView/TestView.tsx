@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
 import { Check, RotateCcw, Shuffle, X } from "lucide-react";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { L3, pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
@@ -143,7 +144,7 @@ export const TestView = () => {
   if (!round) return (
     <div ref={top} className={styles.test} data-flow>
       <section className={styles.intro}>
-        <h2>{pick(S.title, lang)}</h2><p>{pick(S.sub, lang)}</p>
+        <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
         <button type="button" className={styles.mix} data-land="drop" onClick={() => start("mix")}>
           <Star res={Array.from({ length: stats.best.mix ?? 0 }, () => true)} total={N}><Shuffle size={26} /></Star>
           <span><strong>{pick(S.mix, lang)}</strong><small>{pick(S.mixSub, lang)}</small>{stats.best.mix !== undefined && <small>{pick(S.best, lang).replace("{n}", String(stats.best.mix))}</small>}</span>
@@ -156,7 +157,7 @@ export const TestView = () => {
             <strong>{pick(th.name, lang)}</strong><small>{stats.best[th.id] === undefined ? pick(S.never, lang) : pick(S.best, lang).replace("{n}", String(stats.best[th.id]))}</small>
           </button>
         ))}
-        <button type="button" style={{ "--h": 350 } as React.CSSProperties} disabled={!miss.length} onClick={() => start("miss")}>
+        <button type="button" style={{ "--h": 26 } as React.CSSProperties} disabled={!miss.length} onClick={() => start("miss")}>
           <Star res={[]} total={0}><RotateCcw size={22} /></Star>
           <strong>{pick(S.miss, lang)}</strong><small>{miss.length ? pick(S.missSub, lang).replace("{n}", String(miss.length)) : pick(S.missNone, lang)}</small>
         </button>

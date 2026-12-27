@@ -160,7 +160,7 @@
 @media (hover: hover) { .dial:hover { box-shadow: 0 0 0 1px var(--gold-300), 0 36px 75px -18px rgba(0, 0, 0, 0.95); } }
 .dial:active { transform: scale(0.988); }
 .dial:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .dial { transition: none; } .dial:active { transform: none; } }
+:global(html[data-still]) .dial:active { transform: none; }
 .ground, .beads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* Ichara f kol 33 */
@@ -170,7 +170,6 @@
   animation: mark33 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes mark33 { from { scale: 0.7; opacity: 1; } to { scale: 1.18; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .mark33 { animation-duration: 0.01s; } }
 
 .center {
   position: relative;

@@ -2,6 +2,7 @@
 
 // Tab "Liste": 16 nafila f 3 khzanat (kol nhar, 7sab l-mounasaba, f l-3am).
 import React, { useMemo } from "react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { NAWAFIL, NafilaGroup } from "@/lib/nawafil";
@@ -36,8 +37,7 @@ export const ListView = () => {
     <div className={styles.list} data-flow>
       {sets.map((g, i) => (
         <section key={g.id}>
-          <h2>{pick(g.t, lang)}</h2>
-          <p>{pick(g.sub, lang)}</p>
+          <SectionHead title={pick(g.t, lang)} sub={pick(g.sub, lang)} />
           <Drawers items={g.items} tone={i} />
         </section>
       ))}

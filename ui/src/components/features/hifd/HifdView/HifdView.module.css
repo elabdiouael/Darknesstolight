@@ -168,7 +168,6 @@
 .danger { color: #1a0703; background: #ff9d8f; border-color: transparent; }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
 .confirm > span { flex: 1 1 100%; font-size: 0.85rem; font-weight: 700; color: #ffb4a8; }
-@media (prefers-reduced-motion: reduce) { .actions { animation: none; } .work { transition: none; } }
 
 @media (max-width: 960px) { .workouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {

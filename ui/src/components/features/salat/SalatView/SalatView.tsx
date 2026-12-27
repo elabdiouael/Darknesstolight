@@ -5,25 +5,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  MapPin, LocateFixed, Settings2, Bell, BellOff, Check, Compass,
-  ChevronLeft, ChevronRight, Copy, Minus, Plus, HandHeart, Flame, MoonStar, Search,
-} from "lucide-react";
+import { MapPin, LocateFixed, Settings2, Bell, BellOff, ChevronLeft, ChevronRight, Copy, Minus, Plus, HandHeart, MoonStar, Search } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { useToast } from "@/components/common/Toast/Toast";
-import { useMediaQuery } from "@/lib/useMediaQuery";
 import { dayKey } from "@/lib/adhkarStore";
-import {
-  CITIES, FARD, METHOD_IDS, MethodId, PRAYERS, PrayerId, distanceToKaaba, qiblaBearing, timesForDate,
-} from "@/lib/prayerTimes";
+import { CITIES, FARD, METHOD_IDS, MethodId, PRAYERS, PrayerId, timesForDate } from "@/lib/prayerTimes";
 import { toPrayerInput, useSalatLog, useSalatSettings } from "@/lib/salatStore";
 import { HADITHS_SALAT, HADITH_TOPICS, HadithTopic } from "@/lib/hadithSalat";
 import { playAdhan } from "@/lib/adhan";
 import { DEFAULT_IQAMA } from "@/lib/salatStore";
 import { trOf } from "@/lib/typo";
-import { Mizwala } from "../Mizwala/Mizwala";
-import { PrayerWindows } from "../PrayerWindows/PrayerWindows";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
+import theme from "@/components/common/Theme/theme.module.css";
+import { Falak } from "../Falak/Falak";
+import { Sajjadat } from "../Sajjadat/Sajjadat";
+import { Qibla } from "../Qibla/Qibla";
+import { Suivi } from "../Suivi/Suivi";
 import { AdhanPanel, AdhanRinging } from "../AdhanPanel/AdhanPanel";
 import { Select } from "@/components/common/Select/Select";
 import styles from "./SalatView.module.css";
@@ -157,8 +155,8 @@ export const SalatView = () => {
   const place = settings.coords ? `${t("salat.myPosition")} (${settings.coords.lat.toFixed(2)}, ${settings.coords.lng.toFixed(2)})` : lang === "ar" ? input.labelAr : input.label;
 
   return (
-    <div className={styles.page} data-flow>
-      {/* ===== L-3onwan + mizwala (24 h) ===== */}
+    <div className={`${theme.theme} ${styles.page}`} data-flow>
+      {/* ===== L-3onwan + falak (24 h, 3D) ===== */}
       <section className={styles.hero}>
         <div className={styles.heroTxt} data-bare>
           <h1 className={styles.title}>{t("salat.title")}</h1>
@@ -174,14 +172,14 @@ export const SalatView = () => {
             </button>
           </div>
         </div>
-        <Mizwala times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} />
+        <Falak times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} done={(p) => p !== "sunrise" && salatLog.has(today, p)} />
       </section>
 
       {/* ===== Réglages ===== */}
       <AnimatePresence initial={false}>
         {panel && (
           <motion.section className={styles.settingsWrap} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>
-            <div className={`glass-panel ${styles.settings}`}>
+            <div className={`${theme.slab} ${styles.settings}`}>
               <div className={styles.field}>
                 <label htmlFor="salat-city">{t("salat.location")}</label>
                 <div className={styles.fieldRow}>
@@ -235,54 +233,27 @@ export const SalatView = () => {
         )}
       </AnimatePresence>
 
-      {/* ===== 5 cherjmat: lmes wa7da mli tselli ===== */}
+      {/* ===== 5 sajjadat: lmes wa7da mli tselli ===== */}
       <section>
-        <header className={styles.panelHead}>
-          <h2>{t("salat.today")}</h2>
-          <small>{t("salat.tracker.today", { n: doneToday })}</small>
-        </header>
-        <PrayerWindows times={times} now={now} nextId={next?.at === (next && times[next.id]?.getTime()) ? next?.id : undefined} name={pName} fmt={fmt}
+        <SectionHead title={t("salat.today")} sub={t("salat.tracker.today", { n: doneToday })} />
+        <Sajjadat times={times} now={now} current={current} nextId={next?.at === (next && times[next.id]?.getTime()) ? next?.id : undefined} name={pName} fmt={fmt}
           done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
           iqama={settings.showIqama ? (p, ms) => fmt(ms + (settings.iqama[p] ?? DEFAULT_IQAMA[p]) * 60_000) : undefined} />
-        <Link href="/adhkar/salat" className={`btn-ghost ${styles.adhkarLink}`}><HandHeart size={16} /> {t("salat.afterAdhkar")}</Link>
-        <Link href="/nawafil" className={`btn-ghost ${styles.adhkarLink}`}><MoonStar size={16} /> {t("salat.toNawafil")}</Link>
+        <div className={styles.links}>
+          <Link href="/adhkar/salat" className="btn-ghost"><HandHeart size={16} /> {t("salat.afterAdhkar")}</Link>
+          <Link href="/nawafil" className="btn-ghost"><MoonStar size={16} /> {t("salat.toNawafil")}</Link>
+        </div>
       </section>
 
       {/* ===== Qibla + suivi ===== */}
-      <div className={styles.row} data-stagger data-lands="door">
-        <QiblaCompass lat={input.lat} lng={input.lng} />
-        <section className={`glass-panel ${styles.panel}`}>
-          <header className={styles.panelHead}>
-            <h2>{t("salat.tracker")}</h2>
-            <small className={styles.streak}><Flame size={14} /> {t("salat.tracker.streak", { n: salatLog.streak })}</small>
-          </header>
-          <div className={styles.grid7}>
-            <span />
-            {last7.map((d) => <small key={d.getTime()} className={dayKey(d) === today ? styles.gridToday : ""}>{d.toLocaleDateString(locale, { weekday: "short" })}</small>)}
-            {FARD.map((p) => (
-              <React.Fragment key={p}>
-                <small className={styles.gridLabel}>{t(`salat.p.${p}` as DictKey)}</small>
-                {last7.map((d) => {
-                  const k = dayKey(d);
-                  const on = salatLog.has(k, p);
-                  const future = k === today && (times[p]?.getTime() ?? 0) > now;
-                  return (
-                    <button key={k} className={`${styles.dot} ${on ? styles.dotOn : ""}`} disabled={future && !on} onClick={() => salatLog.toggle(k, p)}
-                      aria-pressed={on} aria-label={`${t(`salat.p.${p}` as DictKey)} · ${d.toLocaleDateString(locale, { weekday: "long", day: "numeric" })}`}>
-                      {on && <Check size={12} />}
-                    </button>
-                  );
-                })}
-              </React.Fragment>
-            ))}
-          </div>
-        </section>
-
+      <div className={styles.duo}>
+        <Qibla lat={input.lat} lng={input.lng} />
+        <Suivi days={last7} today={today} now={now} times={times} locale={locale} streak={salatLog.streak} has={salatLog.has} toggle={salatLog.toggle} />
       </div>
 
       {/* ===== 3alamat n-nhar w l-lil ===== */}
       <section>
-        <header className={styles.panelHead}><h2>{t("salat.extra")}</h2></header>
+        <SectionHead title={t("salat.extra")} />
         <dl className={styles.extras}>
           {extras.map((e) => <div key={e.label}><dt>{t(e.label)}</dt><dd>{e.value}</dd></div>)}
         </dl>
@@ -292,8 +263,8 @@ export const SalatView = () => {
       <AdhanPanel settings={settings} onChange={setSettings} />
 
       {/* ===== Hadith dyal l-yawm ===== */}
-      <section id="hadith" className={`glass-panel nour-border ${styles.hadithDay}`}>
-        <header className={styles.panelHead}>
+      <section id="hadith" className={styles.hadithDay}>
+        <header>
           <h2>{t("salat.hadith.today")}</h2>
           <div className={styles.hNav}>
             <button className="icon-btn" onClick={() => moveHadith(-1)} aria-label={t("salat.hadith.prev")}><ChevronLeft size={17} className={styles.flip} /></button>
@@ -313,9 +284,9 @@ export const SalatView = () => {
       </section>
 
       {/* ===== Rak'at + 7 ayam ===== */}
-      <div className={styles.row} data-stagger data-lands="door">
-        <section className={`glass-panel ${styles.panel}`}>
-          <header className={styles.panelHead}><h2>{t("salat.rakat")}</h2></header>
+      <div className={styles.tables}>
+        <section className={theme.slab}>
+          <header className={theme.slabHead}><h2>{t("salat.rakat")}</h2></header>
           <table className={styles.table}>
             <thead><tr><th /><th>{t("salat.rakat.before")}</th><th>{t("salat.rakat.fard")}</th><th>{t("salat.rakat.after")}</th></tr></thead>
             <tbody>
@@ -332,8 +303,8 @@ export const SalatView = () => {
           <p className={styles.note}>{t("salat.rakat.note")}</p>
         </section>
 
-        <section className={`glass-panel ${styles.panel}`}>
-          <header className={styles.panelHead}><h2>{t("salat.week")}</h2></header>
+        <section className={theme.slab}>
+          <header className={theme.slabHead}><h2>{t("salat.week")}</h2></header>
           <div className={styles.tableScroll}>
             <table className={`${styles.table} ${styles.weekTable}`}>
               <thead><tr><th>{t("salat.date")}</th>{PRAYERS.map((p) => <th key={p}>{t(`salat.p.${p}` as DictKey)}</th>)}</tr></thead>
@@ -352,7 +323,7 @@ export const SalatView = () => {
 
       {/* ===== Ga3 l-a7adith ===== */}
       <section>
-        <h2 className={styles.h2}>{t("salat.hadith.all")} <small>{HADITHS_SALAT.length}</small></h2>
+        <SectionHead title={t("salat.hadith.all")} sub={String(HADITHS_SALAT.length)} />
         <div className={styles.hFilters}>
           <label className={styles.hSearch}>
             <Search size={16} />
@@ -367,7 +338,7 @@ export const SalatView = () => {
         {shownHadiths.length === 0 && <p className={styles.note}>{t("hadith.none")}</p>}
         <div className={`fx-rail ${styles.hadiths}`}>
           {shownHadiths.map((h) => (
-            <article key={h.id} className={`glass-panel fx-card ${styles.hadith}`}>
+            <article key={h.id} className={`fx-card ${styles.hadith}`}>
               <p className={`quran-text ${styles.hAr}`}>{h.ar}</p>
               {lang !== "ar" && <p className={styles.hTr}>{trOf(h, lang)}</p>}
               <footer>
@@ -384,89 +355,5 @@ export const SalatView = () => {
         iqama={ringing && settings.showIqama ? fmt(ringing.at + (settings.iqama[ringing.id] ?? DEFAULT_IQAMA[ringing.id]) * 60_000) : null}
         onClose={() => setRinging(null)} />
     </div>
-  );
-};
-
-/* ================= Qibla ================= */
-type CompassEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
-
-const QiblaCompass = ({ lat, lng }: { lat: number; lng: number }) => {
-  const { t, lang } = useI18n();
-  const cardinals = lang === "ar" ? ["ش", "ق", "ج", "غ"] : lang === "en" ? ["N", "E", "S", "W"] : ["N", "E", "S", "O"];
-  const touch = useMediaQuery("(pointer: coarse)");
-  const bearing = qiblaBearing(lat, lng);
-  const km = Math.round(distanceToKaaba(lat, lng));
-  const [on, setOn] = useState(false);
-  const [denied, setDenied] = useState(false);
-  const [heading, setHeading] = useState<number | null>(null);
-
-  const enable = async () => {
-    try {
-      const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-      if (!DOE) throw new Error("no sensor");
-      if (typeof DOE.requestPermission === "function" && (await DOE.requestPermission()) !== "granted") throw new Error("denied");
-      setDenied(false);
-      setOn(true);
-    } catch { setDenied(true); }
-  };
-
-  useEffect(() => {
-    if (!on) return;
-    let got = false;
-    const onMove = (ev: Event) => {
-      const e = ev as CompassEvent;
-      const h = typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading : e.absolute && e.alpha != null ? 360 - e.alpha : null;
-      if (h == null) return;
-      got = true;
-      setHeading(h);
-    };
-    window.addEventListener("deviceorientationabsolute", onMove);
-    window.addEventListener("deviceorientation", onMove);
-    // Ila ma ja 7ta chi 9ira2a: l-jihaz ma fihch boussole
-    const timer = setTimeout(() => { if (!got) { setDenied(true); setOn(false); } }, 3000);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("deviceorientationabsolute", onMove);
-      window.removeEventListener("deviceorientation", onMove);
-    };
-  }, [on]);
-
-  const live = heading != null;
-  const diff = live ? Math.abs(((bearing - heading + 540) % 360) - 180) : 180;
-  const aligned = live && diff < 4;
-
-  return (
-    <section id="qibla" className={`glass-panel ${styles.panel} ${styles.qibla} ${aligned ? styles.qiblaAligned : ""}`}>
-      <header className={styles.panelHead}>
-        <h2><Compass size={20} /> {t("salat.qibla")}</h2>
-        <small>{t("salat.qibla.distance", { km: km.toLocaleString() })}</small>
-      </header>
-      <div className={styles.compass}>
-        {live && <span className={styles.compassTop} aria-hidden />}
-        <svg viewBox="0 0 200 200" className={styles.dial} style={{ transform: `rotate(${live ? -heading : 0}deg)` }} role="img"
-          aria-label={t("salat.qibla.bearing", { deg: Math.round(bearing) })}>
-          <circle cx="100" cy="100" r="92" className={styles.dialRing} />
-          <circle cx="100" cy="100" r="74" className={styles.dialInner} />
-          {Array.from({ length: 72 }, (_, i) => (
-            <line key={i} x1="100" y1="10" x2="100" y2={i % 18 === 0 ? 24 : i % 6 === 0 ? 19 : 15} transform={`rotate(${i * 5} 100 100)`}
-              className={i % 18 === 0 ? styles.tickMajor : styles.tick} />
-          ))}
-          {cardinals.map((c, i) => (
-            <text key={c} x="100" y="40" transform={`rotate(${i * 90} 100 100)`} className={i === 0 ? styles.cardN : styles.card}>{c}</text>
-          ))}
-          <g transform={`rotate(${bearing} 100 100)`} className={styles.needle}>
-            <line x1="100" y1="100" x2="100" y2="46" />
-            <path d="M100 28 L108 46 L92 46 Z" />
-            {/* Kaaba sghira f ras s-sehm */}
-            <rect x="93" y="12" width="14" height="14" rx="2" className={styles.kaaba} />
-            <rect x="93" y="16" width="14" height="2.4" className={styles.kaabaBand} />
-          </g>
-          <circle cx="100" cy="100" r="5" className={styles.pivot} />
-        </svg>
-      </div>
-      <strong className={styles.bearing}>{aligned ? t("salat.qibla.aligned") : t("salat.qibla.bearing", { deg: Math.round(bearing) })}</strong>
-      <p className={styles.note}>{denied ? t("salat.qibla.denied") : live ? t("salat.qibla.live") : t("salat.qibla.static")}</p>
-      {touch && !live && <button className="btn-gold" onClick={enable}><Compass size={16} /> {t("salat.qibla.enable")}</button>}
-    </section>
   );
 };

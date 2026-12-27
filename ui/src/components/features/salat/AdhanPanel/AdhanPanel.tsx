@@ -4,7 +4,7 @@
 // tadkir 9bel l-we9t, l-i9ama — w l-écran li kay-ban mli kay-dkhol l-we9t.
 import React, { useEffect, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Play, Square, Volume2, Check, BellRing, X, Minus, Plus } from "lucide-react";
+import { Play, Square, Volume2, Check, X, Minus, Plus } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { ADHAN_VOICES, DUA_AFTER_ADHAN, getPlayingAdhan, playAdhan, stopAdhan, subscribeAdhan } from "@/lib/adhan";
@@ -12,6 +12,7 @@ import { FARD, PrayerId } from "@/lib/prayerTimes";
 import { DEFAULT_IQAMA, SalatSettings } from "@/lib/salatStore";
 import { Select } from "@/components/common/Select/Select";
 import { useNourHold } from "@/lib/three/useNourHold";
+import theme from "@/components/common/Theme/theme.module.css";
 import styles from "./AdhanPanel.module.css";
 
 const PRE = [0, 5, 10, 15, 30];
@@ -34,10 +35,10 @@ export const AdhanPanel = ({ settings, onChange }: { settings: SalatSettings; on
   const enabled = (p: PrayerId) => settings.alertFor[p] !== false;
 
   return (
-    <section className={`glass-panel ${styles.panel}`}>
+    <section className={`${theme.slab} ${styles.panel}`}>
       <header className={styles.head}>
         <div>
-          <h2><BellRing size={20} /> {t("adhan.title")}</h2>
+          <h2>{t("adhan.title")}</h2>
           <p>{t("adhan.subtitle")}</p>
         </div>
       </header>
@@ -47,7 +48,7 @@ export const AdhanPanel = ({ settings, onChange }: { settings: SalatSettings; on
         {ADHAN_VOICES.map((v) => {
           const on = settings.voice === v.id;
           return (
-            <div key={v.id} className={`fx-card ${styles.voice} ${on ? styles.voiceOn : ""}`}>
+            <div key={v.id} className={`${styles.voice} ${on ? styles.voiceOn : ""}`}>
               <button className={styles.voicePick} onClick={() => onChange({ voice: v.id })} aria-pressed={on}>
                 <span className={styles.radio}>{on && <Check size={12} />}</span>
                 <strong>{label(v.id)}</strong>

@@ -63,5 +63,5 @@
   .hero[data-mode="walk"] :is(.ctas, .date) { position: relative; z-index: 1; }
 }
 @media (max-width: 380px) { .ctas > * { padding-inline: 11px; gap: 7px; font-size: 0.94rem; } }
-@media (prefers-reduced-motion: reduce) { .hero[data-lit] .salam { animation: none; background-position: 0 0; } }
+:global(html[data-still]) .hero[data-lit] .salam { animation: none; background-position: 0 0; }
 :global(html[data-perf="low"]) .salam { animation: none !important; background-position: 0 0; }

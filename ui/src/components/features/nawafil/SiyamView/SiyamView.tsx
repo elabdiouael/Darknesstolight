@@ -1,8 +1,10 @@
 "use client";
 
-// Tab "Siyam": l-kas li kay-t3emmer mn l-fajr l l-maghrib + dou3a dyal l-iftar, ch-cher b l-9mer dyalo, w l-fihris dyal siyam t-tatawwo3.
+// Tab "Siyam": l-kas li kay-t3emmer mn l-fajr l l-maghrib (3D: lib/three/nawafil/kas.ts, SVG = l-version bla 3D) + dou3a dyal l-iftar, ch-cher b l-9mer dyalo, w l-fihris dyal siyam t-tatawwo3.
 import React from "react";
 import { Check } from "lucide-react";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
+import { View3D } from "@/components/three/View3D/View3D";
 import { useI18n } from "@/i18n/I18nProvider";
 import { L3, pick } from "@/lib/adhkar";
 import { useLocalState } from "@/lib/localStore";
@@ -38,6 +40,7 @@ const S = {
   tip: { fr: "Conseil", en: "Advice", ar: "نصيحة" },
 } satisfies Record<string, L3>;
 const DUA = "ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ";
+const loadKas = () => import("@/lib/three/nawafil/kas").then((m) => m.makeKas);
 const TL = "Dhahaba-z-zama'u, wa-btallati-l-'uruqu, wa thabata-l-ajru in sha' Allah";
 const dur = (ms: number, lang: string) => {
   const m = Math.max(0, Math.ceil(ms / 60_000)), h = Math.floor(m / 60), r = m % 60;
@@ -45,7 +48,7 @@ const dur = (ms: number, lang: string) => {
 };
 
 export const SiyamView = ({ day }: { day: NafilaDay }) => {
-  const { lang } = useI18n();
+  const { lang, dir } = useI18n();
   const { has, toggle } = useSiyamLog();
   const [off] = useLocalState<number>("ltd.hijri.off", 0);
   const { now, times, nextFajr, fmt, today } = day;
@@ -63,26 +66,29 @@ export const SiyamView = ({ day }: { day: NafilaDay }) => {
   return (
     <div className={styles.siyam} data-flow>
       <section className={styles.iftar} data-phase={phase} data-reveal-off>
-        <div className={styles.scene}>
+        <div className={styles.scene} data-card data-bare>
+          <View3D load={loadKas} className={styles.view} data={{ p: Math.round(p * 200) / 200, phase, dates: on, dir }} />
           <span className={styles.sun} style={{ "--p": p } as React.CSSProperties} aria-hidden />
-          <svg className={styles.glass} viewBox="0 0 150 172" aria-hidden>
-            <defs><clipPath id="kasIn"><path d="M22 12H106L95 150C94.500 155 91 158 86 158H42C37 158 33.500 155 33 150Z" /></clipPath></defs>
-            <ellipse cx="72" cy="163" rx="70" ry="8" fill="#5b2a12" /><ellipse cx="72" cy="160.500" rx="70" ry="7.500" fill="#d9a441" /><ellipse cx="72" cy="160" rx="58" ry="5" fill="#a8741f" />
-            <path d="M18 6H110L98 150C97.400 157 93 162 86 162H42C35 162 30.600 157 30 150Z" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.75)" strokeWidth="2.4" />
-            <g clipPath="url(#kasIn)">
-              <g className={styles.level} style={{ transform: `translate3d(0, ${(1 - Math.max(0.06, p)) * 142}px, 0)` }}>
-                <path className={styles.wave} d="M-60 20q15 -9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V190H-60Z" fill="#8fe0f2" opacity="0.7" />
-                <path className={styles.wave} data-b="" d="M-90 23q15 8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V190H-90Z" fill="#37a9cc" />
+          <div className={styles.glass} data-kas>
+            <svg viewBox="0 0 150 172" aria-hidden>
+              <defs><clipPath id="kasIn"><path d="M22 12H106L95 150C94.500 155 91 158 86 158H42C37 158 33.500 155 33 150Z" /></clipPath></defs>
+              <ellipse cx="72" cy="163" rx="70" ry="8" fill="#5b2a12" /><ellipse cx="72" cy="160.500" rx="70" ry="7.500" fill="#d9a441" /><ellipse cx="72" cy="160" rx="58" ry="5" fill="#a8741f" />
+              <path d="M18 6H110L98 150C97.400 157 93 162 86 162H42C35 162 30.600 157 30 150Z" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.75)" strokeWidth="2.4" />
+              <g clipPath="url(#kasIn)">
+                <g className={styles.level} style={{ transform: `translate3d(0, ${(1 - Math.max(0.06, p)) * 142}px, 0)` }}>
+                  <path className={styles.wave} d="M-60 20q15 -9 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V190H-60Z" fill="#8fe0f2" opacity="0.7" />
+                  <path className={styles.wave} data-b="" d="M-90 23q15 8 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V190H-90Z" fill="#37a9cc" />
+                </g>
               </g>
-            </g>
-            {/* N-n9ch d-dehbi dyal kas l-beldi */}
-            <path d="M23.600 60H104.400M24.800 76H103.200" stroke="#ffd978" strokeWidth="1.8" />
-            {[31, 44, 57, 70, 83, 96].map((x) => <path key={x} d={`M${x} 62l6 6l-6 6l-6 -6Z`} fill="none" stroke="#ffd978" strokeWidth="1.600" />)}
-            <path d="M36 20L43 140" stroke="rgba(255,255,255,0.6)" strokeWidth="4" strokeLinecap="round" />
-            <g className={styles.dates} data-on={on || undefined}>
-              {[[122, 154, 14], [138, 151, -20], [130, 143, -4]].map(([x, y, r], i) => <g key={i} style={{ "--i": i, transformOrigin: `${x}px ${y}px` } as React.CSSProperties}><ellipse cx={x} cy={y} rx="10" ry="6" transform={`rotate(${r} ${x} ${y})`} fill="#6b2f14" /><path d={`M${x - 6} ${y - 2}q6 -3 11 0`} transform={`rotate(${r} ${x} ${y})`} fill="none" stroke="#c9793c" strokeWidth="1.500" /></g>)}
-            </g>
-          </svg>
+              {/* N-n9ch d-dehbi dyal kas l-beldi */}
+              <path d="M23.600 60H104.400M24.800 76H103.200" stroke="#ffd978" strokeWidth="1.8" />
+              {[31, 44, 57, 70, 83, 96].map((x) => <path key={x} d={`M${x} 62l6 6l-6 6l-6 -6Z`} fill="none" stroke="#ffd978" strokeWidth="1.600" />)}
+              <path d="M36 20L43 140" stroke="rgba(255,255,255,0.6)" strokeWidth="4" strokeLinecap="round" />
+              <g className={styles.dates} data-on={on || undefined}>
+                {[[122, 154, 14], [138, 151, -20], [130, 143, -4]].map(([x, y, r], i) => <g key={i} style={{ "--i": i, transformOrigin: `${x}px ${y}px` } as React.CSSProperties}><ellipse cx={x} cy={y} rx="10" ry="6" transform={`rotate(${r} ${x} ${y})`} fill="#6b2f14" /><path d={`M${x - 6} ${y - 2}q6 -3 11 0`} transform={`rotate(${r} ${x} ${y})`} fill="none" stroke="#c9793c" strokeWidth="1.500" /></g>)}
+              </g>
+            </svg>
+          </div>
           <div className={styles.clock}>
             <p aria-live="polite">{phase === "iftar" ? <strong data-word="">{pick(S.now, lang)}</strong> : <>{pick(phase === "day" ? S.iftarIn : S.fajrIn, lang)}<strong>{dur((phase === "day" ? maghrib : next) - now, lang)}</strong></>}
               <span>{phase === "iftar" ? pick(S.hurry, lang) : pick(phase === "day" ? S.at : S.fajrAt, lang).replace("{t}", isolate(fmt(phase === "day" ? maghrib : next)))}</span></p>
@@ -99,8 +105,8 @@ export const SiyamView = ({ day }: { day: NafilaDay }) => {
       </section>
       <a className={`btn-ghost ${styles.more}`} href="#goul/siyam">{pick(S.more, lang)}</a>
       <MoonMonth now={now} locale={day.locale} has={has} onToggle={toggle} />
-      <section className={styles.set}><h2>{pick(S.yes, lang)}</h2><p>{pick(S.yesSub, lang)}</p><Drawers items={FASTS.filter((f) => f.ok).map(drawer)} tone={1} /></section>
-      <section className={styles.set}><h2>{pick(S.no, lang)}</h2><p>{pick(S.noSub, lang)}</p><Drawers items={FASTS.filter((f) => !f.ok).map(drawer)} tone={2} /></section>
+      <section className={styles.set}><SectionHead title={pick(S.yes, lang)} sub={pick(S.yesSub, lang)} /><Drawers items={FASTS.filter((f) => f.ok).map(drawer)} tone={1} /></section>
+      <section className={styles.set}><SectionHead title={pick(S.no, lang)} sub={pick(S.noSub, lang)} /><Drawers items={FASTS.filter((f) => !f.ok).map(drawer)} tone={2} /></section>
     </div>
   );
 };

@@ -47,4 +47,4 @@
   .peek { top: 92px; font-size: 1.05rem; }
   .peek b { font-size: 1.25rem; }
 }
-@media (prefers-reduced-motion: reduce) { .star, .tile strong { transform: none; transition: none; } .tile[data-fresh] .star { animation: none; } }
+:global(html[data-still]) .star, :global(html[data-still]) .tile strong { transform: none; transition: none; }

@@ -160,7 +160,6 @@
 
   .hifdFacts { grid-template-columns: repeat(3, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .juz_current { animation: none; } }
 
 /* 7 derniers jours: smiyat l-ayam ma y-wesh3ouch l-panel */
 .bars { grid-template-columns: repeat(7, minmax(0, 1fr)); }

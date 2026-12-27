@@ -641,15 +641,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .barBorder i,
-  .logoSvg,
-  .logoHalo,
-  .logoRing,
-  .hud i {
-    animation: none;
-  }
-}
 
 /* =====================================================================================
    TILIFOUN v3 — app native: titre dyal l-page, dock b l-bouton d-dawra (Launcher), haut de page

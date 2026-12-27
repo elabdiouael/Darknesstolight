@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, ChevronLeft, ChevronRight, CircleQuestionMark, DoorOpen, Droplets, GlassWater, HandHeart, Moon, Orbit, Split, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import { useI18n } from "@/i18n/I18nProvider";
 import { L3, pick } from "@/lib/adhkar";
 import { ARCH, ArchKind } from "@/lib/arches";
@@ -84,8 +85,7 @@ export const SayView = () => {
   return (
     <div className={styles.say} data-flow>
       <section>
-        <h2>{pick(S.title, lang)}</h2>
-        <p className={styles.sub}>{pick(S.sub, lang)}</p>
+        <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
         <div className={styles.doors} data-lands="drop">
           {GUIDES.map((g) => {
             const [Icon, kind] = LOOK[g.id], on = g.id === open;

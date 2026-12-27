@@ -368,6 +368,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   const spot = () => { const a = spotOf(slots.door), b = spotOf(mount), c = spotOf(slots.salam); return `${a[0] - b[0]},${a[1] - b[1]},${c[0] - b[0]},${c[1] - b[1]}`; };
   let at = "";
   const resize = () => {
+    if (!mount.clientWidth || !slots.door.offsetWidth) return; // l-page mkhebbya (navigation): l-9yasat 0 -> n-khelliw l-bab kima houwa
     at = spot();
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
     renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9));

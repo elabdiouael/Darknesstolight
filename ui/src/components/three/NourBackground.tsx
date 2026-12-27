@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { getNourMood, onNourStill } from "@/lib/three/nourMood";
 import { mountNourLattice } from "@/lib/three/nourLattice";
+import { useStill } from "@/lib/motionPref";
 import { usePerf } from "@/lib/perf";
 import { useFx } from "@/lib/fxPrefs";
 import styles from "./NourBackground.module.css";
@@ -12,18 +13,18 @@ import styles from "./NourBackground.module.css";
 export const NourBackground = () => {
   const mountRef = useRef<HTMLDivElement>(null);
   const { tier } = usePerf();
-  const { bg } = useFx();
+  const { bg } = useFx(), frozen = useStill();
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount || tier === "low" || !bg) return;
     const off = mountNourLattice(mount, {
       lite: tier === "medium",
-      reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      reduced: frozen,
       coarse: window.matchMedia("(pointer: coarse)").matches,
     });
     return () => off?.();
-  }, [tier, bg]);
+  }, [tier, bg, frozen]);
 
   const still = useSyncExternalStore(onNourStill, () => !!getNourMood().still, () => false);
   return (
