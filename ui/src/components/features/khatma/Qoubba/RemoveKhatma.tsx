@@ -35,7 +35,7 @@ const Body = ({ k, kind, busy, setBusy, onClose, onFresh, onRemoved }: { k: Khat
   const run = async () => {
     setBusy(true); setFailed(false);
     try { await khatmaService.remove(k.id); haptic("tap"); toast(w(kind === "member" ? "ok.left" : "ok.deleted", { title: k.title })); onRemoved(k); }
-    catch { setFailed(true); } finally { setBusy(false); }
+    catch (e) { if ((e as { response?: { status?: number } }).response?.status === 404) onRemoved(k); else setFailed(true); } // 404 = déjà mam7iya mn jihaz akhor finally { setBusy(false); }
   };
   return (
     <div className={styles.ask}>
