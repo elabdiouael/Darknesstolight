@@ -1,12 +1,13 @@
 // L-khcheb, l-jeld, n-n7as: textures m-rssouma f canvas (bla 7tta telechargement) li kay-khdem biha l-khizana (khatma) w l-lou7 (7ifd).
-import { CanvasTexture, NoColorSpace, RedFormat, RepeatWrapping, SRGBColorSpace, Shape, Texture } from "three";
+import { CanvasTexture, NoColorSpace, RGFormat, RedFormat, RepeatWrapping, SRGBColorSpace, Shape, Texture } from "three";
 import { mix } from "./kit";
 
 export type C2D = CanvasRenderingContext2D;
-export const sheet = (w: number, h: number, draw: (c: C2D) => void, o: { srgb?: boolean; aniso?: number; repeat?: [number, number]; /** 7ber / dhab: lon wa7ed (1 octet f blasst 4) */ mask?: boolean } = {}) => {
+export const sheet = (w: number, h: number, draw: (c: C2D) => void, o: { srgb?: boolean; aniso?: number; repeat?: [number, number]; /** 7ber / dhab: lon wa7ed (1 octet f blasst 4) */ mask?: boolean; /** Jouj alwan (R, G) */ duo?: boolean } = {}) => {
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d")!);
   const t = new CanvasTexture(cv); if (o.srgb !== false) t.colorSpace = SRGBColorSpace; t.anisotropy = o.aniso ?? 4;
   if (o.mask) { t.format = RedFormat; t.colorSpace = NoColorSpace; }
+  if (o.duo) { t.format = RGFormat; t.colorSpace = NoColorSpace; }
   t.onUpdate = () => { cv.width = cv.height = 0; t.onUpdate = null; }; // rah f l-GPU: n-7erro l-canvas. Ila l-contexte t-khser (iOS), Table3D kay-3awed y-bni kolchi
   if (o.repeat) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(...o.repeat); }
   return t;
