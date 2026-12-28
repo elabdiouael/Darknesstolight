@@ -65,7 +65,8 @@ So, for every object:
 4. On a phone, light textures of 1024 at most.
 5. Shrink the drawing surface to nothing when the object leaves the screen (`tawla.ts` does it, and rebuilds the scene if the phone drops its context).
 6. Drop the decoded pictures once they are uploaded: `settled: () => forget(pics)`.
-7. No two objects drawing at the same time if one screen can't show both.
+7. On a touch screen at 3x, no edge smoothing (`antialias: false`): 12 bytes a pixel instead of 44, and the stairs are smaller than the eye sees.
+8. No two objects drawing at the same time if one screen can't show both.
 
 With these rules the bookcase went from 68 to 28 MB of textures and the kiosk from 64 to 25, with no visible change.
 

@@ -17,8 +17,8 @@ export interface TablePiece<D> {
 export type TableMake<D> = (env: TableEnv) => TablePiece<D> | Promise<TablePiece<D>>;
 export interface TableHandle<D> { set: (d: D) => void; dispose: () => void }
 
-export const tableRenderer = (o: { canvas?: HTMLCanvasElement; context?: WebGL2RenderingContext }) => {
-  const r = new WebGLRenderer({ ...o, alpha: true, antialias: true, powerPreference: "high-performance" });
+export const tableRenderer = (o: { canvas?: HTMLCanvasElement; context?: WebGL2RenderingContext; antialias?: boolean }) => {
+  const r = new WebGLRenderer({ antialias: true, ...o, alpha: true, powerPreference: "high-performance" });
   r.setClearColor(0, 0); r.outputColorSpace = SRGBColorSpace; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
   r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.shadowMap.autoUpdate = false;
   r.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
@@ -26,9 +26,10 @@ export const tableRenderer = (o: { canvas?: HTMLCanvasElement; context?: WebGL2R
 };
 
 export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o: { lite: boolean; memoKey: string; onReady: () => void; /** l-contexte rje3 mn b3d ma t-khser: textures mchaw, khass t-t-bna mn jdid */ onReborn: () => void; onEvent: (name: string, v: number) => void }): TableHandle<D> | null => {
-  let renderer: WebGLRenderer; try { renderer = tableRenderer({}); } catch { return null; }
-  const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true"); host.append(el);
   const coarse = window.matchMedia("(pointer: coarse)").matches, native = window.devicePixelRatio || 1;
+  // Tilifoun b 3x: pixel sgher mn t-tahriss, w l-MSAA t-taklouf 32 octet l kol pixel (iPhone kay-3awed y-loadi s-sef7a)
+  let renderer: WebGLRenderer; try { renderer = tableRenderer({ antialias: !(coarse && native >= 2.75) }); } catch { return null; }
+  const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true"); host.append(el);
   let piece: TablePiece<D> | null = null, latest = data, gone = false, lost = false, seen = true, w = 0, h = 0, raf = 0, last = 0, t = 0, awake = 0, ready = false;
   // ---- Di99a. `k`: ch7al mn l-kamla f l-7araka (1 = kolchi)
   let k = 1, dpr = 0, slow = 0, fast = 0, scrolled = -1e9; try { k = clamp(Number(localStorage.getItem(o.memoKey)) || 1, 0.4, 1); } catch { /* bla stockage */ }
