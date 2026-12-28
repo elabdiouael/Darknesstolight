@@ -113,8 +113,8 @@ void main() { float t = clamp(uBurst.y - aR.x * 0.35, 0.0, 1.6) / 1.25, e = 1.0 
 const DUST_F = `varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.82, 0.48) * vA * smoothstep(0.5, 0.05, d), 0.0); }`;
 
 export const makeRugs: Make<RugsData> = (env: Env): Piece<RugsData> => {
-  const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), floor = new Group(), lite = env.lite;
-  const map = T.keep(paint(lite ? 256 : 512, lite ? 512 : 1024, (c) => drawRug(c, lite ? 256 : 512, lite ? 512 : 1024), lite ? 4 : 8));
+  const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), floor = new Group(), lite = env.lite, RW = lite ? 512 : 1024; // 4K: kol khit f z-zerbiya kay-ban
+  const map = T.keep(paint(RW, RW * 2, (c) => drawRug(c, RW, RW * 2), 8));
   const uRug = { value: new Vector2(100, 200) }, uThick = { value: 3 }, uCore = { value: 6 }, uR = { value: Array.from({ length: N }, () => new Vector4()) }, uS = { value: Array.from({ length: N }, () => new Vector4()) }, uBox = { value: new Vector2() }, uFace = { value: new Vector2() }, uBeam = { value: new Vector4() }, uBurst = { value: new Vector4(0, 0, 0, 0) }, uTile = { value: 30 };
   const info = new InstancedBufferAttribute(new Float32Array(N * 4), 4), design = new InstancedBufferAttribute(new Float32Array(N), 1), one = new Matrix4();
   const instanced = (g: BufferGeometry, m: ConstructorParameters<typeof InstancedMesh>[1], into: Group | Scene) => { T.keep(g); g.setAttribute("aI", info); g.setAttribute("aD", design); const x = new InstancedMesh(g, m, N); for (let i = 0; i < N; i++) x.setMatrixAt(i, one); x.frustumCulled = false; into.add(x); T.keep(x); return x; };

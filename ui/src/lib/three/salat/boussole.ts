@@ -97,10 +97,10 @@ export const makeBoussole: Make<BoussoleData> = (env: Env): Piece<BoussoleData> 
   let data: BoussoleData = { bearing: 0, heading: null, letters: [], aligned: false }, w = 1, h = 1, R = 100, opened = 0, inked = ""; const turn: Spring = { x: 0, v: 0 }, shake: Spring = { x: 0, v: 0 }, rockX: Spring = { x: 0, v: 0 }, rockY: Spring = { x: 0, v: 0 }; let goal = 0; const v = new Vector3();
   const ink = () => {
     const key = data.letters.join("|"); if (!key || key === inked) return; inked = key;
-    const S = env.lite ? 384 : 640, tex = paint(S, S, (c) => {
+    const S = env.lite ? 768 : 1280, tex = paint(S, S, (c) => {
       c.fillStyle = "#000"; c.fillRect(0, 0, S, S); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; const cs = getComputedStyle(env.host);
       data.letters.forEach((l, i) => { c.save(); c.translate(S / 2, S / 2); c.rotate((i * Math.PI) / 2); c.font = `700 ${S * (i ? 0.086 : 0.108)}px ${cs.getPropertyValue("--font-display") || "serif"}`; c.fillText(l, 0, -S * 0.5 * 0.725); c.restore(); });
-    }, 4);
+    }, 8);
     uMap.value.dispose(); uMap.value = T.keep(tex);
   };
   return {
