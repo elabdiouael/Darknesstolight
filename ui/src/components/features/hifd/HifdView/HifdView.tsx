@@ -3,19 +3,16 @@
 // Page dyal l-7ifd: plan dyal l-youm (Sabaq + mouraja3a), tasmi3 b s-sawt, programme configurable
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  Brain, Mic, Pause, Settings2, Layers, Plus, MoreHorizontal, Search, Shuffle, Flame,
-  ListChecks, Pencil, RotateCcw, Trash2, BookOpenText, Headphones, X,
-} from "lucide-react";
+import { BookOpenText, Flame, Headphones, ListChecks, Mic, MoreHorizontal, Pause, Pencil, Plus, RotateCcw, Search, Shuffle, Trash2, X } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
-import { HifdPlan, HifdSurah, HifdToday, ReviewGroup, hifdService } from "@/services/api/khatmaService";
+import { HifdPlan, HifdSurah, HifdToday, hifdService } from "@/services/api/khatmaService";
 import { ayahAudioUrl, DEFAULT_RECITER } from "@/services/quran/quranText";
 import { getSurah } from "@/lib/quran";
-import { CountUp } from "@/components/common/Motion/Motion";
-import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
-import { Lawha } from "../Lawha/Lawha";
+import { useWords } from "@/lib/words";
+import { Lou7, scoreTone } from "../Lou7/Lou7";
+import { MiniLou7, SouwarWall } from "../Souwar/Souwar";
+import { HIFD_WORDS } from "../words";
 import { TasmiaItem } from "../TasmiaSession/TasmiaSession";
 import { TasmiaModal, loadPlanCached } from "../TasmiaModal/TasmiaModal";
 import { HifdPlanModal } from "../HifdPlanModal/HifdPlanModal";
@@ -25,7 +22,6 @@ import { useToast } from "@/components/common/Toast/Toast";
 import { quranHref, setQuranGoto } from "@/lib/quranGoto";
 import styles from "./HifdView.module.css";
 
-const GROUP_TONE: Record<ReviewGroup, string> = { WEAK: "#ff9d8f", DUE: "#ecd08a", SABQI: "#5fd3a0", MANZIL: "#9fc3ff" };
 const range = (surah: number, from: number, to: number): TasmiaItem[] =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => ({ surah, ayah: from + i }));
 
@@ -40,10 +36,8 @@ const pickRandom = (list: HifdSurah[], n: number): TasmiaItem[] => {
   return pool.slice(0, n).sort((a, b) => a.surah - b.surah || a.ayah - b.ayah);
 };
 
-const scoreTone = (s: number | null) => (s == null ? "var(--text-dim)" : s >= 90 ? "#5fd3a0" : s >= 70 ? "#ecd08a" : "#ff9d8f");
-
 export const HifdView = () => {
-  const { t, surahName, lang } = useI18n();
+  const { t, surahName, lang } = useI18n(), w = useWords(HIFD_WORDS);
   const toast = useToast();
   const [form, setForm] = useState<SurahFormTarget | null>(null);
   const [query, setQuery] = useState("");
@@ -55,20 +49,22 @@ export const HifdView = () => {
   const [today, setToday] = useState<HifdToday | null>(null);
   const [surahs, setSurahs] = useState<HifdSurah[]>([]);
   const [session, setSession] = useState<{ items: TasmiaItem[]; title: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [playAyah, setPlayAyah] = useState(0);
   const [planOpen, setPlanOpen] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   const reload = useCallback(() => {
     Promise.all([hifdService.today(), hifdService.summary()])
-      .then(([td, s]) => { setToday(td); setSurahs(s); })
-      .catch(() => {});
+      .then(([td, s]) => { setToday(td); setSurahs(s); setFailed(false); })
+      .catch(() => setFailed(true));
   }, []);
 
   useEffect(() => {
     let alive = true;
     Promise.all([hifdService.today(), hifdService.summary()])
       .then(([td, s]) => { if (alive) { setToday(td); setSurahs(s); } })
-      .catch(() => { /* ignore */ });
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; audio.current?.pause(); };
   }, []);
 
@@ -82,15 +78,15 @@ export const HifdView = () => {
       ayah += 1;
       const el = audio.current;
       if (!el || ayah > to) { setPlayKey(null); return; }
+      setPlayAyah(ayah);
       el.src = ayahAudioUrl(surah, ayah, DEFAULT_RECITER);
       el.play().catch(() => setPlayKey(null));
     };
     audio.current.src = ayahAudioUrl(surah, ayah, DEFAULT_RECITER);
-    setPlayKey(key);
+    setPlayKey(key); setPlayAyah(ayah);
     audio.current.play().catch(() => setPlayKey(null));
   };
   const playSabaq = () => { const sb = today?.sabaq; if (sb) playRange("sabaq", sb.surah, sb.fromAyah, sb.toAyah); };
-  const playing = playKey === "sabaq";
 
   const removeSurah = async (surah: number) => {
     try {
@@ -135,6 +131,9 @@ export const HifdView = () => {
     reload();
   };
 
+  if (!today && failed) {
+    return <div className={styles.fail}><p>{w("failed")}</p><button type="button" className="btn-gold" onClick={reload}>{t("error.retry")}</button></div>;
+  }
   if (!today) {
     return (
       <div className={styles.page}>
@@ -144,143 +143,55 @@ export const HifdView = () => {
     );
   }
 
-  const { plan, items, sabaq } = today;
-  const remaining = items.length;
-  const goal = today.doneToday + remaining;
+  const { plan, sabaq } = today;
   const scored = surahs.filter((s) => s.avgScore != null);
   const avg = scored.length ? Math.round(scored.reduce((s, x) => s + (x.avgScore ?? 0) * x.count, 0) / scored.reduce((s, x) => s + x.count, 0)) : 0;
-
   const weakItems: TasmiaItem[] = surahs.flatMap((h) => (h.weak ?? []).map((ayah) => ({ surah: h.surah, ayah })));
-  const weakCount = weakItems.length;
-  const groups = (plan.method === "MANZIL" ? ["SABQI", "MANZIL"] : ["WEAK", "DUE"]) as ReviewGroup[];
-
-  const stats = [
-    { label: t("hifd.stat.memorized"), value: today.memorized, suffix: "" },
-    { label: t("hifd.stat.due"), value: today.dueTotal, suffix: "" },
-    { label: t("hifd.stat.done"), value: today.doneToday, suffix: "" },
-    { label: t("hifd.stat.avg"), value: avg, suffix: "%" },
+  const drills = [
+    { k: "random", icon: Shuffle, on: today.memorized > 0, n: 0, items: () => pickRandom(surahs, 7) },
+    { k: "weak", icon: Flame, on: weakItems.length > 0, n: weakItems.length, items: () => weakItems },
+    { k: "all", icon: ListChecks, on: shown.length > 0, n: 0, items: () => shown.flatMap((h) => range(h.surah, h.fromAyah, h.toAyah)) },
   ];
+  // Lemsa 3la lou7 sghir: soura kayna -> n-7ellou l-actions dyalha f l-liste, jdida -> l-form dyalha
+  const pickTablet = (surah: number, has: boolean) => {
+    if (!has) { setForm({ kind: "add", surah }); return; }
+    setQuery(""); setFilter("all"); setConfirmDel(null); setMenu(surah);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`hifd-${surah}`)?.scrollIntoView({ behavior: "smooth", block: "center" })));
+  };
 
   return (
     <div className={styles.page} data-flow>
-      {/* ===== L-3onwan + lo7a dyal dars l-yawm ===== */}
-      <section className={styles.hero}>
-        <div className={styles.lead} data-bare>
-          <h1 className={styles.title}>{t("hifd.title")}</h1>
-          <button className={styles.planPill} onClick={() => setPlanOpen(true)}>
-            {plan.method === "MANZIL" ? <Layers size={15} /> : <Brain size={15} />}
-            {t(`plan.method.${plan.method}` as DictKey)}, {t(`plan.preset.${plan.preset}` as DictKey)}
-            <Settings2 size={15} />
-          </button>
-          <p className={styles.sub}>{t("hifd.subtitle")}</p>
-          <div className={styles.day}>
-            {/* L-mouraja3a dyal l-yawm: kol nou9ta = aya, l-m3emmra = t-dart */}
-            <span className={styles.dots} aria-hidden>
-              {Array.from({ length: Math.min(goal, 28) || 7 }, (_, i) => <i key={i} data-on={goal > 0 && i < Math.round((today.doneToday / goal) * Math.min(goal, 28)) || undefined} />)}
-            </span>
-            <button className="btn-gold" disabled={!remaining}
-              onClick={() => setSession({ items: items.map((i) => ({ surah: i.surah, ayah: i.ayah })), title: t("hifd.queue.title") })}>
-              <Mic size={18} /> {remaining ? t("hifd.start", { n: remaining }) : t("hifd.allDone")}
+      <Lou7 today={today} avg={avg} playAyah={playKey === "sabaq" ? playAyah : 0} onListen={playSabaq} onPlan={() => setPlanOpen(true)} onAdd={() => setForm({ kind: "add" })}
+        onRecite={() => { if (sabaq) setSession({ items: range(sabaq.surah, sabaq.fromAyah, sabaq.toAyah), title: t("hifd.sabaq") }); }}
+        onReview={(list, title) => setSession({ items: list, title })} />
+
+      {/* ===== Entraînements: test mfaje2, nu9at d-du3f, kolchi ===== */}
+      <section>
+        <h2 className={styles.h2}>{t("hifd.quick.title")}</h2>
+        <div className={styles.drills} data-bare>
+          {drills.map((d) => (
+            <button key={d.k} type="button" className={styles.drill} disabled={!d.on} onClick={() => setSession({ items: d.items(), title: t(`hifd.quick.${d.k}` as DictKey) })}>
+              <d.icon size={24} aria-hidden /><span><strong>{t(`hifd.quick.${d.k}` as DictKey)}{d.n ? <em>{d.n}</em> : null}</strong><small>{t(`hifd.quick.${d.k}.desc` as DictKey, { n: Math.min(7, today.memorized) })}</small></span>
             </button>
-          </div>
-          <dl className={styles.stats}>
-            {stats.map((s) => <div key={s.label}><dd><CountUp value={s.value} />{s.suffix && <small>{s.suffix}</small>}</dd><dt>{s.label}</dt></div>)}
-          </dl>
-        </div>
-        <Lawha sabaq={sabaq} playing={playing} onListen={playSabaq}
-          onRecite={() => { if (sabaq) setSession({ items: range(sabaq.surah, sabaq.fromAyah, sabaq.toAyah), title: t("hifd.sabaq") }); }} />
-      </section>
-
-      {/* ===== File dyal l-mouraja3a ===== */}
-      <section>
-        <div className={styles.sectionHead}><h2>{t("hifd.queue.title")}</h2></div>
-        {remaining === 0 ? (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`glass-panel ${styles.empty}`}>
-            <span className="quran-text">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</span>
-            <p>{today.memorized ? t("hifd.queue.empty") : t("hifd.empty.text")}</p>
-          </motion.div>
-        ) : (
-          <div className={styles.groups} data-lands="drop">
-            {groups.map((g) => {
-              const list = items.filter((i) => i.group === g);
-              return (
-                <article key={g} className={styles.group} style={{ ["--tone" as string]: GROUP_TONE[g] }}>
-                  <header>
-                    <span className={styles.gDot} />
-                    <div>
-                      <h3>{t(`hifd.group.${g}` as DictKey)} <small>{list.length}</small></h3>
-                      <p>{t(`hifd.group.${g}.desc` as DictKey)}</p>
-                    </div>
-                  </header>
-                  {list.length === 0 ? <p className={styles.muted}>—</p> : (
-                    <div className={styles.chips}>
-                      {list.slice(0, 40).map((i) => (
-                        <span key={`${i.surah}:${i.ayah}`} className={styles.chipA} style={{ ["--sc" as string]: scoreTone(i.lastScore) }}
-                          title={i.lastScore != null ? `${i.lastScore}%` : ""}>
-                          {getSurah(i.surah).translit} {i.ayah}
-                        </span>
-                      ))}
-                      {list.length > 40 && <span className={styles.more}>+{list.length - 40}</span>}
-                    </div>
-                  )}
-                  <button className="btn-ghost" disabled={!list.length}
-                    onClick={() => setSession({ items: list.map((i) => ({ surah: i.surah, ayah: i.ayah })), title: t(`hifd.group.${g}` as DictKey) })}>
-                    <Mic size={15} /> {t("hifd.group.review")}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* ===== Entraînements: zid, test mfaje2, nu9at d-du3f, kolchi ===== */}
-      <section>
-        <div className={styles.sectionHead}><h2>{t("hifd.quick.title")}</h2></div>
-        <div className={styles.workouts} data-stagger data-lands="hinge">
-          <button type="button" className={`fx-card ${styles.work} ${styles.workAdd}`} onClick={() => setForm({ kind: "add" })}>
-            <span className={styles.wIcon}><Plus size={20} /></span>
-            <strong>{t("hifd.add")}</strong>
-            <small>{t("hifd.quick.add.desc")}</small>
-          </button>
-          <button type="button" className={`fx-card ${styles.work}`} style={{ ["--tone" as string]: "#9fc3ff" }} disabled={!today.memorized}
-            onClick={() => setSession({ items: pickRandom(surahs, 7), title: t("hifd.quick.random") })}>
-            <span className={styles.wIcon}><Shuffle size={19} /></span>
-            <strong>{t("hifd.quick.random")}</strong>
-            <small>{t("hifd.quick.random.desc", { n: Math.min(7, today.memorized) })}</small>
-          </button>
-          <button type="button" className={`fx-card ${styles.work}`} style={{ ["--tone" as string]: "#ff9d8f" }} disabled={!weakCount}
-            onClick={() => setSession({ items: weakItems, title: t("hifd.quick.weak") })}>
-            <span className={styles.wIcon}><Flame size={19} /></span>
-            <strong>{t("hifd.quick.weak")} <em>{weakCount}</em></strong>
-            <small>{t("hifd.quick.weak.desc")}</small>
-          </button>
-          <button type="button" className={`fx-card ${styles.work}`} style={{ ["--tone" as string]: "#ecd08a" }} disabled={!shown.length}
-            onClick={() => setSession({ items: shown.flatMap((h) => range(h.surah, h.fromAyah, h.toAyah)), title: t("hifd.quick.all") })}>
-            <span className={styles.wIcon}><ListChecks size={19} /></span>
-            <strong>{t("hifd.quick.all")}</strong>
-            <small>{t("hifd.quick.all.desc")}</small>
-          </button>
+          ))}
         </div>
       </section>
 
       {/* ===== Souwar ===== */}
       <section>
         <div className={styles.sectionHead}>
-          <h2>{t("hifd.surahs")} {surahs.length > 0 && <small className={styles.headCount}>{surahs.length}</small>}</h2>
-          <button className={`btn-ghost ${styles.addHead}`} onClick={() => setForm({ kind: "add" })}><Plus size={16} /> {t("hifd.add")}</button>
+          <div><h2 className={styles.h2}>{w("wall")}</h2><p className={styles.wallText}>{w("wallText")}</p></div>
+          <button className="btn-ghost" onClick={() => setForm({ kind: "add" })}><Plus size={16} /> {t("hifd.add")}</button>
         </div>
         <p className={styles.coverage} data-bare>
           <span className={styles.covBar}><i style={{ transform: `scaleX(${Math.min(1, today.memorized / QURAN_AYAT)})` }} /></span>
           {t("hifd.coverage", { pct: `${((today.memorized / QURAN_AYAT) * 100).toLocaleString(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { maximumFractionDigits: 1 })}%` })}
         </p>
+        <SouwarWall surahs={surahs} onPick={pickTablet} />
+        {surahs.length > 0 && <h3 className={styles.h3}>{t("hifd.surahs")} <small>{surahs.length}</small></h3>}
 
         {surahs.length === 0 ? (
-          <div className={`glass-panel ${styles.empty}`}>
-            <span className="quran-text">وَلَقَدْ يَسَّرْنَا ٱلْقُرْءَانَ لِلذِّكْرِ</span>
-            <p><strong>{t("hifd.none.title")}</strong><br />{t("hifd.quick.add.desc")}</p>
-            <button className="btn-gold" onClick={() => setForm({ kind: "add" })}><Plus size={17} /> {t("hifd.add")}</button>
-          </div>
+          <p className={styles.none}><strong>{t("hifd.none.title")}</strong> {t("hifd.quick.add.desc")}</p>
         ) : (
           <>
             <div className={styles.toolbar}>
@@ -304,21 +215,20 @@ export const HifdView = () => {
               <div className={styles.surahGrid} data-bare>
                 {shown.map((h) => {
                   const s = getSurah(h.surah);
-                  const pct = (h.count / s.verses) * 100;
                   const open = menu === h.surah;
                   const asking = confirmDel === h.surah;
                   const pKey = `s${h.surah}`;
                   return (
-                    <div key={h.surah} className={`${styles.surahCard} ${open ? styles.cardOpen : ""}`}>
+                    <div key={h.surah} id={`hifd-${h.surah}`} className={`${styles.surahCard} ${open ? styles.cardOpen : ""}`}>
                       <div className={styles.cardMain}>
-                        <ProgressRing value={pct} size={62} stroke={5} color="#5fd3a0"><span className={styles.ringPct}>{Math.round(pct)}%</span></ProgressRing>
+                        <MiniLou7 item={h} />
                         <div className={styles.sInfo}>
                           <strong>{surahName(s)}</strong>
-                          <small>{h.fromAyah} → {h.toAyah} · {h.count}/{s.verses}</small>
+                          <small>{h.fromAyah === h.toAyah ? w("one", { a: h.fromAyah }) : w("range", { a: h.fromAyah, b: h.toAyah })}, {h.count}/{s.verses}</small>
                           <span className={styles.badges}>
                             {h.avgScore != null && <i style={{ color: scoreTone(h.avgScore) }}>{t("hifd.avg", { n: h.avgScore })}</i>}
                             {h.due > 0 && <i className={styles.due}>{t("profile.hifd.due", { n: h.due })}</i>}
-                            {(h.weak?.length ?? 0) > 0 && <i style={{ color: "#ff9d8f" }}>{t("hifd.act.weak")} · {h.weak?.length}</i>}
+                            {(h.weak?.length ?? 0) > 0 && <i style={{ color: "#ff9d8f" }}>{t("hifd.act.weak")}: {h.weak?.length}</i>}
                           </span>
                         </div>
                         <span className={`quran-text ${styles.sAr}`}>{s.ar}</span>
@@ -346,7 +256,7 @@ export const HifdView = () => {
                               </button>
                               <Link className={styles.act} href={quranHref(h.surah, h.fromAyah)} onClick={() => setQuranGoto(h.surah, h.fromAyah)}><BookOpenText size={14} /> {t("hifd.act.read")}</Link>
                               {(h.weak?.length ?? 0) > 0 && (
-                                <button className={styles.act} onClick={() => setSession({ items: (h.weak ?? []).map((ayah) => ({ surah: h.surah, ayah })), title: `${surahName(s)} · ${t("hifd.act.weak")}` })}>
+                                <button className={styles.act} onClick={() => setSession({ items: (h.weak ?? []).map((ayah) => ({ surah: h.surah, ayah })), title: `${surahName(s)}, ${t("hifd.act.weak")}` })}>
                                   <Flame size={14} /> {t("hifd.act.weak")}
                                 </button>
                               )}

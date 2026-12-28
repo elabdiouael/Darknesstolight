@@ -14,6 +14,7 @@ import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import { getSurah } from "@/lib/quran";
 import { compare, ayahWords, TasmiaResult, WordStatus } from "@/lib/tasmia";
+import { openTanwin } from "@/lib/tanwin";
 import { useSpeech, useSpeechSupported } from "@/lib/useSpeech";
 import { ReviewResult, hifdService } from "@/services/api/khatmaService";
 import { ayahAudioUrl, DEFAULT_RECITER, fetchChapter, Verse } from "@/services/quran/quranText";
@@ -259,7 +260,7 @@ const VoiceItem = ({ item, verse, hintWords, pass, reciter, isLast, onNext }: {
                 animate={visible ? { opacity: 1, y: 0, filter: "blur(0px)" } : { opacity: 0.55, y: 0, filter: "blur(0px)" }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               >
-                {w}
+                {openTanwin(w)}
                 {phase === "result" && heardW && (st === "wrong" || st === "close") && (
                   <small className={styles.heardW}>{heardW}</small>
                 )}
@@ -365,7 +366,7 @@ const SelfItem = ({ item, verse, reciter, onNext }: {
       <motion.div className={styles.stage} initial={{ rotateY: -60, opacity: 0 }} animate={{ rotateY: 0, opacity: 1 }} transition={{ duration: 0.5 }}>
         <p className={`quran-text ${styles.words}`} dir="rtl">
           {words.map((w, i) => (
-            <span key={i} className={`${styles.w} ${revealed || i < 2 ? styles.ok : styles.masked}`}>{w}</span>
+            <span key={i} className={`${styles.w} ${revealed || i < 2 ? styles.ok : styles.masked}`}>{openTanwin(w)}</span>
           ))}
         </p>
         {revealed && verse.translation && <p className={styles.trans}>{verse.translation}</p>}
