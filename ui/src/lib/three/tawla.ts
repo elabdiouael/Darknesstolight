@@ -63,17 +63,18 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
 
   let box: DOMRect | null = null, from = { x: 0, y: 0, t: 0, id: -1 }, lastX = 0, hovered = 0;
   const at = (e: PointerEvent): [number, number] => { box ??= host.getBoundingClientRect(); return [((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2]; };
-  const down = (e: PointerEvent) => { if ((e.target as HTMLElement).closest("button, a, input")) return; box = null; hand.down = true; hand.pull = 0; hand.at = at(e); lastX = e.clientX; from = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; wake(); };
+  const down = (e: PointerEvent) => { if (hand.down || (e.target as HTMLElement).closest("button, a, input")) return; box = null; hand.down = true; hand.pull = 0; hand.at = at(e); lastX = e.clientX; from = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; wake(); };
   const move = (e: PointerEvent) => {
-    if (e.pointerType === "mouse" || hand.down) hand.at = at(e);
+    if (hand.down ? e.pointerId === from.id : e.pointerType === "mouse") hand.at = at(e);
     if (hand.down && e.pointerId === from.id) { const d = e.clientX - lastX; lastX = e.clientX; hand.dx += d; hand.pull += d; if (e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !host.hasPointerCapture(e.pointerId)) host.setPointerCapture(e.pointerId); wake(); }
     else if (e.pointerType === "mouse" && e.timeStamp - hovered > 50) { hovered = e.timeStamp; const hit = piece?.pick?.(...at(e)); host.style.cursor = hit ? "pointer" : "grab"; o.onEvent(`over:${hit?.[0] ?? ""}`, hit?.[1] ?? 0); wake(); }
   };
   const up = (e: PointerEvent) => {
-    if (!hand.down) return; hand.down = false; const tap = e.type === "pointerup" && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9; hand.pull = 0; if (e.pointerType !== "mouse") hand.at = null;
+    if (!hand.down || e.pointerId !== from.id) return; hand.down = false; const tap = e.type === "pointerup" && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9; hand.pull = 0; if (e.pointerType !== "mouse") hand.at = null;
     if (tap) { box = null; const hit = piece?.pick?.(...at(e)); o.onEvent(hit ? `tap:${hit[0]}` : "tap:", hit?.[1] ?? 0); } else o.onEvent("drop", e.type === "pointerup" ? 1 : 0); wake(); // 0 = s-scroll khda l-lemsa
   };
-  const out = (e: PointerEvent) => { if (e.pointerType === "mouse" && !hand.down) { hand.at = null; o.onEvent("over:", 0); wake(); } };
+  const out = (e: PointerEvent) => { if (hand.down && e.pointerId === from.id && !host.hasPointerCapture(e.pointerId)) up(e); // khrej w telle9 barra: ma n-b9aw-ch chaddin
+    if (e.pointerType === "mouse" && !hand.down) { hand.at = null; o.onEvent("over:", 0); wake(); } };
   const on: [string, (e: PointerEvent) => void][] = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["pointerleave", out]];
   on.forEach(([n, f]) => host.addEventListener(n, f as EventListener, { passive: true })); host.style.touchAction = "pan-y"; host.style.cursor = "grab";
   const onLook = (e: PointerEvent) => { if (e.pointerType === "touch" || !seen) return; lx = (e.clientX / window.innerWidth) * 2 - 1; ly = 1 - (e.clientY / window.innerHeight) * 2; if (performance.now() - scrolled > 160) wake(0.05); };
