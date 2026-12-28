@@ -1,7 +1,7 @@
 // "Tawla": kan-7etto 3liha 7aja we7da 3D li l-user kay-dewwerha b yeddo (khizana d l-khatma, l-lou7 d l-7ifd, 7erf l-mushaf).
 //  - Wa9fa = 0 rsem: l-canvas kat-t-rsem ghir mli chi 7aja kat-t7errek -> s-scroll w l-batterie rta7o.
 //  - Jawda: f r-ra7a DIMA b di99a l-kamla d l-écran (7ta 3x). F l-7araka: nefs d-di99a, w ghir ila l-jihaz ma tab3-ch kat-hbet chwiya,
-//    w mli kolchi y-wqef kat-rje3 kamla. Ya3ni l-blassa li kat-chouf fiha mzyan 3emmerha ma kat-dbab.
+//    w mli kolchi y-wqef kat-rje3 kamla. Mli l-page kat-t-scrolla 3emmerha ma kat-hbet: kamla dima, w ila l-jihaz 3yan l-7araka kat-tsenna. Ya3ni l-blassa li kat-chouf fiha mzyan 3emmerha ma kat-dbab.
 import { ACESFilmicToneMapping, Camera, PCFShadowMap, Scene, SRGBColorSpace, WebGLRenderer } from "three";
 import { tilt } from "@/lib/motion/tilt";
 import { clamp, damp } from "./kit";
@@ -49,7 +49,11 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
     if (was !== k) try { localStorage.setItem(o.memoKey, k.toFixed(3)); } catch { /* bla stockage */ }
   };
   const tick = (now: number) => {
-    raf = 0; const gap = last ? now - last : 16; last = now; const dt = clamp(gap / 1000, 0.001, 0.05); awake -= dt; if (gap !== 16) learn(gap);
+    raf = 0; const gap = last ? now - last : 16; last = now; const dt = clamp(gap / 1000, 0.001, 0.05);
+    if (k < 1 && ready && !hand.down && now - scrolled < 150) { // s-scroll f jihaz m9ellel: t-tsewira b9at b di99a l-kamla, ghir l-7araka li kat-tsenna
+      if (sharp(1)) renderer.render(piece!.scene, piece!.cam); last = 0; raf = requestAnimationFrame(tick); return;
+    }
+    awake -= dt; if (gap !== 16) learn(gap);
     sharp(k); const busy = draw(dt);
     if (busy || awake > 0 || hand.down) { raf = requestAnimationFrame(tick); return; }
     if (sharp(1)) renderer.render(piece!.scene, piece!.cam); // r-ra7a: d-di99a l-kamla, w n-wa9fo
