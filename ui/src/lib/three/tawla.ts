@@ -100,7 +100,7 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
     set: (d) => { latest = d; piece?.set(d); wake(); },
     dispose: () => {
       gone = true; clearTimeout(leave); cancelAnimationFrame(raf); clearInterval(lean); off(); io.disconnect(); ro.disconnect(); on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("pointermove", onLook); window.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", sync);
-      el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack); piece?.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove();
+      el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack); piece?.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.width = el.height = 0; el.remove();
     },
   };
 };
