@@ -71,7 +71,7 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   };
   const up = (e: PointerEvent) => {
     if (!hand.down) return; hand.down = false; const tap = e.type === "pointerup" && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9; hand.pull = 0; if (e.pointerType !== "mouse") hand.at = null;
-    if (tap) { box = null; const hit = piece?.pick?.(...at(e)); o.onEvent(hit ? `tap:${hit[0]}` : "tap:", hit?.[1] ?? 0); } else o.onEvent("drop", 0); wake();
+    if (tap) { box = null; const hit = piece?.pick?.(...at(e)); o.onEvent(hit ? `tap:${hit[0]}` : "tap:", hit?.[1] ?? 0); } else o.onEvent("drop", e.type === "pointerup" ? 1 : 0); wake(); // 0 = s-scroll khda l-lemsa
   };
   const out = (e: PointerEvent) => { if (e.pointerType === "mouse" && !hand.down) { hand.at = null; o.onEvent("over:", 0); wake(); } };
   const on: [string, (e: PointerEvent) => void][] = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["pointerleave", out]];
