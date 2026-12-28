@@ -1,9 +1,15 @@
-const CACHE_NAME = "nour-pwa-v1";
+const CACHE_NAME = "nour-pwa-v2";
 const PRECACHE_URLS = [
   "/offline.html",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
+  // L-bdya (components/common/Boot): katban nichan mn l-merra t-tanya
+  "/boot/crown.webp",
+  "/boot/belt.webp",
+  "/boot/heart.webp",
+  "/boot/basmala.webp",
+  "/boot/rays.webp",
 ];
 
 self.addEventListener("install", (event) => {
