@@ -330,9 +330,12 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     mid.x = p.x + p.w / 2 - W / 2; mid.y = H / 2 - p.y - p.h / 2;
     slab.group.position.set(mid.x * k, mid.y * k, 0); slab.group.scale.setScalar(k);
   };
+  /** must: canvas khawi (9yas jdid) -> rasm f nefs l-frame. poked: l-formulaire tbeddel (ktaba, bouton, ghalat) -> l-mechhed machi hani */
+  let must = false, poked = -1e9;
+  const poke = () => { poked = performance.now(); };
   const resize = () => {
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
-    renderer.setSize(W, H, false);
+    renderer.setSize(W, H, false); must = true;
     el.style.width = el.style.height = "100%";
     cam.size((2 * HALF * W) / H, 2 * HALF, CAM_Z);
     half = Math.max(1.55, ((CAM_Z - BACK) * Math.tan((18 * Math.PI) / 180) * W) / H * 0.9);
@@ -378,7 +381,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     stage.dataset.grab = "";
   };
   const onUp = (e: PointerEvent) => { if (drag?.id === e.pointerId) { drag = null; delete stage.dataset.grab; } };
-  const onFocus = (e: FocusEvent) => { typing = e.type === "focusin" && (e.target as Element)?.tagName === "INPUT"; };
+  const onFocus = (e: FocusEvent) => { poke(); typing = e.type === "focusin" && (e.target as Element)?.tagName === "INPUT"; };
   window.addEventListener("pointermove", onMove, { passive: true });
   stage.addEventListener("pointerdown", onDown, { passive: true });
   window.addEventListener("pointerup", onUp, { passive: true });
@@ -386,7 +389,6 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   stage.addEventListener("focusin", onFocus);
   stage.addEventListener("focusout", onFocus);
 
-  let must = false;
   const btn = panel.querySelector<HTMLElement>('[data-slab="button"]');
   let t = 0;
   const q = new Quaternion(), qy = new Quaternion(), qc = new Quaternion(), Y = new Vector3(0, 1, 0), tmp = new Vector3(), L = U.uL.value;
@@ -449,13 +451,13 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     raf = requestAnimationFrame(tick);
     const g = gov.tick(now); acc += g;
     // Hani (l-fanous kay-tlewwe7 b chwiya, bla yed): r-résolution l-kamla, 30 fps kafyin
-    still = drag || entering || Math.hypot(vax, vaz) > 0.22 || Math.abs(spin) > 0.6 || now - lastT < 900 ? 0 : still + g;
+    still = drag || entering || slab.busy || Math.hypot(vax, vaz) > 0.22 || Math.abs(spin) > 0.6 || now - Math.max(lastT, poked) < 900 ? 0 : still + g;
     const calmed = still > 0.5 && !gov.able; // jihaz 9wi: fps dyal l-écran dima
     gov.rest(calmed, now);
     // L-ktaba f tilifoun: clavier + l-3D f nefs l-we9t = lag. 30 fps kafyin.
     if (acc <= 0 || (!must && ((typing && coarse && acc < 1 / 32) || (calmed && acc < gov.pause * 0.9)))) return;
     must = false;
-    const dt = acc; acc = 0;
+    const dt = Math.min(acc, 0.12); acc = 0;
     frame(dt);
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
@@ -472,7 +474,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   const ro = new ResizeObserver(() => { refit(); if (reduced && lit) frame(4); });
   ro.observe(slot); ro.observe(panel); ro.observe(mount);
   // L-bouton: hover / daghet
-  const onBtn = (e: PointerEvent) => { const s = e.type; slab.button(s === "pointerenter" ? { hover: e.pointerType === "mouse" } : s === "pointerdown" ? { press: true } : s === "pointerleave" ? { hover: false, press: false } : { press: false }); };
+  const onBtn = (e: PointerEvent) => { poke(); const s = e.type; slab.button(s === "pointerenter" ? { hover: e.pointerType === "mouse" } : s === "pointerdown" ? { press: true } : s === "pointerleave" ? { hover: false, press: false } : { press: false }); };
   const BTN = ["pointerenter", "pointerleave", "pointerdown", "pointerup", "pointercancel"] as const;
   BTN.forEach((n) => btn?.addEventListener(n, onBtn));
   window.addEventListener("resize", onResize);
@@ -488,15 +490,16 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   sync();
 
   return {
-    setFill: (x) => { if (x > fill && !reduced) boost = Math.max(boost, 0.35); fill = x; if (reduced && lit) frame(4); },
-    kick: (p) => { if (reduced) return; spin += (spin >= 0 ? 1 : -1) * p * 7; vaz += p * 0.35 * (Math.random() < 0.5 ? -1 : 1); boost = Math.max(boost, p * 0.25); },
+    setFill: (x) => { poke(); if (x > fill && !reduced) boost = Math.max(boost, 0.35); fill = x; if (reduced && lit) frame(4); },
+    kick: (p) => { if (reduced) return; poke(); spin += (spin >= 0 ? 1 : -1) * p * 7; vaz += p * 0.35 * (Math.random() < 0.5 ? -1 : 1); boost = Math.max(boost, p * 0.25); },
     signal: (x) => {
+      poke();
       if (x === "enter") { slab.open(); panel.dataset.gone = ""; if (!reduced) { entering = true; boost = 0.8; } return; }
       slab.shake(); if (!reduced) { flick = 1; vaz += 0.9; }
     },
-    field: (i, s) => { slab.field(i, s); if (reduced && lit) frame(4); },
-    flip: (swap) => slab.flip(() => { swap(); refit(true); }), // swap = flushSync: l-DOM jdid deja m-9yes
-    busy: (b) => slab.button({ busy: b, press: false }),
+    field: (i, s) => { poke(); slab.field(i, s); if (reduced && lit) frame(4); },
+    flip: (swap) => { poke(); slab.flip(() => { swap(); refit(true); }); }, // swap = flushSync: l-DOM jdid deja m-9yes
+    busy: (b) => { poke(); slab.button({ busy: b, press: false }); },
     dispose: () => {
       stop(); offHold(); ro.disconnect(); slab.dispose();
       BTN.forEach((n) => btn?.removeEventListener(n, onBtn));

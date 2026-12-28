@@ -69,7 +69,7 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   const fit = () => {
     const nw = host.clientWidth, nh = host.clientHeight; place();
     if (!nw || !nh || (nw === w && nh === h)) return;
-    w = nw; h = nh; renderer.setSize(w, h, false); piece.size(w, h); wake(0.5);
+    w = nw; h = nh; renderer.setSize(w, h, false); piece.size(w, h); must = true; wake(0.5); // canvas khawi: rasm daba, 7ta f west s-scroll (l-bar d Safari)
   };
   let box: DOMRect | null = null;
   const at = (e: PointerEvent) => {
