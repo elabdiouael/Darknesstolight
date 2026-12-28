@@ -1,10 +1,12 @@
 "use client";
 
-// Tilifoun: "yukhrijuhum mina dh-dhulumati ila n-nour". L-écran kay-b9a wa9ef w s-scroll kay-mchi bina: kan-douzou mn bab n-nhar 3D
-// (kay-kber 7ta kay-fout l-kamira), d-dow kay-ghmer, l-aya kat-ban, w l-mushaf kay-t-7ell f s-sef7a fin wselna.
+// Tilifoun: "yukhrijuhum mina dh-dhulumati ila n-nour". Awel scroll kay-tle9 l-mechya, w kat-kemmel bo7dha (lib/motion/passage.ts):
+// kan-douzou mn bab n-nhar 3D (kay-kber 7ta kay-fout l-kamira), d-dow kay-ghmer, l-aya kat-ban, w l-mushaf kay-t-7ell f s-sef7a fin wselna.
+// 3emmerha ma kat-we9ef f west. Mn ba3d s-scroll 3adi; scroll l l-fo9 mn l-mushaf = nefs t-tri9 b l-3eks 7tta l l-bab.
 // PC w l-7alat l-khfaf: l-hero bo7dou hna, w l-mushaf 9ism bo7do (HomeView).
 import React, { useEffect, useRef } from "react";
-import { clamp01, scrub, smooth } from "@/lib/motion/scrub";
+import { along, passage, type Passage } from "@/lib/motion/passage";
+import { clamp01, smooth } from "@/lib/motion/scrub";
 import { isCalm } from "@/lib/motionPref";
 import { holdNour } from "@/lib/three/nourMood";
 import { getSurah, toArabicDigits } from "@/lib/quran";
@@ -19,9 +21,12 @@ const inside = (el: HTMLElement, root: HTMLElement) => { let x = 0, y = 0; for (
 
 interface Props { mode: StageMode; data: HomeData; lit: boolean; /** L-9ews dyal l-bab: west l-tekbira */ door: React.RefObject<HTMLElement | null>; /** 0 = l-hero f blassto, 1 = l-kamira fatet l-bab */ onWalk: (g: number) => void; children: React.ReactNode }
 
-/** Marahil b svh: bab 0 -> .5, dow .2 -> .6, aya .48 -> .77, l-mushaf .66 -> .84, l-7alla .74 -> 1.22, l-ma3loma 1.02 -> 1.24 */
+/** Marahil (p): bab 0 -> .5, dow .2 -> .6, aya .48 -> .77, l-mushaf .66 -> .84, l-7alla .74 -> 1.22, l-ma3loma 1.02 -> 1.24 */
+const END = 1.24, TIME = 4;
+/** p f z-zman (s): l-bab kay-jawb nichan, l-aya kat-b9a teqriban tanya w ness bach t-t9ra, l-mushaf kay-t-7ell b chwiya */
+const path = along([[0, 0, 0.3], [1.15, 0.5, 0.4], [1.5, 0.585, 0.1], [2.55, 0.655, 0.1], [TIME, END, 0]]);
 export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
-  const on = mode === "walk", root = useRef<HTMLDivElement>(null), book = useRef<StageHandle>(null), clear = useRef(lit), walk = useRef(onWalk);
+  const on = mode === "walk", root = useRef<HTMLDivElement>(null), book = useRef<StageHandle>(null), trip = useRef<Passage | null>(null), going = useRef(false), clear = useRef(lit), walk = useRef(onWalk);
   useEffect(() => { clear.current = lit; walk.current = onWalk; });
 
   useEffect(() => {
@@ -31,7 +36,7 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
     const hello = part("hello"), gate = part("gate"), sky = part("sky"), ctas = part("ctas"), date = part("date"), light = part("light"), verse = part("verse"), stage = part("stage"), hero = part("hero");
     // "Réduire les animations": nefs l-mechya, walakin bla zoom kbir (l-bab kay-kber ghir chwiya w kay-doub f d-dow)
     const shown = book.current, far = isCalm() ? 0.28 : 1;
-    let release: (() => void) | null = null, rug = false, moved = false;
+    let release: (() => void) | null = null, rug = false, p = -1, y = 0;
     const claim = (on: boolean) => { if (on !== rug) { rug = on; claimRug(on ? 1 : -1); } };
     // Nefs n-no9ta l l-canvas 3D w l l-ktaba dyal l-bab -> kay-kebro m3a be3diyathom
     const pin = () => {
@@ -40,49 +45,60 @@ export const Journey = ({ mode, data, lit, door, onWalk, children }: Props) => {
       const p = inside(d, hero), g = inside(gate, hero), k = inside(sky, hero), x = p.x + d.offsetWidth / 2, y = p.y + d.offsetHeight * 0.56;
       gate.style.transformOrigin = `${x - g.x}px ${y - g.y}px`; sky.style.transformOrigin = `${x - k.x}px ${y - k.y}px`;
     };
-    const off = scrub(el, ({ y, vh, h }) => {
-      const p = y / vh, g = clamp01(p / 0.5), past = g >= 1, info = part("info"), view = part("book");
-      if (g > 0 && !moved) { moved = true; pin(); } else if (g <= 0) moved = false;
-      const set = (n: HTMLElement | null, transform: string, opacity: number) => { if (n) { n.style.transform = transform; n.style.opacity = opacity.toFixed(3); } };
+    const set = (n: HTMLElement | null, transform: string, opacity: number) => { if (n) { n.style.transform = transform; n.style.opacity = opacity.toFixed(3); } };
+    const paint = (at: number) => {
+      p = at;
+      const vh = window.innerHeight, g = clamp01(p / 0.5), past = g >= 1;
       if (hero) hero.style.visibility = past ? "hidden" : "";
       // Fatet l-bab: l-hero kay-rje3 l blassto (mkhebbi) -> ila t-9as f had l-w9t, l-9yas s7i7
-      const s = past ? 1 : 1 + (far < 1 ? 0.22 : 3.4) * g * g, sink = past ? 0 : g * g * vh * 0.06 * far, grow = `translate3d(0,${sink.toFixed(1)}px,0) scale(${s.toFixed(3)})`, gone = 1 - smooth(g, 0.56, 0.94);
-      set(sky, past ? "" : grow, gone); set(gate, past ? "" : grow, gone);
-      set(hello, past ? "" : `translate3d(0,${(-g * 130 * far).toFixed(1)}px,0) scale(${(1 - g * 0.12 * far).toFixed(3)})`, 1 - smooth(g, 0.05, 0.5));
+      const s = past ? 1 : 1 + (far < 1 ? 0.22 : 3.4) * g * g, sink = past ? 0 : g * g * vh * 0.06 * far, grow = past || !g ? "" : `translate3d(0,${sink.toFixed(1)}px,0) scale(${s.toFixed(3)})`, gone = 1 - smooth(g, 0.56, 0.94);
+      set(sky, grow, gone); set(gate, grow, gone);
+      set(hello, past || !g ? "" : `translate3d(0,${(-g * 130 * far).toFixed(1)}px,0) scale(${(1 - g * 0.12 * far).toFixed(3)})`, 1 - smooth(g, 0.05, 0.5));
       if (date) date.style.opacity = (1 - smooth(g, 0, 0.22)).toFixed(3);
-      set(ctas, past ? "" : `translate3d(0,${(g * 150 * far).toFixed(1)}px,0)`, 1 - smooth(g, 0, 0.35));
+      set(ctas, past || !g ? "" : `translate3d(0,${(g * 150 * far).toFixed(1)}px,0)`, 1 - smooth(g, 0, 0.35));
       if (light) { const v = smooth(p, 0.2, 0.42) * (1 - smooth(p, 0.44, 0.6)); light.style.opacity = v.toFixed(3); light.style.transform = `scale(${(1.3 - 0.7 * far * (1 - smooth(p, 0.2, 0.68))).toFixed(3)})`; }
       set(verse, `translate3d(0,0,0) scale(${(1 + (0.3 * clamp01((p - 0.4) / 0.34) - 0.18) * far).toFixed(3)})`, smooth(p, 0.48, 0.58) * (1 - smooth(p, 0.66, 0.77)));
       if (stage) { stage.style.opacity = smooth(p, 0.12, 0.42).toFixed(3); stage.style.pointerEvents = p > 1.05 ? "" : "none"; }
-      set(view, `translate3d(0,${((1 - smooth(p, 0.64, 0.94)) * 70 * far).toFixed(1)}px,0) scale(${(1 - 0.16 * far * (1 - smooth(p, 0.64, 1.14))).toFixed(3)})`, smooth(p, 0.66, 0.84));
-      set(info, `translate3d(0,${((1 - smooth(p, 1.02, 1.24)) * 90 * far).toFixed(1)}px,0)`, smooth(p, 1.02, 1.2));
-      book.current?.show(p > 0.67); // machi 9bel ma yban: frames mkhebbiyin kay-t-ra9mou f l-GPU w kay-we9fou s-scroll
+      set(part("book"), `translate3d(0,${((1 - smooth(p, 0.64, 0.94)) * 70 * far).toFixed(1)}px,0) scale(${(1 - 0.16 * far * (1 - smooth(p, 0.64, 1.14))).toFixed(3)})`, smooth(p, 0.66, 0.84));
+      set(part("info"), `translate3d(0,${((1 - smooth(p, 1.02, 1.24)) * 90 * far).toFixed(1)}px,0)`, smooth(p, 1.02, 1.2));
+      if (p > 0.42) book.current?.load(); // ta7t d-dow, machi f west l-bab: t-tilifoun mechghoul b l-7araka
+      book.current?.show(p > 0.67); // machi 9bel ma yban: frames mkhebbiyin kay-t-ra9mou f l-GPU w kay-we9fou l-7araka
       book.current?.open(clamp01((p - 0.74) / 0.48));
-      claim(p > 0.7 && y < h - vh * 0.5);
-      // L-mushaf ghatti l-écran kaml: l-background WebGL kay-rta7 (machi 9bel ma s-splash y-sali: howa kay-tsenna "hold" y-t-7eyyed)
-      const covered = clear.current && p > 0.45 && y < h - vh * 0.92;
-      if (covered && !release) release = holdNour(); else if (!covered && release) { release(); release = null; }
       walk.current(g);
+      cover();
+    };
+    // Chno mghetti chno, 3la 7sab l-mechya (p) w s-scroll (y)
+    const cover = () => {
+      const vh = window.innerHeight;
+      claim(p > 0.7 && y < vh * 0.4);
+      // L-mushaf ghatti l-écran kaml: l-background WebGL kay-rta7 (machi 9bel ma s-splash y-sali: howa kay-tsenna "hold" y-t-7eyyed)
+      const full = clear.current && p > 0.45 && y < vh * 0.05;
+      if (full && !release) release = holdNour(); else if (!full && release) { release(); release = null; }
+    };
+    const run = passage(el, {
+      time: TIME, gate: { at: 2.5 / TIME, max: 2.5, open: () => !book.current || book.current.ready() },
+      paint: (t, dir) => { if (dir && !going.current) pin(); going.current = dir !== 0; paint(path(t * TIME)); },
+      onScroll: (v) => { y = v; cover(); },
     });
+    trip.current = run;
     return () => {
-      off(); release?.(); claim(false); shown?.show(true); walk.current(0);
+      run.dispose(); trip.current = null; release?.(); claim(false); shown?.show(true); walk.current(0);
       [hello, gate, sky, ctas, date, light, verse, stage, hero, part("info"), part("book")].forEach((n) => { if (n) n.style.cssText = ""; });
     };
   }, [mode, door]);
 
-  /** Clavier / lecteur d'écran: ila l-focus wsel l l-mushaf, l-page kat-hbet lih */
-  const reach = () => {
-    const el = root.current;
-    if (!el) return;
-    const goal = el.getBoundingClientRect().top + window.scrollY + window.innerHeight * 1.3;
-    if (window.scrollY < goal - 40) window.scrollTo({ top: goal, behavior: "smooth" });
-  };
+  // L-mushaf kay-t-wejjed f s-sekta, mor l-7alla dyal l-bab (l-hero). Ila l-mechya bdat 9bel: kay-t-charja ta7t d-dow (paint)
+  useEffect(() => {
+    if (!on || !lit) return;
+    const id = window.setTimeout(() => { if (!going.current) book.current?.load(); }, 3200);
+    return () => clearTimeout(id);
+  }, [on, lit]);
 
   return (
     <div ref={root} className={on ? styles.journey : styles.flow} data-reveal-off={on || undefined}>
       <div className={on ? styles.lens : styles.flow}>
         {children}
-        {on && <><div className={styles.stage} data-walk="stage" onFocus={(e) => { if (e.target.matches(":focus-visible")) reach(); }}><KhatmaStage ref={book} data={data} mode={mode} lit={lit} /></div>
+        {on && <><div className={styles.stage} data-walk="stage" onFocus={(e) => { if (e.target.matches(":focus-visible")) trip.current?.play(1); }}><KhatmaStage ref={book} data={data} mode={mode} lit={lit} /></div>
         <span className={styles.light} data-walk="light" aria-hidden />
         {/* Al-Baqara 2:257, 7erf b 7erf mn n-nass dyal l-app */}
         <p className={`quran-text ${styles.verse}`} lang="ar" data-walk="verse" aria-hidden>يُخۡرِجُهُم مِّنَ ٱلظُّلُمَٰتِ إِلَى ٱلنُّورِ<small>{getSurah(2).ar} {toArabicDigits(257)}</small></p></>}
