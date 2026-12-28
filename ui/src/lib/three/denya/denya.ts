@@ -26,14 +26,14 @@ const FITS = { dar: [2.62, 3.90, 1.90], isle: [2.95, 2.95, 1.05], jbel: [4.60, 3
 const FOV = 34, T2 = 2 * Math.tan((FOV * Math.PI) / 360), TAU = Math.PI * 2;
 /** Niveau d j-jawda: [film, di99a] mn l-9wi l d3if */
 /** [niveau d l-film, di99a]: 2 = di99a l-kamla d l-écran (4K), 1 = l-3adiya, ta7t 1 = nisba mn l-3adiya */
-const LADDER: readonly (readonly [number, number])[] = [[3, 2], [3, 1.5], [3, 1], [2, 0.86], [2, 0.74], [1, 0.66], [0, 0.58], [0, 0.42]];
+export const LADDER: readonly (readonly [number, number])[] = [[3, 2], [3, 1.5], [3, 1], [2, 0.86], [2, 0.74], [2, 0.62], [2, 0.52], [1, 0.42]];
 
 export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l kbar: PC */ big: boolean; /** Tilifoun: l-mémoire d l-GPU sghira (iPhone kay-3awed y-charji l-page ila fatet) */ phone?: boolean; /** jihaz d3if bezzaf: tsawer sghar */ small?: boolean; wake: (s?: number) => void; emit: (name: string, v: number) => void }) => {
   const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260); ard.all.forEach((x) => scene.add(x));
   const most = o.renderer.capabilities.maxTextureSize, W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, px: o.small ? 1024 : o.big && !o.phone && most >= 8192 ? 4096 : Math.min(2048, most), hill: o.small || o.phone ? 1024 : 2048, shade: o.small ? 1024 : o.big && !o.phone ? 3072 : 2048, wake: o.wake }), U = W.u;
   let dar: ReturnType<typeof makeDar>, jnan: ReturnType<typeof makeJnan> | undefined, isles: ReturnType<typeof makeJazira>, jbal: Jbal | null = null;
   let data!: DenyaData, view: View = { w: 1, h: 1, top: 0, bottom: 0, left: 0, right: 0, scroll: 0, low: 0 }, place: Place = "dar", at: Place = "dar", first = true;
-  let yaw = 0, vel = 0, goal = 0, hold = 0, sway = 1, zoomT = 0, zoom = 0, tx = 0, high = 1.9, clock = 0, base = 1, full = 1, sharp = 0, step = 0, dragging = false, alt = 0.4, angle = 0, face = 0, dip = 1, drop = 9, jbalYaw = 0;
+  let yaw = 0, vel = 0, goal = 0, hold = 0, sway = 1, zoomT = 0, zoom = 0, tx = 0, high = 1.9, clock = 0, base = 1, full = 1, cap = 1, still = false, step = 0, drawn = "", froze = 0, dragging = false, alt = 0.4, angle = 0, face = 0, dip = 1, drop = 9, jbalYaw = 0;
   const cur: Pose = { t: new Vector3(0, 1.9, 0), az: 0, pitch: 0.05, d: 9 }, from: Pose = { t: new Vector3(), az: 0, pitch: 0, d: 0 }, to: Pose = { t: new Vector3(), az: 0, pitch: 0, d: 0 }, shot = { ox: 0, oy: 0 }, v = new Vector3(), a3 = new Vector3(), b3 = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(); let fly = 1;
   const wide = () => view.w > 820, turnOf = (id: IsleId) => ISLES[id].turn * (wide() ? 1 : 0.5);
   /** B3d li kay-khelli l-9yas y-dkhel f l-blassa l-khawya */
@@ -49,7 +49,9 @@ export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l 
     return out;
   };
   const eyeOf = (p: Pose, out: Vector3) => out.set(p.t.x + Math.sin(p.az) * Math.cos(p.pitch) * p.d, p.t.y + Math.sin(p.pitch) * p.d, p.t.z + Math.cos(p.az) * Math.cos(p.pitch) * p.d);
-  const front = () => Math.round(yaw / TAU) * TAU, res = () => { const k = LADDER[step][1]; return mix(k >= 1 ? mix(base, full, k - 1) : base * k, full, sharp); }, apply = () => { film.setLevel(LADDER[step][0]); film.size(view.w, view.h, res()); };
+  const front = () => Math.round(yaw / TAU) * TAU, resOf = (n: number) => { const k = LADDER[n][1]; return k >= 1 ? mix(base, full, k - 1) : base * k; }, res = () => (still ? full : resOf(step)),
+    /** Rejje3 true ila l-canvas t-beddel (= khawi, khass y-t-rsem daba) */
+    apply = () => { const lv = still ? Math.max(2, LADDER[step][0]) : LADDER[step][0], id = `${lv} ${view.w} ${view.h} ${res()} ${cap}`; if (id === drawn) return false; drawn = id; film.setLevel(lv); film.size(view.w, view.h, res(), cap); return true; };
   const show = (name: DenyaData["place"]) => { if (name !== "dar") isles.build(name); };
   const needJbel = () => { if (jbal && jbal.rtl === data.jbel.rtl) return; jbal?.dispose(); jbal = makeJbal(W, data.jbel.rtl, o.emit); jbal.set(data.jbel); };
   return {
@@ -61,11 +63,16 @@ export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l 
     set: (d: DenyaData) => { const kick = !!data && d.go !== data.go; data = d; dar.set(d.dar); if (jbal) { if (jbal.rtl !== d.jbel.rtl) needJbel(); jbal.set(d.jbel); } if (kick) { goal = d.aim >= 0 && d.aim < 6 ? clamp(colX(dar.bayAt(d.aim)), -0.7, 0.7) * 0.16 : 0; hold = 2.8; vel = 0; yaw -= front(); if (d.zoom) { zoomT = 2.4; const n = dar.bayAt(d.aim); tx = colX(n) * 0.62; high = (n < 3 ? Y2 : Y1) + 0.34 + YH; } } },
     /** where: fin 7na (chrjem d l-hero wla d j-jbel). cut: bla tayaran (l-canvas t-9elleb chrjem) */
     go: (where: Place, cut: boolean) => { if (where === "jbel") needJbel(); else show(where); if (where === place && !cut) return; place = where; if (cut) { at = where; fly = 1; first = true; } else { from.t.copy(cur.t); from.az = cur.az; from.pitch = cur.pitch; from.d = cur.d; fly = 0; } zoomT = 0; },
-    size: (x: View, usual: number, most_: number) => { const same = x.w === view.w && x.h === view.h && usual === base && most_ === full; view = x; base = usual; full = most_; if (!same) apply(); return !same; },
-    /** Kolchi wa9ef: nefs l-jawda, walakin b di99a kbar (0 .. 1 = l-kamla d l-écran) */
-    rest: (k: number) => { if (k === sharp) return; sharp = k; apply(); },
+    /** usual / most: di99a l-3adiya w l-kamla; native: pixels d l-écran */
+    size: (x: View, usual: number, most_: number, native: number) => { view = x; base = usual; full = most_; cap = native; return apply(); },
+    /** Kolchi wa9ef: DIMA l-kamla, ay jihaz kan */
+    rest: (on: boolean) => { still = on; U.uEco.value = !on && step > 4 ? 1 : 0; return apply(); },
+    /** Megapixels d daraja n (-1: l-kamla) */
+    mega: (n: number) => { const k = n < 0 ? full : resOf(n); return (view.w * view.h * k * k) / 1e6; },
+    /** Ghir l-ma w n-njoum kay-t-7errkou fo9 akher tsswira */
+    ripple: (t: number) => film.ripple(cam, t, froze),
     look: (x: View) => { view = x; },
-    quality: (n: number) => { const was = step; step = clamp(Math.round(n), 0, LADDER.length - 1); U.uEco.value = step > 4 ? 1 : 0; if (step > 4 !== was > 4) jnan?.chjer.thin(step > 4 ? 0.5 : 1); apply(); },
+    quality: (n: number) => { const was = step; step = clamp(Math.round(n), 0, LADDER.length - 1); U.uEco.value = !still && step > 4 ? 1 : 0; if (step > 4 !== was > 4) jnan?.chjer.thin(step > 4 ? 0.5 : 1); return apply(); },
     again: () => { dar.again(); jnan?.again(); isles.again(); jbal?.again(); W.dell.stale(); },
     /** Chno kayn t7t s-sba3 (x, y: -1 .. 1); l-ma kay-t-7errek ila ma kan walou */
     pick: (x: number, y: number, touch: boolean): [string, number] | null => {
@@ -95,7 +102,7 @@ export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l 
       scene.updateMatrixWorld(true); if (at === "dar") W.dell.cast(key); else if (at === "jbel") W.dell.cast(key, v.copy(JBEL_AT).setY(1.1), 2.75, "jbel"); else W.dell.cast(key, isleAt(at, v).setY(1.0), 2.1, at);
       first = false; return live;
     },
-    draw: (o2: { fade: number; top: number }) => film.render(scene, cam, { hide: [ard.water], exposure: mix(0.56, 0.86, U.uDark.value), bloom: 0.085, rays: 0.5 * (1 - 0.6 * U.uMoon.value) * U.uDisc.value, fade: o2.fade, low: view.low, top: o2.top, dip }),
+    draw: (o2: { fade: number; top: number }) => { froze = U.uClock.value; film.render(scene, cam, { hide: [ard.water], exposure: mix(0.56, 0.86, U.uDark.value), bloom: 0.085, rays: 0.5 * (1 - 0.6 * U.uMoon.value) * U.uDisc.value, fade: o2.fade, low: view.low, top: o2.top, dip }); },
     dispose: () => { jbal?.dispose(); film.dispose(); ard.dispose(); isles?.harf.dispose(); W.dispose(); },
   };
 };
