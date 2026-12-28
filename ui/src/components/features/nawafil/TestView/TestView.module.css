@@ -1,9 +1,12 @@
 .test, .end, .quiz { display: flex; flex-direction: column; gap: 26px; width: min(100%, 760px); margin-inline: auto; scroll-margin-top: calc(env(safe-area-inset-top) + 144px); }
 .end h2 { font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.4rem); font-weight: 400; line-height: 1.3; color: var(--gold-100); }
 
-/* ---- N-najma ---- */
-.star { --h: 42; position: relative; display: grid; place-items: center; flex-shrink: 0; width: 92px; height: 92px; }
-.star svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* ---- N-najma (SVG = bla 3D) ---- */
+.sky { position: relative; isolation: isolate; }
+.sky > .view { position: absolute; inset: -34px; z-index: -1; pointer-events: none; }
+.view[data-on] ~ .star > svg, .view[data-on] ~ * .star > svg { visibility: hidden; }
+.star { position: relative; display: grid; place-items: center; flex-shrink: 0; width: var(--r, 92px); height: var(--r, 92px); }
+.star > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .star path { fill: #0b3f2d; stroke: #a98a3f; stroke-width: 1.2; transition: fill 0.4s, transform 0.8s var(--spring); }
 .star path[data-s="yes"] { fill: #ffd564; stroke: #fff3c4; transform: scale(1.06); }
 .star path[data-s="no"] { fill: #7c2f27; stroke: #d98a78; transform: scale(0.86); }
@@ -11,23 +14,24 @@
 .star path[data-s="off"] { opacity: 0.4; }
 @keyframes wait { 50% { fill: #5b6a33; } }
 .star circle { fill: #07291c; stroke: #a98a3f; stroke-width: 1.4; }
-.star b { position: relative; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.7rem; font-weight: 400; line-height: 1; color: var(--gold-100); font-variant-numeric: tabular-nums; }
+.star b { position: relative; display: grid; place-items: center; font-family: var(--font-display); font-size: calc(var(--r, 92px) * 0.2); font-weight: 400; line-height: 1; color: var(--gold-100); text-shadow: 0 1px 4px #01120b; font-variant-numeric: tabular-nums; }
 
-/* ---- Ikhtiyar ---- */
-.mix { display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 16px; border: 0; border-radius: 22px; text-align: start; font: inherit; color: #241603; cursor: pointer; background: radial-gradient(130% 160% at 12% 0, #fff6d6, #f0cc74 46%, #cf9d36); box-shadow: 0 22px 44px -26px rgba(240, 190, 80, 0.8); }
-.mix .star path { fill: #b9862b; stroke: #6d4a10; }
-.mix .star path[data-s="yes"] { fill: #0f6a4c; stroke: #06382a; }
-.mix .star circle { fill: #2a1a04; stroke: #6d4a10; }
-.mix > span:last-child { display: flex; flex-direction: column; }
-.mix strong { font-family: var(--font-display); font-size: 1.6rem; font-weight: 400; line-height: 1.1; }
-.mix small { font-size: 0.94rem; line-height: 1.4; }
-.themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.themes > button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 16px 8px 14px; border: 0; border-radius: 18px; font: inherit; text-align: center; color: #fff6e0; cursor: pointer; background: linear-gradient(170deg, hsl(var(--h) 40% 27%), hsl(var(--h) 48% 12%)); box-shadow: inset 0 0 0 1.5px hsl(var(--h) 50% 56% / 0.6); }
-.themes strong { margin-top: 6px; font-size: 1.08rem; line-height: 1.3; }
-.themes small { font-size: 0.84rem; line-height: 1.35; color: hsl(var(--h) 50% 84%); }
-.themes > button:disabled { opacity: 0.5; cursor: default; }
-.themes .star circle { fill: hsl(var(--h) 48% 12%); }
-.themes .star path:not([data-s]) , .themes .star path[data-s="now"] { fill: hsl(var(--h) 36% 22%); stroke: hsl(var(--h) 46% 58%); stroke-width: 1.2; animation: none; }
+/* ---- Ikhtiyar: najma kbira (mn kol bab) w 6 njoum, sma we7da ---- */
+.intro { display: flex; flex-direction: column; }
+.pick { display: flex; flex-direction: column; gap: 30px; padding: 26px 8px 22px; border-radius: 18px; border: 1px solid rgba(227, 194, 122, 0.5); background: radial-gradient(90% 46% at 50% 17%, rgba(255, 200, 100, 0.13), transparent 70%), linear-gradient(180deg, #0c4431, #06261a 46%, #041a11); box-shadow: 0 30px 46px -34px #000; overflow: hidden; }
+.pick > .view { inset: 0; }
+.mix { --r: min(56vw, 230px); display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--ivory); font: inherit; text-align: center; cursor: pointer; }
+.mix strong { min-height: 52px; margin-top: 4px; font-size: 1.12rem; }
+.mix small { font-size: 0.98rem; line-height: 1.45; color: #cfe0d3; }
+.themes { --r: min(25vw, 104px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 4px; }
+.themes > button { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: 0; background: none; font: inherit; text-align: center; color: #fff6e0; cursor: pointer; }
+.themes strong { margin-top: 6px; font-size: 1rem; line-height: 1.3; }
+.themes small { font-size: 0.84rem; line-height: 1.35; color: #adc7b8; }
+.themes > button:disabled { cursor: default; }
+.themes > button:disabled :is(strong, small) { opacity: 0.62; }
+:is(.mix, .themes > button):focus-visible { outline: 2px solid #fff3cf; outline-offset: 6px; border-radius: 16px; }
+:is(.mix, .themes > button):active { scale: 0.97; }
+@media (hover: hover) { .themes > button:hover strong { color: var(--gold-300); } }
 .stats, .quiz header p, .end > p, .end section h3 { text-shadow: var(--halo); }
 .stats { display: flex; gap: 40px; padding-top: 14px; border-top: 1px solid rgba(214, 198, 152, 0.2); }
 .stats dd { font-family: var(--font-display); font-size: 2.2rem; font-weight: 400; line-height: 1; color: var(--gold-300); font-variant-numeric: tabular-nums; }
@@ -36,14 +40,16 @@
 
 /* ---- So2al ---- */
 .quiz { gap: 16px; }
-.quiz header { display: flex; align-items: center; gap: 14px; }
-.quiz header p { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.quiz header strong { font-size: 1.16rem; line-height: 1.35; color: hsl(var(--h) 80% 82%); }
+/* N-najma f l-west = n-natija; l-bab 3la l-iser, X 3la l-imen */
+.quiz header { --r: 116px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.quiz header > :first-child { grid-area: 1 / 2; }
+.quiz header p { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; }
+.quiz header strong { font-size: 1.16rem; line-height: 1.3; color: var(--gold-100); }
 .quiz header span:not(.star) { font-size: 0.94rem; color: #b7c5b8; font-variant-numeric: tabular-nums; }
-.quiz header :global(.icon-btn) { width: 46px; height: 46px; }
-.card { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 22px 16px 18px; border-radius: 24px; background: linear-gradient(170deg, hsl(var(--h) 38% 22%), hsl(var(--h) 48% 9%)); box-shadow: 0 28px 54px -32px #000, inset 0 0 0 1.5px hsl(var(--h) 56% 60% / 0.55); }
+.quiz header :global(.icon-btn) { grid-area: 1 / 3; justify-self: end; width: 46px; height: 46px; }
+.card { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 22px 16px 18px; border-radius: 18px; border: 1px solid rgba(227, 194, 122, 0.5); background: var(--lacquer); box-shadow: var(--bezel); }
 .card h3 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1.24; color: #fff8e6; text-wrap: balance; }
-.hint { font-size: 0.92rem; color: hsl(var(--h) 46% 82%); }
+.hint { font-size: 0.96rem; color: #cfe0d3; }
 .answers { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
 .answers button, .words button, .two button, .order button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 10px 16px; border: 0; border-radius: 15px; text-align: start; font: inherit; font-size: 1.04rem; font-weight: 600; line-height: 1.35; color: #22180a; background: #f7ecd0; cursor: pointer; box-shadow: 0 4px 0 #b59a5f; transition: transform 0.12s, box-shadow 0.12s, background 0.25s, opacity 0.25s; animation: hopIn 0.5s var(--spring) calc(0.12s + var(--n, 0) * 0.06s) backwards; }
 @keyframes hopIn { from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.92); } }
@@ -84,9 +90,7 @@
 
 /* ---- N-natija ---- */
 .end { align-items: center; text-align: center; gap: 12px; }
-.end > .star { width: 208px; height: 208px; animation: turn 1.1s var(--spring-soft) backwards; }
-@keyframes turn { from { opacity: 0; transform: rotate(-190deg) scale(0.4); } }
-.end > .star b { font-size: 2.6rem; }
+.prize { --r: min(64vw, 260px); }
 .end > p { max-width: 34ch; font-size: 1.06rem; line-height: 1.55; color: var(--ivory); text-wrap: balance; }
 .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0 18px; }
 .row button { min-height: 52px; }
@@ -97,4 +101,5 @@
 .end li p { font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
 .end li p > :global(.quran-text) { display: block; font-size: 1.4rem; line-height: 1.95; }
 .end li strong { display: block; margin: 3px 0; color: #0d5a3f; }
-@media (min-width: 700px) { .themes { grid-template-columns: repeat(3, 1fr); } .card { padding: 34px 32px 28px; } .card h3 { font-size: 1.8rem; } .star { width: 108px; height: 108px; } }
+@media (min-width: 700px) { .card { padding: 34px 32px 28px; } .card h3 { font-size: 1.8rem; } .quiz header { --r: 138px; } }
+@media (min-width: 900px) { .test { width: min(100%, 1080px); } .pick { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); align-items: center; gap: 20px; padding: 40px 32px 40px 16px; } .mix { --r: 290px; } .themes { --r: 132px; gap: 30px 10px; } .themes strong { font-size: 1.08rem; } .themes small { font-size: 0.92rem; } }

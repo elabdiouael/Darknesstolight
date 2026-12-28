@@ -1,19 +1,23 @@
 .say { display: flex; flex-direction: column; gap: 44px; }
 .say > section { width: min(100%, 860px); margin-inline: auto; }
 
-/* ---- 10 biban f jouj soufouf ---- */
-.doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 6px; }
-.door { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; padding: 0; border: 0; background: none; color: #d9e2d3; font: inherit; cursor: pointer; }
-.arch { position: relative; display: grid; place-items: center; width: min(100%, 92px); aspect-ratio: 0.72; color: #ffeeb9; perspective: 340px; transition: transform 0.6s var(--spring); }
+/* ---- 10 biban f jouj soufouf, 7it wa7ed ---- */
+.wall { position: relative; isolation: isolate; margin-inline: -8px; }
+.wall > .view { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.view[data-on] ~ .doors .arch > :is(span, svg:first-of-type) { visibility: hidden; }
+.view[data-on] ~ .doors .door[data-on] .arch, .view[data-on] ~ .doors .door:active .arch { transform: none; }
+.doors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 0; }
+.door { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: 0; background: none; color: #e9efdf; font: inherit; cursor: pointer; }
+.arch { position: relative; display: grid; place-items: center; width: 94%; aspect-ratio: 1 / 1.44; color: #ffeeb9; perspective: 340px; transition: transform 0.6s var(--spring); }
 .arch > span { position: absolute; inset: 0; background: radial-gradient(90% 62% at 50% 74%, #fffdf0, #ffdf94 48%, #d99a36); overflow: hidden; }
 .arch b { position: absolute; top: 0; bottom: 0; width: 50.5%; background: radial-gradient(circle at 50% 50%, rgba(255, 236, 190, 0.5) 0 1.2px, transparent 1.6px) 0 0 / 9px 9px, linear-gradient(180deg, hsl(var(--h) 46% 30%), hsl(var(--h) 52% 15%)); transition: transform 0.8s var(--spring-soft); }
 .arch b:first-child { left: 0; transform-origin: 0 50%; box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.6); }
 .arch b:last-child { right: 0; transform-origin: 100% 50%; box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.6); }
 .arch svg:first-of-type { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #d8b566; stroke-width: 2.4; }
 .arch path { vector-effect: non-scaling-stroke; }
-.arch > svg:last-child { position: relative; margin-top: 24%; transition: color 0.3s; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
+.arch > svg:last-child { position: relative; margin-top: 13%; /* west l-medaillon */ width: 33%; height: auto; transition: color 0.3s; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
 .door strong, .player header, .nav p { text-shadow: var(--halo); }
-.door strong { font-size: 0.78rem; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
+.door strong { display: flex; align-items: center; justify-content: center; width: 100%; height: 72px; padding: 4px 3px; font-size: 0.8rem; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
 :global(html[dir="rtl"]) .door strong { font-size: 0.72rem; line-height: 1.4; }
 .door[data-on] .arch { transform: translate3d(0, -4px, 0) scale(1.05); }
 .door[data-on] .arch b:first-child { transform: perspective(300px) rotateY(80deg); }
@@ -21,7 +25,7 @@
 .door[data-on] .arch > svg:last-child { color: #4a2a06; filter: none; }
 .door[data-on] strong { color: var(--gold-300); }
 .door:active .arch { transform: scale(0.94); }
-.door:focus-visible { outline: 2px solid #fff3cf; outline-offset: 4px; border-radius: 10px; }
+.door:focus-visible { outline: 2px solid #fff3cf; outline-offset: -2px; border-radius: 10px; }
 
 /* ---- D-daftar ---- */
 .player { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: calc(env(safe-area-inset-top) + 144px); }
@@ -78,10 +82,9 @@
 .note { padding: 12px 14px; border-radius: 8px; background: rgba(15, 84, 66, 0.1); font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
 .note cite { display: block; margin-top: 4px; }
 .link { align-self: flex-start; min-height: 48px; padding: 6px 18px; border: 0; border-radius: 12px; background: #12593f; color: #fff6da; font: inherit; font-size: 0.96rem; font-weight: 700; line-height: 1.3; text-align: start; cursor: pointer; }
-@media (min-width: 900px) { .doors { gap: 22px 18px; } .door strong { font-size: 0.95rem; } .page { padding: 34px 40px 26px; min-height: 340px; } }
+@media (min-width: 900px) { .wall { margin-inline: 0; } .doors { gap: 26px 0; } .door strong { height: 66px; padding-inline: 8px; font-size: 0.98rem; } .page { padding: 34px 40px 26px; min-height: 340px; } }
 @media (min-width: 1100px) {
   .say { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 72px 52px; align-items: start; }
-  .doors { gap: 26px 12px; }
-  .door strong { font-size: 0.86rem; }
+  .door strong { font-size: 0.9rem; }
   .say > :nth-child(3) { grid-column: 1 / -1; }
 }

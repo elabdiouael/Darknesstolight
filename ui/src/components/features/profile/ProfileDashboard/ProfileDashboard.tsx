@@ -1,11 +1,11 @@
 "use client";
 
-// Dashboard dyal l-profil: l-hawiya, zerbiya dyal l-iyyam, 7 ayam, rythme dyal l-khatmat, analyse dyal l-hifd,
+// Dashboard dyal l-profil: l-mensej 3D (lib/three/profile/mensej.ts: l-hawiya + zerbiya dyal l-iyyam, kol 3o9da = nhar), 7 ayam, rythme dyal l-khatmat, analyse dyal l-hifd,
 // kharita dyal 30 juz2, jalons w "insights". Les données: serveur (khatmat, hifd, khawatir, me)
 // + localStorage (historique dyal l-adhkar, journal dyal l-9raya, favoris).
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Award, Brain, Check, Flame, HandHeart, PenLine, Sparkles, Star, TrendingDown, TrendingUp, Trophy, Users } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { DictKey } from "@/i18n/dictionaries";
 import { HifdSurah, Khatira, Khatma, Me } from "@/services/api/khatmaService";
@@ -16,7 +16,11 @@ import { useFavorites } from "@/lib/readerPrefs";
 import { TOTAL_AYAHS, getSurah, globalIndex, juzOf, khatmaProgress } from "@/lib/quran";
 import { getTemplate } from "@/lib/templates";
 import { CountUp } from "@/components/common/Motion/Motion";
-import { Carpet, Knot } from "../Carpet/Carpet";
+import { Inset, Scene } from "@/components/three/Scene/Scene";
+import { useClaim } from "@/components/three/Scene/useClaim";
+import { haptic } from "@/lib/motion/haptics";
+import theme from "@/components/common/Theme/theme.module.css";
+import { Medals } from "../Medals/Medals";
 import { ProgressRing } from "@/components/common/ProgressRing/ProgressRing";
 import styles from "./ProfileDashboard.module.css";
 import { VP, sd } from "@/lib/reveal";
@@ -26,6 +30,8 @@ const METRICS: Metric[] = ["dhikr", "minutes", "ayahs"];
 const WEEKS = 16;
 const DAY = 86_400_000;
 const EASE = [0.22, 1, 0.36, 1] as const;
+interface Knot { key: string; date: Date; value: number }
+const loadMensej = () => import("@/lib/three/profile/mensej").then((m) => m.makeMensej);
 const NO_HISTORY: Record<string, number> = {};
 
 const RANKS = [
@@ -121,16 +127,16 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
   const completedCount = list.filter((k) => k.completed).length;
   const lifetimeDhikr = useMemo(() => Object.values(history).reduce((s, v) => s + v, 0), [history]);
   const badges = [
-    { id: "first", icon: Trophy, cur: completedCount, goal: 1 },
-    { id: "streak7", icon: Flame, cur: streak, goal: 7 },
-    { id: "streak30", icon: Flame, cur: streak, goal: 30 },
-    { id: "points1k", icon: Sparkles, cur: points, goal: 1000 },
-    { id: "points10k", icon: Star, cur: points, goal: 10000 },
-    { id: "hifd100", icon: Brain, cur: hifdTotal, goal: 100 },
-    { id: "hifd500", icon: Award, cur: hifdTotal, goal: 500 },
-    { id: "khawatir10", icon: PenLine, cur: khawatir.length, goal: 10 },
-    { id: "dhikr1k", icon: HandHeart, cur: lifetimeDhikr, goal: 1000 },
-    { id: "shared", icon: Users, cur: list.some((k) => k.members.length > 1) ? 1 : 0, goal: 1 },
+    { id: "first", cur: completedCount, goal: 1 },
+    { id: "streak7", cur: streak, goal: 7 },
+    { id: "streak30", cur: streak, goal: 30 },
+    { id: "points1k", cur: points, goal: 1000 },
+    { id: "points10k", cur: points, goal: 10000 },
+    { id: "hifd100", cur: hifdTotal, goal: 100 },
+    { id: "hifd500", cur: hifdTotal, goal: 500 },
+    { id: "khawatir10", cur: khawatir.length, goal: 10 },
+    { id: "dhikr1k", cur: lifetimeDhikr, goal: 1000 },
+    { id: "shared", cur: list.some((k) => k.members.length > 1) ? 1 : 0, goal: 1 },
   ];
   const unlocked = badges.filter((b) => b.cur >= b.goal).length;
 
@@ -169,31 +175,44 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
   ];
 
   const fmtDay = (d: Date) => d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-  const knotLabel = useCallback((k: Knot) => `${k.date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })} : ${k.value.toLocaleString(locale)} ${t(`dash.metric.${metric}` as DictKey).toLowerCase()}`, [locale, metric, t]);
+  const knotLabel = (k: Knot) => `${k.date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })} : ${k.value.toLocaleString(locale)} ${t(`dash.metric.${metric}` as DictKey).toLowerCase()}`;
+
+  // ---------- L-mensej ----------
+  const top = useRef<HTMLDivElement>(null), rtl = lang === "ar", Prev = rtl ? ChevronRight : ChevronLeft, Next = rtl ? ChevronLeft : ChevronRight;
+  useClaim(top);
+  const days = useMemo(() => heat.cols.flat(), [heat]), last = days.reduce((m, d, i) => (d ? i : m), 0), [sel, setSel] = useState<number | null>(null), at = sel ?? last, knot = days[at];
+  const cells = useMemo(() => days.map((d) => (!d ? -1 : d.value === 0 ? 0 : Math.max(1, Math.ceil((d.value / heat.max) * 4)))), [days, heat.max]);
+  const step = (n: number) => { haptic("tick"); setSel(Math.min(last, Math.max(0, at + n))); };
+  const scene = (i: Inset) => { const side = globalThis.innerWidth > 900; return { cells, at, weave: METRICS.indexOf(metric), rtl, side, top: side ? 96 : i.top, bottom: side ? 36 : i.bottom }; };
 
   return (
     <section className={styles.dash}>
       {/* ===== Chkoun nta + zerbiya dyal l-iyyam ===== */}
-      <div className={styles.hero} data-bare>
-        <div className={styles.id}>
-          <h1>{me?.username ?? "…"}</h1>
-          <p className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}{lang !== "ar" && <span className="quran-text">{lv.rank.ar}</span>}</p>
-          <div className={styles.lvBar}><i style={{ transform: `scaleX(${lv.pct / 100})` }} /></div>
-          <p className={styles.lvText}><b>{t("dash.level", { n: lv.level })}</b> {t("dash.toNext", { n: lv.toNext.toLocaleString(locale), l: lv.level + 1 })}</p>
-          <p className={styles.mail}>{me?.email}<br />{t("profile.since", { date: formatDate(me?.createdAt) })}</p>
-        </div>
-        <div className={styles.loom}>
-          {/* Filtre wa7ed: kay-7kem f z-zerbiya w f 7 ayam */}
-          <div className={styles.seg} role="tablist" aria-label={t("dash.activity")}>
-            {METRICS.map((m) => (
-              <button key={m} role="tab" aria-selected={metric === m} className={metric === m ? styles.segOn : ""} onClick={() => setMetric(m)}>
-                {metric === m && <motion.span layoutId="dashMetric" className={styles.segPill} transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
-                <span>{t(`dash.metric.${m}` as DictKey)}</span>
-              </button>
-            ))}
+      <div ref={top}>
+        <Scene className={styles.mensej} load={loadMensej} data={scene} memoKey="ltd.gov.mensej" label={`${t("dash.activity")}. ${t("dash.activity.sub", { n: heat.activeDays })}`} onEvent={(n, v) => { if (n === "tap:3o9da") { haptic("tick"); setSel(v); } }}
+          flat={<span className={styles.flat}>{cells.map((l, i) => <i key={i} data-l={l} />)}</span>}>
+          <div className={styles.over}>
+            <header className={styles.id} data-over-top>
+              <h1>{me?.username ?? "…"}</h1>
+              <p className={styles.rank}>{lang === "ar" ? lv.rank.ar : lv.rank.latin}{lang !== "ar" && <span className="quran-text">{lv.rank.ar}</span>}</p>
+              <div className={styles.lvBar}><i style={{ transform: `scaleX(${lv.pct / 100})` }} /></div>
+              <p className={styles.lvText}><b>{t("dash.level", { n: lv.level })}</b> {t("dash.toNext", { n: lv.toNext.toLocaleString(locale), l: lv.level + 1 })}</p>
+            </header>
+            <div className={styles.deck} data-over-bottom>
+              {/* Filtre wa7ed: kay-7kem f z-zerbiya w f 7 ayam */}
+              <div className={styles.seg} role="tablist" aria-label={t("dash.activity")}>
+                {METRICS.map((m) => <button key={m} type="button" role="tab" aria-selected={metric === m} onClick={() => { haptic("tick"); setMetric(m); }}>{t(`dash.metric.${m}` as DictKey)}</button>)}
+              </div>
+              <div className={styles.day}>
+                <button type="button" onClick={() => step(-1)} disabled={at === 0} aria-label={t("adhkar.prev")}><Prev size={24} /></button>
+                <p aria-live="polite">{knot && knotLabel(knot)}</p>
+                <button type="button" onClick={() => step(1)} disabled={at >= last} aria-label={t("adhkar.next")}><Next size={24} /></button>
+              </div>
+              <p className={styles.key}><span>{t("dash.activity.sub", { n: heat.activeDays })}</span><span aria-hidden>{t("dash.less")} {[0, 1, 2, 3, 4].map((l) => <i key={l} data-l={l} />)} {t("dash.more")}</span></p>
+            </div>
           </div>
-          <Carpet key={metric} cols={heat.cols} max={heat.max} label={knotLabel} title={t("dash.activity")} caption={t("dash.activity.sub", { n: heat.activeDays })} less={t("dash.less")} more={t("dash.more")} />
-        </div>
+        </Scene>
+        <p className={styles.mail}>{me?.email}<br />{t("profile.since", { date: formatDate(me?.createdAt) })}</p>
       </div>
 
       {nav}
@@ -204,7 +223,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
 
       {/* ===== 7 ayam + hifd ===== */}
       <div className={styles.row2} data-lands="hinge">
-        <div className={`glass-panel ${styles.panel}`}>
+        <div className={`${theme.slab} ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h3>{t("dash.week")}</h3>
             <small>{t("dash.week.total", { n: weekTotal.toLocaleString(locale) })}</small>
@@ -223,7 +242,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
           </div>
         </div>
 
-        <div className={`glass-panel ${styles.panel}`}>
+        <div className={`${theme.slab} ${styles.panel}`}>
           <header className={styles.panelHead}><h3>{t("dash.pace")}</h3></header>
           {pace.length === 0 ? <p className={styles.muted}>{t("dash.pace.empty")}</p> : (
             <ul className={styles.paceList}>
@@ -258,7 +277,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
 
       {/* ===== Hifd + juz2 ===== */}
       <div className={styles.row2} data-lands="hinge">
-        <div className={`glass-panel ${styles.panel}`}>
+        <div className={`${theme.slab} ${styles.panel}`}>
           <header className={styles.panelHead}><h3>{t("dash.hifd")}</h3></header>
           <div className={styles.hifdTop}>
             <ProgressRing value={(hifdTotal / TOTAL_AYAHS) * 100} size={104} stroke={7} color="#5fd3a0">
@@ -289,7 +308,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
           )}
         </div>
 
-        <div className={`glass-panel ${styles.panel}`}>
+        <div className={`${theme.slab} ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h3>{t("dash.juz")}</h3>
             {featured && <small>{featured.title}</small>}
@@ -300,13 +319,13 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
               const state = featured?.completed || (currentJuz > 0 && j < currentJuz) ? "done" : j === currentJuz ? "current" : "todo";
               return (
                 <span key={j} className={`${styles.juz} ${styles[`juz_${state}`]}`} title={`${t("common.juz")} ${j} · ${t(`dash.juz.${state}` as DictKey)}`}>
-                  {state === "done" ? <Check size={13} /> : j}
+                  {j}
                 </span>
               );
             })}
           </div>
           <div className={styles.juzLegend}>
-            <span><i className={`${styles.juz} ${styles.juz_done}`}><Check size={9} /></i>{t("dash.juz.done")}</span>
+            <span><i className={`${styles.juz} ${styles.juz_done}`} />{t("dash.juz.done")}</span>
             <span><i className={`${styles.juz} ${styles.juz_current}`} />{t("dash.juz.current")}</span>
             <span><i className={`${styles.juz} ${styles.juz_todo}`} />{t("dash.juz.todo")}</span>
           </div>
@@ -326,18 +345,7 @@ export const ProfileDashboard = ({ me, list, hifd, khawatir, nav }: Props) => {
           <h2>{t("dash.badges")}</h2>
           <small>{t("dash.badges.count", { n: unlocked, t: badges.length })}</small>
         </header>
-        <ul className={styles.badges} data-bare>
-          {badges.map((b) => {
-            const on = b.cur >= b.goal;
-            return (
-              <li key={b.id} data-on={on || undefined} data-reveal="stamp">
-                <span className={styles.medal} style={{ "--done": `${Math.min(1, b.cur / b.goal) * 100}%` } as React.CSSProperties}><b.icon size={28} strokeWidth={1.8} /></span>
-                <strong>{t(`dash.badge.${b.id}` as DictKey)}</strong>
-                <small>{Math.min(b.cur, b.goal).toLocaleString(locale)} / {b.goal.toLocaleString(locale)}</small>
-              </li>
-            );
-          })}
-        </ul>
+        <Medals list={badges.map((b) => ({ id: b.id, name: t(`dash.badge.${b.id}` as DictKey), done: Math.min(1, b.cur / b.goal), goal: b.goal.toLocaleString(locale, { useGrouping: false }), text: `${Math.min(b.cur, b.goal).toLocaleString(locale)} / ${b.goal.toLocaleString(locale)}` }))} />
       </section>
     </section>
   );

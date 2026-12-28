@@ -76,6 +76,15 @@ export class WindowCamera extends PerspectiveCamera {
     this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
     this.updateMatrixWorld(true);
   }
+  /** Dekhla 7a9i9iya l dakhel l-mechhed: l-kamira kat-9erreb mn l-khta z = 0 b `s` (1 = fin kanet), w l-no9ta (px, py) kat-mchi b (dx, dy) f l-canvas.
+      L-canvas b9a f blassto -> s-sora na9iya f ga3 l-marahil (machi CSS scale). (ex, ey): l-3in f r-ra7a. */
+  dolly(px: number, py: number, s: number, dx: number, dy: number, ex: number, ey: number) {
+    const d = this.dist / s, w = this.w / s, h = this.h / s, cx = px - (px + dx) / s, cy = py - (py + dy) / s, x = cx + ex / s, y = cy + ey / s, n = d * 0.1, k = n / d;
+    this.position.set(x, y, d);
+    this.projectionMatrix.makePerspective((cx - w / 2 - x) * k, (cx + w / 2 - x) * k, (cy + h / 2 - y) * k, (cy - h / 2 - y) * k, n, this.dist * 6, WebGLCoordinateSystem);
+    this.projectionMatrixInverse.copy(this.projectionMatrix).invert();
+    this.updateMatrixWorld(true);
+  }
   // Three kay-3iyet liha f chi blayes: l-matrice dyalna hiya li kat-b9a
   updateProjectionMatrix() { /* m-7souba f eye() */ }
 }

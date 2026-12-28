@@ -1,12 +1,14 @@
 "use client";
 
 // Tests: jwla dyal 8 as2ila = najma b 8 rous (kol jawab s7i7 kay-ch3el ras). 4 anwa3: QCM, s7i7/ghalat (jerr l-war9a), tartib, kemmel l-aya.
+// N-njoum 3D: lib/three/nawafil/nejma.ts (blasst kol wa7da = [data-nejma]); SVG = l-version bla 3D.
 // Mor kol jawab: ch-chr7 w l-masdar. Li ghlettihom kay-t-7efdo f "ghalatati" 7ta t-jawbhom s7i7.
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
 import { Check, RotateCcw, Shuffle, X } from "lucide-react";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
 import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
+import { View3D } from "@/components/three/View3D/View3D";
 import { useI18n } from "@/i18n/I18nProvider";
 import { L3, pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
@@ -67,8 +69,17 @@ const deal = (what: Pick, miss: string[], last: string[]): Round => {
 
 /* ---- N-najma: 8 rous ---- */
 const pt = (r: number, a: number) => `${(50 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)} ${(50 - r * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
+const loadNejma = () => import("@/lib/three/nawafil/nejma").then((m) => m.makeNejma);
+/** 7ala d kol ras (nejma.ts): y s7i7, n ghalat, w daba, o khawi, x ma kaynch */
+const rays = (res: boolean[], total: number, live = true) => Array.from({ length: N }, (_, i) => (i >= total ? "x" : i < res.length ? (res[i] ? "y" : "n") : live && i === res.length ? "w" : "o")).join("");
+const lit = (n = 0) => Array.from({ length: n }, () => true);
+/** S-sma li m3ell9in fiha n-njoum: canvas wa7ed t7t l-boutons */
+const Sky = ({ stars, id, className = "", children }: { stars: string[]; id: string; className?: string; children: React.ReactNode }) => {
+  const { lang, dir } = useI18n();
+  return <div className={`${styles.sky} ${className}`} data-card data-bare><View3D load={loadNejma} className={styles.view} data={{ stars, key: `${id}${lang}${dir}` }} />{children}</div>;
+};
 const Star = ({ res, total, children }: { res: boolean[]; total: number; children?: React.ReactNode }) => (
-  <span className={styles.star}>
+  <span className={styles.star} data-nejma>
     <svg viewBox="0 0 100 100" aria-hidden>
       {Array.from({ length: N }, (_, i) => <path key={i} d={`M${pt(25, i * 45)}L${pt(32, i * 45 - 20)}L${pt(48, i * 45)}L${pt(32, i * 45 + 20)}Z`} data-s={i >= total ? "off" : i < res.length ? (res[i] ? "yes" : "no") : i === res.length ? "now" : undefined} style={{ transformOrigin: "50px 50px" }} />)}
       <circle cx="50" cy="50" r="21" />
@@ -145,23 +156,25 @@ export const TestView = () => {
     <div ref={top} className={styles.test} data-flow>
       <section className={styles.intro}>
         <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
-        <button type="button" className={styles.mix} data-land="drop" onClick={() => start("mix")}>
-          <Star res={Array.from({ length: stats.best.mix ?? 0 }, () => true)} total={N}><Shuffle size={26} /></Star>
-          <span><strong>{pick(S.mix, lang)}</strong><small>{pick(S.mixSub, lang)}</small>{stats.best.mix !== undefined && <small>{pick(S.best, lang).replace("{n}", String(stats.best.mix))}</small>}</span>
-        </button>
-      </section>
-      <div className={styles.themes} data-lands="spin">
-        {THEMES.map((th) => (
-          <button key={th.id} type="button" style={{ "--h": th.hue } as React.CSSProperties} onClick={() => start(th.id)}>
-            <Star res={Array.from({ length: stats.best[th.id] ?? 0 }, () => true)} total={N}>{stats.best[th.id] ?? ""}</Star>
-            <strong>{pick(th.name, lang)}</strong><small>{stats.best[th.id] === undefined ? pick(S.never, lang) : pick(S.best, lang).replace("{n}", String(stats.best[th.id]))}</small>
+        <Sky id="pick" className={styles.pick} stars={[rays(lit(stats.best.mix), N, false), ...THEMES.map((th) => rays(lit(stats.best[th.id]), N, false)), miss.length ? "oooooooo" : "xxxxxxxx"]}>
+          <button type="button" className={styles.mix} onClick={() => start("mix")}>
+            <Star res={lit(stats.best.mix)} total={N}><Shuffle size={38} strokeWidth={1.7} /></Star>
+            <strong className="btn-gold">{pick(S.mix, lang)}</strong><small>{pick(S.mixSub, lang)}{stats.best.mix !== undefined && <><br />{pick(S.best, lang).replace("{n}", String(stats.best.mix))}</>}</small>
           </button>
-        ))}
-        <button type="button" style={{ "--h": 26 } as React.CSSProperties} disabled={!miss.length} onClick={() => start("miss")}>
-          <Star res={[]} total={0}><RotateCcw size={22} /></Star>
-          <strong>{pick(S.miss, lang)}</strong><small>{miss.length ? pick(S.missSub, lang).replace("{n}", String(miss.length)) : pick(S.missNone, lang)}</small>
-        </button>
-      </div>
+          <div className={styles.themes}>
+            {THEMES.map((th) => (
+              <button key={th.id} type="button" onClick={() => start(th.id)}>
+                <Star res={lit(stats.best[th.id])} total={N}>{stats.best[th.id] ?? ""}</Star>
+                <strong>{pick(th.name, lang)}</strong><small>{stats.best[th.id] === undefined ? pick(S.never, lang) : pick(S.best, lang).replace("{n}", String(stats.best[th.id]))}</small>
+              </button>
+            ))}
+            <button type="button" disabled={!miss.length} onClick={() => start("miss")}>
+              <Star res={[]} total={0}><RotateCcw size={22} /></Star>
+              <strong>{pick(S.miss, lang)}</strong><small>{miss.length ? pick(S.missSub, lang).replace("{n}", String(miss.length)) : pick(S.missNone, lang)}</small>
+            </button>
+          </div>
+        </Sky>
+      </section>
       {stats.asked > 0 && <dl className={styles.stats} data-lands="hop"><div><dd>{stats.rounds}</dd><dt>{pick(S.rounds, lang)}</dt></div><div><dd>{Math.round((stats.right / stats.asked) * 100)}%</dd><dt>{pick(S.rate, lang)}</dt></div></dl>}
     </div>
   );
@@ -170,7 +183,7 @@ export const TestView = () => {
   const total = round.items.length, score = round.res.filter(Boolean).length;
   if (at >= total) return (
     <div ref={top} className={styles.end} data-reveal-off>
-      <Star res={round.res} total={total}><span>{isolate(`${score}/${total}`)}</span></Star>
+      <Sky id="end" className={styles.prize} stars={[rays(round.res, total)]}><Star res={round.res} total={total}><span>{isolate(`${score}/${total}`)}</span></Star></Sky>
       <h2>{nameOf(round.what)}</h2>
       <p>{pick(score === total ? S.all : score >= total * 0.6 ? S.most : S.few, lang)}</p>
       <div className={styles.row}><button type="button" className="btn-gold" onClick={() => start(round.what)} disabled={round.what === "miss" && !miss.length}>{pick(S.again, lang)}</button><button type="button" className="btn-ghost" onClick={() => { setRound(null); toTop(); }}>{pick(S.other, lang)}</button></div>
@@ -194,7 +207,7 @@ export const TestView = () => {
   return (
     <div ref={top} className={styles.quiz} style={{ "--h": hue } as React.CSSProperties} data-reveal-off>
       <header>
-        <Star res={round.res} total={total}>{at + 1}</Star>
+        <Sky id="quiz" stars={[rays(round.res, total)]}><Star res={round.res} total={total}>{at + 1}</Star></Sky>
         <p><strong>{nameOf(round.what)}</strong><span>{pick(S.q, lang).replace("{a}", String(at + 1)).replace("{b}", String(total))}</span></p>
         <button type="button" className="icon-btn" onClick={() => { haptic("tick"); setRound(null); toTop(); }} aria-label={pick(S.stop, lang)}><X size={20} /></button>
       </header>

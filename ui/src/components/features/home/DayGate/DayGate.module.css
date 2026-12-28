@@ -1,5 +1,5 @@
 /* L-bab: --w = 3ard l-9ews. S-smiyat dyal s-salawat kaybanou barra l-9ews (blassa m7jouza f l-jnab). */
-.gate { --w: 304px; --sun: #f8e2a6; position: relative; display: grid; justify-items: center; padding: 44px 108px 40px; color: var(--ivory); border-radius: 28px; }
+.gate { --w: var(--gate-w, 304px); --sun: #f8e2a6; position: relative; display: grid; justify-items: center; padding: 44px 108px 40px; color: var(--ivory); border-radius: 28px; }
 .gate:focus-visible { outline-offset: -6px; }
 .arch { position: relative; display: block; width: var(--w); perspective: 1300px; }
 
@@ -83,8 +83,8 @@
 }
 .gate[data-open] .spill { opacity: 0.75; transform: none; }
 
-@media (max-width: 1240px) { .gate { --w: 290px; padding-inline: 76px; } }
-@media (max-width: 1000px) { .gate { --w: 270px; } }
+@media (max-width: 1240px) { .gate { --w: var(--gate-w, 290px); padding-inline: 76px; } }
+@media (max-width: 1000px) { .gate { --w: var(--gate-w, 270px); } }
 @media (max-width: 860px) { .gate { padding-top: 72px; } }
 @media (max-width: 640px) {
   .gate { --w: var(--gate-w, min(49vw, 216px)); padding: 66px 0 24px; }

@@ -94,7 +94,7 @@ void main() {
   vec2 s = (b.xy - 0.5) / 0.3; N = normalize(G + normalize(vT) * s.x + normalize(vS) * s.y) * side; G *= side; ${o.glow ?? ""}
   float sky = l.r * l.r * mix(vM.w, 1.0, l.a), sun = max(dot(N, uSun), 0.0), sh = max(dot(G, uSun), 0.0) > 0.0 ? shaded(vP, G) * smoothstep(0.0, 0.10, dot(G, uSun)) : 0.0;
   vec3 L = uSunCol * sun * sh + mix(uFloor, uSky, N.y * 0.5 + 0.5) * sky * 1.12 + uSunCol * uFloor * l.b * 0.55 + ${WARM} * l.g * l.g * uLampK * (0.75 + 0.25 * dot(N, G)), c = col * L + e;
-  if (uEco < 0.5 && gloss > 0.05) { vec3 R = reflect(-V, N), H = normalize(uSun + V); float f = 0.045 + 0.955 * pow(1.0 - max(dot(N, V), 0.0), 5.0), nh = max(dot(N, H), 0.0); R.y = max(R.y, 0.02); c += gloss * (veil(R) * f * sky * 0.9 + uSunCol * sh * (pow(nh, 160.0) * 1.7 + pow(nh, 28.0) * 0.10) * (0.4 + f)); }
+  if (uEco < 0.5 && gloss > 0.05) { vec3 R = reflect(-V, N), H = normalize(uSun + V); float f = min(0.045 + 0.955 * pow(1.0 - max(dot(N, V), 0.0), 5.0), 0.12 + 0.88 * pow(1.0 - max(dot(G, V), 0.0), 5.0)), nh = max(dot(N, H), 0.0); R.y = max(R.y, 0.02); c += gloss * (veil(R) * f * sky * 0.9 + uSunCol * sh * (pow(nh, 160.0) * 1.7 + pow(nh, 28.0) * 0.10) * (0.4 + f)); }
   gl_FragColor = vec4(ton(c), 1.0);
 }`,
   });

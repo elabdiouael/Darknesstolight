@@ -120,6 +120,9 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
   /** "Chouf" (kat-dghet w kat-chedd): l-panneau kay-wli chffaf bach tchouf l-mushaf l-7a9i9i mor menno */
   const [peek, setPeek] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // L-panneau t-sed: "Chouf" w l-aperçu d t-theme kay-rj3o l l-bdya
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) { setWasOpen(open); if (!open) { setPeek(false); setHoverTheme(null); } }
   const toggle = () => {
     if (!open && box.current) {
       const r = box.current.getBoundingClientRect();
@@ -138,7 +141,6 @@ export const ReaderSettings = ({ prefs, onChange, onReset, canSpread, rail }: {
     window.addEventListener("blur", off);
     return () => { window.removeEventListener("pointerup", off); window.removeEventListener("pointercancel", off); window.removeEventListener("blur", off); };
   }, [peek]);
-  useEffect(() => { if (!open) { setPeek(false); setHoverTheme(null); } }, [open]);
 
   useEffect(() => {
     if (!open) return;

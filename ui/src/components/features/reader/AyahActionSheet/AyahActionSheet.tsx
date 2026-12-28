@@ -25,6 +25,7 @@ import { Select } from "@/components/common/Select/Select";
 import { ReciterPicker } from "../ReciterPicker/ReciterPicker";
 import { AyahShare } from "../AyahShare/AyahShare";
 import { CornerOrnament } from "../Ornaments/Ornaments";
+import { openTanwin } from "@/lib/tanwin";
 import styles from "./AyahActionSheet.module.css";
 import { sd } from "@/lib/reveal";
 
@@ -173,7 +174,7 @@ const Studio = ({
       <motion.div className={styles.verse} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
         {(["vTl", "vTr", "vBl", "vBr"] as const).map((c) => <CornerOrnament key={c} className={`${styles.vCorner} ${styles[c]}`} />)}
         <div className={styles.previewWrap}>
-          <p className={`quran-text ${styles.preview}`}>{verse.text}</p>
+          <p className={`quran-text ${styles.preview}`}>{openTanwin(verse.text)}</p>
           {verse.translation && <p className={styles.previewTrans}>{verse.translation}</p>}
         </div>
       </motion.div>
