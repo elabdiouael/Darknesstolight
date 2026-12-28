@@ -49,20 +49,23 @@ void main() {
 }`;
 
 const WATER_V = "varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+/** L-mouja d l-bouhayra (l-film kay-3awd y-7sebha bo7dha mli l-camera wa9fa) */
+export const WAVES = "vec2 waves(vec2 p, float t, float near) { return (texture2D(uNz, p * 0.085 + t * vec2(0.0050, 0.0075)).ba - 0.5) * 1.15 + (texture2D(uNz, p * vec2(0.27, 0.36) + t * vec2(-0.011, 0.0085)).ba - 0.5) * 0.85 + (texture2D(uNz, p * 1.05 + t * vec2(0.019, -0.026)).ba - 0.5) * 0.42 * near; }";
 const WATER_F = /* glsl */ `
 ${HGLSL}
 ${HEAVEN}
+${WAVES}
 varying vec3 vP; uniform sampler2D uMirror; uniform vec2 uRes; uniform vec3 uKeyD, uAmbC; uniform float uGlass; uniform vec4 uDrop;
 void main() {
   vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; vec2 p = vP.xz; float t = uClock, near = 1.0 / (1.0 + dist * 0.055);
-  vec2 n = (texture2D(uNz, p * 0.085 + t * vec2(0.0050, 0.0075)).ba - 0.5) * 1.15 + (texture2D(uNz, p * vec2(0.27, 0.36) + t * vec2(-0.011, 0.0085)).ba - 0.5) * 0.85 + (texture2D(uNz, p * 1.05 + t * vec2(0.019, -0.026)).ba - 0.5) * 0.42 * near;
+  vec2 n = waves(p, t, near);
   // 7al9at mli kat-t-lmess l-ma
   { vec2 q = p - uDrop.xy; float r = length(q), a = uDrop.z, w = sin((r - a * 1.15) * 22.0) * exp(-abs(r - a * 1.15) * 3.6) * exp(-a * 0.85) * uDrop.w; n += normalize(q + 1e-4) * w * 0.9; }
   vec3 N = normalize(vec3(n.x * 0.115, 1.0, n.y * 0.115)), R = reflect(-V, N); R.y = abs(R.y); float f = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0); f = max(f, 0.30);
   vec3 sky = heaven(R), c; if (uGlass > 0.5) { vec2 uv = gl_FragCoord.xy * uRes + N.xz * vec2(0.42, 0.95) * (0.35 + 0.65 * near) * min(1.0, 5.0 / dist); vec4 m = texture2D(uMirror, clamp(uv, 0.002, 0.998)); sky = m.rgb; }
   vec3 deep = vec3(0.0035, 0.034, 0.028) * (uKeyC * 0.55 + uAmbC * 2.6) + uMid * 0.030; c = mix(deep, sky * vec3(0.90, 0.98, 0.93), f);
   vec3 H = normalize(uOrb + V); float gli = pow(max(dot(N, H), 0.0), 420.0) * 3.0 + pow(max(dot(N, normalize(uKeyD + V)), 0.0), 260.0) * 0.25; c += uGlow * gli * uDisc * (1.0 - 0.45 * uDark);
-  c = haze(c, -V, dist, 0.010); gl_FragColor = vec4(ton(c), 1.0);
+  c = haze(c, -V, dist, 0.010); gl_FragColor = vec4(ton(c), uHdr > 0.5 ? 0.6 : 1.0);
 }`;
 
 export type DU = Record<string, IUniform>;
