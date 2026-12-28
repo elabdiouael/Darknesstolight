@@ -25,14 +25,6 @@
 .case[data-seen] .vol { animation-play-state: running; }
 @keyframes volIn { from { opacity: 0; transform: translateY(-60px) rotate(-6deg); } }
 
-.cap { display: flex; align-items: center; gap: 22px; padding-top: 20px; }
-.pct { font-family: var(--font-display); font-size: clamp(2.8rem, 5vw, 4.2rem); font-weight: 700; line-height: 0.9; font-variant-numeric: tabular-nums; }
-.pct small { font-size: 0.45em; color: var(--text-muted); }
-.where { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.where b { font-size: 1.12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.where span { color: var(--text-muted); }
-:global(html[dir="rtl"]) .arrow { transform: scaleX(-1); }
-
 @media (max-width: 760px) {
   .shelf { --cols: 15; row-gap: 20px; column-gap: 2px; padding: 22px 8px 13px;
     background: linear-gradient(180deg, transparent calc(50% - 7px), #7b4f26 calc(50% - 7px), #452a14 calc(50% + 4px), transparent calc(50% + 4px)), linear-gradient(180deg, transparent calc(100% - 13px), #7b4f26 calc(100% - 13px), #2e1b0c); }
@@ -41,7 +33,5 @@
   .spine::before { top: 9px; height: 7px; }
   .spine::after { bottom: 27px; height: 7px; }
   .spine b { font-size: 0.72rem; }
-  .cap { flex-wrap: wrap; gap: 10px 16px; padding-top: 16px; }
-  .cap > a { width: 100%; justify-content: center; }
 }
 :global(html[data-perf="low"]) .vol { animation: none; }

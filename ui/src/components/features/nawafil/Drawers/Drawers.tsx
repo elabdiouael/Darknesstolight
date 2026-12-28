@@ -1,6 +1,6 @@
 "use client";
 
-// L-khzana: jrourat dyal l-khcheb m-zewwe9. Lamsa -> l-jerr kay-khrej w l-war9a kat-t-7ell mennou. Kay-sta3mlouh l-fihris w s-siyam.
+// L-khzana: jrourat dyal l-khcheb m-zewwe9. Lamsa -> l-jerr kay-khrej w l-war9a kat-t-7ell mennou. Kay-sta3melha s-siyam (l-fihris wella derb d dyour: Derb.tsx).
 import React, { useId, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { haptic } from "@/lib/motion/haptics";

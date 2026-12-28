@@ -1,12 +1,13 @@
 "use client";
 
 // Page /asma: Asma2 Allah l-7osna.
-//   - 7it dyal zellige b 99 njma: kol smiya t7fedha kat-weli dhabiya
-//   - Smiya dyal n-nhar, lista b ba7t / filtre, sheet b l-ma3na + l-aya + dhikr (3eddad 33)
+//   - Qobba 3D (lib/three/asma/qobba.ts): l-user wa9ef f westha, l-7it fih 99 njma. Sba3 = kat-dour; smiya m7fouda = njma kat-dwi, w l-bit kay-dwi m3aha
+//   - Dekka (l-ta7t): s-smiya li 9eddamek b ma3naha, 9bel / mor, 7fadtha, w l-bab dyal t-tafasil
+//   - Fahras: 3 dawrat d 33 (b7al s-sebha), ba7t w filtre. Sheet b l-ma3na + l-aya + dhikr (3eddad 33)
 //   - Quiz (smiya -> ma3na / ma3na -> smiya): jouj jwabat s7a7 = njma kat-che3el
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Brain, ChevronLeft, ChevronRight, RotateCcw, Search, Sparkles, Star, X, Check } from "lucide-react";
+import { Brain, ChevronLeft, ChevronRight, BookOpen, RotateCcw, Search, Sparkles, Star, X, Check } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useToast } from "@/components/common/Toast/Toast";
 import { Sheet } from "@/components/common/Sheet/Sheet";
@@ -16,23 +17,29 @@ import { ASMA, AsmaName, nameOfDay, stripTashkil } from "@/lib/asma";
 import { ayaOf } from "@/lib/ayatText";
 import { SURAHS, toArabicDigits } from "@/lib/quran";
 import { useFocusPrefs, vibrateFor } from "@/lib/focusPrefs";
-import { ZelligeWall } from "../ZelligeWall/ZelligeWall";
+import { haptic } from "@/lib/motion/haptics";
+import { openTanwin } from "@/lib/tanwin";
+import { claimRug } from "@/lib/useRug";
+import { Inset, Scene } from "@/components/three/Scene/Scene";
+import theme from "@/components/common/Theme/theme.module.css";
 import styles from "./AsmaView.module.css";
 
 const S = {
   title: { fr: "Asmâ' Allah al-Ḥusnâ", en: "Asma' Allah al-Husna", ar: "أسماء الله الحسنى" },
   sub: {
-    fr: "Quatre-vingt-dix-neuf Noms : connais-les, médite-les, invoque par eux. Chaque Nom mémorisé dore une étoile de ton mur.",
-    en: "Ninety-nine Names: know them, reflect on them, call upon Him by them. Every Name you memorise turns a star of your wall to gold.",
-    ar: "تسعة وتسعون اسمًا: اعرفها، وتدبّرها، وادعُ الله بها. كل اسم تحفظه يُذهِّب نجمة في جدارك.",
+    fr: "Chaque Nom mémorisé allume une étoile de ta coupole.",
+    en: "Every Name you memorise lights a star of your dome.",
+    ar: "كل اسم تحفظه يضيء نجمة في قبتك.",
   },
   hadith: {
     fr: "« Allah a quatre-vingt-dix-neuf noms ; quiconque les recense entrera au Paradis. » — Bukhârî & Muslim",
     en: "“Allah has ninety-nine names; whoever enumerates them will enter Paradise.” — Bukhari & Muslim",
     ar: "«إنّ لله تسعةً وتسعين اسمًا، مَن أحصاها دخل الجنة» — متفق عليه",
   },
-  lit: { fr: "étoiles dorées", en: "golden stars", ar: "نجمة ذهبية" },
-  wallHint: { fr: "Glisse le doigt sur le mur pour lire le sens des Noms", en: "Slide across the wall to read what each Name means", ar: "مرّر إصبعك على الجدار لتقرأ معاني الأسماء" },
+  lit: { fr: "étoiles allumées", en: "stars lit", ar: "نجمة مضيئة" },
+  turn: { fr: "Fais glisser pour tourner", en: "Drag to turn", ar: "اسحب لتدور" },
+  open: { fr: "Découvrir ce Nom", en: "Discover this Name", ar: "تعرّف على الاسم" },
+  index: { fr: "Les 99 Noms", en: "The 99 Names", ar: "الأسماء التسعة والتسعون" },
   quiz: { fr: "Quiz", en: "Quiz", ar: "اختبار" },
   today: { fr: "Nom du jour", en: "Name of the day", ar: "اسم اليوم" },
   search: { fr: "Chercher un Nom, un sens…", en: "Search a Name, a meaning…", ar: "ابحث عن اسم أو معنى…" },
@@ -51,15 +58,15 @@ const S = {
   dhikr: { fr: "Invoquer", en: "Invoke", ar: "ادعُ به" },
   tapCount: { fr: "Touche pour compter", en: "Tap to count", ar: "المس للعدّ" },
   mark: { fr: "Je l'ai mémorisé", en: "I've memorised it", ar: "حفظته" },
-  marked: { fr: "Étoile dorée", en: "Star is gold", ar: "نجمة ذهبية" },
-  newStar: { fr: "Nouvelle étoile dorée", en: "One more golden star", ar: "نجمة ذهبية جديدة" },
+  marked: { fr: "Mémorisé", en: "Memorised", ar: "محفوظ" },
+  newStar: { fr: "Une étoile de plus s'allume", en: "One more star lights up", ar: "أضاءت نجمة جديدة" },
   prev: { fr: "Précédent", en: "Previous", ar: "السابق" },
   next: { fr: "Suivant", en: "Next", ar: "التالي" },
   qTitle: { fr: "Quiz des Noms", en: "Names quiz", ar: "اختبار الأسماء" },
   qIntro: {
-    fr: "10 questions. Deux bonnes réponses sur un Nom = une étoile dorée.",
-    en: "10 questions. Two right answers on a Name = one golden star.",
-    ar: "عشرة أسئلة. إجابتان صحيحتان عن اسم = نجمة ذهبية.",
+    fr: "10 questions. Deux bonnes réponses sur un Nom = une étoile allumée.",
+    en: "10 questions. Two right answers on a Name = one star lit.",
+    ar: "عشرة أسئلة. إجابتان صحيحتان عن اسم = نجمة مضيئة.",
   },
   qModeA: { fr: "Nom → sens", en: "Name → meaning", ar: "الاسم ← المعنى" },
   qModeB: { fr: "Sens → Nom", en: "Meaning → Name", ar: "المعنى ← الاسم" },
@@ -69,15 +76,17 @@ const S = {
   qDone: { fr: "Résultat", en: "Result", ar: "النتيجة" },
   qGained: { fr: "nouvelles étoiles", en: "new stars", ar: "نجوم جديدة" },
   qAgain: { fr: "Rejouer", en: "Play again", ar: "أعد الاختبار" },
-  qClose: { fr: "Voir mon mur", en: "See my wall", ar: "شاهد جدارك" },
-  reset: { fr: "Effacer toutes les étoiles dorées ?", en: "Clear every golden star?", ar: "مسح كل النجوم الذهبية؟" },
+  qClose: { fr: "Voir ma coupole", en: "See my dome", ar: "شاهد قبتك" },
+  reset: { fr: "Éteindre toutes les étoiles ?", en: "Put out every star?", ar: "إطفاء كل النجوم؟" },
 } satisfies Record<string, L3>;
 
 interface AsmaState { learned: number[]; hits: Record<number, number> }
 const EMPTY: AsmaState = { learned: [], hits: {} };
 
 // "Wa lillahi l-asma2u l-7usna fad3uhu biha" (7:180, l-bidaya dyal l-aya)
-const HERO_AYA = (() => { const t = ayaOf(7, 180)?.[0] ?? ""; const i = t.indexOf("بِهَا"); return i > 0 ? t.slice(0, i + 5) : t; })();
+const HERO_AYA = (() => { const t = ayaOf(7, 180)?.[0] ?? ""; const i = t.indexOf("بِهَا"); return openTanwin(i > 0 ? t.slice(0, i + 5) : t); })();
+const NAMES = ASMA.map((a) => a.ar);
+const loadQobba = () => import("@/lib/three/asma/qobba").then((m) => m.makeQobba);
 
 const shuffle =<T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -97,7 +106,20 @@ export const AsmaView = () => {
   const [fresh, setFresh] = useState<number | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
-  const today = nameOfDay();
+  const [today] = useState(() => nameOfDay());
+  const [at, setAt] = useState(today.n - 1);
+  const [go3, setGo3] = useState(0);
+  const [flash, setFlash] = useState(0);
+  const [turn, setTurn] = useState(() => Math.floor((today.n - 1) / 33));
+  const top = useRef<HTMLDivElement>(null);
+  // S-smiya d n-nhar kat-tbeddel bin s-serveur w l-jihaz: kolchi mrbout b `at`, li kay-bda mn hna
+  const face = useCallback((n: number, fly = true) => { setAt(((n % 99) + 99) % 99); if (fly) setGo3((g) => g + 1); }, []);
+  const onScene = useCallback((name: string, v: number) => {
+    if (name === "at") { setAt((o) => { if (o !== v) haptic("tick"); return v; }); }
+    else if (name === "tap:njma") { haptic("open"); face(v); setCount(0); setOpen(v + 1); }
+  }, [face]);
+  // L-bsat "Made by" ma kay-ghatti-ch d-dekka mli l-qobba f l-écran
+  useEffect(() => { const el = top.current; if (!el) return; let on = false; const io = new IntersectionObserver(([e]) => { if (e.isIntersecting !== on) { on = e.isIntersecting; claimRug(on ? 1 : -1); } }, { rootMargin: "0px 0px -30% 0px" }); io.observe(el); return () => { io.disconnect(); if (on) claimRug(-1); }; }, []);
   const num = useCallback((n: number) => (lang === "ar" ? toArabicDigits(n) : String(n)), [lang]);
 
   const light = useCallback((n: number, on = true) => {
@@ -106,7 +128,7 @@ export const AsmaView = () => {
       if (on === has) return s;
       return { ...s, learned: on ? [...s.learned, n] : s.learned.filter((x) => x !== n) };
     });
-    if (on) setFresh(n);
+    if (on) { setFresh(n); setFlash((f) => f + 1); }
   }, [setSt]);
 
   const shown = useMemo(() => {
@@ -116,7 +138,7 @@ export const AsmaView = () => {
         || a.m.en.toLowerCase().includes(s) || stripTashkil(a.m.ar).includes(s) || String(a.n) === s));
   }, [q, filter, learned]);
 
-  const openName = useCallback((n: number) => { setOpen(n); setCount(0); }, []);
+  const openName = useCallback((n: number) => { setOpen(n); setCount(0); face(n - 1); }, [face]);
   const meaning = useCallback((a: AsmaName) => (lang === "ar" ? a.m.ar : pick(a.m, lang)), [lang]);
   const cur = open != null ? ASMA[open - 1] : null;
   const go = (d: number) => open != null && openName(((open - 1 + d + 99) % 99) + 1);
@@ -145,7 +167,7 @@ export const AsmaView = () => {
       const h = (st.hits[n] ?? 0) + 1;
       const lights = h >= 2 && !learned.has(n);
       setSt((s) => ({ learned: lights && !s.learned.includes(n) ? [...s.learned, n] : s.learned, hits: { ...s.hits, [n]: h } }));
-      if (lights) { gained = [...gained, n]; setFresh(n); }
+      if (lights) { gained = [...gained, n]; setFresh(n); setFlash((f) => f + 1); }
       vibrateFor(fp, lights ? "mark" : "tap");
     } else vibrateFor(fp, "round");
     setQuiz({ ...quiz, picked: o, score: quiz.score + (ok ? 1 : 0), gained });
@@ -153,54 +175,78 @@ export const AsmaView = () => {
   const nextQ = () => quiz && setQuiz({ ...quiz, i: quiz.i + 1, picked: null });
 
   const litCount = st.learned.length;
+  const now = ASMA[at], nowOn = learned.has(now.n), rtl = lang === "ar", Prev = rtl ? ChevronRight : ChevronLeft, Next = rtl ? ChevronLeft : ChevronRight;
+  const searching = q.trim() !== "" || filter !== "all", rows = searching ? shown : ASMA.slice(turn * 33, turn * 33 + 33);
+  const toggle = (n: number) => { const on = !learned.has(n); light(n, on); vibrateFor(fp, on ? "mark" : "tap"); if (on) toast(P(S.newStar)); };
+  const scene = (i: Inset) => ({ names: NAMES, learned: st.learned, at, go: go3, fresh: fresh ?? 1, flash, rtl, top: i.top, bottom: i.bottom });
 
   return (
-    <div className={styles.page}>
-      {/* ===== L-3onwan + smiya dyal n-nhar ===== */}
-      <section className={styles.hero}>
-        <div className={styles.heroText} data-bare>
-          <h1 className={styles.title}>{P(S.title)}</h1>
-          <p className={`quran-text ${styles.heroAya}`}>{HERO_AYA}</p>
-          <p className={styles.sub}>{P(S.sub)}</p>
-          <p className={styles.lit}><b>{litCount}</b> <span>/ 99 {P(S.lit)}</span></p>
-          <div className={styles.skyBtns}>
-            <button className="btn-gold" onClick={() => { setQuiz(null); setQuizOpen(true); }}><Brain size={17} /> <span>{P(S.quiz)}</span></button>
-            {litCount > 0 && (
-              <button className="icon-btn" aria-label={P(S.reset)} title={P(S.reset)}
-                onClick={() => { if (window.confirm(P(S.reset))) setSt(EMPTY); }}><RotateCcw size={16} /></button>
-            )}
+    <div className={`${theme.theme} ${styles.page}`}>
+      {/* ===== L-qobba ===== */}
+      <div ref={top}>
+        <Scene className={styles.dome} load={loadQobba} data={scene} memoKey="ltd.gov.qobba" onEvent={onScene} label={P(S.title)}
+          flat={<span className={styles.flat}><span className={styles.flatStar} data-on={nowOn || undefined}><strong className="quran-text">{now.ar}</strong></span></span>}>
+          <header className={styles.head} data-over-top>
+            <h1>{P(S.title)}</h1>
+            <p className="quran-text">{HERO_AYA}</p>
+            <div className={styles.score}><b>{num(litCount)}</b><span>/ {num(99)} {P(S.lit)}</span></div>
+          </header>
+          <div className={styles.deck} data-over-bottom>
+            <button type="button" className={styles.arrow} onClick={() => face(at - 1)} aria-label={P(S.prev)}><Prev size={24} /></button>
+            <div className={styles.now} key={now.n} aria-live="polite">
+              <small>{at === today.n - 1 ? P(S.today) : `${num(now.n)} / ${num(99)}`}</small>
+              <strong className={rtl ? "quran-text" : ""}>{rtl ? now.ar : now.tr}</strong>
+              <span>{meaning(now)}</span>
+            </div>
+            <button type="button" className={styles.arrow} onClick={() => face(at + 1)} aria-label={P(S.next)}><Next size={24} /></button>
+            <div className={styles.acts}>
+              <button type="button" className={styles.main} onClick={() => openName(now.n)}><BookOpen size={18} /> {P(S.open)}</button>
+              <button type="button" className={styles.side} data-on={nowOn || undefined} onClick={() => toggle(now.n)} aria-pressed={nowOn} aria-label={P(nowOn ? S.marked : S.mark)} title={P(nowOn ? S.marked : S.mark)}><Star size={20} fill={nowOn ? "currentColor" : "none"} /></button>
+              <button type="button" className={styles.side} onClick={() => { setQuiz(null); setQuizOpen(true); }} aria-label={P(S.qTitle)} title={P(S.qTitle)}><Brain size={20} /></button>
+            </div>
           </div>
-        </div>
-        <button type="button" className={styles.today} onClick={() => openName(today.n)}>
-          <span className={styles.rays} aria-hidden />
-          <span className={styles.bigStar} aria-hidden />
-          <span className={styles.todayIn}>
-            <small>{P(S.today)}</small>
-            <strong className="quran-text">{today.ar}</strong>
-            {lang !== "ar" && <em>{today.tr}</em>}
-            <span>{meaning(today)}</span>
-          </span>
-        </button>
-      </section>
+        </Scene>
+        <p className={styles.sub} data-bare>{P(S.turn)}. {P(S.sub)}</p>
+      </div>
 
-      {/* ===== Lista ===== */}
+      {/* ===== Fahras ===== */}
       <section>
+        <div className={styles.listHead} data-bare>
+          <h2>{P(S.index)}</h2>
+          {litCount > 0 && <button className="icon-btn" aria-label={P(S.reset)} title={P(S.reset)} onClick={() => { if (window.confirm(P(S.reset))) setSt(EMPTY); }}><RotateCcw size={17} /></button>}
+        </div>
         <div className={styles.tools}>
           <label className={styles.search}>
-            <Search size={16} />
+            <Search size={18} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={P(S.search)} aria-label={P(S.search)} />
-            {q && <button onClick={() => setQ("")} aria-label="✕"><X size={14} /></button>}
+            {q && <button onClick={() => setQ("")} aria-label="✕"><X size={16} /></button>}
           </label>
-          <div className={styles.filters} role="tablist" data-bare>
+          <div className={styles.filters} role="tablist">
             {(["all", "todo", "learned"] as const).map((f) => (
-              <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? styles.fOn : ""} onClick={() => setFilter(f)}>
-                {P(S[f])}{f === "learned" ? ` · ${num(litCount)}` : f === "todo" ? ` · ${num(99 - litCount)}` : ""}
-              </button>
+              <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}>{P(S[f])}{f !== "all" && <small>{num(f === "learned" ? litCount : 99 - litCount)}</small>}</button>
             ))}
           </div>
         </div>
-        {shown.length === 0 ? <p className={styles.empty}>{P(S.empty)}</p> : (
-          <ZelligeWall names={shown} learned={learned} fresh={fresh} onOpen={openName} meaning={meaning} num={num} hint={P(S.wallHint)} latin={lang !== "ar"} />
+        {!searching && (
+          <div className={styles.turns} role="tablist" aria-label={P(S.index)}>
+            {[0, 1, 2].map((k) => { const done = st.learned.filter((n) => Math.floor((n - 1) / 33) === k).length; return (
+              <button key={k} role="tab" aria-selected={turn === k} onClick={() => setTurn(k)} style={{ "--k": done / 33 } as React.CSSProperties}><b>{num(k * 33 + 1)} – {num(k * 33 + 33)}</b><small>{num(done)}/{num(33)}</small></button>
+            ); })}
+          </div>
+        )}
+        {rows.length === 0 ? <p className={styles.empty}>{P(S.empty)}</p> : (
+          <ol className={styles.rows} data-reveal-off>
+            {rows.map((a) => { const on = learned.has(a.n); return (
+              <li key={a.n} data-on={on || undefined}>
+                <button type="button" className={styles.row} onClick={() => openName(a.n)}>
+                  <span className={styles.n}>{num(a.n)}</span>
+                  <strong className="quran-text">{a.ar}</strong>
+                  <span className={styles.what}>{!rtl && <b>{a.tr}</b>}<span>{meaning(a)}</span></span>
+                </button>
+                <button type="button" className={styles.mini} onClick={() => toggle(a.n)} aria-pressed={on} aria-label={`${P(on ? S.marked : S.mark)}: ${a.tr}`}><Star size={18} fill={on ? "currentColor" : "none"} /></button>
+              </li>
+            ); })}
+          </ol>
         )}
         <p className={styles.hadith} data-bare>{P(S.hadith)}</p>
       </section>
@@ -208,7 +254,7 @@ export const AsmaView = () => {
       {/* ===== Sheet dyal smiya ===== */}
       <Sheet open={!!cur} onClose={() => setOpen(null)} label={cur?.tr ?? ""}>
         {cur && <NameDetail key={cur.n} a={cur} P={P} lang={lang} num={num} count={count} onTap={tapDhikr}
-          on={learned.has(cur.n)} onToggle={() => { const on = !learned.has(cur.n); light(cur.n, on); if (on) toast(P(S.newStar)); }}
+          on={learned.has(cur.n)} onToggle={() => toggle(cur.n)}
           onPrev={() => go(-1)} onNext={() => go(1)} />}
       </Sheet>
 
@@ -226,7 +272,7 @@ export const AsmaView = () => {
             </>
           ) : quiz.i >= quiz.qs.length ? (
             <div className={styles.qEnd}>
-              <span className={styles.label}>{P(S.qDone)}</span>
+              <h4>{P(S.qDone)}</h4>
               <strong className={styles.qScore}>{num(quiz.score)}<small>/{num(quiz.qs.length)}</small></strong>
               <p>{num(quiz.gained.length)} {P(S.qGained)}</p>
               <div className={styles.qGained}>
@@ -247,6 +293,8 @@ export const AsmaView = () => {
 };
 
 // ---------------- Détail ----------------
+/** 33 7ebba d s-sebha dayrin b d-dhikr */
+const BEADS = Array.from({ length: 33 }, (_, i) => { const t = (i / 33) * Math.PI * 2; return [(120 + Math.sin(t) * 108).toFixed(1), (120 - Math.cos(t) * 108).toFixed(1)] as const; });
 interface DetailProps {
   a: AsmaName; P: (l: L3) => string; lang: string; num: (n: number) => string; count: number; onTap: () => void;
   on: boolean; onToggle: () => void; onPrev: () => void; onNext: () => void;
@@ -254,7 +302,6 @@ interface DetailProps {
 const NameDetail = ({ a, P, lang, num, count, onTap, on, onToggle, onPrev, onNext }: DetailProps) => {
   const aya = a.ref ? ayaOf(a.ref[0], a.ref[1]) : null;
   const sura = a.ref ? SURAHS[a.ref[0] - 1] : null;
-  const ring = (count % 33) / 33;
   const rtl = lang === "ar";
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.parentElement?.scrollTo({ top: 0 }); }, []);
@@ -268,22 +315,22 @@ const NameDetail = ({ a, P, lang, num, count, onTap, on, onToggle, onPrev, onNex
         <button className="icon-btn" onClick={onNext} aria-label={P(S.next)}>{rtl ? <ChevronLeft size={17} /> : <ChevronRight size={17} />}</button>
       </div>
       <div className={styles.dName}>
-        <span className={styles.dGlow} aria-hidden />
+        
         <strong className="quran-text">{a.ar}</strong>
         <em>{a.tr}</em>
       </div>
 
       <div className={styles.dBlock}>
-        <span className={styles.label}>{P(S.meaning)}</span>
+        <h4>{P(S.meaning)}</h4>
         {lang !== "ar" && <p className={styles.dMeaning}>{P(a.m)}</p>}
         <p className={`${styles.dSharh} ${lang === "ar" ? styles.dSharhMain : ""}`} dir="rtl">{a.m.ar}</p>
       </div>
 
       <div className={styles.dBlock}>
-        <span className={styles.label}>{P(S.inQuran)}</span>
+        <h4>{P(S.inQuran)}</h4>
         {aya && sura && a.ref ? (
           <>
-            <p className={`quran-text ${styles.dAya}`}>{aya[0]} <span className={styles.ayaNum}>﴿{toArabicDigits(a.ref[1])}﴾</span></p>
+            <p className={`quran-text ${styles.dAya}`}>{openTanwin(aya[0])} <span className={styles.ayaNum}>﴿{toArabicDigits(a.ref[1])}﴾</span></p>
             {lang !== "ar" && <p className={styles.dTr}>{lang === "en" ? aya[2] : aya[1]}</p>}
             <cite className={styles.cite}>{P(S.sourate)} {lang === "ar" ? sura.ar : sura.translit} · {num(a.ref[1])}</cite>
           </>
@@ -291,9 +338,9 @@ const NameDetail = ({ a, P, lang, num, count, onTap, on, onToggle, onPrev, onNex
       </div>
 
       <div className={styles.dBlock}>
-        <span className={styles.label}>{P(S.dhikr)}</span>
-        <button className={styles.dhikr} onClick={onTap} style={{ "--r": ring } as React.CSSProperties} aria-label={`${a.dhikr} · ${count}`}>
-          <svg viewBox="0 0 120 120" aria-hidden><circle cx="60" cy="60" r="54" className={styles.dRingBg} /><circle cx="60" cy="60" r="54" className={styles.dRing} pathLength={1} /></svg>
+        <h4>{P(S.dhikr)}</h4>
+        <button className={styles.dhikr} onClick={onTap} aria-label={`${a.dhikr} · ${count}`}>
+          <svg viewBox="0 0 240 240" aria-hidden>{BEADS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7.6" data-on={i < (count === 0 ? 0 : ((count - 1) % 33) + 1) || undefined} />)}</svg>
           <span className={`quran-text ${styles.dDhikr}`}>{a.dhikr}</span>
           <b>{num(count)}</b>
           <small>{P(S.tapCount)}</small>

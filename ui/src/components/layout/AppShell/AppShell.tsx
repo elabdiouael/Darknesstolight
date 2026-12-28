@@ -31,8 +31,8 @@ export const useMe = () => useContext(MeContext);
 /** Mood dyal l-background 3la 7sab l-page (l-AppShell wa7ed f layout -> ma b9atch kol page t-3tih props)
  *  still = background 3D wa9ef (0 GPU) l l-pages d l-9raya */
 const moodFor = (p: string) => {
-  if (p === "/quran" || p.startsWith("/khatma/")) return { calm: true, still: true };
-  if (p === "/salat" || p === "/nawafil" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas" || p.startsWith("/adhkar/")) return { calm: true, still: false };
+  if (p === "/quran" || p.startsWith("/khatma/") || p.startsWith("/adhkar/")) return { calm: true, still: true };
+  if (p === "/salat" || p === "/nawafil" || p === "/profile" || p === "/dua" || p === "/asma" || p === "/qissas") return { calm: true, still: false };
   return { calm: false, still: false };
 };
 

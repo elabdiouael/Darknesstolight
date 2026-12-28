@@ -1,6 +1,6 @@
 // L-fizya dyal "Jidar n-Nour" (CPU, bla WebGL): chno kay-w9e3 l l-7it mli l-yed kat-douz 3lih.
 //  1. Toub  : grille sghira dyal ressorts (membrane). Kat-t-jebbed m3a l-7araka, kat-t-mewwej b l-click, kat-rje3 b chwiya.
-//  2. 7rara : fin dazet l-yed kay-b9a d-dow ~1 s ("atar").
+//  2. 7rara : fin dazet l-yed kay-b9a d-dow ~1 s ("atar"), b l-lon li kanet fih l-yed (kol cellule kat-fekker f lonha).
 //  3. Trous : kol najma / salib 3endha 7alt-ha (ch7al m-7loula, ch7al dayra), b ressort. Texture torique 32x32 (l-id modulo 32).
 // ~1000 cellule + ~100 moubba3 f kol frame = 0.1 ms. Mli kolchi hani, l-grille kat-n3es (0 7sab, 0 upload).
 
@@ -8,9 +8,9 @@ export const TILES = 32;
 const CELL = 34;              // px CSS dyal cellule
 const TAU8 = Math.PI / 4;     // najma dyal 8: 45° = nefs ch-chkel
 
-export interface Hand { x: number; y: number; z: number; r: number; vx: number; vy: number }
+export interface Hand { x: number; y: number; z: number; r: number; vx: number; vy: number; /** lon d-dow (0..1) */ c: readonly [number, number, number] }
 export interface FieldInput {
-  hands: Hand[];                                            // l-yed (0) + l-fwanis li kay-tsaraw bo7dhom
+  hands: Hand[];                                            // l-yed
   offX: number; offY: number; tile: number;                 // l-chebbak
   ring: { x: number; y: number; r: number; w: number };     // mouja dyal d-dow
   t: number; dawn: number; lift: number; calm: number;
@@ -21,8 +21,8 @@ const hash = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.
 
 export const createNourField = (alive: boolean, reduced: boolean) => {
   let W = 1, H = 1, gw = 2, gh = 2, n = 4;
-  let ux = new Float32Array(4), uy = ux, vx = ux, vy = ux, heat = ux;
-  let cloth = new Uint8Array(16);
+  let ux = new Float32Array(4), uy = ux, vx = ux, vy = ux, heat = ux, red = ux, green = ux, blue = ux;
+  let cloth = new Uint8Array(16), tint = new Uint8Array(16);
   let asleep = false, dir = 0;
   const live = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -36,7 +36,8 @@ export const createNourField = (alive: boolean, reduced: boolean) => {
     W = w; H = h;
     gw = clamp(Math.round(w / CELL), 6, 72); gh = clamp(Math.round(h / CELL), 6, 56); n = gw * gh;
     ux = new Float32Array(n); uy = new Float32Array(n); vx = new Float32Array(n); vy = new Float32Array(n); heat = new Float32Array(n);
-    cloth = new Uint8Array(n * 4);
+    red = new Float32Array(n); green = new Float32Array(n); blue = new Float32Array(n);
+    cloth = new Uint8Array(n * 4); tint = new Uint8Array(n * 4);
     asleep = false;
     return true;
   };
@@ -69,7 +70,7 @@ export const createNourField = (alive: boolean, reduced: boolean) => {
     if (!on && asleep) { live.w = live.h = 0; return false; }
 
     const steps = Math.min(5, Math.max(1, Math.ceil(dt * 90))), s = Math.min(dt, 0.055) / steps;
-    const C = 520, K = 64, D = Math.exp(-6.4 * s);
+    const C = 420, K = 96, D = Math.exp(-7.4 * s); // l-mouja kat-mout 9rib mn l-yed: l-ba9i d l-7it ma kay-t7errek-ch
     let peak = 0;
     if (!reduced) for (let q = 0; q < steps; q++) {
       for (const h of hands) {
@@ -93,12 +94,17 @@ export const createNourField = (alive: boolean, reduced: boolean) => {
     }
 
     // 7rara: kat-tla3 dghya, kat-ghber b chwiya
-    const fall = Math.exp(-dt * (alive ? 1.5 : 1.25)), rise = 1 - Math.exp(-dt * 11);
+    const fall = Math.exp(-dt * (alive ? 1.25 : 1)), rise = 1 - Math.exp(-dt * 11);
     for (let k = 0; k < n; k++) heat[k] *= fall;
     for (const h of hands) {
       if (h.z <= 0.02) continue;
       const q = 1 / (h.r * h.r * 0.42);
-      around(h.x, h.y, h.r * 1.5, (k, _x, _y, d2) => { const v = h.z * Math.exp(-d2 * q); if (v > heat[k]) heat[k] += (v - heat[k]) * (reduced ? 1 : rise); });
+      around(h.x, h.y, h.r * 1.5, (k, _x, _y, d2) => { 
+        const v = h.z * Math.exp(-d2 * q), up = v > heat[k] ? (v - heat[k]) * (reduced ? 1 : rise) : 0;
+        heat[k] += up;
+        const m = Math.min(1, Math.max(up / (heat[k] + 1e-4), v * rise * 0.5)); // cellule barda: l-lon jdid nichan; skhouna: kay-t-khellet
+        red[k] += (h.c[0] - red[k]) * m; green[k] += (h.c[1] - green[k]) * m; blue[k] += (h.c[2] - blue[k]) * m;
+      });
     }
 
     let bi0 = gw, bi1 = -1, bj0 = gh, bj1 = -1;
@@ -107,7 +113,8 @@ export const createNourField = (alive: boolean, reduced: boolean) => {
       const x = ux[k], y = uy[k], v = heat[k];
       cloth[o] = 128.5 + 127 * Math.sign(x) * Math.sqrt(Math.abs(x) / 64);
       cloth[o + 1] = 128.5 + 127 * Math.sign(y) * Math.sqrt(Math.abs(y) / 64);
-      cloth[o + 2] = Math.min(255, (v / 1.3) * 255);
+      const b = Math.min(255, (v / 1.3) * 255);
+      cloth[o + 2] = b; tint[o] = red[k] * b; tint[o + 1] = green[k] * b; tint[o + 2] = blue[k] * b;
       const a = Math.abs(x) + Math.abs(y) + (Math.abs(vx[k]) + Math.abs(vy[k])) * 0.05 + v * 8;
       if (a > peak) peak = a;
       if (a > 0.85) {
@@ -167,7 +174,7 @@ export const createNourField = (alive: boolean, reduced: boolean) => {
 
   return {
     resize, strike, tiles, live,
-    get cloth() { return cloth; }, get gw() { return gw; }, get gh() { return gh; }, get asleep() { return asleep; },
+    get cloth() { return cloth; }, /** Lon x 7rara */ get tint() { return tint; }, get gw() { return gw; }, get gh() { return gh; }, get asleep() { return asleep; },
     /** Kay-rejje3 true ila l-grille t-beddlat (khass upload) */
     step: (dt: number, input: FieldInput) => { const moved = fabric(dt, input.hands); lattice(dt, input); return moved; },
   };

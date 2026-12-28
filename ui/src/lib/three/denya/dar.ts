@@ -16,13 +16,13 @@ export interface DarData {
   /** 6 rawatib (t-tertib d RAWATIB): 0 mazal, 1 t-sella, 2 we9to daba, 3 mazal ma wsel */ bays: number[]; /** 8 nabtat (PLANT_ORDER), nefs l-7alat */ plants: number[]; count: number; words: Words; knock: number; rtl: boolean;
 }
 export const YH = 0.70;
-const UP = "vec3 up_(vec3 r) { return vec3(r.x, max(r.y, 0.02), r.z); }";
-const TEXT_V = "uniform float uBuild; varying vec3 vP, vN, vO; varying vec2 vUv; void main() { vUv = uv; vO = position; vec3 p = position; p.y = min(p.y, max(uBuild, -0.8)); vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }";
+export const UP = "vec3 up_(vec3 r) { return vec3(r.x, max(r.y, 0.02), r.z); }";
+export const TEXT_V = "uniform float uBuild; varying vec3 vP, vN, vO; varying vec2 vUv; void main() { vUv = uv; vO = position; vec3 p = position; p.y = min(p.y, max(uBuild, -0.8)); vec4 w = modelMatrix * vec4(p, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }";
 
 const RISE = "p.y = min(p.y, max(uBuild, -0.8));";
 
-const LEAF_V = "attribute vec2 aOn; uniform float uBuild; varying vec3 vP, vN, vO; varying vec2 vOn, vUv; void main() { vOn = aOn; vUv = uv; vO = position; vec4 p = instanceMatrix * vec4(position, 1.0); p.y = min(p.y, max(uBuild, -0.8)); vec4 w = modelMatrix * p; vP = w.xyz; vN = mat3(modelMatrix) * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }";
-const LEAF_F = (door: boolean) => /* glsl */ `
+export const LEAF_V = "attribute vec2 aOn; uniform float uBuild; varying vec3 vP, vN, vO; varying vec2 vOn, vUv; void main() { vOn = aOn; vUv = uv; vO = position; vec4 p = instanceMatrix * vec4(position, 1.0); p.y = min(p.y, max(uBuild, -0.8)); vec4 w = modelMatrix * p; vP = w.xyz; vN = mat3(modelMatrix) * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }";
+export const LEAF_F = (door: boolean) => /* glsl */ `
 varying vec3 vP, vN, vO; varying vec2 vOn;
 void main() {
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; vec2 p = vO.xy; float aa = fwidth(p.x) + fwidth(p.y), g = 0.0, net = 0.0; vec3 c;
@@ -30,7 +30,7 @@ void main() {
   float sh = shaded(vP, N); vec3 L = daylight(N, sh, 0.85), col = c * L * 1.25; col = mix(col, (veil(up_(reflect(-V, N))) * 0.9 + uSky * 0.5) * BRASS, g); col += c * vec3(1.0, 0.62, 0.25) * vOn.x * 4.0 * (0.4 + 0.6 * abs(N.x)) + ${door ? "0.0" : "(1.0 - net) * vec3(1.0, 0.56, 0.18) * vOn.y * 0.9"}; gl_FragColor = vec4(ton(col), 1.0);
 }`;
 /** Dakhel l-bit: fanous m3elle9. aOn.y = 1: l-bab (kay-ban mno r-riad) */
-const ROOM_F = /* glsl */ `
+export const ROOM_F = /* glsl */ `
 varying vec2 vUv, vOn; uniform float uTime;
 void main() {
   vec2 p = vUv - vec2(0.5, 0.0); vec3 c;
@@ -47,7 +47,7 @@ void main() {
   else { vec4 z = zellige(vec2(a * 7.0, y * 10.0)); float line = 1.0 - smoothstep(0.03, 0.06 + fwidth(y) * 9.0, z.x); c = mix(vec3(0.60, 0.40, 0.14), vec3(0.030, 0.260, 0.170), z.y); m = max(m, line * 0.9); e = c * vec3(1.0, 0.70, 0.32) * vOn.x * 0.95 + vec3(1.0, 0.60, 0.20) * vOn.x * exp(-y * 4.5) * 0.42; }
   float sh = in_ ? 0.6 : shaded(vP, N); vec3 L = daylight(N, sh, 0.95), H_ = normalize(uSun + V), col = c * L + uSunCol * sh * pow(max(dot(N, H_), 0.0), 40.0) * 0.45; col = mix(col, (veil(up_(reflect(-V, N))) * 0.9 + uSky * 0.5) * BRASS + e * 0.4, m); gl_FragColor = vec4(ton(col + e), 1.0);
 }`;
-const BEAM_F = "varying vec2 vUv; uniform float uE, uTime; void main() { float x = abs(vUv.x - 0.5) * 2.0, y = vUv.y, w = mix(0.16, 0.95, y); float a = smoothstep(w, w * 0.1, x) * (1.0 - y) * (1.0 - y) * 1.3 * smoothstep(0.0, 0.05, y) * (0.8 + 0.2 * sin(x * 26.0 + uTime * 0.7)); gl_FragColor = vec4(vec3(1.0, 0.74, 0.34) * a * uE, 0.0); }";
+export const BEAM_F = "varying vec2 vUv; uniform float uE, uTime; void main() { float x = abs(vUv.x - 0.5) * 2.0, y = vUv.y, w = mix(0.16, 0.95, y); float a = smoothstep(w, w * 0.1, x) * (1.0 - y) * (1.0 - y) * 1.3 * smoothstep(0.0, 0.05, y) * (0.8 + 0.2 * sin(x * 26.0 + uTime * 0.7)); gl_FragColor = vec4(vec3(1.0, 0.74, 0.34) * a * uE, 0.0); }";
 
 const MOTE_V = "attribute vec4 aR; uniform float uTime, uPt, uAmt; varying float vA; void main() { float t = uTime * (0.05 + 0.05 * aR.w) + aR.x * 6.2831853, r = 0.9 + 1.1 * aR.y; vec3 p = vec3(sin(t) * r, 0.15 + aR.z * 2.6 + 0.12 * sin(uTime * 0.7 + aR.x * 30.0), cos(t) * r); vA = (0.35 + 0.65 * sin(uTime * (0.8 + aR.w) + aR.x * 40.0)) * uAmt; vec4 w = modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * viewMatrix * w; gl_PointSize = uPt * (0.5 + aR.w) / gl_Position.w; }";
 const MOTE_F = "varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.80, 0.42) * max(vA, 0.0) * (smoothstep(0.5, 0.0, d) * 0.4 + smoothstep(0.16, 0.05, d)), 0.0); }";

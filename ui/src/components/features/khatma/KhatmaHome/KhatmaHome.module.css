@@ -1,51 +1,15 @@
-.page { display: flex; flex-direction: column; gap: 44px; }
+.page { display: flex; flex-direction: column; gap: 48px; }
 .page > * { min-width: 0; }
-
-.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; padding-top: 12px; }
-.title { font-family: var(--font-display); font-size: clamp(2.4rem, 5vw, 4rem); font-weight: 700; line-height: 1; }
-:global(html[dir="rtl"]) .title { font-family: var(--font-ar-ui); font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.4; }
-.sub { max-width: 56ch; margin-top: 12px; line-height: 1.65; color: var(--text-muted); }
-.ctas { display: flex; flex-shrink: 0; gap: 10px; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 24px; padding: 20px 0; border-block: 1px solid var(--border-glass); }
 .stats > div { display: flex; flex-direction: column; min-width: 0; }
 .stats dd { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .stats dt { margin-top: 5px; font-size: 0.92rem; color: var(--text-muted); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
-
-.skeleton {
-  height: 260px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0.03) 30%, rgba(212, 175, 55, 0.08) 50%, rgba(255, 255, 255, 0.03) 70%);
-  background-size: 200% 100%;
-  animation: shimmer 1.6s infinite;
-  border: 1px solid var(--border-glass);
-}
-@keyframes shimmer { to { background-position: -200% 0; } }
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 60px 24px;
-  text-align: center;
-}
-.emptyAr { font-size: 3rem; color: var(--gold-300); }
-.empty h2 { font-family: var(--font-display); font-size: 2rem; color: var(--ivory); }
-:global(html[dir="rtl"]) .empty h2 { font-family: var(--font-ar-ui); font-size: 1.5rem; }
-.empty p { color: var(--text-muted); max-width: 440px; line-height: 1.6; margin-bottom: 8px; }
-
 @media (max-width: 860px) {
-  .page { gap: 32px; }
-  .head { flex-direction: column; align-items: stretch; gap: 16px; padding-top: 0; }
-  .sub { display: none; }
-  .ctas > * { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 10px; font-size: 0.95rem; }
+  .page { gap: 30px; }
   .stats { padding: 16px 0; gap: 14px; }
   .stats dd { font-size: 1.8rem; }
   .stats dt { font-size: 0.8rem; }
 }
 @media (max-width: 420px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Khatma wa7da: ma kaynch 3lach t-scrolli -> kat-3emmer l-3ard */
-@media (max-width: 700px) { .page .grid:has(> :only-child) { grid-auto-columns: 100%; } }

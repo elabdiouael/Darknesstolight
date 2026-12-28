@@ -19,9 +19,9 @@ const nilofar = (h: Herb) => {
   const O = new Vector3(0.02, 0.03, 0.02); ([[10, 0.30, 0.95], [9, 0.62, 0.86], [7, 0.98, 0.70], [5, 1.25, 0.52]] as const).forEach(([n, up, l], k) => { for (let i = 0; i < n; i++) { const g = ((i + k * 0.5) / n) * TAU; h.leaf("wardi", O.clone().addScaledVector(sph(g, 0), 0.030 * (1 - k * 0.2)), sph(g, up), sph(g + Math.PI, 0.6), 0.125, 0.26 * l, { seg: 3, bend: -0.55, fold: 0.22, birth: -1, ao: 0.78 + 0.07 * k, flex: 0.05 }); } }); h.fruit([0.02, 0.075, 0.02], 0.032, 0.037, 9, -1, 9, 5);
 };
 const KINDS = { nekhla, sarwa: PLANTS.witr, ltchin: PLANTS.quran, zitouna: PLANTS.asr, nilofar } as const;
-type Kind = keyof typeof KINDS;
+export type Kind = keyof typeof KINDS;
 /** x, y (monde), z, kobr, dawra */
-type Spot = readonly [number, number, number, number, number];
+export type Spot = readonly [number, number, number, number, number];
 const G = Q + YH, P = POOL;
 const PLACES: Record<Kind, readonly Spot[]> = {
   nekhla: [[1.62, G, -2.30, 1.62, 0.4], [2.02, G, -2.05, 1.30, 2.2], [-2.05, G, -2.25, 1.42, 4.1], [-4.02, G, -0.10, 1.18, 1.0], [4.05, G, -0.35, 1.28, 3.0], [-1.72, G, -1.92, 1.12, 5.4]],
@@ -37,12 +37,12 @@ const TREE_V = V_.replace("attribute vec3 aC;", "attribute vec3 aC; attribute fl
   vec4 q = modelMatrix * instanceMatrix * vec4(p, 1.0); vP = q.xyz; vN = mat3(modelMatrix) * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * q;
 }`);
 
-export const makeChjer = (W: World) => {
-  const base = ghersMaterial(W.u, { cover: true }); base.vertexShader = TREE_V; const mat = W.keep(W.film(base)), cast = W.shadowOf(mat), m4 = new Matrix4(), o = new Object3D(), list = (Object.keys(KINDS) as Kind[]).map((k) => {
+export const makeChjer = (W: World, places: Partial<Record<Kind, readonly Spot[]>> = PLACES) => {
+  const base = ghersMaterial(W.u, { cover: true }); base.vertexShader = TREE_V; const mat = W.keep(W.film(base)), cast = W.shadowOf(mat), m4 = new Matrix4(), o = new Object3D(), kinds = (Object.keys(KINDS) as Kind[]).filter((k) => places[k]?.length), list = kinds.map((k) => {
     const h = new Herb(); KINDS[k](h, k === "ltchin" ? 1.1 : 1); const g = W.keep(new BufferGeometry()), set = (n: string, a: number[], s: number) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s)); set("position", h.p, 3); set("normal", h.n, 3); set("uv", h.uv, 2); set("aC", h.c, 3); set("aQ", h.q, 4); g.setIndex(h.ix);
-    const at = PLACES[k], mesh = W.add(W.keep(new InstancedMesh(g, mat, at.length)), W.scene, k === "nilofar" ? 8 : 7), id = new Float32Array(at.length); at.forEach(([x, y, z, s, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); id[i] = (k === "nilofar" ? 100 : 0) + i * 1.37 + r; }); mesh.instanceMatrix.needsUpdate = true; void m4;
+    const at = places[k]!, mesh = W.add(W.keep(new InstancedMesh(g, mat, at.length)), W.scene, k === "nilofar" ? 8 : 7), id = new Float32Array(at.length); at.forEach(([x, y, z, s, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); id[i] = (k === "nilofar" ? 100 : 0) + i * 1.37 + r; }); mesh.instanceMatrix.needsUpdate = true; void m4;
     // Ta kol instance 3endha nemratha (bach r-ri7 ma y-kounch b7al b7al)
     g.setAttribute("aI", new (W.InstancedAttr)(id, 1)); mesh.visible = false; if (k !== "nilofar") W.dell.add(mesh, cast); return mesh;
   });
-  return { list, /** ch7al mn chejra (0 .. 1): l-jihaz d-d3if kay-khelli nos */ thin: (k: number) => { list.forEach((x, i) => { x.count = Math.max(1, Math.round(PLACES[(Object.keys(KINDS) as Kind[])[i]].length * k)); }); W.dell.stale(); }, frame: () => { const on = W.leaves(); if (list[0].visible !== on) { list.forEach((x) => { x.visible = on; }); W.dell.stale(); } } };
+  return { list, /** ch7al mn chejra (0 .. 1): l-jihaz d-d3if kay-khelli nos */ thin: (k: number) => { list.forEach((x, i) => { x.count = Math.max(1, Math.round(places[kinds[i]]!.length * k)); }); W.dell.stale(); }, frame: () => { const on = W.leaves(); if (list[0].visible !== on) { list.forEach((x) => { x.visible = on; }); W.dell.stale(); } } };
 };

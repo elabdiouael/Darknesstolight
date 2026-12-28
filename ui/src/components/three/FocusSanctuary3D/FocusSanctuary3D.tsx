@@ -38,7 +38,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { PhraseFilter, PhraseGroups, phrasesOf, useCenterActive } from "@/components/features/adhkar/PhraseGroups/PhraseGroups";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
-import { createFrameGovernor } from "@/lib/three/frameGovernor";
+import { createFrameGovernor, fullDpr } from "@/lib/three/frameGovernor";
 import styles from "./FocusSanctuary3D.module.css";
 
 
@@ -393,9 +393,9 @@ export const FocusSanctuary3D = ({
       // Medium: MSAA ghir f écran DPR sghir (kima kan).
       renderer = new THREE.WebGLRenderer({ antialias: tier === "high" || (!low && window.devicePixelRatio < 1.5), alpha: true, powerPreference: "high-performance" });
     } catch { mount.parentElement?.classList.add(styles.noGl); return; }
-    // Résolution adaptative (governor): Max = 7atta 2.25x (écran Retina = 7add), medium = 1.5x; kat-hbet ghir ila l-fps ta7
-    const dprMax = Math.min(window.devicePixelRatio, lite ? 1.5 : 2.25);
+    // Résolution adaptative (governor): 7ta l r-résolution l-kamla dyal l-écran (nefs l-9a3ida d ga3 l-mechahid: fullDpr); kat-hbet ghir ila l-fps ta7
     const phone = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+    const dprMax = fullDpr(mount.clientWidth, mount.clientHeight, phone ? 3.4e6 : 4.8e6);
     const dprMin = Math.min(dprMax, lite ? 1 : phone ? 1.25 : 1.5);
     renderer.setPixelRatio(dprMax);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -531,7 +531,7 @@ export const FocusSanctuary3D = ({
 
     // ---- Boucle ----
     // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) — 9bel plafond 90 = ghir 60 fps f écran 120 Hz
-    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, start: phone ? (lite ? 1.25 : 2) : undefined, memoKey: lite ? undefined : "ltd.gov.misbaha.v2", setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
+    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, start: phone ? (lite ? 1.25 : 2) : lite ? 1.5 : 2.25, memoKey: lite ? undefined : "ltd.gov.misbaha.v2", setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
     gov.reset();
     let raf = 0, t = 0, mt = 0;
     const tiltOf = (v: CamView) => (v === "front" ? -0.05 : v === "top" ? -0.76 : styleRef.current.pose === "hang" ? -0.14 : -0.36);

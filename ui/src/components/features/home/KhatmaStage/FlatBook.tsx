@@ -9,7 +9,7 @@ const Sheet = ({ page, surah, ayah, marked }: { page: number; surah: number; aya
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     let alive = true;
-    void paintPage(page, marked ? { surah, ayah } : null).then((cv) => { if (alive) box.current?.replaceChildren(cv); });
+    void paintPage(page, marked ? { surah, ayah } : null, Math.min(1.5, Math.max(1, (window.devicePixelRatio || 1) * 0.75))).then((cv) => { if (alive) box.current?.replaceChildren(cv); });
     return () => { alive = false; };
   }, [page, surah, ayah, marked]);
   return <span ref={box} className={styles.sheet} />;

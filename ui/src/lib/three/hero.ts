@@ -11,14 +11,18 @@ import {
 import { ARCH } from "@/lib/arches";
 import { tilt } from "@/lib/motion/tilt";
 import { reportSlowFrames } from "@/lib/perf";
-import { createFrameGovernor } from "./frameGovernor";
+import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { GLSL, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, paint, plate, spring, sweep } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
 
 export type Phase = "dawn" | "day" | "dusk" | "night";
 export interface HeroState { phase: Phase; /** ch-chems / l-9mar: 0..1 f l-bab (y l-ta7t) */ here: P2; /** ch7al mn n-nhar daz (3la l-9ews), 0 f l-lil */ done: number; rtl: boolean; stops: { at: P2; state: "past" | "next" | "later" }[] }
+/** Dekhla mn l-bab (PC): `s` = ch7al 9errebna, (x, y) = ch7al t7erket no9tat l-bab f l-écran (px) */
+export interface HeroWalk { s: number; x: number; y: number }
+/** No9tat d-dekhla: 56% mn toul l-bab */
+export const DOOR_AT = 0.56;
 export interface HeroSlots { salam: HTMLElement; name: HTMLElement; door: HTMLElement }
-export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; /** Journey: l-bab kay-kber b CSS -> l-GPU kaml l l-7araka */ hush: (on: boolean) => void; dispose: () => void }
+export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; /** Journey: l-bab kay-kber b CSS -> l-GPU kaml l l-7araka. `gone`: fatna l-bab, l-hero mkhebbi -> 0 rasm */ hush: (on: boolean, gone?: boolean) => void; /** PC: l-kamira kat-dkhol mn l-bab (null = f blassto). false = jihaz d3if: s-sora n-na9iya kat-kber b CSS, bla rasm */ walk: (w: HeroWalk | null) => boolean; dispose: () => void }
 
 /* ---------- Relief d l-ktaba ---------- */
 const TEXT_F = /* glsl */ `
@@ -340,14 +344,13 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   };
 
   /* ---- 9yassat ---- */
-  const native = window.devicePixelRatio || 1, PX = lite ? 0.9e6 : 2.2e6;
-  const dprMax = Math.max(Math.min(1, native), Math.min(native, lite ? 1.5 : 2, Math.sqrt(PX / Math.max(1, mount.clientWidth * mount.clientHeight))));
+  const native = window.devicePixelRatio || 1, dprMax = fullDpr(mount.clientWidth, mount.clientHeight, coarse ? 4.2e6 : lite ? 3.6e6 : 5.2e6, lite || coarse ? 0 : 2);
   let dpr = dprMax;
   const bakeLine = (l: Line, node: HTMLElement, samples: number) => {
     const base = mount.getBoundingClientRect(), r = node.getBoundingClientRect(), words = wordsOf(node, r); l.relief?.tex.dispose(); l.relief = null; l.mesh.visible = false;
     if (!words.length || r.width < 4) return;
     const cs = getComputedStyle(node), pad = 26, w = Math.ceil(r.width + pad * 2), h = Math.ceil(r.height + pad * 2);
-    l.relief = bakeRelief(w, h, lite ? 2 : Math.max(2, Math.min(3, native * 1.5)), (c) => {
+    l.relief = bakeRelief(w, h, Math.max(2, Math.min(coarse ? 2.5 : 3, native * 1.5)), (c) => {
       c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; c.direction = cs.direction as CanvasDirection; c.textAlign = "left"; c.textBaseline = "alphabetic";
       for (const x of words) { const m = c.measureText(x.text); c.fillText(x.text, x.x + pad, x.y + pad + (x.h - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent); }
     }, samples);
@@ -379,7 +382,8 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   };
 
   /* ---- L-7araka ---- */
-  let t = 0, mx = 0, my = 0, ex = 0, ey = 0, hx = 0, hy = 0, hs = 0, hot = false, over = false, opened = false, write = reduced ? 1 : 0, awake = 4;
+  let raf = 0, acc = 0, seen = true, shown = false, still = false, hushed = false, gone = false, scrolled = -1e9, was = 0;
+  let t = 0, mx = 0, my = 0, ex = 0, ey = 0, hx = 0, hy = 0, hs = 0, hot = false, over = false, opened = false, write = reduced ? 1 : 0, awake = 4, trip: HeroWalk | null = null, solid: boolean | null = null, must = false;
   const swing: Spring = { x: 0, v: 0 };
   const wake = (s: number) => { awake = Math.max(awake, s); };
   let box = mount.getBoundingClientRect(), boxAt = 0;
@@ -387,14 +391,23 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     const n = performance.now(); if (n - boxAt > 200) { box = mount.getBoundingClientRect(); boxAt = n; }
     hx = x - box.left - W / 2; hy = H / 2 - (y - box.top); mx = clamp(hx / (W / 2), -1.4, 1.4); my = clamp(hy / (H / 2), -1.4, 1.4); hot = Math.abs(my) < 1.15; if (hot) wake(1.2);
   };
-  const onMove = (e: PointerEvent) => { if (e.pointerType !== "touch") point(e.clientX, e.clientY); };
-  const onTouch = (e: TouchEvent) => { const p = e.touches[0]; if (p) point(p.clientX, p.clientY); };
-  const onEnd = () => { hot = false; if (coarse) { mx *= 0.3; my *= 0.3; } };
+  let atX = -1, atY = -1; // pointermove dyal s-scroll (souris wa9fa): machi 7araka
+  const onMove = (e: PointerEvent) => { if (e.pointerType === "touch" || (e.clientX === atX && e.clientY === atY)) return; atX = e.clientX; atY = e.clientY; point(atX, atY); };
+  // Sba3: n-tsennaw chwiya 9bel ma n-7errkou l-mechhed -> ila kan scroll / dekhla mn l-bab, s-sora kat-b9a b r-résolution l-kamla
+  let pend = 0; const spotAt = { x: 0, y: 0 };
+  const onTouch = (e: TouchEvent) => {
+    const p = e.touches[0]; if (!p) return;
+    spotAt.x = p.clientX; spotAt.y = p.clientY;
+    if (hot && !hushed) point(spotAt.x, spotAt.y);
+    else if (!pend) pend = window.setTimeout(() => { pend = 0; if (!hushed && performance.now() - scrolled > 150) point(spotAt.x, spotAt.y); }, 150);
+  };
+  const onEnd = () => { clearTimeout(pend); pend = 0; hot = false; if (coarse) { mx *= 0.3; my *= 0.3; } };
 
   const frame = (dt: number) => {
     const d = Math.min(dt, 0.05); if (!reduced) t += dt; G.uTime.value = t;
     ex = damp(ex, coarse ? tilt.x * 1.1 + mx * 0.5 : mx, 3, dt); ey = damp(ey, coarse ? tilt.y * -0.8 + my * 0.4 : my, 3, dt);
-    cam.eye(door.position.x * 0.42 + ex * (coarse ? 190 : 300), ey * 130 + H * 0.06);
+    const lookX = door.position.x * 0.42 + ex * (coarse ? 190 : 300), lookY = ey * 130 + H * 0.06;
+    if (trip) cam.dolly(door.position.x, door.position.y + (0.5 - DOOR_AT) * dh, trip.s, trip.x, -trip.y, lookX, lookY); else cam.eye(lookX, lookY);
     const want = opened ? 1.36 + (over ? 0.14 : 0) + clamp((ex * W * 0.5 - door.position.x) / W, -0.4, 0.4) * 0.22 : 0;
     if (reduced) swing.x = want; else if (spring(swing, want, over || swing.x > 0.9 ? 30 : 9, over ? 7.5 : 5.2, d)) wake(0.2);
     leafL.rotation.y = swing.x; leafR.rotation.y = -swing.x;
@@ -407,16 +420,15 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     salam.u.uWrite.value = write; name.u.uWrite.value = clamp(write * 1.5 - 0.42);
     dust.uIdle.value = write >= 1 ? 1 : 0;
     hs = damp(hs, hot && !reduced ? 1 : 0, 5, dt);
-    for (const l of [salam, name]) { const u = l.u, m = u.uMid.value as Vector2, h = u.uHand.value as Vector3; h.set(damp(h.x, hx - m.x, 14, dt), damp(h.y, hy - m.y, 14, dt), hs * (l === salam ? 1 : 0.35)); u.uPx.value = dpr; }
+    for (const l of [salam, name]) { const u = l.u, m = u.uMid.value as Vector2, h = u.uHand.value as Vector3; h.set(damp(h.x, hx - m.x, 14, dt), damp(h.y, hy - m.y, 14, dt), hs * (l === salam ? 1 : 0.35)); u.uPx.value = dpr * (trip?.s ?? 1); }
     renderer.render(scene, cam);
   };
 
   const gov = createFrameGovernor({
-    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: coarse ? Math.min(dprMax, 1.25) : undefined, memoKey: "ltd.gov.hero",
-    setDpr: (x) => { dpr = x; dust.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
+    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: Math.min(dprMax, coarse ? 1.5 : native), memoKey: "ltd.gov.hero",
+    setDpr: (x) => { must = true; dpr = x; dust.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
   });
   renderer.setPixelRatio(dprMax); dust.uPt.value = dprMax;
-  let raf = 0, acc = 0, seen = true, shown = false, still = false, hushed = false, scrolled = -1e9;
   const onScroll = () => { scrolled = performance.now(); };
   window.addEventListener("scroll", onScroll, { passive: true });
   // L-bab t-7errek f la page bla ma kobro y-tbeddel (ktaba fo9o twalet...): ResizeObserver ma kay-choufhach -> kan-9arnou l-blassa (offset*: bla transform)
@@ -430,10 +442,15 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   };
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
+    const slow = now - was; was = now; // jihaz t9il: "scroll daba" = f had l-frame wla li 9bel
+    if (gone) { gov.reset(now); return; }
     follow(now);
     const g = gov.tick(now); if (!g) return;
     acc += g; awake -= g;
-    if (awake <= 0 && (acc < 1 / 34 || hushed || now - scrolled < 120)) return; // kolchi hani: 30 fps kafyin; f west s-scroll: l-GPU dyal l-page
+    const rolling = now - scrolled < 160 + slow, wait = hushed || (rolling && !trip && !gov.able); // s-sora n-na9iya kat-b9a, l-GPU kaml l l-page
+    gov.rest(awake <= 0 || wait, now, hushed || rolling);
+    if (!must && (wait || (awake <= 0 && (acc < gov.pause * 0.9 || rolling)))) return; // kolchi hani: 30 fps kafyin
+    must = false;
     const dt = Math.min(acc, 0.12); acc = 0; frame(dt);
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
@@ -465,9 +482,15 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     open: () => { opened = true; wake(3); if (reduced && shown) frame(4); },
     hover: (on) => { over = on; wake(1.5); },
     refit: () => { if (!still) { resize(); wake(0.4); if (reduced && shown) frame(4); } },
-    hush: (on) => { hushed = on; },
+    hush: (on, off = false) => { hushed = on; gone = off; },
+    walk: (w) => {
+      if (!w) { solid = null; if (trip) { trip = null; wake(0.2); } return true; }
+      solid ??= shown && gov.able; // l-9arar f l-bdya d d-dekhla: ma kan-bedlouch tari9a f l-west
+      if (solid) { trip = w; wake(0.2); }
+      return solid;
+    },
     dispose: () => {
-      still = true; stop(); offHold(); io.disconnect(); ro.disconnect();
+      still = true; stop(); clearTimeout(pend); offHold(); io.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);
       document.documentElement.removeEventListener("pointerleave", onEnd); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);

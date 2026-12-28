@@ -1,0 +1,5 @@
+.table { position: relative; }
+.box { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.table[data-on] > .box { opacity: 1; }
+.flat { position: absolute; inset: 0; transition: opacity 0.4s, visibility 0s 0.4s; }
+.table[data-on] > .flat { opacity: 0; visibility: hidden; }
