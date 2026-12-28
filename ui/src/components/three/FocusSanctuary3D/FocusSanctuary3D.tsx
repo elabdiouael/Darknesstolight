@@ -211,7 +211,7 @@ export const FocusSanctuary3D = ({
     if (!open) return;
     triggerWarp(1.2);
     // L-overlay opaque kay-ghatti l-background 3D: n-wqfouh (jouj WebGL f nefs l-wa9t = fps ta7 f tilifoun)
-    const releaseBg = holdNour();
+    const releaseBg = holdNour(true);
     document.body.classList.add("ltd-focus");
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -612,7 +612,7 @@ export const FocusSanctuary3D = ({
       env.dispose();
       disposeScene(scene);
       glowTex.dispose();
-      renderer.dispose();
+      renderer.dispose(); renderer.forceContextLoss(); // bla had l-khtwa iOS kay-khelli l-canvas f l-mémoire 7ta y-doz l-GC
       renderer.domElement.remove();
     };
   }, [open, tier, flow]);

@@ -17,17 +17,20 @@ export const onNourStill = (f: () => void) => { subs.add(f); return () => { subs
 
 // "Hold": chi overlay opaque (splash, mode focus 3D...) ghatti l-background kaml -> l-boucle WebGL kat-wqef
 // (f tilifoun: jouj canvas 3D f nefs l-wa9t = l-fps kay-ti7 l n-ness). Compteur: kol hold 3endo release dyalo.
-let holds = 0;
+let holds = 0, covers = 0;
 export const isNourHeld = () => holds > 0;
-export const holdNour = () => {
-  holds++;
-  if (holds === 1) subs.forEach((f) => f());
+/** L-background ma kay-ban ga3 (page d l-9raya, mode focus): l-canvas dyalo kay-9der y-rejje3 l-mémoire */
+export const isNourCovered = () => covers > 0 || !!mood.still;
+/** `cover`: l-overlay ghatti l-écran kaml b sa7 (bla chfafiya) */
+export const holdNour = (cover = false) => {
+  holds++; if (cover) covers++;
+  if (holds === 1 || cover) subs.forEach((f) => f());
   let done = false;
   return () => {
     if (done) return;
     done = true;
-    holds--;
-    if (holds === 0) subs.forEach((f) => f());
+    holds--; if (cover) covers--;
+    if (holds === 0 || cover) subs.forEach((f) => f());
   };
 };
 
@@ -36,3 +39,15 @@ let warp = 0;
 export const triggerWarp = (power = 1) => { warp = Math.max(warp, power); };
 /** L-background kay-khod l-daf3a merra we7da */
 export const consumeWarp = () => { const w = warp; warp = 0; return w; };
+
+// Tsswira dyal l-background li mrsoum daba (l-canvas nnit): l-lou7at li bghaw y-werriwh kay-nsekhouh, bla WebGL jdid
+let wall: HTMLCanvasElement | null = null;
+export const setNourWall = (c: HTMLCanvasElement | null) => { wall = c; };
+/** Kay-nsekh west l-background f `to` (pixel b pixel). `false`: ma kayn walo (page d l-9raya, "Léger") */
+export const copyNourWall = (to: HTMLCanvasElement): boolean => {
+  const k = wall ? wall.width / Math.max(1, wall.clientWidth) : 0, w = Math.round(to.clientWidth * k), h = Math.round(to.clientHeight * k);
+  if (!wall || wall.width < 2 || !w || !h) return false;
+  to.width = w; to.height = h;
+  to.getContext("2d")?.drawImage(wall, Math.max(0, (wall.width - w) / 2), Math.max(0, wall.height * 0.3 - h / 2), w, h, 0, 0, w, h);
+  return true;
+};

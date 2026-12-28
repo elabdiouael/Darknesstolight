@@ -3,6 +3,7 @@
 //  - Jawda: f r-ra7a DIMA b di99a l-kamla d l-écran (7ta 3x). F l-7araka: nefs d-di99a, w ghir ila l-jihaz ma tab3-ch kat-hbet chwiya,
 //    w mli kolchi y-wqef kat-rje3 kamla. Mli l-page kat-t-scrolla 3emmerha ma kat-hbet: kamla dima, w ila l-jihaz 3yan l-7araka kat-tsenna. Ya3ni l-blassa li kat-chouf fiha mzyan 3emmerha ma kat-dbab.
 import { ACESFilmicToneMapping, Camera, PCFShadowMap, Scene, SRGBColorSpace, WebGLRenderer } from "three";
+import { thrift } from "@/lib/lifeline";
 import { tilt } from "@/lib/motion/tilt";
 import { clamp, damp } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
@@ -33,7 +34,7 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   let piece: TablePiece<D> | null = null, latest = data, gone = false, lost = false, seen = true, w = 0, h = 0, raf = 0, last = 0, t = 0, awake = 0, ready = false;
   // ---- Di99a. `k`: ch7al mn l-kamla f l-7araka (1 = kolchi)
   let k = 1, dpr = 0, slow = 0, fast = 0, scrolled = -1e9; try { k = clamp(Number(localStorage.getItem(o.memoKey)) || 1, 0.4, 1); } catch { /* bla stockage */ }
-  const full = () => Math.min(native, 3, Math.sqrt((coarse ? 4.4e6 : 8.4e6) / Math.max(1, w * h)));
+  const full = () => Math.min(native, 3, Math.sqrt(((coarse ? 4.4e6 : 8.4e6) * thrift()) / Math.max(1, w * h)));
   const sharp = (q: number) => { const v = Math.max(Math.min(1, native) * 0.75, full() * q); if (Math.abs(v - dpr) < 0.01) return false; dpr = v; renderer.setPixelRatio(v); return true; };
   const hand: TableHand = { dx: 0, down: false, pull: 0, lookX: 0, lookY: 0, at: null }; let lx = 0, ly = 0;
   const run = () => { if (!raf && piece && w && !gone && !lost && seen && !document.hidden && !isNourHeld()) { last = 0; raf = requestAnimationFrame(tick); } };
