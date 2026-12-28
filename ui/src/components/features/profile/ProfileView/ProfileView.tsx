@@ -18,6 +18,7 @@ import { Quality } from "@/components/common/Quality/Quality";
 import { PwaInstallCard } from "@/components/common/PwaRegister/PwaRegister";
 import { ProfileDashboard } from "../ProfileDashboard/ProfileDashboard";
 import { TasbihStats } from "@/components/features/adhkar/TasbihStats/TasbihStats";
+import theme from "@/components/common/Theme/theme.module.css";
 import styles from "./ProfileView.module.css";
 import { sd } from "@/lib/reveal";
 
@@ -81,7 +82,7 @@ export const ProfileView = () => {
   const filters: Filter[] = ["all", "mine", "shared", "done"];
 
   return (
-    <div className={styles.page} data-flow>
+    <div className={`${theme.theme} ${styles.page}`} data-flow>
       {/* ===== L-hawiya + stats (sommaire mbacher mora l-hawiya: l-profil twil f tilifoun) ===== */}
       <div id="p-overview" className={styles.anchor}>
         <ProfileDashboard me={me} list={list} hifd={hifd} khawatir={khawatir} nav={(
@@ -147,13 +148,13 @@ export const ProfileView = () => {
               const s = getSurah(h.surah);
               const pct = (h.count / s.verses) * 100;
               return (
-                <div key={h.surah} className={`glass-panel nour-border fx-card ${styles.hifdCard}`}>
+                <div key={h.surah} className={`fx-card ${styles.hifdCard}`}>
                   <ProgressRing value={pct} size={64} stroke={5} color="#5fd3a0">
                     <span className={styles.hPct}>{Math.round(pct)}%</span>
                   </ProgressRing>
                   <div className={styles.hInfo}>
                     <strong>{surahName(s)}</strong>
-                    <small>{t("common.ayah")} {h.fromAyah} → {h.toAyah} · {h.count}/{s.verses}</small>
+                    <small>{t("common.ayah")} {h.fromAyah} → {h.toAyah}, {h.count} / {s.verses}</small>
                     {h.due > 0 && <span className={styles.due}>{t("profile.hifd.due", { n: h.due })}</span>}
                   </div>
                   <span className={`quran-text ${styles.hAr}`}>{s.ar}</span>
@@ -174,11 +175,11 @@ export const ProfileView = () => {
           <div className={`fx-rail ${styles.notes}`}>
             <AnimatePresence>
               {khawatir.map((k, i) => (
-                <motion.article key={k.id} layout className={`glass-panel fx-card ${styles.note}`}
+                <motion.article key={k.id} layout className={`fx-card ${styles.note}`}
                   initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ delay: sd(Math.min(i, 8) * 0.04) }}>
                   <header>
-                    <span className={styles.noteRef}><PenLine size={13} /> {surahName(getSurah(k.surah))} · {k.ayah}</span>
+                    <span className={styles.noteRef}><PenLine size={13} /> {surahName(getSurah(k.surah))} {k.ayah}</span>
                     <button className="icon-btn" title={t("profile.delete")} onClick={() => removeKhatira(k.id)}><Trash2 size={15} /></button>
                   </header>
                   <p>{k.content}</p>
