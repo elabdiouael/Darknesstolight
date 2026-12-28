@@ -5,6 +5,7 @@
 import React, { useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import { useFx } from "@/lib/fxPrefs";
+import { whyBorn } from "@/lib/lifeline";
 import { syncTilt } from "@/lib/motion/tilt";
 import { useStill } from "@/lib/motionPref";
 import { usePerf } from "@/lib/perf";
@@ -15,6 +16,6 @@ export const PerfRoot = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => { document.documentElement.dataset.perf = tier; }, [tier]);
   useEffect(() => { document.documentElement.toggleAttribute("data-calm-cards", !motion); }, [motion]);
   useEffect(() => { document.documentElement.toggleAttribute("data-still", still); }, [still]);
-  useEffect(() => syncTilt(), []);
+  useEffect(() => { whyBorn(); return syncTilt(); }, []);
   return <MotionConfig reducedMotion={tier === "low" || still ? "always" : "never"}>{children}</MotionConfig>;
 };

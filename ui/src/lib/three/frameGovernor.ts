@@ -10,6 +10,7 @@
 //    y-t7errek kay-rje3 khfif nichan.
 //  - Akhir 7al (a9all résolution w mazal t9il): frame mn jouj (`allowHalf`), mn ba3d `onSlow` (hbet l-niveau, w f l-akher "lean" = 30 fps: lib/perf.ts).
 
+import { thrift } from "@/lib/lifeline";
 import { isLean } from "@/lib/perf";
 
 /** L-khotwa: sghira t7t 1.25 (w l "quality" 0..1 dyal denya), kbira l-fo9 bach l-jihaz d-d3if y-rta7 dghya */
@@ -19,7 +20,7 @@ const REST = 1 / 30, SLOWEST = 1 / 12, FROZEN = 1e6;
 /** R-résolution l-kamla dyal l-écran (7ta 3x) f 7doud `budget` pixels (mémoire). `over`: écran 1x -> kan-rsmo ktar mn l-écran (7wafi mqadyin). */
 export const fullDpr = (w: number, h: number, budget: number, over = 0) => {
   const native = window.devicePixelRatio || 1;
-  return Math.max(Math.min(1, native), Math.min(Math.max(native, over), 3, Math.sqrt(budget / Math.max(1, w * h))));
+  return Math.max(Math.min(1, native), Math.min(Math.max(native, over), 3, Math.sqrt((budget * thrift()) / Math.max(1, w * h))));
 };
 
 // Chi mechhed l9a l-GPU t9il -> l-mechahid li mazal jayin kay-bdaw khfaf (w kay-tel3ou ila 9dro), bla ma y-3awdou nefs t-ta9la
