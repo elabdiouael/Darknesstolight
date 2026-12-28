@@ -1,9 +1,9 @@
 /* PC: bla waslat, wlad l-page nichan */
 .flow { display: contents; }
 /* Tilifoun: --head / --dock = l-header w l-bar li t7t (AppShell) */
-.journey { --head: 74px; --dock: calc(100px + env(safe-area-inset-bottom)); --info: 206px; --under: var(--dock); position: relative; height: calc(100svh + 144svh); margin: -18px -14px 0; overflow-x: clip; }
-/* Overflow clip (machi hidden): l-bab li kay-kber ma y-dir 7tta scroll horizontal, w sticky kay-b9a khddam */
-.lens { position: sticky; top: var(--head); height: calc(100svh - var(--head) - var(--dock)); overflow: visible; }
+.journey { --head: 74px; --dock: calc(100px + env(safe-area-inset-bottom)); --info: 206px; --under: var(--dock); position: relative; padding-bottom: 44px; margin: -18px -14px 0; overflow-x: clip; }
+/* Écran wa7ed (l-7araka b l-we9t, machi b toul l-page). Overflow clip: l-bab li kay-kber ma y-dir 7tta scroll horizontal */
+.lens { position: relative; height: calc(100svh - var(--head) - var(--dock)); overflow: visible; }
 .stage { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
 /* D-dow li wra l-bab: kay-ghmer l-écran mli kan-douzo, w kay-doub f l-aya */
 .light { position: absolute; z-index: 3; inset: calc(-1 * var(--head)) -40vw calc(-1 * var(--dock)); opacity: 0; pointer-events: none; will-change: transform, opacity; background: radial-gradient(closest-side, #fff8e0, rgba(248, 226, 160, 0.92) 26%, rgba(217, 181, 98, 0.5) 54%, transparent); }
