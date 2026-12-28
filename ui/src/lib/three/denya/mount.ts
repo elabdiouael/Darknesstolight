@@ -10,23 +10,26 @@ import type { WebGLRenderer } from "three";
 import { createFrameGovernor } from "../frameGovernor";
 import { clamp, damp, mix, newRenderer } from "../kit";
 import { isNourHeld, onNourStill } from "../nourMood";
-import { Denya, DenyaData, Hand, LADDER, Place, makeDenya } from "./denya";
+import type { StageOptions } from "./denya";
+import { Hand, LADDER, Stage } from "./lens";
 
 export type WindowName = "hero" | "jbel";
 /** px li mghettiyin b l-ktaba f kol jiha */
 export interface Inset { top: number; bottom: number; left: number; right: number }
-export interface DenyaHandle { set: (d: DenyaData) => void; attach: (name: WindowName, el: HTMLElement, clip: HTMLElement, inset: () => Inset) => () => void; /** L-blassat tbeddlat (ktaba, onglet) */ measure: () => void; dispose: () => void }
+/** L-3alam li kay-t-rsem: denya.ts (NAWAFIL) wla salat/dounya.ts (SALAT) */
+export interface World3D<D> { make: (o: StageOptions) => Stage<D>; /** fin l-camera f had ch-chrjem */ where: (on: WindowName, d: D) => string; /** 7afat l-canvas li kay-dkhlou f l-page (px) */ skirt: (on: WindowName, d: D) => { fade: number; top: number } }
+export interface DenyaHandle<D> { set: (d: D) => void; attach: (name: WindowName, el: HTMLElement, clip: HTMLElement, inset: () => Inset) => () => void; /** L-blassat tbeddlat (ktaba, onglet) */ measure: () => void; dispose: () => void }
 interface Win { el: HTMLElement; clip: HTMLElement; inset: () => Inset; poster: HTMLCanvasElement; top: number; w: number; h: number; tall: number; pad: Inset; off: () => void }
 
-export const mountDenya = (o: { data: DenyaData; big: boolean; memoKey: string; onReady: () => void; onEvent: (name: string, v: number) => void }): DenyaHandle | null => {
+export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; memoKey: string; onReady: () => void; onEvent: (name: string, v: number) => void }): DenyaHandle<D> | null => {
   const calm = isCalm(), coarse = window.matchMedia("(pointer: coarse)").matches, weak = isLean();
   let renderer: WebGLRenderer; try { renderer = newRenderer({ alpha: true, antialias: false }); } catch { return null; }
   const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true");
   const wins = new Map<WindowName, Win>(); let on: WindowName | null = null, data = o.data, awake = 3.2, gone = false, built = false, live = false, lost = false, loading = true, raf = 0, acc = 0, t = 20, scrolled = -1e9, looks = 0, lx = 0, ly = 0;
   const wake = (s = 0.4) => { awake = Math.max(awake, s); }, rest = () => new Promise<void>((go) => { setTimeout(go, 0); });
   let dirty = false; // l-canvas t-kebber / t-sgher = khawi: khass y-t-rsem f nefs l-frame
-  const world: Denya = makeDenya({ renderer, calm, big: o.big, phone: coarse, wake, emit: (n, v) => o.onEvent(n, v), small: weak || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 });
-  const hand: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0 }, native = window.devicePixelRatio || 1;
+  const world = o.world.make({ renderer, calm, big: o.big, phone: coarse, wake, emit: (n, v) => o.onEvent(n, v), small: weak || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 });
+  const hand: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0, x: 0, y: 0 }, native = window.devicePixelRatio || 1;
   /** Di99a l-3adiya (2x f tilifoun, 1.75x f PC) w l-kamla: pixel b pixel d l-écran, 7ta l 4K. Écran d PC 3adi (1x): kan-resmou 1.5x w kan-seghrou, bach l-khtout y-koun-ou rta9 */
   const cut = (w: number, h: number, most: number, px: number) => Math.max(Math.min(1, native), Math.min(most, Math.sqrt(px / Math.max(1, w * h))));
   const usual = (w: number, h: number) => cut(w, h, Math.min(native, coarse ? 2 : 1.75), o.big ? 3.4e6 : 1.75e6), whole = (w: number, h: number) => cut(w, h, Math.min(3, coarse ? native : Math.max(native, Math.min(1.75, native * 1.5))), coarse ? 4.2e6 : 8.4e6);
@@ -54,14 +57,14 @@ export const mountDenya = (o: { data: DenyaData; big: boolean; memoKey: string; 
     void timed(draw).then((ms) => { busyGpu = false; if (!ms || !resting) return; seenLow = Math.min(seenLow, ms); if (++count < 3 || !cost) return; const by = seenLow / Math.max(1, guess(-1)); count = 0; seenLow = 1e9; if (Math.abs(by - 1) > 0.15) { const m = mix(1, clamp(by, 0.25, 4), 0.5); keep({ fix: cost.fix * m, k: cost.k * m }); } });
   };
 
-  const place = (): Place => (on === "jbel" ? "jbel" : data.place);
+  const place = () => o.world.where(on ?? "hero", data);
   const seen = (x: Win) => { const y = window.scrollY, a = Math.max(x.top, y), b = Math.min(x.top + x.tall, y + window.innerHeight); return Math.max(0, b - a); };
   const measure = () => { wins.forEach((x) => { const r = x.clip.getBoundingClientRect(); x.top = r.top + window.scrollY; x.tall = r.height; x.w = x.el.clientWidth; x.h = x.el.clientHeight; x.pad = x.inset(); }); choose(); fit(); wake(0.6); };
   const view = (x: Win) => ({ w: x.w, h: x.h, ...x.pad, scroll: on === "hero" ? clamp((window.scrollY - x.top) / Math.max(1, x.tall * 0.9)) : clamp((window.scrollY - x.top + 60) / Math.max(1, x.h)), low: Math.max(0, x.h - x.tall) });
   const fit = () => { const x = on && wins.get(on); if (!x || !built || !x.w || !x.h) return; if (world.size(view(x), usual(x.w, x.h), whole(x.w, x.h), native) && live) { paint(0.001); full = false; } };
   const paint = (dt: number) => {
     const x = on && wins.get(on); if (!x) return; t += dt; hand.lookX = damp(hand.lookX, coarse ? tilt.x : lx, 3.2, dt); hand.lookY = damp(hand.lookY, coarse ? tilt.y : ly, 3.2, dt);
-    world.look(view(x)); if (world.frame(dt, t, hand)) wake(0.25); hand.dx = 0; world.draw({ fade: on === "hero" ? (data.place === "dar" ? 90 : 54) : 80, top: on === "hero" ? 0 : 80 });
+    world.look(view(x)); if (world.frame(dt, t, hand)) wake(0.25); hand.dx = 0; world.draw(o.world.skirt(on!, data));
   };
   /** L-canvas kay-mchi l chrjem akhor: akher tsswira kat-b9a f l-9dim */
   const move = (to: WindowName) => {
@@ -95,7 +98,7 @@ export const mountDenya = (o: { data: DenyaData; big: boolean; memoKey: string; 
   /** Jerr (dawra) w lamsa f kol chrjem. Tilifoun: s-scroll 3adi (touch-action: pan-y) */
   const listen = (name: WindowName, box: HTMLElement) => {
     let from = { x: 0, y: 0, t: 0 }, last = 0, rect: DOMRect | null = null, hovered = 0; const at = (e: PointerEvent): [number, number] => { rect ??= box.getBoundingClientRect(); return [((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2]; };
-    const down = (e: PointerEvent) => { if (on !== name || (e.target as HTMLElement).closest("button, a, [data-over]")) return; rect = null; touched(); hand.down = true; hand.pull = 0; last = e.clientX; from = { x: e.clientX, y: e.clientY, t: e.timeStamp }; wake(1.2); };
+    const down = (e: PointerEvent) => { if (on !== name || (e.target as HTMLElement).closest("button, a, [data-over]")) return; rect = null; touched(); [hand.x, hand.y] = at(e); hand.down = true; hand.pull = 0; last = e.clientX; from = { x: e.clientX, y: e.clientY, t: e.timeStamp }; wake(1.2); };
     const drag = (e: PointerEvent) => { if (on !== name) return; if (hand.down) { const d = e.clientX - last; last = e.clientX; hand.dx += d; hand.pull += d; wake(1.2); if (e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); } else if (e.pointerType === "mouse" && e.timeStamp - hovered > 60) { hovered = e.timeStamp; rect = null; box.style.cursor = (e.target as HTMLElement).closest("button, a") ? "" : world.pick(...at(e), false) ? "pointer" : ""; } };
     const up = (e: PointerEvent) => { if (!hand.down) return; hand.down = false; hand.pull = 0; if (on === name && e.type === "pointerup" && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9) { rect = null; const hit = world.pick(...at(e), true); if (hit) o.onEvent(`tap:${hit[0]}`, hit[1]); } wake(1.5); };
     const list: [string, (e: PointerEvent) => void][] = [["pointerdown", down], ["pointermove", drag], ["pointerup", up], ["pointercancel", up], ["pointerleave", (e) => { if (e.pointerType !== "mouse" || !box.hasPointerCapture(e.pointerId)) up(e); }]]; list.forEach(([k, f]) => box.addEventListener(k, f as EventListener, { passive: true })); return () => list.forEach(([k, f]) => box.removeEventListener(k, f as EventListener));
@@ -112,7 +115,7 @@ export const mountDenya = (o: { data: DenyaData; big: boolean; memoKey: string; 
   };
   void start().catch(() => undefined);
   return {
-    set: (d) => { const was = data.place; data = d; if (!built) return; world.set(d); if (d.place !== was && on === "hero") world.go(d.place, false); wake(1); },
+    set: (d) => { const was = place(); data = d; if (!built) return; world.set(d); if (place() !== was) world.go(place(), false); wake(1); },
     attach: (name, box, clip, inset) => {
       const poster = document.createElement("canvas"); poster.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; poster.setAttribute("aria-hidden", "true"); poster.width = poster.height = 1; box.append(poster); const x: Win = { el: box, clip, inset, poster, top: 0, w: 0, h: 0, tall: 0, pad: { top: 0, bottom: 0, left: 0, right: 0 }, off: listen(name, box) }; wins.set(name, x); ro.observe(clip); measure();
       return () => { x.off(); ro.unobserve(clip); poster.remove(); if (wins.get(name) === x) wins.delete(name); if (on === name) { on = null; if (el.parentElement === box) el.remove(); if (!gone) choose(); } };
