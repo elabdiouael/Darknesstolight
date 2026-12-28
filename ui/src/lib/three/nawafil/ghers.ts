@@ -145,7 +145,7 @@ export const loadGhers = (lite: boolean, done: (t: DataTexture) => void) => {
   img.onload = () => {
     if (off) return; const n = lite ? 512 : 1024, cv = document.createElement("canvas"); cv.width = n * 2; cv.height = n; const c = cv.getContext("2d", { willReadFrequently: true })!; c.drawImage(img, 0, 0, n * 2, n);
     const d = c.getImageData(0, 0, n * 2, n).data, out = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) { let i = y * n * 8, o = (n - 1 - y) * n * 4; for (let x = 0; x < n; x++, i += 4, o += 4) { out[o] = d[i]; out[o + 1] = d[i + 1]; out[o + 2] = d[i + 2]; out[o + 3] = d[i + n * 4]; } }
-    const t = new DataTexture(out, n, n, RGBAFormat); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.anisotropy = lite ? 2 : 4; t.needsUpdate = true; done(t);
+    const t = new DataTexture(out, n, n, RGBAFormat); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.anisotropy = lite ? 2 : 4; t.needsUpdate = true; cv.width = cv.height = 0; done(t);
   };
   img.src = "/nawafil/plants.webp"; return () => { off = true; };
 };

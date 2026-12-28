@@ -21,8 +21,8 @@ const GLOW = /* glsl */ `
 const HALO_F = "varying vec2 vUv, vS; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.58, 0.20) * (exp(-d * d * 5.0) * 0.55 + exp(-d * 7.0) * 0.45) * smoothstep(1.0, 0.55, d) * vS.y, 0.0); }";
 export const makeSom3a = (W: World) => {
   const { u: U, add, keep, group } = W, root = group(0, 0, 0), HU = { ...U };
-  const block = (m: ReturnType<typeof som3aGeometry>, weight: Weight, name: string, size: number, glow?: string) => { const b = keep(bread(W.renderer, m, { size, weight, dow: `/salat/dow-${name}.webp` })), stone = add(new Mesh(b.geo, keep(bodyMaterial({ ...HU, ...b.u }, glow ? { head: HEAD, glow } : {}))), root, 0); add(new Mesh(b.live, keep(shineMaterial({ ...HU, ...b.u }))), root, 1); W.dell.add(stone, undefined, b.full); return b; };
-  const tower = block(som3aGeometry(), som3aWeight, "som3a", W.px, GLOW), court = block(jami3Geometry(), jami3Weight, "jami3", W.px);
+  const block = (m: ReturnType<typeof som3aGeometry>, weight: Weight, name: string, size: number, fine: number, glow?: string) => { const b = keep(bread(W.renderer, m, { size, fine, weight, dow: `/salat/dow-${name}.webp`, half: name === "jami3" && W.far < W.px })), stone = add(new Mesh(b.geo, keep(bodyMaterial({ ...HU, ...b.u }, glow ? { head: HEAD, glow } : {}))), root, 0); add(new Mesh(b.live, keep(shineMaterial({ ...HU, ...b.u }))), root, 1); W.dell.add(stone, undefined, b.full); return b; };
+  const tower = block(som3aGeometry(), som3aWeight, "som3a", W.px, W.fine, GLOW), court = block(jami3Geometry(), jami3Weight, "jami3", W.far, W.far < W.px ? W.far / 2 : W.far);
   const lit2 = (f: string) => W.mat(`${DELL}${HEAVEN}${UP}${f}`, { ...U, uBuild: { value: 9 } }, { vert: LEAF_V, side: DoubleSide }), sign = keep(makeAw9at(2)); add(new Mesh(sign.geo, W.mat(hdr(DELL + LOUHA_F, "c"), { ...U, uBuild: { value: 9 }, uText: { value: sign.tex } }, { vert: TEXT_V })), root, 2);
   const inst = (g: BufferGeometry, f: string, n: number, order: number) => { const on = new InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute("aOn", on); return { mesh: add(keep(new InstancedMesh(keep(g), lit2(f), n)), root, order), on }; };
   const room = new PlaneGeometry(1, 1); room.translate(0, 0.5, 0); const leaves = inst(leafGeometry(WW, WH, 0.012), LEAF_F(false), 30, 1), rooms = inst(room, ROOM_F, 15, 3);
@@ -36,7 +36,7 @@ export const makeSom3a = (W: World) => {
   let data: Som3aData = { state: [3, 3, 3, 3, 3], words: { names: [], times: [] }, rtl: false }, clock = 0, first = true, p = 0;
   const open: Spring[] = Array.from({ length: 15 }, () => ({ x: 0, v: 0 })), lit = new Float32Array(15), since = new Float32Array(5).fill(9);
   return {
-    root, again: () => { tower.again(); court.again(); },
+    root, again: () => { tower.again(); court.again(); sign.again(); },
     set: (d: Som3aData) => { if (!first) d.state.forEach((s, i) => { if ((s === 1) !== (data.state[i] === 1)) since[i] = 0; }); first = false; data = d; sign.draw(d.words, d.state, d.rtl); },
     /** Tab9a (0 l-fjer .. 4 l-3icha) */
     pick: (ray: Ray): [string, number] | null => { const o = ray.origin, dir = ray.direction; if (dir.z > -0.1) return null; const t = (TX + 0.05 - o.z) / dir.z; v.copy(o).addScaledVector(dir, t); if (Math.abs(v.x) > BOARD_W / 2 + 0.06 || v.y < T0 - 0.02 || v.y > T0 + 5 * TF) return null; return ["floor", clamp(Math.floor((v.y - T0) / TF), 0, 4)]; },
