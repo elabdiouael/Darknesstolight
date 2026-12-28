@@ -1,7 +1,7 @@
 "use client";
 
 // Home: mn d-dlam l n-nour. Salam + bab n-nhar (3D), l-mushaf 3D d l-khatma, charrit l-ayat, accès rapide + qualité, l-yawm, riwaq d l-biban, w 3 kalimat.
-// Tilifoun: l-mushaf mor l-bab nichan (Journey, b s-scroll). PC: 9ism kbir bo7dou mor l-accès rapide.
+// Tilifoun: l-mushaf mor l-bab nichan (Journey, awel scroll kay-tle9ha). PC: 9ism kbir bo7dou mor l-accès rapide.
 // Kol 9ism f composant dyalo; hna ghir t-tartib, l-alwan (HomeView.module.css) w l-hero.
 import React, { useCallback, useRef } from "react";
 import Link from "next/link";
@@ -39,7 +39,7 @@ export const HomeView = () => {
   const at = useRef(0), askew = useRef(false);
   const onScene = useCallback((h: Hero | null) => { scene.current = h; askew.current = !!h && at.current > 0; if (h && gate.current) h.set(gate.current); }, []);
   // L-hero 3D twlad w l-page f west s-scroll (l-bab m-kebber): mli kan-rej3o l l-fo9, l-9yas kay-t-3awd
-  const onWalk = useCallback((g: number) => { at.current = g; if (!g && askew.current) { askew.current = false; scene.current?.refit(); } }, []);
+  const onWalk = useCallback((g: number) => { at.current = g; scene.current?.hush(g > 0); if (!g && askew.current) { askew.current = false; scene.current?.refit(); } }, []);
   const onGate = useCallback((s: HeroState) => { gate.current = s; scene.current?.set(s); }, []);
   const hello = lang === "ar" ? me?.username : me ? t("home.greeting", { name: me.username }) : t("home.salam");
 

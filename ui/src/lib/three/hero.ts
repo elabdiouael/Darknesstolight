@@ -18,7 +18,7 @@ import { isNourHeld, onNourStill } from "./nourMood";
 export type Phase = "dawn" | "day" | "dusk" | "night";
 export interface HeroState { phase: Phase; /** ch-chems / l-9mar: 0..1 f l-bab (y l-ta7t) */ here: P2; /** ch7al mn n-nhar daz (3la l-9ews), 0 f l-lil */ done: number; rtl: boolean; stops: { at: P2; state: "past" | "next" | "later" }[] }
 export interface HeroSlots { salam: HTMLElement; name: HTMLElement; door: HTMLElement }
-export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; dispose: () => void }
+export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya, lougha) */ retext: () => void; open: () => void; hover: (on: boolean) => void; /** L-blassa tbeddlat bla ma l-9yas y-tbeddel (scroll d tilifoun) */ refit: () => void; /** Journey: l-bab kay-kber b CSS -> l-GPU kaml l l-7araka */ hush: (on: boolean) => void; dispose: () => void }
 
 /* ---------- Relief d l-ktaba ---------- */
 const TEXT_F = /* glsl */ `
@@ -416,7 +416,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     setDpr: (x) => { dpr = x; dust.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
   });
   renderer.setPixelRatio(dprMax); dust.uPt.value = dprMax;
-  let raf = 0, acc = 0, seen = true, shown = false, still = false, scrolled = -1e9;
+  let raf = 0, acc = 0, seen = true, shown = false, still = false, hushed = false, scrolled = -1e9;
   const onScroll = () => { scrolled = performance.now(); };
   window.addEventListener("scroll", onScroll, { passive: true });
   // L-bab t-7errek f la page bla ma kobro y-tbeddel (ktaba fo9o twalet...): ResizeObserver ma kay-choufhach -> kan-9arnou l-blassa (offset*: bla transform)
@@ -433,7 +433,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     follow(now);
     const g = gov.tick(now); if (!g) return;
     acc += g; awake -= g;
-    if (awake <= 0 && (acc < 1 / 34 || now - scrolled < 120)) return; // kolchi hani: 30 fps kafyin; f west s-scroll: l-GPU dyal l-page
+    if (awake <= 0 && (acc < 1 / 34 || hushed || now - scrolled < 120)) return; // kolchi hani: 30 fps kafyin; f west s-scroll: l-GPU dyal l-page
     const dt = Math.min(acc, 0.12); acc = 0; frame(dt);
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
@@ -465,6 +465,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     open: () => { opened = true; wake(3); if (reduced && shown) frame(4); },
     hover: (on) => { over = on; wake(1.5); },
     refit: () => { if (!still) { resize(); wake(0.4); if (reduced && shown) frame(4); } },
+    hush: (on) => { hushed = on; },
     dispose: () => {
       still = true; stop(); offHold(); io.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);
