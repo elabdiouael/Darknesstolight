@@ -46,14 +46,17 @@ const openShop = (lite: boolean): Shop | null => {
   // L-atelier kay-kber ghir (bla realloc f kol frame)
   const grow = (w: number, h: number) => { const el = renderer.domElement; if (w > el.width || h > el.height) renderer.setSize(Math.max(el.width, w), Math.max(el.height, h), false); };
   // Kol carte b r-résolution dyalha: hanya = l-écran kaml (w kat-b9a na9iya f s-scroll, bla rasm), mli kat-t7errek = dyal l-governor
+  /** 7add d l-pixels l kol carte (mémoire d iPhone), nefs l-7add d stage.ts */
+  const most = (v: View, k: number) => Math.min(k, Math.max(Math.min(1, native), Math.sqrt((coarse ? 3.4e6 : 4.8e6) / Math.max(1, v.w * v.h))));
   const fit = (v: View) => {
+    v.dpr = most(v, v.dpr);
     const w = Math.max(1, Math.round(v.w * v.dpr)), h = Math.max(1, Math.round(v.h * v.dpr));
     if (w !== v.pw || h !== v.ph) { v.pw = v.canvas.width = w; v.ph = v.canvas.height = h; v.dirty = true; }
     grow(w, h);
   };
   const draw = (v: View, dt: number, rolling = false) => {
     v.t += opts.reduced ? 0 : dt;
-    const k = v.awake > 0 && !opts.reduced && !rolling ? gov.quick : gov.fine; if (Math.abs(k - v.dpr) > 1e-3) { v.dpr = k; fit(v); }
+    const k = most(v, v.awake > 0 && !opts.reduced && !rolling ? gov.quick : gov.fine); if (Math.abs(k - v.dpr) > 1e-3) { v.dpr = k; fit(v); }
     const h = v.hand; h.on = damp(h.on, h.over ? 1 : 0, 7, dt);
     const moving = v.piece.frame(dt, v.t, h); h.dx = h.dy = 0;
     if (moving || (h.on > 0.01 && h.on < 0.99)) v.awake = Math.max(v.awake, 0.25);
@@ -79,7 +82,7 @@ const openShop = (lite: boolean): Shop | null => {
     for (let i = 0; i < list.length; i++) {
       const v = list[(i + turn) % list.length]; v.acc += dt; if (rolling && !v.dirty) continue;
       v.awake -= dt;
-      if (v.awake <= 0 && !rolling && v.dpr < gov.fine - 1e-3) v.dirty = true; // hdat: rasma wa7da na9iya
+      if (v.awake <= 0 && !rolling && v.dpr < most(v, gov.fine) - 1e-3) v.dirty = true; // hdat: rasma wa7da na9iya
       if (v.awake > 0 || v.dirty) { if (heavy-- <= 0) { v.awake += dt; continue; } draw(v, Math.min(v.acc, 0.1), rolling); v.acc = 0; }
       else if (!v.piece.still && v.acc >= Math.max(REST, gov.pause) && quota > 0) { quota--; draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
     }

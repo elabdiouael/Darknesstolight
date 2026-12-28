@@ -7,7 +7,7 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { isStill } from "@/lib/motionPref";
-import { createFrameGovernor } from "@/lib/three/frameGovernor";
+import { createFrameGovernor, fullDpr } from "@/lib/three/frameGovernor";
 import { reportSlowFrames, usePerf } from "@/lib/perf";
 import type { MotionLevel } from "@/lib/readerPrefs";
 import styles from "./WindLattice.module.css";
@@ -128,7 +128,7 @@ export const WindLattice = ({ color, motion, page, dir }: { color: string; motio
     const frozen = motion === "off" || isStill();
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" }); } catch { return; }
-    const dprMax = Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5), dprMin = Math.min(dprMax, 0.75);
+    const dprMax = fullDpr(mount.clientWidth, mount.clientHeight, phone ? 3.4e6 : 4.8e6), dprMin = Math.min(dprMax, 0.75);
     renderer.setPixelRatio(dprMax);
     mount.appendChild(renderer.domElement);
 
@@ -172,7 +172,7 @@ export const WindLattice = ({ color, motion, page, dir }: { color: string; motio
       if (frozen) draw(0);
     };
     const gov = createFrameGovernor({
-      maxFps: motion === "soft" ? 30 : 60, dprMax, dprMin, start: phone ? 1 : undefined, memoKey: lite ? undefined : "ltd.gov.wind.v1",
+      maxFps: motion === "soft" ? 30 : 60, dprMax, dprMin, start: phone || lite ? 1 : 1.5, memoKey: lite ? undefined : "ltd.gov.wind.v1",
       setDpr: (v) => { renderer.setPixelRatio(v); motes.material.uniforms.uPx.value = v * 6; }, onSlow: () => { reportSlowFrames(); },
     });
     motes.material.uniforms.uPx.value = dprMax * 6;
