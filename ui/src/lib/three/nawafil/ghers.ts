@@ -16,7 +16,7 @@ type V = readonly [number, number, number];
 const v3 = (p: V) => new Vector3(p[0], p[1], p[2]);
 
 /** Jnan-dar: kay-jme3 les sommets */
-class Herb {
+export class Herb {
   p: number[] = []; n: number[] = []; uv: number[] = []; c: number[] = []; q: number[] = []; id: number[] = []; ix: number[] = []; plant = 0; private s = 7;
   /** 3achwa2i tabet: nefs l-ghers f kol jihaz */
   r(a = 0, b = 1) { this.s = (this.s * 16807) % 2147483647; return a + (b - a) * (this.s / 2147483647); }
@@ -56,14 +56,14 @@ class Herb {
   /** 9orss m-ssette7 (ma, trab) */
   pool(y: number, r: number, kind: number, seg = 18) { const O = new Vector3(0, y, 0), U = new Vector3(0, 1, 0), c = this.at(O, U, 0.5, 0.5, O, 1, -1, 0, kind); for (let i = 0; i <= seg; i++) { const g = (i / seg) * Math.PI * 2; this.at(new Vector3(Math.sin(g) * r, y, Math.cos(g) * r), U, 0.5 + Math.sin(g) * 0.5, 0.5 + Math.cos(g) * 0.5, O, 1, -1, 0, kind); if (i) this.ix.push(c, c + i, c + i + 1); } return this; }
 }
-const sph = (yaw: number, up: number) => new Vector3(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up)), TAU = Math.PI * 2, GA = 2.399963;
+export const sph = (yaw: number, up: number) => new Vector3(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up)), TAU = Math.PI * 2, GA = 2.399963;
 /** Taj d chejra: ghsan sghar m-ferr9in f jwan3 dyal kourat, kol wa7ed khariij mn l-west */
-const crown = (h: Herb, cell: Cell, balls: readonly [number, number, number, number][], n: number, size: number, droop: number, last: number) => {
+export const crown = (h: Herb, cell: Cell, balls: readonly [number, number, number, number][], n: number, size: number, droop: number, last: number) => {
   const all = balls.reduce((s, b) => s + b[3] * b[3], 0), mid = new Vector3(0, balls.reduce((s, b) => s + b[1], 0) / balls.length - 0.12, 0);
   balls.forEach(([x, y, z, r]) => { const k = Math.round((n * r * r) / all); for (let i = 0; i < k; i++) { const e = 1 - 1.55 * ((i + 0.5) / k), g = i * GA + x * 9, s = Math.sqrt(Math.max(0, 1 - e * e)), d = new Vector3(Math.sin(g) * s, e, Math.cos(g) * s), deep = h.r(0.25, 0.72), o = new Vector3(x, y, z).addScaledVector(d, r * deep), up = d.clone().add(new Vector3(h.r(-0.35, 0.35), 0.38 - droop + h.r(-0.2, 0.2), h.r(-0.35, 0.35))).normalize(); h.leaf(cell, o, up, sph(h.r(0, TAU), h.r(-0.3, 1.1)), size * h.r(0.85, 1.2), size * h.r(0.9, 1.25), { birth: h.r(0.02, last), puff: mid, ao: 0.42 + 0.62 * Math.min(1, deep * 0.7 + (y + d.y * r * deep) * 0.55), bend: 0.35 * droop, flex: 1 }); } });
 };
 
-const PLANTS: Record<(typeof PLANT_ORDER)[number], (h: Herb, q: number) => void> = {
+export const PLANTS: Record<(typeof PLANT_ORDER)[number], (h: Herb, q: number) => void> = {
   // Nekhla: jedd3 b 9chour, jrid m-9ewwes, w 3rajen
   masjid: (h, q) => {
     h.tube([[0, 0, 0], [0.015, 0.14, 0], [0.035, 0.30, 0.01], [0.045, 0.46, 0.01], [0.045, 0.60, 0.01]], 0.070, 0.052, { cell: "nkhel", seg: 9, rep: 3 }); const top = new Vector3(0.045, 0.60, 0.01), n = Math.round(22 * q);
@@ -128,11 +128,11 @@ const PLANTS: Record<(typeof PLANT_ORDER)[number], (h: Herb, q: number) => void>
 
 /** 7chich d l-7iyad: [x, y, z] f blasst l-maquette. L-jehnnamiya: khtout li kat-tla3 3lihom, `t` = 3louw nisbi */
 export interface Beds { grass: readonly V[]; vine: readonly (readonly V[])[] }
-export const ghersGeometry = (lite: boolean, beds: Beds) => {
-  const h = new Herb(), q = lite ? 0.62 : 1; PLANT_ORDER.forEach((id, i) => { h.plant = i; PLANTS[id](h, q); });
+export const ghersGeometry = (beds: Beds) => {
+  const h = new Herb(), q = 1; PLANT_ORDER.forEach((id, i) => { h.plant = i; PLANTS[id](h, q); });
   h.plant = 8; beds.grass.forEach(([x, y, z]) => { const g = h.r(0, Math.PI), s = h.r(0.075, 0.125); h.leaf("rbi3", new Vector3(x, y - 0.006, z), new Vector3(h.r(-0.2, 0.2), 1, h.r(-0.1, 0.25)), sph(g, 0.1), s * 1.25, s, { birth: -1, flex: 0.5, ao: 0.9, puff: new Vector3(x, y - 0.4, z - 0.12) }); });
   h.plant = 9; beds.vine.forEach((line) => {
-    h.tube(line, 0.013, 0.005, { seg: 5, creep: true }); const P = line.map(v3), n = Math.round((lite ? 10 : 15) * (P.length - 1));
+    h.tube(line, 0.013, 0.005, { seg: 5, creep: true }); const P = line.map(v3), n = Math.round(15 * (P.length - 1));
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, f = t * (P.length - 1), k = Math.min(P.length - 2, Math.floor(f)), o = P[k].clone().lerp(P[k + 1], f - k), out = new Vector3(Math.sign(o.x) * h.r(0.2, 1), 0.2, h.r(0.3, 1)).normalize(), side = i % 2 ? 1 : -1; o.x += h.r(-0.035, 0.035); o.z += h.r(0, 0.03);
       h.leaf("jehnnam", o, new Vector3(side * h.r(0.1, 0.7), h.r(-0.2, 1), h.r(0, 0.5)), out, 0.155 * h.r(0.8, 1.15), 0.165 * h.r(0.8, 1.15), { birth: 0.02 + 0.80 * t, flex: 0.6, ao: 0.75 + 0.25 * h.r(), puff: o.clone().add(new Vector3(0, -0.05, -0.12)) }); }
   });
@@ -151,7 +151,7 @@ export const loadGhers = (lite: boolean, done: (t: DataTexture) => void) => {
 };
 
 /* uGrow[i]: x = ch7al kebrat (0.. 1), y = tla3 mn l-ard (0 / 1), z = "daba we9tha" */
-const V_ = /* glsl */ `
+export const V_ = /* glsl */ `
 attribute vec3 aC; attribute vec4 aQ; attribute float aP; uniform vec4 uAt[10]; uniform vec3 uGrow[10]; uniform float uTime, uSway, uGust; varying vec3 vP, vN, vO; varying vec2 vUv; varying vec4 vQ;
 void main() {
   int i = int(aP + 0.5); vec3 g = uGrow[i]; float b = aQ.y < 0.0 ? 1.0 : smoothstep(aQ.y, aQ.y + 0.26, g.x), old = aQ.y < 0.0 ? 1.0 : mix(0.60, 1.0, clamp(g.x, 0.0, 1.15)), ph = dot(aC, vec3(17.0, 9.0, 13.0)) + float(i) * 2.1; vQ = aQ; vUv = uv; vO = position;
@@ -192,31 +192,5 @@ void main() {
   for (int i = 0; i < 2; i++) { vec3 q = uLamp[i].xyz - vP; float r = dot(q, q); col += c * vec3(1.0, 0.62, 0.26) * uLamp[i].w * (0.45 + 0.55 * abs(dot(N, normalize(q)))) / (0.12 + r) * ao; }
   gl_FragColor = vec4(ton(col), alpha);
 }`;
-/* Tilifoun: d-dow kamel f les sommets (l-wra9 sghar), l-pixel = tsswira x lewn */
-const VL_ = V_.replace("varying vec3 vP, vN, vO; varying vec2 vUv; varying vec4 vQ;", `${SUNLIGHT.replace(/#ifdef FINE[^]*?#else/, "").replace("#endif", "")} varying vec3 vMul, vAdd, vHue; varying vec2 vUv; varying float vK; uniform vec4 uLamp[2]; float n1(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }`).replace("vQ = aQ; vUv = uv; vO = position;", "vUv = uv;").replace(/vP = q\.xyz; vN = mat3\(modelMatrix\) \* normal; gl_Position = projectionMatrix \* viewMatrix \* q;\n\}$/, `gl_Position = projectionMatrix * viewMatrix * q;
-  float k = floor(aQ.w + 0.5), ao = clamp(aQ.x, 0.0, 1.0), thin = k < 1.5 ? (aQ.z > 0.001 ? 1.0 : 0.0) : k < 2.5 ? 0.25 : k > 6.5 && k < 7.5 ? 0.4 : k > 8.5 ? 0.5 : 0.0, rnd = n1(floor(position.xy * 90.0)); vK = k;
-  vHue = k < 2.5 ? mix(vec3(0.62, 0.36, 0.01), vec3(0.98, 0.72, 0.06), 0.3 + 0.7 * rnd) : k < 3.5 ? mix(vec3(0.030, 0.016, 0.030), vec3(0.13, 0.17, 0.03), step(0.7, rnd)) : k < 4.5 ? mix(vec3(0.20, 0.06, 0.012), vec3(0.52, 0.22, 0.03), rnd) : k < 5.5 ? vec3(0.010, 0.100, 0.085) : k < 6.5 ? vec3(0.57, 0.50, 0.35) : k < 7.5 ? mix(vec3(0.07, 0.18, 0.03), vec3(0.17, 0.32, 0.07), uv.x) : k < 8.5 ? vec3(0.012, 0.050, 0.020) : vec3(0.88, 0.60, 0.08);
-  vec3 P = q.xyz, V = normalize(cameraPosition - P), N = normalize(mat3(modelMatrix) * normal); bool back = dot(N, V) < 0.0; if (back && k > 1.5) N = -N; float sh = shaded(P, vec3(0.0, 1.0, 0.0)), dn = dot(N, uSun), wrap = thin > 0.5 ? max((dn + 0.35) / 1.35, 0.0) : max(dn, 0.0);
-  vMul = uSunCol * sh * wrap * mix(0.55, 1.0, ao) + mix(uFloor, uSky, N.y * 0.5 + 0.5) * ao * 1.15 + vec3(1.25, 1.30, 0.55) * thin * (max(-dn, 0.0) * 0.75 + 0.55 * pow(max(dot(-V, uSun), 0.0), 3.0)) * uSunCol * sh * ao;
-  for (int j = 0; j < 2; j++) { vec3 l = uLamp[j].xyz - P; float r = dot(l, l); vMul += vec3(1.0, 0.62, 0.26) * uLamp[j].w * (0.45 + 0.55 * abs(dot(N, normalize(l)))) / (0.12 + r) * ao; }
-  vAdd = uSunCol * sh * (k < 1.5 ? 0.16 : k > 5.5 && k < 6.5 ? 0.0 : 0.5) * pow(max(dot(back ? -N : N, normalize(uSun + V)), 0.0), 22.0) * 0.55 * ao; if (k > 4.5 && k < 5.5) vAdd += mix(uFloor, uSky, 0.8) * 0.42;
-}`);
-const FL_ = /* glsl */ `
-${GLSL}
-varying vec3 vMul, vAdd, vHue; varying vec2 vUv; varying float vK; uniform sampler2D uTex;
-void main() {
-  vec3 c = vHue; float alpha = 1.0;
-  if (vK < 1.5) {
-    vec4 t = texture2D(uTex, vUv);
-#ifdef COVER
-    alpha = clamp((t.a - 0.42) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0); if (alpha < 0.04) discard;
-#else
-    if (t.a < 0.42) discard;
-#endif
-    c = t.rgb * t.rgb * 1.28;
-  }
-  gl_FragColor = vec4(ton(c * vMul + vAdd), alpha);
-}`;
-/** cover: l-canvas fiha MSAA -> l-7afat d l-wra9 rtab bla blending. RGB kay-t-ktab nichan, alpha = max (l-page ma kat-ban-ch mora l-wra9) */
-export const ghersMaterial = (uniforms: Record<string, IUniform>, o: { cover: boolean; lite: boolean }) =>
-  new ShaderMaterial({ vertexShader: o.lite ? VL_ : V_, fragmentShader: o.lite ? FL_ : F_, uniforms, side: DoubleSide, defines: o.cover ? { COVER: "" } : {}, alphaToCoverage: o.cover, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
+export const ghersMaterial = (uniforms: Record<string, IUniform>, o: { cover: boolean }) =>
+  new ShaderMaterial({ vertexShader: V_, fragmentShader: F_, uniforms, side: DoubleSide, defines: o.cover ? { COVER: "" } : {}, alphaToCoverage: o.cover, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });

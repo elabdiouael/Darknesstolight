@@ -1,31 +1,26 @@
-/* Espace wa7ed: d-dar b chrajem-ha w smiyat-ha, w j-jnan 9eddam-ha. Tilifoun: 3la 3erd l-écran kamel. PC: l-ktaba jiha, d-dar jiha. */
-.world { display: flex; flex-direction: column; scroll-margin-top: 150px; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.top h1 { font-family: var(--font-display); font-size: clamp(2rem, 10vw, 2.5rem); font-weight: 400; line-height: 1.1; color: var(--gold-300); text-shadow: var(--halo); }
-:global(html[dir="rtl"]) .top h1 { font-size: 2.7rem; line-height: 1.5; }
-.stage { position: relative; width: 100vw; height: clamp(480px, 152vw, 700px); margin: 0 calc(50% - 50vw); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.stage:active { cursor: grabbing; }
-.stage > .view { position: absolute; inset: 0; }
-.num { position: absolute; top: 14px; display: flex; flex-direction: column; align-items: center; min-width: 62px; pointer-events: none; text-shadow: var(--halo); }
-.num[data-side="s"] { inset-inline-start: 14px; }
-.num[data-side="e"] { inset-inline-end: 14px; }
-.num b { font-family: var(--font-display); font-size: 3.1rem; font-weight: 400; line-height: 1; color: var(--gold-100); font-variant-numeric: tabular-nums; animation: rise 0.6s var(--spring) backwards; }
-.num span { font-size: 0.86rem; line-height: 1.3; color: var(--text-muted); }
+/* Ktaba fo9 d-denya (Hero). Tilifoun: s-smiya f s-sma, l-7sab w n-nhar fo9 l-ma. PC: kolchi f 3amoud f l-jenb. */
+.world { position: absolute; inset: 0; }
+.text h1 { position: absolute; top: calc(var(--up) - 4px); right: 18px; font-family: var(--font-display); font-size: clamp(2rem, 9.6vw, 2.7rem); font-weight: 400; line-height: 1.1; color: var(--gold-300); text-shadow: 0 2px 14px rgba(2, 18, 13, 0.75), 0 0 2px rgba(2, 18, 13, 0.6); }
+:global(html[dir="rtl"]) .text h1 { font-size: 2.7rem; line-height: 1.5; }
+.deck { position: absolute; bottom: 56px; inset-inline: 10px; display: grid; grid-template-columns: 74px minmax(0, 1fr) 74px; align-items: center; justify-items: center; gap: 4px; pointer-events: auto; }
+.num { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; text-shadow: 0 1px 10px rgba(2, 18, 13, 0.9); }
+.num b { font-family: var(--font-display); font-size: 2.5rem; font-weight: 400; line-height: 1; color: var(--gold-100); font-variant-numeric: tabular-nums; animation: rise 0.6s var(--spring) backwards; }
+.num span { font-size: 0.84rem; line-height: 1.25; color: #d3e2d6; }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 50%, 0) scale(0.6); } }
-.line { min-height: 3em; margin-top: 6px; font-size: 0.98rem; line-height: 1.5; color: var(--text-muted); text-align: center; text-shadow: var(--halo); text-wrap: pretty; animation: say 0.45s var(--ease-lux) backwards; }
+.line { position: absolute; bottom: 2px; inset-inline: 16px; display: flex; flex-direction: column; justify-content: center; min-height: 52px; font-size: 0.95rem; line-height: 1.45; color: #d3e2d6; text-align: center; text-shadow: 0 1px 10px rgba(2, 18, 13, 0.9); text-wrap: pretty; animation: say 0.45s var(--ease-lux) backwards; }
 @keyframes say { from { opacity: 0; transform: translate3d(0, 9px, 0); } }
-.line cite { margin-inline-start: 8px; font-style: normal; font-size: 0.84rem; color: var(--gold-300); white-space: nowrap; }
+.line cite { font-style: normal; font-size: 0.84rem; color: var(--gold-300); white-space: nowrap; }
 
 /* ---- Nefs d-dar b HTML: kat-ban ghir ila l-3D ma tcharja-ch (wla mazal), w l-clavier dima kay-l9a l-boutons ---- */
-.dom { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; max-width: 460px; margin: 0 auto; padding: 86px 16px 8px; animation: wait 0.5s 1.2s backwards; }
+.dom { position: absolute; inset: calc(var(--up) + 84px) 0 132px; display: flex; flex-direction: column; justify-content: space-between; max-width: 460px; margin: 0 auto; padding: 0 16px; pointer-events: auto; animation: wait 0.5s 1.2s backwards; }
 @keyframes wait { from { opacity: 0; } }
-.view[data-on] ~ .dom { pointer-events: none; animation: none; }
-.view[data-on] ~ .dom button:not(:focus-visible) { opacity: 0; }
+.world[data-live] .dom { pointer-events: none; animation: none; }
+.world[data-live] .dom button:not(:focus-visible) { opacity: 0; }
 .dom button { min-width: 0; padding: 0; border: 0; background: none; color: var(--ivory); font: inherit; line-height: 1.2; cursor: pointer; }
 .dom button:disabled { cursor: default; }
 .dom button:focus-visible { outline: 3px solid #fff3cb; outline-offset: 2px; }
 .facade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.view:not([data-on]) ~ .dom .facade { padding: 12px 10px; border-top: 14px solid #12593f; border-bottom: 10px solid #12593f; background: linear-gradient(180deg, #e9dcb6, #c9b482); }
+.world:not([data-live]) .facade { padding: 12px 10px; border-top: 14px solid #12593f; border-bottom: 10px solid #12593f; background: linear-gradient(180deg, #e9dcb6, #c9b482); }
 .dom .bay { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .bay svg { width: 78%; height: 78px; overflow: visible; }
 .bay path { fill: #0b3f2d; stroke: #b98d3e; stroke-width: 1.4; transition: fill 0.4s; }
@@ -44,18 +39,17 @@
 .pot strong { display: grid; place-items: center; width: 100%; min-height: 36px; padding: 2px 4px; border: 2px solid #c9a353; background: linear-gradient(180deg, #0f553d, #063022); font-size: 0.78rem; font-weight: 700; line-height: 1.15; text-align: center; }
 .pot[data-on] strong { color: #2b1c02; background: linear-gradient(180deg, #fff3cb, #f1cb74 50%, #c99439); }
 
-@media (min-width: 700px) and (max-width: 1079px) { .stage { height: min(112vw, 900px); } .line { font-size: 1.05rem; } }
-/* PC: smiya, n-nhar w l-jomla f l-iser, d-dar kbira f l-imin */
+@media (min-width: 700px) and (max-width: 1079px) { .line { font-size: 1.05rem; } .deck { grid-template-columns: 120px minmax(0, 1fr) 120px; max-width: 620px; margin-inline: auto; } }
+/* PC: smiya, n-nhar, l-7sab w l-jomla f 3amoud, d-dar f l-ba9i */
 @media (min-width: 1080px) {
-  .world { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 24px; align-items: start; min-height: clamp(640px, 92vh, 940px); }
-  .stage { grid-area: 1 / 2 / 4 / 3; width: 100%; height: clamp(640px, 92vh, 940px); margin: 0; }
-  .top { grid-area: 1 / 1; flex-direction: column; align-items: flex-start; gap: 18px; padding-top: 16vh; }
-  .top h1, :global(html[dir="rtl"]) .top h1 { font-size: 5.4rem; }
-  .line { grid-area: 2 / 1; margin-top: 22px; font-size: 1.16rem; text-align: start; }
-  .num { top: 30px; }
-  .num[data-side="s"] { inset-inline-start: calc(50% - 330px); }
-  .num[data-side="e"] { inset-inline-end: calc(50% - 330px); }
-  .num b { font-size: 4.2rem; }
-  .num span { font-size: 1rem; }
-  .dom { padding-top: 150px; }
+  .text { position: absolute; top: calc(var(--up) + (100% - var(--up)) * 0.17); inset-inline-start: max(40px, calc((100% - 1360px) / 2)); width: min(31%, 420px); display: flex; flex-direction: column; align-items: stretch; gap: 26px; }
+  .text h1, :global(html[dir="rtl"]) .text h1 { position: static; font-size: clamp(4.4rem, 7.2vw, 7rem); line-height: 1.05; }
+  .deck { position: static; grid-template-columns: auto auto; grid-template-areas: "day day" "a b"; justify-content: start; justify-items: start; gap: 18px 44px; }
+  .deck > :nth-child(1) { grid-area: a; } .deck > :nth-child(2) { grid-area: day; } .deck > :nth-child(3) { grid-area: b; }
+  .num { align-items: flex-start; text-align: start; }
+  .num b { font-size: 4.6rem; }
+  .num span { font-size: 1.06rem; }
+  .line { position: static; justify-content: flex-start; min-height: 4.4em; font-size: 1.14rem; text-align: start; }
+  .dom { inset: calc(var(--up) + 40px) 6% 60px auto; width: 460px; }
+  :global(html[dir="rtl"]) .dom { inset: calc(var(--up) + 40px) auto 60px 6%; }
 }

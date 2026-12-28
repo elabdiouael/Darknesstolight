@@ -164,9 +164,10 @@ export const SalatView = () => {
         <div className={styles.heroTxt} data-bare data-text>
           <h1 className={styles.title}>{t("salat.title")}</h1>
           <p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p>
-          <p className={styles.dates}><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p>
-          <button className={styles.place} onClick={() => setPanel(true)}><MapPin size={17} /> {place}</button>
-          <div className={styles.heroBtns}>
+          <p className={styles.dates} data-text><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p>
+          <button className={styles.place} data-text onClick={() => setPanel(true)}><MapPin size={17} /> {place}</button>
+          {/* F tilifoun .heroTxt = display: contents (ma-3endou-ch blassa): kol wa7da b data-text dyalha bach l-bsat y-7eyyed mn fo9ha */}
+          <div className={styles.heroBtns} data-text>
             <button className={settings.alert ? "btn-gold" : "btn-ghost"} onClick={toggleAlert} aria-pressed={settings.alert}>
               {settings.alert ? <Bell size={16} /> : <BellOff size={16} />} {t("salat.alert")}
             </button>

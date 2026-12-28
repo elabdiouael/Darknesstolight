@@ -1,10 +1,12 @@
 "use client";
 
-// /nawafil: suivi, fihris, siyam, chno n-goul, tests. 5 tou7af 3D f r-reff = 5 biban; kol tab kay-t-charja bo7do (l-contenu t9il: 7ta kay-t-tleb).
+// /nawafil: suivi, fihris, siyam, chno n-goul, tests. L-hero = 3alam 3D wa7ed (Denya): kol tab = blassa f nefs l-bouhayra, l-camera kat-tir liha.
+// 5 tou7af 3D f r-reff = 5 biban; kol tab kay-t-charja bo7do (l-contenu t9il: 7ta kay-t-tleb).
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { BookMarked, House, MessageCircleHeart, MoonStar, Sparkles } from "lucide-react";
+import { DenyaProvider, useDenya } from "@/components/three/Denya/Denya";
 import { View3D } from "@/components/three/View3D/View3D";
 import theme from "@/components/common/Theme/theme.module.css";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -13,8 +15,8 @@ import { haptic } from "@/lib/motion/haptics";
 import { srcOf } from "@/lib/nawafil";
 import { useNafilaDay } from "@/lib/nawafilTime";
 import { useRugIn } from "@/lib/useRugIn";
-import { SuiviView } from "../SuiviView/SuiviView";
-import { Tohfa } from "../Tohfa/Tohfa";
+import { Hero } from "../Hero/Hero";
+import { SuiviHero, SuiviView, useSuivi } from "../SuiviView/SuiviView";
 import styles from "./NawafilView.module.css";
 
 const Wait = () => <div className={styles.wait} aria-hidden />;
@@ -47,12 +49,14 @@ const loadRff = () => import("@/lib/three/nawafil/rff").then((m) => m.makeRff);
 /** L-panneau li kharej: la focus la lamsa fih ma7ed-ou kay-zle9 */
 const Leaf = ({ children }: { children: React.ReactNode }) => <div inert={!useIsPresent()}>{children}</div>;
 
-export const NawafilView = () => {
-  const { lang, dir } = useI18n();
-  const day = useNafilaDay();
+export const NawafilView = () => <DenyaProvider><Page /></DenyaProvider>;
+
+const Page = () => {
+  const { lang, dir } = useI18n(), { publish } = useDenya();
+  const day = useNafilaDay(), suivi = useSuivi(day);
   const [[tab, way], setTab] = useState<[Tab, number]>(["suivi", 0]);
-  const bar = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
-  useRugIn(body, "[data-flow] > *, [data-reveal-off]:not([data-card])");
+  const bar = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null);
+  useRugIn(page, "[data-flow] > *, [data-reveal-off]:not([data-card]), [data-over]");
 
   const show = useCallback((id: Tab, jump: boolean) => {
     setTab(([old]) => [id, Math.sign(TABS.findIndex((t) => t.id === id) - TABS.findIndex((t) => t.id === old))]);
@@ -75,7 +79,7 @@ export const NawafilView = () => {
 
   const choose = (id: Tab) => {
     haptic("tap");
-    show(id, true);
+    show(id, false); window.scrollTo({ top: 0, behavior: "instant" }); // l-camera kat-tir: khass l-hero y-ban
     window.history.replaceState(null, "", id === "suivi" ? window.location.pathname : `#${id}`);
   };
   const keys = (e: React.KeyboardEvent) => {
@@ -86,9 +90,10 @@ export const NawafilView = () => {
     choose(TABS[n].id);
     bar.current?.querySelectorAll<HTMLElement>("[role=tab]")[n]?.focus();
   };
-  const here = TABS.find((t) => t.id === tab)!, slide = way * (dir === "rtl" ? -1 : 1);
+  const here = TABS.find((t) => t.id === tab)!, title = pick(here.t, lang), slide = way * (dir === "rtl" ? -1 : 1);
+  useEffect(() => { publish({ place: tab === "suivi" ? "dar" : tab, title: tab === "suivi" ? "" : title }); }, [publish, tab, title]);
   return (
-    <div className={`${theme.theme} ${styles.page}`}>
+    <div ref={page} className={`${theme.theme} ${styles.page}`}>
       <div ref={bar} className={styles.tabs} role="tablist" aria-label={pick(S.tabs, lang)} onKeyDown={keys} data-reveal-off data-card data-bare data-no-wind>
         <View3D load={loadRff} className={styles.shelf} data={{ sel: TABS.findIndex((t) => t.id === tab), dir }} />
         {TABS.map(({ id, icon: Icon, t }) => (
@@ -99,12 +104,14 @@ export const NawafilView = () => {
         ))}
       </div>
 
+      <Hero home={tab === "suivi"} title={title} icon={here.icon}><SuiviHero day={day} s={suivi} /></Hero>
+
       <div ref={body} id="naf-body" role="tabpanel" aria-labelledby={`naf-${tab}`} className={styles.body}>
         <AnimatePresence mode="popLayout" initial={false} custom={slide}>
           <motion.div key={tab} className={styles.pane} custom={slide}
             variants={{ in: (s: number) => ({ x: `${s * 46}%`, opacity: 0 }), on: { x: 0, opacity: 1 }, out: (s: number) => ({ x: `${s * -30}%`, opacity: 0 }) }}
             initial="in" animate="on" exit="out" transition={{ type: "spring", stiffness: 300, damping: 34, mass: 0.8 }}>
-            <Leaf>{tab !== "suivi" && <Tohfa id={tab} title={pick(here.t, lang)} icon={here.icon} />}{tab === "suivi" ? <SuiviView day={day} /> : tab === "liste" ? <ListView /> : tab === "siyam" ? <SiyamView day={day} /> : tab === "goul" ? <SayView /> : <TestView />}</Leaf>
+            <Leaf>{tab === "suivi" ? <SuiviView day={day} s={suivi} /> : tab === "liste" ? <ListView /> : tab === "siyam" ? <SiyamView day={day} /> : tab === "goul" ? <SayView /> : <TestView />}</Leaf>
           </motion.div>
         </AnimatePresence>
       </div>

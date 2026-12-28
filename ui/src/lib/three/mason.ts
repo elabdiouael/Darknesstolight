@@ -19,6 +19,15 @@ export class Mason {
   private charts: [number, number][] = []; private deep = 0;
   private chart(f: () => void) { const from = this.p.length / 3; this.deep++; f(); this.deep--; if (!this.deep) this.charts.push([from, this.p.length / 3]); return this; }
 
+  /** Nuskhat: `f` kat-t-bna f kol blassa, walakin f l-atlas kayna merra we7da (nefs t-tsswira, nefs d-dow) */
+  private twin = new Map<number, number>();
+  again(places: readonly (readonly [x: number, y: number, z: number, ry?: number, s?: number])[], f: () => void) {
+    let from = 0, n = 0; places.forEach(([x, y, z, ry, s], i) => { const c0 = this.charts.length; this.down(x, y, z, ry ?? 0, s ?? 1); f(); this.up(); if (!i) { from = c0; n = this.charts.length - c0; } else for (let k = 0; k < n; k++) this.twin.set(c0 + k, from + k); }); return this;
+  }
+
+  /** Nuskhat (sommets a0 .. a1): tools/dow.ts ma kay-7seb-hom-ch */
+  get copies() { return [...this.twin.keys()].map((k) => this.charts[k]); }
+
   use(id: number, x = 0, y = 0) { this.mat = [id, x, y]; return this; }
   /** Blassa jdida (nisbiya l li 9belha). Khass `up()` mn ba3d. */
   down(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) {
@@ -154,18 +163,20 @@ export class Mason {
   }
   /** Atlas: kol sat7 kay-akhod mustatil b nefs l-kobr nisbi. weight: ch7al dyal d-di99a (l-mora = 9lil). Kay-rejje3 uv jdad (aB) w mustatilat bach n-tebkho-hom */
   atlas(size: number, skip: (id: number) => boolean, weight: (n: V3, at: V3) => number) {
-    const PAD = 2, list = this.charts.flatMap(([a0, a1]) => {
-      const id = this.m[a0 * 4]; if (skip(id)) return []; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const at: [number, number, number] = [0, 0, 0], nn: [number, number, number] = [0, 0, 0];
+    // Kolchi m-dewwer (1e-3): nefs t-tertib f ga3 l-m3alejat (tsswirt d-dow m7souba 9bel)
+    const PAD = 2, near = (v: number) => Math.round(v * 1000) / 1000, list = this.charts.flatMap(([a0, a1], me) => {
+      const id = this.m[a0 * 4]; if (skip(id) || this.twin.has(me)) return []; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; const at: [number, number, number] = [0, 0, 0], nn: [number, number, number] = [0, 0, 0];
       for (let i = a0; i < a1; i++) { u0 = Math.min(u0, this.uv[i * 2]); u1 = Math.max(u1, this.uv[i * 2]); v0 = Math.min(v0, this.uv[i * 2 + 1]); v1 = Math.max(v1, this.uv[i * 2 + 1]); for (let k = 0; k < 3; k++) { at[k] += this.p[i * 3 + k] / (a1 - a0); nn[k] += this.nn[i * 3 + k] / (a1 - a0); } }
-      return [{ a0, a1, u0, v0, du: u1 - u0, dv: v1 - v0, k: weight(nn, at), x: 0, y: 0, w: 0, h: 0 }];
+      return [{ me, a0, a1, u0, v0, du: Math.max(0.001, near(u1 - u0)), dv: Math.max(0.001, near(v1 - v0)), k: weight([near(nn[0]), near(nn[1]), near(nn[2])], [near(at[0]), near(at[1]), near(at[2])]), x: 0, y: 0, w: 0, h: 0 }];
     });
     const pack = (d: number) => { list.forEach((c) => { c.w = Math.ceil(c.du * d * c.k) + PAD * 2; c.h = Math.ceil(c.dv * d * c.k) + PAD * 2; }); list.sort((p, q) => q.h - p.h); let x = 0, y = 0, row = 0; for (const c of list) { if (c.w > size) return false; if (x + c.w > size) { x = 0; y += row; row = 0; } c.x = x; c.y = y; x += c.w; row = Math.max(row, c.h); if (y + row > size) return false; } return true; };
-    let lo = 10, hi = 900; for (let i = 0; i < 12; i++) { const d = (lo + hi) / 2; if (pack(d)) lo = d; else hi = d; } pack(lo);
+    let lo = 10, hi = 900; for (let i = 0; i < 14; i++) { const d = (lo + hi) / 2; if (pack(d)) lo = d; else hi = d; } pack(lo);
     const aB = new Float32Array((this.p.length / 3) * 2), pos: number[] = [], uv: number[] = [], m: number[] = [], ix: number[] = [];
     list.forEach((c, i) => {
       const su = (c.w - PAD * 2) / Math.max(1e-6, c.du), sv = (c.h - PAD * 2) / Math.max(1e-6, c.dv); for (let k = c.a0; k < c.a1; k++) { aB[k * 2] = (c.x + PAD + (this.uv[k * 2] - c.u0) * su) / size; aB[k * 2 + 1] = (c.y + PAD + (this.uv[k * 2 + 1] - c.v0) * sv) / size; }
       ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).forEach(([a_, b_]) => { pos.push(((c.x + a_ * c.w) / size) * 2 - 1, ((c.y + b_ * c.h) / size) * 2 - 1, 0); uv.push(c.u0 + (a_ * c.w - PAD) / su, c.v0 + (b_ * c.h - PAD) / sv); m.push(...this.m.slice(c.a0 * 4, c.a0 * 4 + 4)); }); ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
     });
+    this.twin.forEach((src, me) => { const [a0, a1] = this.charts[me], [b0] = this.charts[src]; for (let k = 0; k < a1 - a0; k++) { aB[(a0 + k) * 2] = aB[(b0 + k) * 2]; aB[(a0 + k) * 2 + 1] = aB[(b0 + k) * 2 + 1]; } });
     const rects = new BufferGeometry(); rects.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); rects.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); rects.setAttribute("aM", new BufferAttribute(new Float32Array(m), 4)); rects.setIndex(ix);
     return { aB: new BufferAttribute(aB, 2), rects, density: lo };
   }
