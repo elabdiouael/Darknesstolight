@@ -6,7 +6,7 @@ import { PLUS } from "../denya/khebz";
 import { SIDE } from "../nawafil/qaida";
 import { carved, lantern, prism, shaft, slab } from "../denya/bni";
 
-const { plaster, tile, zellige, brass, wood, water, stone, sebka, glow, leaf, brick } = MAT, { wall: WALL, floor: FLOOR, gebs: GEBS, frieze: FRIEZE, white: WHITE, lattice: LATTICE } = PLUS;
+const { plaster, tile, zellige, brass, wood, water, stone, glow, leaf, brick } = MAT, { wall: WALL, floor: FLOOR, gebs: GEBS, frieze: FRIEZE, white: WHITE, lattice: LATTICE } = PLUS;
 /** Nos 3erd d s-som3a, 3louw d kol tab9a, awwel tab9a, sat7. WW x WH: ch-chrajem; WX: b3d binathom */
 export const TX = 0.66, TF = 0.66, T0 = 0.22, TT = T0 + 5 * TF, WW = 0.250, WH = 0.350, WX = 0.390, WY = 0.262, BY = 0.128, LY = TT + 0.20;
 export const tierY = (i: number) => T0 + i * TF;
@@ -110,4 +110,3 @@ export const DYOUR: readonly ((m: Mason) => void)[] = [
 /** Kolhom f atlas wa7ed, kol wa7da f blasst-ha (x = i * STEP) bach nweffro tsswira wa7da */
 export const STEP = 2;
 export const dyourGeometry = () => { const m = new Mason(), cut: number[] = [0]; DYOUR.forEach((f, i) => { m.in(i * STEP, 0, 0, 0, () => f(m)); cut.push(m.size); }); return { m, cut }; };
-export { sebka as SEBKA };
