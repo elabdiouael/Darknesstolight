@@ -19,10 +19,10 @@ export const TAGS: readonly (readonly [number, number, number, number])[] = [[-0
 
 
 /** Fanous 3la 9a3ida: lit = nemrat d-dow */
-const lantern = (m: Mason, k: number, lit = 11) => { m.use(stone).box(0.10 * k, 0.12 * k, 0.10 * k); m.in(0, 0.12 * k, 0, 0, () => { m.use(glow, lit).box(0.075 * k, 0.13 * k, 0.075 * k, { ao: 1 }); m.use(brass); [-1, 1].forEach((x) => [-1, 1].forEach((z) => m.in(x * 0.04 * k, 0, z * 0.04 * k, 0, () => m.box(0.012 * k, 0.13 * k, 0.012 * k, { ao: 1 })))); m.in(0, 0.13 * k, 0, 0, () => { m.hip(0.13 * k, 0.13 * k, 0.09 * k); m.in(0, 0.08 * k, 0, 0, () => m.ball(0.014 * k, 6)); }); }); };
+export const lantern = (m: Mason, k: number, lit = 11) => { m.use(stone).box(0.10 * k, 0.12 * k, 0.10 * k); m.in(0, 0.12 * k, 0, 0, () => { m.use(glow, lit).box(0.075 * k, 0.13 * k, 0.075 * k, { ao: 1 }); m.use(brass); [-1, 1].forEach((x) => [-1, 1].forEach((z) => m.in(x * 0.04 * k, 0, z * 0.04 * k, 0, () => m.box(0.012 * k, 0.13 * k, 0.012 * k, { ao: 1 })))); m.in(0, 0.13 * k, 0, 0, () => { m.hip(0.13 * k, 0.13 * k, 0.09 * k); m.in(0, 0.08 * k, 0, 0, () => m.ball(0.014 * k, 6)); }); }); };
 /** Mouchour 3la chkel 7orr (x, z): jnab mn y0 l y1, w sat7 */
-const prism = (m: Mason, out: readonly P2[], y0: number, y1: number, k = 1) => out.forEach(([x0, z0], i) => { const [x1, z1] = out[(i + 1) % out.length]; m.quad([x0, y0, z0], [x1, y0, z1], [x1 * k, y1, z1 * k], [x0 * k, y1, z0 * k], undefined, [0.62, 1]); });
-const slab = (m: Mason, out: readonly P2[], y: number) => { m.down(0, y, 0, 0, 1, -Math.PI / 2); m.plate(out.map(([x, z]) => [x, -z])); m.up(); };
+export const prism = (m: Mason, out: readonly P2[], y0: number, y1: number, k = 1) => out.forEach(([x0, z0], i) => { const [x1, z1] = out[(i + 1) % out.length]; m.quad([x0, y0, z0], [x1, y0, z1], [x1 * k, y1, z1 * k], [x0 * k, y1, z0 * k], undefined, [0.62, 1]); });
+export const slab = (m: Mason, out: readonly P2[], y: number) => { m.down(0, y, 0, 0, 1, -Math.PI / 2); m.plate(out.map(([x, z]) => [x, -z])); m.up(); };
 /** S9ifa d 9ermoud dayra b d-dar */
 const awning = (m: Mason, y: number, out: number, drop: number) => {
   const a = X + 0.015, o = a + out, z0 = -D - 0.015, z1 = 0.015, e = z1 + out, b = z0 - out, l = Math.hypot(out, drop), y0 = y - drop, T = (q: [number, number, number][], u0: number, u1: number) => m.quad(q[0], q[1], q[2], q[3], [[u0, 0], [u1, 0], [u1 - out, l], [u0 + out, l]]);
@@ -31,12 +31,12 @@ const awning = (m: Mason, y: number, out: number, drop: number) => {
 };
 
 /** 7it b 9was + gebs m-n9ouch dayer b l-9was (7ta l l-itar) */
-const carved = (m: Mason, w: number, h: number, list: { x: number; w: number; h: number; y?: number; lit?: number; back?: boolean }[], o: { deep: number; every?: number; wall: [number, number?, number?]; frame?: [number, number, number, number]; cell?: number; green?: boolean }) => {
+export const carved = (m: Mason, w: number, h: number, list: { x: number; w: number; h: number; y?: number; lit?: number; back?: boolean }[], o: { deep: number; every?: number; wall: [number, number?, number?]; frame?: [number, number, number, number]; cell?: number; green?: boolean }) => {
   const ev = o.every ?? 2; m.arcade(w, h, list, { deep: o.deep, every: ev, wall: o.wall }); if (!o.frame) return; const [x0, y0, x1, y1] = o.frame, d = 0.004;
   m.use(GEBS, o.cell ?? 9, o.green ? 1 : 0).plate([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], list.map((q) => archPts("horseshoe", q.w + 0.020, q.h + 0.010, ev).map(([x, y]) => [x + q.x, clamp(y + (q.y ?? 0), y0 + 1e-4, y1 - 1e-4)] as P2)), d);
   m.use(brass); list.forEach((q) => { const a = archPts("horseshoe", q.w + 0.020, q.h + 0.010, ev), b = archPts("horseshoe", q.w + 0.034, q.h + 0.018, ev); for (let i = 0; i < a.length - 1; i++) { const P = (z: number, k: P2) => [k[0] + q.x, Math.max(k[1] + (q.y ?? 0), y0), z] as const; m.quad(P(d + 0.006, a[i]), P(d + 0.006, a[i + 1]), P(d + 0.006, b[i + 1]), P(d + 0.006, b[i])); } });
 };
-const shaft = (m: Mason, r: number, h: number) => { m.use(WHITE).lathe([[r * 1.5, 0], [r * 1.5, r * 0.8], [r * 1.05, r * 1.5], [r, r * 2.2], [r * 0.92, h - r * 2.6], [r * 1.05, h - r * 2.2], [r * 1.7, h - r * 0.6], [r * 1.7, h]], 8); };
+export const shaft = (m: Mason, r: number, h: number) => { m.use(WHITE).lathe([[r * 1.5, 0], [r * 1.5, r * 0.8], [r * 1.05, r * 1.5], [r, r * 2.2], [r * 0.92, h - r * 2.6], [r * 1.05, h - r * 2.2], [r * 1.7, h - r * 0.6], [r * 1.7, h]], 8); };
 
 export const baytGeometry = () => {
   const m = new Mason(), up: P2[] = [[-1.13, 0.52], [1.13, 0.52], [1.13, -1.10], [-1.13, -1.10]], base: P2[] = [[-1.0, FRONT], [1.0, FRONT], [1.13, 0.70], [1.13, -1.10], [-1.13, -1.10], [-1.13, 0.70]], G = 1.012;
