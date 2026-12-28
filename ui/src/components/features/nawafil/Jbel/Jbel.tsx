@@ -1,11 +1,11 @@
 "use client";
 
-// "Jbel d t-tlatin yum": 30 dar 3D 3la tri9 kat-tla3 dayra (lib/three/nawafil/jbel.ts). Dewwer j-jbel = msi bin l-iyam; n-nemra l-kbira mora hiya n-nhar li 9eddam.
+// "Jbel d t-tlatin yum": jazira b 30 dar f nefs d-denya (lib/three/denya/jbal.ts). Dewwer j-jbel = msi bin l-iyam; n-nemra l-kbira mora hiya n-nhar li 9eddam.
 // Clavier / lecteur d'écran: slider wa7ed (30 nhar) + jouj boutons. SVG = l-version bla 3D.
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
-import { Stage3D } from "@/components/three/Stage3D/Stage3D";
+import { DenyaWindow, useDenya, useDenyaEvent } from "@/components/three/Denya/Denya";
 import { useI18n } from "@/i18n/I18nProvider";
 import { pick } from "@/lib/adhkar";
 import { haptic } from "@/lib/motion/haptics";
@@ -27,7 +27,7 @@ const S = {
   extra: { fr: "autres nawafil", en: "other nawafil", ar: "نوافل أخرى" },
   r: { fr: "rak'at", en: "rak'at", ar: "ركعة" },
 };
-const LAST = 29, loadJbel = () => import("@/lib/three/nawafil/jbel").then((m) => m.makeJbel);
+const LAST = 29;
 const isExtra = (id: string) => PLANTS.some((p) => p.id === id);
 
 interface Props { log: NawafilLog; today: string; day: string; onDay: (key: string) => void; onOpen: () => void; locale: string }
@@ -42,10 +42,12 @@ export const Jbel = ({ log, today, day, onDay, onOpen, locale }: Props) => {
   let streak = 0;
   for (let k = log[today]?.length ? today : addDays(today, -1); log[k]?.length; k = addDays(k, -1)) streak++;
   const go = (i: number) => { const to = Math.min(LAST, Math.max(0, i)); if (to === sel) return; haptic("tick"); setPeek(null); onDay(days[to]); };
-  const event = (e: string, v: number) => {
+  const { on, publish } = useDenya(); useEffect(() => { publish({ jbel: { sel, rtl: dir === "rtl", win: days.map((k) => RAWATIB.reduce((a, id, i) => a + (log[k]?.includes(id) ? 1 << i : 0), 0)), extra: days.map(extra) } }); });
+  useDenyaEvent((e, v) => {
     if (e === "day") { if (v !== at) haptic("tick"); setPeek({ sel, at: v }); }
     else if (e === "rest" || e === "tap:day") go(v);
-  };
+  });
+  const inset = useCallback(() => (window.innerWidth >= 900 ? { top: 90, bottom: 60, left: 0, right: 0 } : { top: 96, bottom: 46, left: 0, right: 0 }), []);
   const keys = (e: React.KeyboardEvent) => {
     const fwd = dir === "rtl" ? -1 : 1, step = ({ ArrowRight: fwd, ArrowLeft: -fwd, ArrowUp: 1, ArrowDown: -1, PageUp: 7, PageDown: -7, Home: -LAST, End: LAST } as Record<string, number>)[e.key];
     if (step) { e.preventDefault(); go(sel + step); }
@@ -54,13 +56,10 @@ export const Jbel = ({ log, today, day, onDay, onOpen, locale }: Props) => {
   return (
     <section className={styles.jbel}>
       <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
-      <div className={styles.scene}>
+      <div className={styles.scene} data-live={on || undefined} role="slider" tabIndex={0} aria-label={pick(S.slide, lang)} aria-valuemin={1} aria-valuemax={30} aria-valuenow={sel + 1} aria-valuetext={`${name}, ${info}`} onKeyDown={keys} data-reveal-off>
+        <div className={styles.flatBox} aria-hidden><Flat rakat={days.map((k) => rakatOf(log[k]))} sel={sel} dir={dir} /></div>
+        <DenyaWindow name="jbel" inset={inset} />
         <p className={styles.date} aria-hidden><b>{date(key).toLocaleDateString(locale, { day: "numeric" })}</b><span>{date(key).toLocaleDateString(locale, { month: "long" })}</span></p>
-        <div className={styles.stage} data-card data-bare data-no-wind data-reveal-off role="slider" tabIndex={0} aria-label={pick(S.slide, lang)} aria-valuemin={1} aria-valuemax={30} aria-valuenow={sel + 1} aria-valuetext={`${name}, ${info}`} onKeyDown={keys}>
-          <Stage3D load={loadJbel} memoKey="ltd.gov.jbel" className={styles.view} onEvent={event} data={{ sel, dir, win: days.map((k) => RAWATIB.reduce((a, id, i) => a + (log[k]?.includes(id) ? 1 << i : 0), 0)), extra: days.map(extra) }}>
-            <Flat rakat={days.map((k) => rakatOf(log[k]))} sel={sel} dir={dir} />
-          </Stage3D>
-        </div>
         <p className={styles.hint}>{pick(S.hint, lang)}</p>
       </div>
       <div className={styles.foot}>

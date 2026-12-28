@@ -1,0 +1,3 @@
+.window { position: absolute; inset: 0; opacity: 0; transition: opacity 1s var(--ease-lux, ease); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.window[data-on] { opacity: 1; }
+.window:active { cursor: grabbing; }

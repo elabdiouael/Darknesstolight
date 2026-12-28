@@ -6,11 +6,11 @@ import { SIDE, T8, band, each, lid } from "./qaida";
 export type TohfaId = "suivi" | "liste" | "siyam" | "goul" | "tests";
 export const TOHAF: readonly TohfaId[] = ["suivi", "liste", "siyam", "goul", "tests"];
 const { plaster, tile, zellige, brass, glow, wood, stone, sebka } = MAT;
-/** 28: zmorroda (kour d s-sebha, 9elb n-najma), 29: kaghet */
-const GEM = 28, PAPER = 29;
+/** 31: zmorroda (kour d s-sebha, 9elb n-najma), 32: kaghet */
+export const GEM = 31, PAPER = 32;
 export const TOHFA_X = /* glsl */ `
-else if (id > 27.5 && id < 28.5) { float f = pow(1.0 - max(dot(N, V), 0.0), 3.0); col = mix(vec3(0.006, 0.120, 0.078), vec3(0.030, 0.360, 0.230), vM.y); spec = 1.0; e = env(reflect(-V, N), 0.9) * vec3(0.30, 0.42, 0.34) * (0.25 + 0.75 * f) + vec3(0.02, 0.20, 0.13) * pow(max(dot(-N, uSun), 0.0), 2.0) * 0.6; }
-else if (id > 28.5) { float w = fwidth(p.y) + 1e-4, l = smoothstep(0.30 - w * 9.0, 0.30, abs(fract(p.y * 9.0) - 0.5)) * step(abs(p.x - 0.30), 0.19) * step(abs(p.y), 0.30); vec2 b = abs(vec2(abs(p.x - 0.30) - 0.235, abs(p.y) - 0.355)); float fr = smoothstep(0.010 + w, 0.006, max(abs(p.x - 0.30) - 0.235, abs(p.y) - 0.355)) * smoothstep(-0.010 - w, -0.006, max(abs(p.x - 0.30) - 0.235, abs(p.y) - 0.355)); col = mix(vec3(0.93, 0.87, 0.70), vec3(0.20, 0.15, 0.07), (1.0 - l) * 0.0); col = mix(col, vec3(0.78, 0.60, 0.26), fr); spec = 0.05; }`;
+else if (id > 30.5 && id < 31.5) { float f = pow(1.0 - max(dot(N, V), 0.0), 3.0); col = mix(vec3(0.006, 0.120, 0.078), vec3(0.030, 0.360, 0.230), vM.y); spec = 1.0; e = env(reflect(-V, N), 0.9) * vec3(0.30, 0.42, 0.34) * (0.25 + 0.75 * f) + vec3(0.02, 0.20, 0.13) * pow(max(dot(-N, uSun), 0.0), 2.0) * 0.6; }
+else if (id > 31.5) { float w = fwidth(p.y) + 1e-4, l = smoothstep(0.30 - w * 9.0, 0.30, abs(fract(p.y * 9.0) - 0.5)) * step(abs(p.x - 0.30), 0.19) * step(abs(p.y), 0.30); vec2 b = abs(vec2(abs(p.x - 0.30) - 0.235, abs(p.y) - 0.355)); float fr = smoothstep(0.010 + w, 0.006, max(abs(p.x - 0.30) - 0.235, abs(p.y) - 0.355)) * smoothstep(-0.010 - w, -0.006, max(abs(p.x - 0.30) - 0.235, abs(p.y) - 0.355)); col = mix(vec3(0.93, 0.87, 0.70), vec3(0.20, 0.15, 0.07), (1.0 - l) * 0.0); col = mix(col, vec3(0.78, 0.60, 0.26), fr); spec = 0.05; }`;
 
 const dar = (m: Mason, lite: boolean) => {
   const y = -0.86; m.use(brass); m.in(0, y, 0, 0, () => m.star(0.98, 0.03)); m.use(zellige, 9); m.in(0, y + 0.03, 0, 0, () => m.star(0.94, 0.10)); m.use(brass); m.in(0, y + 0.13, 0, 0, () => m.star(0.97, 0.025)); const b = y + 0.155, A = 0.56, w = 2 * T8 * A;
@@ -55,4 +55,5 @@ const sebha = (m: Mason, lite: boolean) => {
 const najma = (m: Mason) => {
   [1, -1].forEach((s) => { m.down(0, 0, 0, 0, 1, (s * Math.PI) / 2); m.use(zellige, 7).star(0.96, 0.07); m.use(brass); m.in(0, 0.07, 0, 0, () => m.star(0.90, 0.02)); m.in(0, 0.09, 0, SIDE / 2, () => m.use(GEM, 0.4).star(0.74, 0.06)); m.in(0, 0.15, 0, SIDE / 2, () => m.use(brass).star(0.64, 0.02)); m.in(0, 0.17, 0, 0, () => m.use(sebka, 9).star(0.54, 0.05)); m.in(0, 0.22, 0, 0, () => m.use(brass).star(0.40, 0.025)); m.in(0, 0.245, 0, SIDE / 2, () => m.use(GEM, 1).star(0.30, 0.05)); m.use(glow, 7).in(0, 0.24, 0, 0, () => m.ball(0.09, 12)); m.up(); });
 };
-export const tohfaGeometry = (id: TohfaId, lite: boolean) => { const m = new Mason(); ({ suivi: dar, liste: ktab, siyam: hilal, goul: sebha, tests: najma })[id](m, lite); return m.build(); };
+export const tohfaMason = (id: TohfaId, lite: boolean) => { const m = new Mason(); ({ suivi: dar, liste: ktab, siyam: hilal, goul: sebha, tests: najma })[id](m, lite); return m; };
+export const tohfaGeometry = (id: TohfaId, lite: boolean) => tohfaMason(id, lite).build();
