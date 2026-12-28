@@ -573,7 +573,7 @@ const WordsPanel = ({ surah, ayah }: { surah: number; ayah: number }) => {
               transition={{ delay: sd(active === null ? Math.min(i, 20) * 0.02 : 0), type: "spring", stiffness: 400, damping: 26 }}>
               <span className={styles.wNum}>{w.position}</span>
               {fallback.includes(i) && <span className={styles.wFallback} title={t("studio.audioFallback")} />}
-              <span className={`quran-text ${styles.wAr}`}>{openTanwin(w.text)}</span>
+              <span className={`quran-text ${styles.wAr}`}>{w.text}</span>
               {w.transliteration && <small className={styles.wTr} dir="ltr">{w.transliteration}</small>}
               <small className={styles.wMean} dir="ltr">{w.translation}</small>
             </motion.button>
