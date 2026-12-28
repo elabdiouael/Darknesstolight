@@ -1,0 +1,53 @@
+// "L-film": r-rasm d d-denya kamla b HDR, w mn b3d l-3adasa: n3ikas f l-ma, bloom, chou3a3 d ch-chems, t-ton d s-sinima, vignette.
+// Niveau (3 .. 0) kay-t-beddel bla ma n-3awdou walou: 3 = kolchi, 2 = n3ikas sgher, 1 = bla n3ikas 7a9i9i (l-ma kay-3kess ghir s-sma), 0 = nichan l l-canvas.
+import { BufferAttribute, BufferGeometry, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PerspectiveCamera, Plane, Scene, ShaderMaterial, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderTarget, WebGLRenderer, Matrix4 } from "three";
+import type { Air } from "./ard";
+
+const V = "varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+/** Dual kawase: 5 9rayat f n-nzoul, 8 f t-tlou3 */
+const DOWN = "varying vec2 vUv; uniform sampler2D uT; uniform vec2 uPx; uniform float uCut; vec3 s(vec2 o) { vec3 c = texture2D(uT, vUv + o * uPx).rgb; if (uCut > 0.0) { c = min(c, vec3(14.0)); float b = max(c.r, max(c.g, c.b)), k = clamp(b - uCut + 0.35, 0.0, 0.70); k = max(k * k / 1.4, b - uCut) / max(b, 1e-4); c *= k; } return c; } void main() { gl_FragColor = vec4((s(vec2(0.0)) * 4.0 + s(vec2(-1.0, -1.0)) + s(vec2(1.0, -1.0)) + s(vec2(-1.0, 1.0)) + s(vec2(1.0, 1.0))) / 8.0, 1.0); }";
+const UP = "varying vec2 vUv; uniform sampler2D uT, uB; uniform vec2 uPx; uniform float uK; vec3 s(float x, float y) { return texture2D(uT, vUv + vec2(x, y) * uPx).rgb; } void main() { vec3 c = (s(-2.0, 0.0) + s(2.0, 0.0) + s(0.0, 2.0) + s(0.0, -2.0) + 2.0 * (s(-1.0, 1.0) + s(1.0, 1.0) + s(1.0, -1.0) + s(-1.0, -1.0))) / 12.0; gl_FragColor = vec4(texture2D(uB, vUv).rgb + c * uK, 1.0); }";
+const RAYS = "varying vec2 vUv; uniform sampler2D uT; uniform vec2 uSunAt; uniform float uK, uAsp; float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } void main() { vec2 d = (uSunAt - vUv) / 22.0, q = vUv + d * h(gl_FragCoord.xy); vec3 c = vec3(0.0); float w = 1.0; for (int i = 0; i < 22; i++) { vec4 t = texture2D(uT, q); c += min(t.rgb, vec3(3.0)) * (1.0 - t.a) * w; q += d; w *= 0.955; } vec2 e = (vUv - uSunAt) * vec2(uAsp, 1.0); gl_FragColor = vec4(c / 22.0 * uK * exp(-dot(e, e) * 1.6), 1.0); }";
+const FINAL = /* glsl */ `
+varying vec2 vUv; uniform sampler2D uT, uBloom, uRays; uniform float uB, uR, uExp, uFade, uH, uVig, uSat, uLow, uTop, uDip;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+void main() {
+  vec4 t = texture2D(uT, vUv); vec3 c = t.rgb + texture2D(uBloom, vUv).rgb * uB + texture2D(uRays, vUv).rgb * uR; c *= uExp; vec2 q = vUv - 0.5; c *= 1.0 - uVig * dot(q, q) * 1.5;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uSat), 0.0); c = film(c * 0.82); c = pow(c, vec3(0.4545)); c = mix(c, c * c * (3.0 - 2.0 * c), 0.22); c += (h(gl_FragCoord.xy) - 0.5) / 255.0;
+  c *= uDip; float a = smoothstep(uLow, uLow + uFade, vUv.y * uH) * (uTop > 0.5 ? smoothstep(0.0, uTop, (1.0 - vUv.y) * uH) : 1.0); gl_FragColor = vec4(c, 1.0) * a;
+}`;
+
+export interface Film { level: number; size: (w: number, h: number, dpr: number) => void; setLevel: (n: number) => void; render: (scene: Scene, cam: PerspectiveCamera, o: { /** kay-t-khbbaw f l-ma */ hide: { visible: boolean }[]; exposure: number; bloom: number; rays: number; /** px CSS: l-canvas kay-dkhel f l-page mn t7t (w mn l-fo9) */ fade: number; low?: number; top?: number; dip?: number }) => void; dispose: () => void; again: () => void }
+export const makeFilm = (r: WebGLRenderer, air: Air): Film => {
+  const half = r.extensions.has("EXT_color_buffer_float") || r.extensions.has("EXT_color_buffer_half_float"), type = half ? HalfFloatType : UnsignedByteType, opt = { type, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false } as const;
+  const main = new WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true, samples: 4 }), mirror = new WebGLRenderTarget(4, 4, { ...opt, depthBuffer: true }), chain = Array.from({ length: 6 }, () => new WebGLRenderTarget(4, 4, opt)), up = Array.from({ length: 5 }, () => new WebGLRenderTarget(4, 4, opt)), rays = new WebGLRenderTarget(4, 4, opt);
+  const geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const quad = new Scene(), flat = new OrthographicCamera(), val = <T,>(value: T) => ({ value }), mat = (f: string, uniforms: Record<string, { value: unknown }>) => new ShaderMaterial({ vertexShader: V, fragmentShader: f, uniforms, depthTest: false, depthWrite: false });
+  const none = val(null as Texture | null), D = mat(DOWN, { uT: val(null), uPx: val(new Vector2()), uCut: val(0) }), U = mat(UP, { uT: val(null), uB: val(null), uPx: val(new Vector2()), uK: val(1) }), R = mat(RAYS, { uT: val(null), uSunAt: val(new Vector2()), uK: val(1), uAsp: val(1) }), F = mat(FINAL, { uT: val(null), uBloom: none, uRays: val(null), uB: val(0.1), uR: val(0), uExp: val(1), uFade: val(1), uH: val(1), uVig: val(0.55), uSat: val(1.10), uLow: val(0), uTop: val(0), uDip: val(1) });
+  const mesh = new Mesh(geo, D); mesh.frustumCulled = false; quad.add(mesh); const pass = (m: ShaderMaterial, to: WebGLRenderTarget | null) => { mesh.material = m; r.setRenderTarget(to); r.render(quad, flat); };
+  const mc = new PerspectiveCamera(), flip = new Matrix4().makeScale(1, -1, 1), plane = new Plane(), pn = new Vector4(), qv = new Vector4(), sun = new Vector3(); mc.matrixAutoUpdate = false; mc.matrixWorldAutoUpdate = false;
+  let w = 1, h = 1, tall = 1, level = 3, frame = 0; const sizeAll = () => { const s = level > 2 ? 0.5 : 0.34; if (level) main.setSize(w, h); mirror.setSize(Math.max(2, Math.round(w * s)), Math.max(2, Math.round(h * s))); let a = w, b = h; chain.forEach((t, i) => { a = Math.max(2, Math.round(a / 2)); b = Math.max(2, Math.round(b / 2)); t.setSize(a, b); if (i < 5) up[i].setSize(a, b); }); rays.setSize(Math.max(2, Math.round(w / 4)), Math.max(2, Math.round(h / 4))); };
+  const reflect = (scene: Scene, cam: PerspectiveCamera, hide: { visible: boolean }[]) => {
+    mc.matrixWorld.multiplyMatrices(flip, cam.matrixWorld); mc.matrixWorldInverse.copy(mc.matrixWorld).invert(); mc.projectionMatrix.copy(cam.projectionMatrix);
+    // Ma ta7t l-ma ma kay-t3kess-ch: l-9erb d l-camera = sat7 d l-ma (projection mayla)
+    plane.set(new Vector3(0, 1, 0), -0.004).applyMatrix4(mc.matrixWorldInverse); pn.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const e = mc.projectionMatrix.elements; qv.set((Math.sign(pn.x) + e[8]) / e[0], (Math.sign(pn.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); pn.multiplyScalar(2 / pn.dot(qv)); e[2] = pn.x; e[6] = pn.y; e[10] = pn.z + 1; e[14] = pn.w; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert();
+    const was = hide.map((x) => x.visible); hide.forEach((x) => { x.visible = false; }); r.setRenderTarget(mirror); r.clear(true, true, false); r.render(scene, mc); hide.forEach((x, i) => { x.visible = was[i]; });
+  };
+  return {
+    get level() { return level; },
+    size: (a, b, dpr) => { tall = b; r.setPixelRatio(dpr); r.setSize(a, b, false); w = Math.max(2, Math.floor(a * dpr)); h = Math.max(2, Math.floor(b * dpr)); sizeAll(); },
+    setLevel: (n) => { if (n === level) return; level = n; sizeAll(); },
+    again: () => { frame = 0; },
+    render: (scene, cam, o) => {
+      const u = air.u; u.uHdr.value = level ? 1 : 0; u.uGlass.value = level > 1 ? 1 : 0; u.uMirror.value = null; frame++;
+      if (level > 1 && (level > 2 || frame % 2 || frame < 3)) reflect(scene, cam, o.hide); u.uMirror.value = mirror.texture; u.uRes.value.set(1 / w, 1 / h);
+      if (!level) { r.setRenderTarget(null); r.render(scene, cam); return; }
+      r.setRenderTarget(main); r.clear(true, true, false); r.render(scene, cam);
+      D.uniforms.uT.value = main.texture; chain.forEach((t, i) => { const s = i ? chain[i - 1] : main; D.uniforms.uT.value = s.texture; (D.uniforms.uPx.value as Vector2).set(0.5 / t.width, 0.5 / t.height); D.uniforms.uCut.value = i ? 0 : 1.05; pass(D, t); });
+      for (let i = 4; i >= 0; i--) { const s = i === 4 ? chain[5] : up[i + 1]; U.uniforms.uT.value = s.texture; U.uniforms.uB.value = chain[i].texture; (U.uniforms.uPx.value as Vector2).set(0.5 / s.width, 0.5 / s.height); U.uniforms.uK.value = 0.92; pass(U, up[i]); }
+      sun.copy(u.uOrb.value).multiplyScalar(50).add(cam.position).project(cam); const seen = o.rays > 0.001 && sun.z < 1 && Math.abs(sun.x) < 1.6 && Math.abs(sun.y) < 1.6; if (seen) { R.uniforms.uT.value = main.texture; (R.uniforms.uSunAt.value as Vector2).set(sun.x * 0.5 + 0.5, sun.y * 0.5 + 0.5); R.uniforms.uAsp.value = w / h; pass(R, rays); }
+      const f = F.uniforms; f.uT.value = main.texture; f.uBloom.value = up[0].texture; f.uRays.value = rays.texture; f.uB.value = o.bloom; f.uR.value = seen ? o.rays : 0; f.uExp.value = o.exposure; const k = h / Math.max(1, tall); f.uFade.value = Math.max(1, o.fade * k); f.uLow.value = (o.low ?? 0) * k; f.uTop.value = (o.top ?? 0) * k; f.uDip.value = o.dip ?? 1; f.uH.value = h; pass(F, null);
+    },
+    dispose: () => { [main, mirror, rays, ...chain, ...up].forEach((t) => t.dispose()); [D, U, R, F].forEach((m) => m.dispose()); geo.dispose(); },
+  };
+};
