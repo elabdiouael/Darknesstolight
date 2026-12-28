@@ -17,7 +17,7 @@
 .arch path { vector-effect: non-scaling-stroke; }
 .arch > svg:last-child { position: relative; margin-top: 13%; /* west l-medaillon */ width: 33%; height: auto; transition: color 0.3s; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
 .door strong, .player header, .nav p { text-shadow: var(--halo); }
-.door strong { display: flex; align-items: center; justify-content: center; width: 100%; height: 60px; padding: 4px 3px; font-size: 0.8rem; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
+.door strong { display: flex; align-items: center; justify-content: center; width: 100%; height: 72px; padding: 4px 3px; font-size: 0.8rem; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
 :global(html[dir="rtl"]) .door strong { font-size: 0.72rem; line-height: 1.4; }
 .door[data-on] .arch { transform: translate3d(0, -4px, 0) scale(1.05); }
 .door[data-on] .arch b:first-child { transform: perspective(300px) rotateY(80deg); }
