@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Version dyal l-app (lib/lifeline.ts: "version jdida" wla l-page t-9etlat?)
+  env: { NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA ?? "dev").slice(0, 7) },
   // Bla logo dyal Next.js f z-zawya (mode dev)
   devIndicators: false,
   cacheComponents: true,

@@ -189,7 +189,7 @@ export const WindLattice = ({ color, motion, page, dir }: { color: string; motio
       cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", run);
       api.current = null; delete mount.dataset.on;
       geo.dispose(); quad.dispose(); skyM.dispose(); cloths.forEach((m) => m.dispose()); motes.geometry.dispose(); motes.material.dispose();
-      renderer.dispose(); renderer.domElement.remove();
+      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     };
   }, [tier, motion]);
 

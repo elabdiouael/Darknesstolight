@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { applyStudioEnvironment, createGlowTexture, createRubElHizbGeometry, disposeScene } from "./nour3d";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { dense, nap } from "./nap";
 
 const W = 1, H = 1.42, T = 0.17, C = 0.02, A = 0.36; // sef7a, tekhana, ghlaf, l-mil dyal kol jiha (rehal)
 const NU = 22;
@@ -92,7 +93,7 @@ const woodTex = () => canvasTex(512, 512, (c) => {
 });
 
 export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions) => {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !dense(), alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0, 0);
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // getShaderInfoLog kay-w9ef l-page 7ta y-sali l-GPU
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
@@ -265,7 +266,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
       } catch { asked.delete(p); }
       await new Promise((ok) => setTimeout(ok, 60)); // sef7a f kol merra: ma n-ghel9ouch l-frame
     }
-    for (const [p, t] of pages) if (Math.abs(p - r0) > 5) { t.dispose(); pages.delete(p); asked.delete(p); }
+    for (const [p, t] of pages) if (p < r0 - 2 || p > r0 + 3) { t.dispose(); pages.delete(p); asked.delete(p); }
   };
   const around = () => want([r0, r0 + 1, r0 + 2, r0 + 3, r0 - 1, r0 - 2]);
 
@@ -324,7 +325,9 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
 
   const touch = window.matchMedia("(pointer: coarse)").matches, dprMax = fullDpr(w, h, touch ? 3.4e6 : 4.8e6, opt.high && !touch ? 2 : 0);
   let must = false;
-  const size = (dpr: number) => { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); };
+  const size = (dpr: number) => { renderer.setPixelRatio(dpr); if (!surface.slept()) renderer.setSize(w, h, false); };
+  // Mkhebbi (mor ma tban): l-canvas kay-rejje3 l-mémoire dyalo, w kay-rje3 m-rsoum 9bel ma y-ban
+  const surface = nap(() => renderer.setSize(1, 1, false), () => { renderer.setSize(w, h, false); if (!gone) frame(0); }, 900);
   const gov = createFrameGovernor({ maxFps: 60, dprMax, dprMin: Math.min(1, dprMax), setDpr: (x) => { must = true; size(x); }, start: Math.min(dprMax, touch ? 1.75 : window.devicePixelRatio || 1), memoKey: "ltd.dpr.mushaf" });
   // F west s-scroll d la page, mushaf hani = 0 rsem (l-GPU l s-scroll). L-7alla mrbouta b s-scroll kat-koun `busy`.
   let scrolled = -1e9, was = 0;
@@ -370,7 +373,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
     resize: (nw: number, nh: number) => { if (!nw || !nh) return; w = nw; h = nh; cam.aspect = w / h; cam.updateProjectionMatrix(); size(gov.dpr); must = true; if (warm && !raf) frame(0); },
     /** Shaders + textures wajdin (canvas mazal mkhebbi) */
     warm: async () => { warm = true; await heat(); if (!gone && !raf) frame(0); },
-    run: (v: boolean) => { if (on !== v) { on = v; sync(); } },
+    run: (v: boolean) => { if (on !== v) { on = v; if (v) surface.show(); else surface.hide(); sync(); } },
     open: (v: number, snap = false) => { goal = clamp(v); if (snap) o = goal; dirty = dirty || snap; },
     tilt: (x: number, y: number) => { gx = x; gy = y; },
     /** Sba3 / souris: dx b nisba l l-3erd dyal canvas (+ = l l-imin = s-sef7a li jaya) */
@@ -394,7 +397,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
       turn = { dir, f: dir > 0 ? 0 : 1, v: dir * 1.2, held: false, goal: dir > 0 ? 1 : 0 }; dress();
     },
     dispose: () => {
-      gone = true; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll); canvas.removeEventListener("webglcontextrestored", again);
+      gone = true; surface.end(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll); canvas.removeEventListener("webglcontextrestored", again);
       pages.forEach((p) => p.dispose()); [wood, coverMap, coverMetal, edgeTex, blank, glowTex].forEach((x) => x.dispose());
       env.dispose(); disposeScene(scene); renderer.dispose(); renderer.forceContextLoss();
     },
