@@ -60,8 +60,8 @@ export const makeLouha = () => {
 export { BOARD, HOUR, TAG };
 /** L-ktaba khass-ha t-t-9ra dima: d-dow kay-beddel ghir chwiya, 7ta f l-lil */
 export const LOUHA_F = /* glsl */ `
-varying vec3 vP, vN, vO; varying vec2 vUv; uniform sampler2D uText; uniform float uNight, uTime, uBuild;
+varying vec3 vP, vN, vO; varying vec2 vUv; uniform sampler2D uText; uniform float uNight, uTime;
 void main() {
-  if (vO.y > uBuild) discard; vec3 c = texture2D(uText, vUv, -0.5).rgb, N = normalize(vN), V = normalize(cameraPosition - vP), L = daylight(N, shaded(vP, N), 1.0); float k = mix(0.70 + 0.42 * clamp(L.g, 0.0, 1.0), 0.94, uNight * 0.8);
+  vec3 c = texture2D(uText, vUv, -0.5).rgb, N = normalize(vN), V = normalize(cameraPosition - vP), L = daylight(N, shaded(vP, N), 1.0); float k = mix(0.70 + 0.42 * clamp(L.g, 0.0, 1.0), 0.94, uNight * 0.8);
   float g = smoothstep(0.05, 0.0, abs(fract((vP.x * 0.6 + vP.y * 0.35) - uTime * 0.11) - 0.5) - 0.02); c = c * k + c * c * vec3(1.0, 0.85, 0.5) * g * 0.35 + uSunCol * pow(max(dot(N, normalize(uSun + V)), 0.0), 60.0) * 0.12; gl_FragColor = vec4(c, 1.0);
 }`;

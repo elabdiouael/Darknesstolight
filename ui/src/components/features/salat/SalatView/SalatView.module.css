@@ -9,6 +9,7 @@
 .dates span + span { padding-inline-start: 14px; border-inline-start: 1px solid var(--gold-600); color: var(--text-muted); }
 .place { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; margin-top: 12px; padding: 6px 0; border: 0; font: inherit; font-weight: 700; text-align: start; color: var(--gold-300); background: none; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(227, 194, 122, 0.35); text-underline-offset: 5px; }
 .heroBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+:is(.heroBtns, .links, .place, .fieldRow) svg { flex: none; }
 .on { border-color: var(--gold-500) !important; color: var(--gold-100) !important; background: rgba(227, 194, 122, 0.16) !important; }
 
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }

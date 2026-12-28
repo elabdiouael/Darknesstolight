@@ -35,7 +35,7 @@ export const AdhanPanel = ({ settings, onChange }: { settings: SalatSettings; on
   const enabled = (p: PrayerId) => settings.alertFor[p] !== false;
 
   return (
-    <section className={`${theme.slab} ${styles.panel}`}>
+    <section className={`${theme.slab} ${styles.panel}`} data-text>
       <header className={styles.head}>
         <div>
           <h2>{t("adhan.title")}</h2>

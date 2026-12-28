@@ -29,8 +29,8 @@ const TILE = /* glsl */ `
 varying vec3 vP, vN, vO, vC; varying float vF;
 void main() {
   vec3 N = normalize(vN), E = normalize(cameraPosition - vP), R = reflect(-E, N); float s = star8(vO.xy, 0.150), s2 = star8(vO.xy * mat2(0.92388, -0.38268, 0.38268, 0.92388), 0.092), aa = fwidth(vO.x) * 1.2, line = max(smoothstep(0.010 + aa, 0.010, abs(s)), smoothstep(0.008 + aa, 0.008, abs(s2)) * 0.8);
-  vec3 brass = env(R, 0.7) * BRASS * 1.15, green = mix(vec3(0.016, 0.150, 0.102), vec3(0.030, 0.255, 0.172), step(s, 0.0)) * (0.85 + 0.5 * max(R.y, 0.0)) + env(R, 0.2) * 0.12;
-  vec3 gold = env(R, 1.0) * vec3(0.85, 0.62, 0.30) + vec3(0.50, 0.345, 0.125) * (0.85 - 0.45 * dot(vO.xy, vec2(-0.5, -1.0))); gold = mix(gold, vec3(0.20, 0.115, 0.022), line * 0.55); green = mix(green, brass, line * 0.85);
+  vec3 brass = env(R, 0.7) * BRASS * 1.15, G = reflect(vec3(0.0, 0.0, -1.0), N), green = mix(vec3(0.016, 0.150, 0.102), vec3(0.030, 0.255, 0.172), step(s, 0.0)) * (0.85 + 0.5 * max(G.y, 0.0)) + env(G, 0.2) * 0.12; // G: nefs l-lewn f ga3 l-jedwal, mahma kant l-blassa
+  vec3 gold = env(R, 1.0) * vec3(0.85, 0.62, 0.30) + vec3(0.50, 0.345, 0.125) * (0.85 - 0.45 * dot(vO.xy, vec2(-0.5, -1.0))); gold = mix(gold, vec3(0.20, 0.115, 0.022), line * 0.55); green = mix(green, env(G, 0.7) * BRASS * 1.15, line * 0.85);
   vec3 c = vF > 0.5 ? green : vF < -0.5 ? gold : brass; c *= 1.0 - 0.45 * vC.y; c += ${GOLD} * (vC.x * 0.16 + vC.z * 0.12); gl_FragColor = vec4(ton(c), 1.0);
 }`;
 const DARK = /* glsl */ `
@@ -55,7 +55,7 @@ export const makeNoujoum: Make<NoujoumData> = (env: Env): Piece<NoujoumData> => 
         const c = data.cells[i] ?? 0, wait = !env.reduced && clock < 0.25 + (i % (data.cols ?? 7)) * 0.07 + Math.floor(i / (data.cols ?? 7)) * 0.04, to = c === 1 && !wait ? 1 : 0, s = flip[i];
         if (env.reduced) s.x = to; else if (spring(s, to, 62, 8.5, dt)) live = true;
         const dx = hand.x - px[i], dy = hand.y - py[i], near = hand.on * Math.exp(-(dx * dx + dy * dy) / (size * size * 1.5)), was = dim[i]; dim[i] = damp(dim[i], c === 2 ? 1 : 0, 6, env.reduced ? 1e3 : dt); if (Math.abs(was - dim[i]) > 0.004) live = true;
-        const lift = Math.sin(clamp(s.x) * Math.PI) * size * 0.75, idle = env.reduced ? 0 : 0.10 * Math.sin(t * 0.8 + i * 0.7);
+        const lift = Math.sin(clamp(s.x) * Math.PI) * size * 0.75, idle = env.reduced ? 0 : 0.10 * Math.sin(t * 0.8 + i * 0.7) * clamp(s.x); // ghir li t-dar kay-tmayel: l-khawyin kamlin b nefs l-lewn
         q.setFromAxisAngle(Y, s.x * Math.PI + idle + clamp(dx / size, -1.4, 1.4) * near * 0.45); q.premultiply(q2.setFromAxisAngle(X, -0.12 - clamp(dy / size, -1.4, 1.4) * near * 0.45));
         m.compose(p.set(px[i], py[i], size * 0.12 + lift + near * size * 0.22), q, k.setScalar(size)); tiles.setMatrixAt(i, m);
         const z = size * (1.42 + lift / size * 0.6); m.makeScale(z, z, 1); m.setPosition(px[i] + size * 0.05, py[i] - size * (0.13 + lift / size * 0.25), -2); dark.setMatrixAt(i, m); info.setXYZ(i, clamp(s.x) * 0.25, dim[i], near);
