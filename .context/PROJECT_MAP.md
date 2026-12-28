@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-28 16:27 · 46 files · ~13,189 tokens_
+_llm_extractor v3.0 · 2026-12-28 20:58 · 46 files · ~13,198 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 176, tsx 145, css 104, java 41, py 28, md 7, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 177, tsx 145, css 104, java 41, py 34, md 8, yaml 4, js 4, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -100,7 +100,7 @@ Darknesstolight/
         providers.tsx [omitted]
       components/ (239 files omitted)
       i18n/ (1 files omitted)
-      lib/ (154 files omitted)
+      lib/ (155 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -108,6 +108,7 @@ Darknesstolight/
           khatmaService.ts [sig]
         quran/ (1 files omitted)
     tools/
+      denya/ (8 files omitted)
       dua/ (4 files omitted)
       khizana/ (18 files omitted)
       qobba/
@@ -1415,5 +1416,5 @@ Pictures rendered with Blender (Cycles), used as sprites by `src/lib/three/adhka
 4. `python pack.py ../../public/sebha/` writes `dhab.webp` (caps at 0 to 105 degrees, spacers at 0 to 90, two pearls), `zjaj.webp` (glass) and `charraba.webp` (tassel). About 0.3 MB in all, 11 MB on the GPU.
 ```
 ## Not included
-- omitted (budget): 471 files — see `[omitted]` in Structure
+- omitted (budget): 480 files — see `[omitted]` in Structure
 - too large: ui/src/i18n/dictionaries.ts (150 KB)
