@@ -1,0 +1,5 @@
+// node pack.mjs <raw.glb> <out.glb>: small integers + meshopt. Needs @gltf-transform/core, extensions, functions and meshoptimizer.
+import { NodeIO } from "@gltf-transform/core"; import { EXTMeshoptCompression, KHRMeshQuantization } from "@gltf-transform/extensions"; import { quantize, reorder } from "@gltf-transform/functions"; import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer"; import fs from "node:fs";
+await MeshoptEncoder.ready; const [, , from, to] = process.argv, io = new NodeIO().registerExtensions([EXTMeshoptCompression, KHRMeshQuantization]).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder }), d = await io.read(from);
+await d.transform(reorder({ encoder: MeshoptEncoder, target: "size" }), quantize({ pattern: /^(POSITION|NORMAL|TANGENT|TEXCOORD)(_\d+)?$/, quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 15, quantizationVolume: "mesh" }));
+d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE }); await io.write(to, d); console.log(to, (fs.statSync(to).size / 1024) | 0, "KB");
