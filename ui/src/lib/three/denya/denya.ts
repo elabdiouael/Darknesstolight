@@ -13,7 +13,7 @@ import { ISLES, IsleId, isleAt, makeJazira } from "./jazira";
 import { makeJnan } from "./jnan";
 import { Hand, Stage, View, makeLens } from "./lens";
 import { lightsAt, moodAt } from "./mood";
-import { makeWorld } from "./world";
+import { makeWorld, stoneSizes } from "./world";
 
 export type Place = "dar" | IsleId | "jbel";
 export interface DenyaData { place: Exclude<Place, "jbel">; dar: DarData; jbel: JbelData; /** 3lach n-chofo f d-dar: 0..5 sala, 10..17 nebta, 20 l-bab; go kay-tzad b 1 kol merra */ aim: number; go: number; zoom: boolean; /** ch-chems d daba */ angle: number; alt: number; phase: number; title: string }
@@ -23,11 +23,11 @@ const HOURS: Record<Exclude<Place, "dar">, readonly [alt: number, angle: number]
 const FITS = { dar: [2.62, 3.90, 1.90], isle: [2.95, 2.95, 1.05], jbel: [4.60, 3.45, 1.12] } as const;
 const FOV = 34, T2 = 2 * Math.tan((FOV * Math.PI) / 360), TAU = Math.PI * 2;
 export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l kbar: PC */ big: boolean; /** Tilifoun: l-mémoire d l-GPU sghira (iPhone kay-3awed y-charji l-page ila fatet) */ phone?: boolean; /** jihaz d3if bezzaf: tsawer sghar */ small?: boolean; wake: (s?: number) => void; emit: (name: string, v: number) => void }) => {
-  const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air), lens = makeLens(film), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260); ard.all.forEach((x) => scene.add(x));
-  const most = o.renderer.capabilities.maxTextureSize, W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, px: o.small ? 1024 : o.big && !o.phone && most >= 8192 ? 4096 : Math.min(2048, most), hill: o.small || o.phone ? 1024 : 2048, shade: o.small ? 1024 : o.big && !o.phone ? 3072 : 2048, wake: o.wake }), U = W.u;
+  const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air, false, o.phone), lens = makeLens(film), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260); ard.all.forEach((x) => scene.add(x));
+  const most = o.renderer.capabilities.maxTextureSize, W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, ...stoneSizes(o, most), wake: o.wake }), U = W.u;
   let dar: ReturnType<typeof makeDar>, jnan: ReturnType<typeof makeJnan> | undefined, isles: ReturnType<typeof makeJazira>, jbal: Jbal | null = null;
   let data!: DenyaData, view: View = lens.view, place: Place = "dar", at: Place = "dar", first = true;
-  let yaw = 0, vel = 0, goal = 0, hold = 0, sway = 1, zoomT = 0, zoom = 0, tx = 0, high = 1.9, clock = 0, froze = 0, dragging = false, alt = 0.4, angle = 0, face = 0, dip = 1, drop = 9, jbalYaw = 0;
+  let yaw = 0, vel = 0, goal = 0, hold = 0, sway = 1, zoomT = 0, zoom = 0, tx = 0, high = 1.9, clock = 0, froze = 0, dragging = false, alt = 0.4, angle = 0, face = 0, dip = 1, drop = 9, jbalYaw = 0, settled = true;
   const cur: Pose = { t: new Vector3(0, 1.9, 0), az: 0, pitch: 0.05, d: 9 }, from: Pose = { t: new Vector3(), az: 0, pitch: 0, d: 0 }, to: Pose = { t: new Vector3(), az: 0, pitch: 0, d: 0 }, shot = { ox: 0, oy: 0 }, v = new Vector3(), a3 = new Vector3(), b3 = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(); let fly = 1;
   const wide = () => view.w > 820, turnOf = (id: IsleId) => ISLES[id].turn * (wide() ? 1 : 0.5);
   /** B3d li kay-khelli l-9yas y-dkhel f l-blassa l-khawya */
@@ -45,17 +45,19 @@ export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l 
   const eyeOf = (p: Pose, out: Vector3) => out.set(p.t.x + Math.sin(p.az) * Math.cos(p.pitch) * p.d, p.t.y + Math.sin(p.pitch) * p.d, p.t.z + Math.cos(p.az) * Math.cos(p.pitch) * p.d);
   const front = () => Math.round(yaw / TAU) * TAU;
   const show = (name: DenyaData["place"]) => { if (name !== "dar") isles.build(name); };
+  /** Li 7na fih b di99a l-kamla, l-ba9i sgher (la mémoire d tilifoun). landed: wselna, l-blassa li khrejna mnha ma b9at-ch kat-ban */
+  const focus = (p: Place, landed: boolean) => { if (!o.phone && !o.small) return; isles.focus(p === "dar" || p === "jbel" ? null : p, landed); if (p === "jbel") jbal?.grain(1); else if (landed) jbal?.grain(0.25); };
   const needJbel = () => { if (jbal && jbal.rtl === data.jbel.rtl) return; jbal?.dispose(); jbal = makeJbal(W, data.jbel.rtl, o.emit); jbal.set(data.jbel); };
   return {
     scene, cam, film, W,
     /** L-bni 3la derjat (bach l-page ma t-tbellokach). rest: kay-khelli l-navigateur y-tneffes */
     build: async (d: DenyaData, rest: () => Promise<void>) => { data = d; dar = makeDar(W); await rest(); jnan = makeJnan(W); if (lens.step > 4) jnan.chjer.thin(0.5); await rest(); isles = W.keep({ ...makeJazira(W), dispose: () => {} }); if (d.place !== "dar") { show(d.place); await rest(); } dar.set(d.dar); alt = d.alt; angle = d.angle; place = at = d.place; },
     /** Li b9a (mli l-page tkoun mrta7a): joujour khrin, j-jbel */
-    later: async (rest: () => Promise<void>, gone: () => boolean) => { await rest(); if (!gone()) needJbel(); for (const id of Object.keys(ISLES) as IsleId[]) { await rest(); if (gone()) return; isles.build(id); } },
+    later: async (rest: () => Promise<void>, gone: () => boolean) => { await rest(); if (!gone()) needJbel(); for (const id of Object.keys(ISLES) as IsleId[]) { await rest(); if (gone()) return; isles.build(id); focus(place, fly >= 1); } },
     set: (d: DenyaData) => { const kick = !!data && d.go !== data.go; data = d; dar.set(d.dar); if (jbal) { if (jbal.rtl !== d.jbel.rtl) needJbel(); jbal.set(d.jbel); } if (kick) { goal = d.aim >= 0 && d.aim < 6 ? clamp(colX(dar.bayAt(d.aim)), -0.7, 0.7) * 0.16 : 0; hold = 2.8; vel = 0; yaw -= front(); if (d.zoom) { zoomT = 2.4; const n = dar.bayAt(d.aim); tx = colX(n) * 0.62; high = (n < 3 ? Y2 : Y1) + 0.34 + YH; } } },
     /** where: fin 7na (chrjem d l-hero wla d j-jbel). cut: bla tayaran (l-canvas t-9elleb chrjem) */
-    go: (to_: string, cut: boolean) => { const where = to_ as Place; if (where === "jbel") needJbel(); else show(where); if (where === place && !cut) return; place = where; if (cut) { at = where; fly = 1; first = true; } else { from.t.copy(cur.t); from.az = cur.az; from.pitch = cur.pitch; from.d = cur.d; fly = 0; } zoomT = 0; },
-    size: (x: View, usual: number, most_: number, native: number) => { view = x; return lens.size(x, usual, most_, native); }, mega: lens.mega, look: (x: View) => { view = x; lens.look(x); },
+    go: (to_: string, cut: boolean) => { const where = to_ as Place; if (where === "jbel") needJbel(); else show(where); focus(where, cut); if (where === place && !cut) return; place = where; if (cut) { at = where; fly = 1; first = true; } else { from.t.copy(cur.t); from.az = cur.az; from.pitch = cur.pitch; from.d = cur.d; fly = 0; settled = false; } zoomT = 0; },
+    size: (x: View, usual: number, most_: number, native: number) => { view = x; return lens.size(x, usual, most_, native); }, mega: lens.mega, doze: lens.doze, look: (x: View) => { view = x; lens.look(x); },
     rest: (on: boolean) => { const y = lens.rest(on); U.uEco.value = lens.eco ? 1 : 0; return y; },
     quality: (n: number) => { const was = lens.step > 4, y = lens.quality(n), now = lens.step > 4; U.uEco.value = lens.eco ? 1 : 0; if (now !== was) jnan?.chjer.thin(now ? 0.5 : 1); return y; },
     /** Ghir l-ma w n-njoum kay-t-7errkou fo9 akher tsswira */
@@ -77,7 +79,7 @@ export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l 
       const drag = hand.down && Math.abs(hand.pull) > 3 ? hand.dx : 0, j = jbal?.frame(dt, t, at === "jbel", { drag: at === "jbel" ? drag : 0, pull: hand.pull, w: view.w, down: hand.down, span: (T2 * cur.d * view.w) / view.h }) ?? null; if (j) { jbalYaw = j.yaw; if (j.live) live = true; }
       // ---- L-camera: wa9fa -> wa9fa (tayaran dayer 3la d-dar, bach ma n-douzouch mn-ha)
       poseOf(place, to, hand, j); const flat = o.calm || first; if (fly < 1) { live = true; fly = Math.min(1, fly + dt / (flat ? 0.75 : 1.9)); }
-      if (fly >= 1) { cur.t.copy(to.t); cur.az = to.az; cur.pitch = to.pitch; cur.d = to.d; at = place; dip = damp(dip, 1, 7, dt); cam.position.copy(eyeOf(cur, v)); }
+      if (fly >= 1) { if (at !== place || !settled) { settled = true; focus(place, true); } cur.t.copy(to.t); cur.az = to.az; cur.pitch = to.pitch; cur.d = to.d; at = place; dip = damp(dip, 1, 7, dt); cam.position.copy(eyeOf(cur, v)); }
       else if (flat) { if (fly < 0.42) { dip = 1 - fly / 0.42; cur.t.copy(from.t); cur.az = from.az; cur.pitch = from.pitch; cur.d = from.d; } else { at = place; dip = (fly - 0.42) / 0.58; cur.t.copy(to.t); cur.az = to.az; cur.pitch = to.pitch; cur.d = to.d; } cam.position.copy(eyeOf(cur, v)); }
       else { const k = ease(fly), e = k * k * (3 - 2 * k) * 0.35 + k * 0.65; eyeOf(from, a3); eyeOf(to, b3); const r0 = Math.hypot(a3.x, a3.z), r1 = Math.hypot(b3.x, b3.z), g0 = Math.atan2(a3.x, a3.z); let g1 = Math.atan2(b3.x, b3.z) - g0; g1 -= Math.round(g1 / TAU) * TAU; const g = g0 + g1 * e, r = mix(r0, r1, e) + Math.sin(Math.PI * e) * 1.6; cam.position.set(Math.sin(g) * r, mix(a3.y, b3.y, e) + Math.sin(Math.PI * e) * 2.3, Math.cos(g) * r); cur.t.lerpVectors(from.t, to.t, ease(e)); v.copy(cam.position).sub(cur.t); cur.d = v.length(); cur.az = Math.atan2(v.x, v.z); cur.pitch = Math.asin(clamp(v.y / cur.d, -1, 1)); if (k > 0.5) at = place; }
       const W_ = view.w, H_ = view.h, gx = W_ / 2 - (view.left + W_ - view.right) / 2, gy = H_ / 2 - (view.top + H_ - view.bottom - view.low) / 2, l = first ? 60 : 4; shot.ox = damp(shot.ox, gx, l, dt); shot.oy = damp(shot.oy, gy, l, dt); cam.aspect = W_ / H_; cam.setViewOffset(W_, H_, shot.ox, shot.oy, W_, H_); cam.lookAt(cur.t); cam.updateMatrixWorld(true); U.uPt.value = (H_ * lens.res() * 0.115) / T2;

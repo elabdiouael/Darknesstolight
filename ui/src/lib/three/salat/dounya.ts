@@ -9,7 +9,7 @@ import { makeFilm } from "../denya/film";
 import { Hand, Stage, View, makeLens } from "../denya/lens";
 import { lightsAt, moodAt } from "../denya/mood";
 import type { World3D } from "../denya/mount";
-import { makeWorld } from "../denya/world";
+import { makeWorld, stoneSizes } from "../denya/world";
 import { makeMdina } from "./mdinaKbira";
 import { TF, tierY } from "./mdina";
 import { makeSnounou } from "./snounou";
@@ -21,8 +21,8 @@ export interface SalatWorld extends Som3aData {
 }
 const FOV = 34, T2 = 2 * Math.tan((FOV * Math.PI) / 360), FIT = [2.35, 5.30, 2.62] as const;
 export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
-  const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air, true), lens = makeLens(film), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260), most = o.renderer.capabilities.maxTextureSize; scene.add(ard.sky, ard.hills); ard.sky.material.fragmentShader = ard.sky.material.fragmentShader.replace("mix(0.026, 0.031, uMoon)", "mix(0.0165, 0.023, uMoon)"); // tilifoun: ch-chrjem day9
-  const W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, px: o.small ? 1024 : o.big && !o.phone && most >= 8192 ? 4096 : Math.min(2048, most), hill: o.small ? 1024 : 2048, shade: o.small ? 1024 : o.big && !o.phone ? 3072 : 2048, wake: o.wake }), U = W.u, birds = W.keep(makeSnounou());
+  const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air, true, o.phone), lens = makeLens(film), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260), most = o.renderer.capabilities.maxTextureSize; scene.add(ard.sky, ard.hills); ard.sky.material.fragmentShader = ard.sky.material.fragmentShader.replace("mix(0.026, 0.031, uMoon)", "mix(0.0165, 0.023, uMoon)"); // tilifoun: ch-chrjem day9
+  const W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, ...stoneSizes(o, most), wake: o.wake }), U = W.u, birds = W.keep(makeSnounou());
   let tower: ReturnType<typeof makeSom3a>, town: ReturnType<typeof makeMdina> | undefined, data!: SalatWorld, view: View = lens.view, first = true, clock = 0, yaw = 0, vel = 0, hold = 0, zoomT = 0, zoom = 0, high = 2.6, alt = 0.4, angle = 0, sun = 0, night = 0, froze = 0, mode: "" | "turn" | "sky" = "", ring = 0, ringT = 0;
   const wave = [0, 0, 0, 0, 0], shot = { ox: 0, oy: 0 }, v = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(), C = new Vector3(0, 1.0, -2.2), thin = () => town?.thin(lens.step > 4 ? 0.6 : 1), eco = () => { U.uEco.value = lens.eco ? 1 : 0; };
   const wide = () => view.w > 820, far = (w: number, h: number) => { const W_ = Math.max(80, view.w - view.left - view.right), H_ = Math.max(80, view.h - view.top - view.bottom - view.low); return Math.max((w * view.h) / (T2 * W_), (h * view.h) / (T2 * H_)); }, aimRay = (x: number, y: number) => { ray.setFromCamera(nd.set(x, y), cam); return ray.ray; };
@@ -35,7 +35,7 @@ export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
     later: async () => {},
     set: (d) => { const kick = !!data && d.go !== data.go; data = d; tower.set(d); if (kick && d.aim >= 0) { zoomT = 1.9; high = tierY(d.aim) + TF * 0.5; hold = 0; } if (d.ring) ringT = 0; },
     go: (_where, cut) => { if (cut) first = true; },
-    size: (x, usual, most_, native) => { view = x; return lens.size(x, usual, most_, native); }, mega: lens.mega, look: (x) => { view = x; lens.look(x); },
+    size: (x, usual, most_, native) => { view = x; return lens.size(x, usual, most_, native); }, mega: lens.mega, doze: lens.doze, look: (x) => { view = x; lens.look(x); },
     rest: (on) => { const y = lens.rest(on); eco(); return y; }, quality: (n) => { const was = lens.step > 4, y = lens.quality(n); eco(); if (lens.step > 4 !== was) thin(); return y; },
     ripple: (t) => { birds.u.uT.value = t; return film.ripple(cam, t, froze); }, again: () => { tower.again(); town?.again(); W.dell.stale(); },
     pick: (x, y) => tower.pick(aimRay(x, y)),
