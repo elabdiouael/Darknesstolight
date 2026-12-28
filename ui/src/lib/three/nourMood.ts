@@ -51,3 +51,24 @@ export const copyNourWall = (to: HTMLCanvasElement): boolean => {
   to.getContext("2d")?.drawImage(wall, Math.max(0, (wall.width - w) / 2), Math.max(0, wall.height * 0.3 - h / 2), w, h, 0, 0, w, h);
   return true;
 };
+
+/** Alwan l-lamsa: khfaf, w kolhom kay-jiw m3a l-khder w d-dhab. S-sma jouj merrat -> kat-ban ktar. */
+export type Rgb = readonly [number, number, number];
+const HUES: Rgb[] = [
+  [0.34, 0.72, 1.0], /* sma */ [0.24, 0.84, 0.92], /* fayrouz */ [0.66, 0.55, 1.0], /* lilas */ [1.0, 0.50, 0.62], /* werdi */
+  [0.50, 0.80, 1.0], /* telj */ [1.0, 0.62, 0.34], /* mechmach */ [1.0, 0.80, 0.38], /* 3assal */
+];
+/** Kan-khelltou l-werqa w kan-jebdo wa7da wa7da: 3achwa2i, walakin 3emmer nefs l-lon jouj merrat mtab3in */
+export const dealHues = () => {
+  let bag: Rgb[] = [], last: Rgb | null = null;
+  return (): Rgb => {
+    if (!bag.length) { bag = [...HUES]; for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[bag.length - 1] === last) bag.reverse(); }
+    return (last = bag.pop()!);
+  };
+};
+
+/** Chebka d l-7it: west n-najma li 9riba l (x, y) f l-écran (px), kobr l-khana, w lon akher lamsa. `null`: l-7it ma kay-ban-ch */
+export interface NourGrid { tile: number; x: number; y: number; hue: Rgb }
+let grid: ((x: number, y: number) => NourGrid | null) | null = null;
+export const setNourGrid = (f: typeof grid) => { grid = f; };
+export const nourGridAt = (x: number, y: number) => grid?.(x, y) ?? null;

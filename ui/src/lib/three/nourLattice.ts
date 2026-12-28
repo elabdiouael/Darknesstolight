@@ -15,7 +15,7 @@
 // PC: ghir l-manti9a li 7dya l-curseur kat-t-rsem f kol frame, l-ba9i dyal l-7it 15-20 fps (7arakto bti2a, ma kay-banch).
 // FPS: fps dyal l-écran mli kat-t7errek, 30 fps mli kolchi hani, résolution adaptative (governor) + budget dyal pixels,
 // 0 khdma f l-mushaf (still) / t7t l-overlays (hold) / onglet mkhbi.
-import { consumeWarp, getNourMood, isNourCovered, isNourHeld, onNourStill, setNourWall } from "./nourMood";
+import { consumeWarp, getNourMood, isNourCovered, isNourHeld, dealHues, onNourStill, setNourGrid, setNourWall } from "./nourMood";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { nap } from "./nap";
 import { Hand, TILES, createNourField } from "./nourField";
@@ -229,21 +229,6 @@ void main() {
 
 const UNIFORMS = ["uRes", "uDpr", "uTile", "uTime", "uScroll", "uDawn", "uCalm", "uRing", "uPar", "uOff", "uKey", "uHue", "uTex", "uSky", "uTiles", "uField", "uTint", "uAll", "uBase", "uLow"] as const;
 
-/** Alwan l-lamsa: khfaf, w kolhom kay-jiw m3a l-khder w d-dhab. S-sma jouj merrat -> kat-ban ktar. */
-type Rgb = readonly [number, number, number];
-const HUES: Rgb[] = [
-  [0.34, 0.72, 1.0], /* sma */ [0.24, 0.84, 0.92], /* fayrouz */ [0.66, 0.55, 1.0], /* lilas */ [1.0, 0.50, 0.62], /* werdi */
-  [0.50, 0.80, 1.0], /* telj */ [1.0, 0.62, 0.34], /* mechmach */ [1.0, 0.80, 0.38], /* 3assal */
-];
-/** Kan-khelltou l-werqa w kan-jebdo wa7da wa7da: 3achwa2i, walakin 3emmer nefs l-lon jouj merrat mtab3in */
-const dealHues = () => {
-  let bag: Rgb[] = [], last: Rgb | null = null;
-  return (): Rgb => {
-    if (!bag.length) { bag = [...HUES]; for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[bag.length - 1] === last) bag.reverse(); }
-    return (last = bag.pop()!);
-  };
-};
-
 const damp = (cur: number, target: number, lambda: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-lambda * dt));
 
 const compile = (gl: WebGLRenderingContext, fs: string) => {
@@ -391,6 +376,13 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
   let went = 0, quiet = true;
   // L-blassa d l-chebbak: kat-t7errek ghir mli kan-rsmo l-7it kaml (`slip`: scroll li daz bla ma n-3awdo r-rasm)
   let away = 0, slip = 0, offX = 0, offY = 0;
+  const tileOf = () => (W < 700 ? 96 : Math.max(138, W / 28));
+  // Fin jat n-najma li t7t s-sba3: l-lamsa li fo9 les cartes (TouchBloom) kat-ban b7al ila l-7it kay-dwi mn wrahom
+  setNourGrid((x, y) => {
+    if (surface.slept() || getNourMood().still) return null;
+    const k = tileOf(), at = (v: number, off: number) => Math.round((v - off) / k) * k + off;
+    return { tile: k, x: W / 2 + at(x - W / 2, offX), y: H / 2 - at(H / 2 - y, offY), hue: lamp.c };
+  });
 
   const at = (x: number, y: number) => {
     const now = performance.now(), nx = x - W / 2, ny = H / 2 - y;
@@ -424,11 +416,11 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
   const onResize = () => { resize(); if (reduced) frame(0); };
   if (!reduced) {
     window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouch, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true, capture: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
+    window.addEventListener("touchmove", onTouch, { passive: true, capture: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true, capture: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true, capture: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
   }
@@ -471,7 +463,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
     ring.w = ring.t < 1 ? ring.power * (1 - ring.t) : 0;
 
     // ---- L-fizya (CPU) -> 2 textures sghar ----
-    const tile = small ? 96 : Math.max(138, W / 28);
+    const tile = tileOf();
     field.resize(W, H);
     const fresh = field.step(dt, { hands, offX, offY, tile, ring, t, dawn, lift, calm });
     gl.activeTexture(gl.TEXTURE2);
@@ -624,11 +616,11 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
     clearInterval(measureId);
     document.removeEventListener("visibilitychange", sync);
     window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerdown", onDown);
-    window.removeEventListener("touchstart", onTouchStart);
-    window.removeEventListener("touchmove", onTouch);
-    window.removeEventListener("touchend", onTouchEnd);
-    window.removeEventListener("touchcancel", onTouchEnd);
+    window.removeEventListener("pointerdown", onDown, true);
+    window.removeEventListener("touchstart", onTouchStart, true);
+    window.removeEventListener("touchmove", onTouch, true);
+    window.removeEventListener("touchend", onTouchEnd, true);
+    window.removeEventListener("touchcancel", onTouchEnd, true);
     window.removeEventListener("scroll", onScroll);
     window.removeEventListener("resize", onResize);
     document.documentElement.removeEventListener("pointerleave", onLeave);
@@ -644,7 +636,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
       gl.deleteBuffer(res.buf);
     }
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    setNourWall(null);
+    setNourWall(null); setNourGrid(null);
     canvas.remove();
   };
 };

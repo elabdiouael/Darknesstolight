@@ -9,6 +9,7 @@ import { CelebrationProvider } from "@/components/common/Celebration/Celebration
 import { BootEnd } from "@/components/common/Boot/BootEnd";
 import { PerfRoot } from "@/components/common/Perf/Perf";
 import { FxPointer } from "@/components/common/Ambient/FxPointer";
+import { TouchBloom } from "@/components/common/Ambient/TouchBloom";
 import { NourBackground } from "@/components/three/NourBackground";
 import { FlyingBanner } from "@/components/common/FlyingBanner/FlyingBanner";
 import { PwaRegister } from "@/components/common/PwaRegister/PwaRegister";
@@ -27,6 +28,7 @@ export const Providers = ({ children }: { children: React.ReactNode }) => (
           {/* usePathname f les pages dynamiques (/khatma/[id]) khasso Suspense f l-prerender */}
           <Suspense fallback={null}><FlyingBanner /></Suspense>
           <FxPointer />
+          <TouchBloom />
           <BootEnd />
         </CelebrationProvider>
       </ToastProvider>
