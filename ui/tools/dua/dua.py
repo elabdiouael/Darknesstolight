@@ -164,4 +164,5 @@ def do_zellij():
     for (x, y), g in stars.items(): lay(g, names[(x % n, y % n)])
     for g in polys(cr): c = g.centroid; lay(g, 'tile5' if g.area < .6 else 'dark')
     fl = Build('g'); fl.slab([(-1, -1), (n+1, -1), (n+1, n+1), (-1, n+1)], -.02, .030, 0); o = fl.mesh(); o.data.materials.append(paint('grout', (.16, .13, .09), .9)); world(.8, 2.3); lights(s); shoot(s, 'zellij', n/2, n/2, n, n, 256, 110, alpha=False)
-for p in sys.argv[1:]: t0 = time.time(); (globals()['do_'+p]() if p in ('drawers', 'zellij') else globals()['do_'+p[:-1]](int(p[-1]))); print(p, round(time.time()-t0), 's', flush=True)
+if __name__ == '__main__':
+  for p in sys.argv[1:]: t0 = time.time(); (globals()['do_'+p]() if p in ('drawers', 'zellij') else globals()['do_'+p[:-1]](int(p[-1]))); print(p, round(time.time()-t0), 's', flush=True)
