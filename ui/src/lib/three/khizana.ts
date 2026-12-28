@@ -109,7 +109,7 @@ export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit
   // vOn: x = 9ed ma t9ra (0..1), y = d-dow d r-reff, z = mkhtar / t7t s-sba3
   read_ = smoothstep(vRaw.y - 0.02, vRaw.y + 0.004, vOn.x * 1.03); gilt_ = 0.0; vec3 lea = vec3(0.0);
   if (vZ < 0.5) { vec2 q = vCell + vec2(clamp(vRaw.x, 0.02, 0.98), clamp(vRaw.y, 0.004, 0.996)) / vec2(${COLS}.0, ${ROWS}.0); lea = texture2D(uSpine, q).rgb; gilt_ = texture2D(uGilt, q).r; }
-  else if (vZ < 1.5) { lea = texture2D(uFace, vRaw).rgb; gilt_ = texture2D(uFaceG, vRaw).r; read_ = step(0.001, vOn.x) * max(read_, vOn.z); }
+  else if (vZ < 1.5) { lea = texture2D(uFace, vRaw).rgb; gilt_ = texture2D(uFaceG, vRaw).r; read_ = max(step(0.001, vOn.x) * read_, smoothstep(0.55, 0.95, vOn.z)); }
   else if (vZ < 2.5) { float l = 0.80 + 0.2 * step(0.35, fract(vRaw.x * 26.0)); lea = vec3(0.80, 0.66, 0.40) * l; read_ = 1.0; }
   else lea = vec3(0.012, 0.10, 0.065);
   float grey = dot(lea, vec3(0.3, 0.6, 0.1)); vec3 dull = vZ < 2.5 && vZ > 1.5 ? lea : mix(vec3(0.052, 0.030, 0.018), vec3(0.20, 0.135, 0.066), gilt_) * (0.75 + grey);
@@ -148,7 +148,7 @@ export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit
   const piece: TablePiece<KhizanaData> = {
     scene, cam, frame, pick,
     set: (d: KhizanaData) => { const was = data; data = d; if (was && was.sel !== d.sel) emit("sel", d.sel); if (words.text !== d.line) { words.text = d.line; lineMat.map?.dispose(); lineMat.metalnessMap?.dispose(); lineMat.map = sheet(1536, 160, (c) => writeLine(c, false), { aniso }); lineMat.metalnessMap = sheet(1536, 160, (c) => writeLine(c, true), { srgb: false, aniso }); lineMat.needsUpdate = true; } },
-    size: (w: number, h: number) => { vw = w; cam.aspect = w / h; const T = TY + 0.98, B = PY - PH / 2 - 0.24, hh = (T - B) / 2, vf = Math.tan((cam.fov * Math.PI) / 360), broad = w / h > 0.95, wide = W / 2 + (broad ? 1.34 : 0.2), dist = Math.max(hh / vf, wide / (vf * cam.aspect)) + OD / 2 + 0.12, my = (T + B) / 2; cam.position.set(0, my + 0.42, dist); cam.lookAt(0, my, 0); cam.updateProjectionMatrix(); swing = broad ? 2.16 : 2.6; sunMoved = true; },
+    size: (w: number, h: number) => { vw = w; cam.aspect = w / h; const T = TY + 0.98, B = PY - PH / 2 - 0.24, hh = (T - B) / 2, vf = Math.tan((cam.fov * Math.PI) / 360), broad = w / h > 0.95, wide = W / 2 + (broad ? 1.34 : 0.26), dist = Math.max(hh / vf, wide / (vf * cam.aspect)) + OD / 2 + 0.12, my = (T + B) / 2; cam.position.set(0, my + 0.42, dist); cam.lookAt(0, my, 0); cam.updateProjectionMatrix(); swing = broad ? 2.16 : 2.6; sunMoved = true; },
     dispose: () => { lineMat.map?.dispose(); lineMat.metalnessMap?.dispose(); bin.forEach((x) => x.dispose()); env.dispose(); },
   };
   return piece;

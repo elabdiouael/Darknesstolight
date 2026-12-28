@@ -57,7 +57,7 @@
 @media (max-width: 860px) {
   .hero { display: flex; flex-direction: column; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 0; }
-  .title { font-size: 2.1rem; line-height: 1.1; } :global(html[dir="rtl"]) .title { font-size: 1.5rem; }
+  .title { font-size: clamp(1.7rem, 8.2vw, 2.1rem); line-height: 1.1; white-space: nowrap; } :global(html[dir="rtl"]) .title { font-size: 1.5rem; }
   .make { flex-wrap: nowrap; gap: 8px; margin: 0; }
   .tool { justify-content: center; width: 44px; border: 1px solid var(--border-gold); border-radius: 12px; background: rgba(9, 32, 25, 0.8); } .tool span { display: none; }
   .tabs { flex-wrap: nowrap; margin: 14px -14px 0; padding: 2px 14px 4px; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
