@@ -8,7 +8,7 @@ import {
 } from "three";
 import { toArabicDigits } from "@/lib/quran";
 import { createGlowTexture } from "./nour3d";
-import { EMBOSS, NORMAL, TILE, brassOf, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
+import { EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
 import { C2D, sheet, star8 } from "./khcheb";
 import { Spring, clamp, damp, ease, fontsReady, mix, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
@@ -35,7 +35,7 @@ const spines = (aniso: number) => sheet(CW * COLS, CH * ROWS, (c) => {
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const px = m + sx * 74, py = at(v) + sy * 34; c.lineWidth = 2.5; c.beginPath(); c.moveTo(px, py - sy * 20); c.quadraticCurveTo(px, py, px - sx * 20, py); c.stroke(); c.beginPath(); c.arc(px - sx * 5, py - sy * 5, 3.6, 0, 7); c.fill(); }
     }
   }
-}, { srgb: false, aniso });
+}, { mask: true, aniso });
 /** L-wejh d l-mjelled (nefs l-wa7ed l 30) */
 const face = (aniso: number) => sheet(672, 960, (c) => {
   c.fillStyle = "#000"; c.fillRect(0, 0, 672, 960); c.scale(1.5, 1.5); const w = 448, h = 640; c.strokeStyle = c.fillStyle = "#fff"; const box = (d: number, l: number) => { c.lineWidth = l; c.strokeRect(d, d, w - 2 * d, h - 2 * d); }; box(18, 5); box(29, 1.6); box(52, 1.6); box(60, 3.4);
@@ -43,7 +43,7 @@ const face = (aniso: number) => sheet(672, 960, (c) => {
   c.save(); c.beginPath(); c.rect(62, 62, w - 124, h - 124); c.clip(); for (const x of [62, w - 62]) for (const y of [62, h - 62]) for (const [r, l] of [[90, 3.4], [78, 1.6], [44, 2.6], [20, 2]]) { star8(c, x, y, r, 0.82); c.lineWidth = l; c.stroke(); } c.restore();
   for (const [r, l, k, a] of [[122, 4, 0.86, 0], [110, 1.6, 0.86, 0], [86, 3.4, 0.765, 0], [74, 1.6, 0.765, Math.PI / 8], [50, 3, 0.765, 0]]) { star8(c, w / 2, h / 2, r, k, a); c.lineWidth = l; c.stroke(); } star8(c, w / 2, h / 2, 24); c.fill();
   for (const s of [-1, 1]) { star8(c, w / 2, h / 2 + s * 152, 16); c.fill(); star8(c, w / 2, h / 2 + s * 152, 25); c.lineWidth = 2; c.stroke(); }
-}, { srgb: false, aniso });
+}, { mask: true, aniso });
 
 /** D-dow l-m7soub: R = l-berra + d-daw l-kbir, G = l-lambat d r-rfouf, B = wsekh d z-zwaya (< .5) / 7ruf memsou7in (> .5) */
 const LIGHT = /* glsl */ `uniform vec3 uLamp, uGlowAt, uGone; uniform float uGlow, uShade; varying vec3 vAt;
@@ -51,8 +51,8 @@ vec3 dow(vec3 k) { vec3 q = k * k; float r = clamp((${(IH / 2).toFixed(3)} - vAt
   vec3 e = q.r * 2.6 * vec3(1.0, 0.845, 0.68) * 0.70 + q.g * 3.0 * on * vec3(1.0, 0.64, 0.32) * 1.75; vec2 g = (vAt.xy - uGone.xy) / vec2(0.62, 0.72);
   return e * (1.0 - uShade * exp(-dot(g, g)) * step(vAt.z, 0.46)) + vec3(1.0, 0.70, 0.34) * uGlow * exp(-dot(d, d) * 2.6) * (0.25 + 0.75 * smoothstep(0.0, 0.35, k.r + k.g)); }`;
 
-export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit }) => {
-  const names = [lite ? "dow-s.webp" : "dow.webp", "dow-ktoub.webp", "dell.webp", "khcheb.webp", "khcheb-n.webp", "jeld.webp", "thoub.webp", "bit.webp"];
+export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, coarse, emit }) => {
+  const names = [lite || coarse ? "dow-s.webp" : "dow.webp", "dow-ktoub.webp", "dell.webp", "khcheb.webp", "khcheb-n.webp", "jeld.webp", "thoub.webp", "bit.webp"];
   const [pics, glb] = await Promise.all([Promise.all(names.map(photo)), model("khizana.glb"), fontsReady([['700 104px "Amiri"', "الجزء ٠١٢٣"], ['80px "Amiri Quran"', "وَرَتِّلِ ٱلْقُرْءَانَ"]])]);
   const scene = new Scene(), cam = new PerspectiveCamera(24, 1, 0.5, 40), bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; };
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
@@ -69,7 +69,7 @@ export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit
   const wood = woodOf(lit, tex(3, { srgb: true, tile: TILE }), tex(4, { tile: TILE })), woodV = wood("vert"), brass = brassOf(lit);
   mesh("wood", wood("map")); mesh("relief", woodV); mesh("brass", brass);
   const hinges = [-1, 1].map((s) => { const g = new Group(); g.position.set(s * HINGE, 0, OD / 2 + 0.012); g.scale.x = -s; root.add(g); mesh("door", woodV, g); mesh("dbrass", brass, g); return g; });
-  const stars = keep(sheet(256, 256, (c) => { c.fillStyle = "#000"; c.fillRect(0, 0, 256, 256); c.strokeStyle = c.fillStyle = "#fff"; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { c.lineWidth = 5; star8(c, x, y, 34); c.stroke(); star8(c, x, y, 12); c.fill(); } for (const [x, y] of [[128, 0], [128, 256], [0, 128], [256, 128]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } }, { srgb: false, aniso, repeat: [1, 1] }));
+  const stars = keep(sheet(256, 256, (c) => { c.fillStyle = "#000"; c.fillRect(0, 0, 256, 256); c.strokeStyle = c.fillStyle = "#fff"; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { c.lineWidth = 5; star8(c, x, y, 34); c.stroke(); star8(c, x, y, 12); c.fill(); } for (const [x, y] of [[128, 0], [128, 256], [0, 128], [256, 128]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } }, { mask: true, aniso, repeat: [1, 1] }));
   mesh("cloth", velvetOf(lit, tex(6, { tile: TILE * 1.4 }), stars, { pile: "vec3(0.012, 0.085, 0.052)", size: 3.0 }));
 
   // ---- L-aya f l-taj: mina khedra w 7rouf d dhab bareez
@@ -77,7 +77,7 @@ export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit
     c.fillStyle = "#000"; c.fillRect(0, 0, 2048, 208); c.strokeStyle = c.fillStyle = "#fff"; c.lineWidth = 5; c.strokeRect(14, 14, 2020, 180); c.lineWidth = 2; c.strokeRect(26, 26, 1996, 156); c.textAlign = "center"; c.textBaseline = "alphabetic"; c.direction = "rtl"; let px = 98; do { c.font = `${px}px "Amiri Quran", "Amiri", serif`; px -= 2; } while (c.measureText(words.text).width > 1540 && px > 40); c.fillText(words.text, 1024, 136);
     for (const x of [122, 1926]) { c.lineWidth = 5; star8(c, x, 104, 52); c.stroke(); c.lineWidth = 3; star8(c, x, 104, 38, 0.765, Math.PI / 8); c.stroke(); star8(c, x, 104, 18); c.fill(); }
   };
-  const enamel = lit(new MeshStandardMaterial({ normalMap: tex(5), normalScale: new Vector2(0.05, 0.05) }), "flat", { head: "uniform sampler2D uInk;", uniforms: lineU, body: "float i_ = texture2D(uInk, vNormalMapUv).r; diffuseColor.rgb = mix(vec3(0.004, 0.058, 0.034), vec3(0.80, 0.47, 0.145), i_); bake_.r *= 0.92 + 0.08 * vNormalMapUv.y;", rough: "mix(0.20, 0.27, i_)", metal: "i_", normal: NORMAL(EMBOSS("uInk", "vNormalMapUv", "vec2(1.6 / 2048.0, 1.6 / 208.0)", "0.55")) });
+  const enamel = lit(new MeshStandardMaterial({ normalMap: tex(5, { tile: 1 }), normalScale: new Vector2(0.05, 0.05) }), "flat", { head: "uniform sampler2D uInk;", uniforms: lineU, body: "float i_ = texture2D(uInk, vNormalMapUv).r; diffuseColor.rgb = mix(vec3(0.004, 0.058, 0.034), vec3(0.80, 0.47, 0.145), i_); bake_.r *= 0.92 + 0.08 * vNormalMapUv.y;", rough: "mix(0.20, 0.27, i_)", metal: "i_", normal: NORMAL(EMBOSS("uInk", "vNormalMapUv", "vec2(1.6 / 2048.0, 1.6 / 208.0)", "0.55")) });
   const band = new Mesh(keep(new PlaneGeometry(LW, LH)), enamel); band.position.set(0, TY + 0.255, OD / 2 + 0.044); root.add(band);
 
   // ---- 30 mjelled
@@ -129,8 +129,8 @@ export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit
   };
   const pick = (x: number, y: number): [string, number] | null => { root.updateMatrixWorld(); ray.setFromCamera(P.set(x, y), cam); const hit = ray.intersectObject(books, false)[0]; return hit?.instanceId === undefined ? null : ["juz", hit.instanceId + 1]; };
   const piece: TablePiece<KhizanaData> = {
-    scene, cam, frame, pick,
-    set: (d: KhizanaData) => { const was = data; data = d; if (was && was.sel !== d.sel) emit("sel", d.sel); if (words.text !== d.line) { words.text = d.line; lineU.uInk.value?.dispose(); lineU.uInk.value = sheet(2048, 208, writeLine, { srgb: false, aniso }); } },
+    scene, cam, frame, pick, settled: () => forget(pics),
+    set: (d: KhizanaData) => { const was = data; data = d; if (was && was.sel !== d.sel) emit("sel", d.sel); if (words.text !== d.line) { words.text = d.line; lineU.uInk.value?.dispose(); lineU.uInk.value = sheet(2048, 208, writeLine, { mask: true, aniso }); } },
     size: (w: number, h: number) => { vw = w; cam.aspect = w / h; const T = TY + 0.98, B = FLOOR - 0.06, hh = (T - B) / 2, vf = Math.tan((cam.fov * Math.PI) / 360), broad = w / h > 0.95, wide = W / 2 + (broad ? 1.34 : 0.26), dist = Math.max(hh / vf, wide / (vf * cam.aspect)) + OD / 2 + 0.12, my = (T + B) / 2; cam.position.set(0, my + 0.42, dist); cam.lookAt(0, my, 0); cam.updateProjectionMatrix(); swing = broad ? 2.16 : 2.6; },
     dispose: () => { lineU.uInk.value?.dispose(); bin.forEach((x) => x.dispose()); },
   };
