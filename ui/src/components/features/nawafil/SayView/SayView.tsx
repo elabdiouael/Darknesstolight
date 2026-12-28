@@ -1,12 +1,14 @@
 "use client";
 
 // Tab "Chno n-goul": 10 biban (salat, wudu, adhan...), kol wa7ed b l-marahil dyalo f daftar kay-t-9leb war9a b war9a.
+// L-biban 3D: lib/three/nawafil/biban.ts (kol bab = [data-bab]); CSS = l-version bla 3D.
 // F s-salat: l-mouja = l-3ouloww dyal l-jesm (wa9ef, rake3, sajed); jerr n-no9ta bach t-mchi l ay 7araka.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, ChevronLeft, ChevronRight, CircleQuestionMark, DoorOpen, Droplets, GlassWater, HandHeart, Moon, Orbit, Split, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
+import { View3D } from "@/components/three/View3D/View3D";
 import { useI18n } from "@/i18n/I18nProvider";
 import { L3, pick } from "@/lib/adhkar";
 import { ARCH, ArchKind } from "@/lib/arches";
@@ -33,6 +35,8 @@ const LOOK: Record<string, [React.ElementType, ArchKind]> = {
   salat: [HandHeart, "lobed"], wudu: [Droplets, "ogee"], adhan: [Volume2, "pointed"], masjid: [DoorOpen, "horseshoe"], witr: [Moon, "gate"],
   siyam: [GlassWater, "horseshoe"], dhikr: [Orbit, "pointed"], istikhara: [Split, "gate"], sahw: [CircleQuestionMark, "ogee"], sajda: [BookOpen, "lobed"],
 };
+
+const loadBiban = () => import("@/lib/three/nawafil/biban").then((m) => m.makeBiban);
 
 /* ---- L-mouja dyal s-salat ---- */
 const W = 340, H = 84, yOf = (h: number) => 10 + (1 - h) * (H - 22);
@@ -68,10 +72,13 @@ export const SayView = () => {
   const guide = GUIDES.find((g) => g.id === open)!, step = guide.steps[at], n = guide.steps.length, last = at === n - 1;
 
   // #goul/siyam: l-bab kay-t-7ell direct
-  const jump = useCallback((id: string, scroll: boolean) => {
-    setOpen(id); setAt([0, 1]);
-    if (scroll) requestAnimationFrame(() => player.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  // wait: l-bab kay-t-7ell 9eddam l-3in, 3ad kan-nzlo l d-daftar
+  const later = useRef(0);
+  const jump = useCallback((id: string, scroll: boolean, wait = 0) => {
+    setOpen(id); setAt([0, 1]); clearTimeout(later.current);
+    if (scroll) later.current = window.setTimeout(() => player.current?.scrollIntoView({ behavior: "smooth", block: "start" }), wait);
   }, []);
+  useEffect(() => () => clearTimeout(later.current), []);
   useEffect(() => {
     const read = () => { const id = window.location.hash.split("/")[1]; if (GUIDES.some((g) => g.id === id)) jump(id, true); };
     read();
@@ -86,20 +93,23 @@ export const SayView = () => {
     <div className={styles.say} data-flow>
       <section>
         <SectionHead title={pick(S.title, lang)} sub={pick(S.sub, lang)} />
-        <div className={styles.doors} data-lands="drop">
+        <div className={styles.wall} data-card data-bare>
+          <View3D load={loadBiban} className={styles.view} data={{ sel: GUIDES.findIndex((g) => g.id === open), dir: `${lang}${dir}` }} />
+          <div className={styles.doors}>
           {GUIDES.map((g) => {
             const [Icon, kind] = LOOK[g.id], on = g.id === open;
             return (
-              <button key={g.id} type="button" className={styles.door} data-on={on || undefined} aria-pressed={on} style={{ "--h": g.hue } as React.CSSProperties} onClick={() => { haptic("open"); jump(g.id, true); window.history.replaceState(null, "", `#goul/${g.id}`); }}>
-                <span className={styles.arch}>
+              <button key={g.id} type="button" className={styles.door} data-on={on || undefined} aria-pressed={on} style={{ "--h": g.hue } as React.CSSProperties} onClick={() => { haptic("open"); jump(g.id, true, 620); window.history.replaceState(null, "", `#goul/${g.id}`); }}>
+                <span className={styles.arch} data-bab>
                   <span style={{ clipPath: ARCH[kind].clip }}><b /><b /></span>
                   <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><path d={ARCH[kind].path} /></svg>
                   <Icon size={24} strokeWidth={1.8} />
                 </span>
-                <strong>{pick(g.name, lang)}</strong>
+                <strong data-soukh>{pick(g.name, lang)}</strong>
               </button>
             );
           })}
+          </div>
         </div>
       </section>
 
