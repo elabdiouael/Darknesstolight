@@ -13,6 +13,7 @@ import { tilt } from "@/lib/motion/tilt";
 import { reportSlowFrames } from "@/lib/perf";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { GLSL, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, paint, plate, spring, sweep } from "./kit";
+import { nap } from "./nap";
 import { isNourHeld, onNourStill } from "./nourMood";
 
 export type Phase = "dawn" | "day" | "dusk" | "night";
@@ -370,11 +371,13 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   const spotOf = (n: HTMLElement) => { let x = 0, y = 0; for (let e: HTMLElement | null = n; e; e = e.offsetParent as HTMLElement | null) { x += e.offsetLeft; y += e.offsetTop; } return [x, y] as const; };
   const spot = () => { const a = spotOf(slots.door), b = spotOf(mount), c = spotOf(slots.salam); return `${a[0] - b[0]},${a[1] - b[1]},${c[0] - b[0]},${c[1] - b[1]}`; };
   let at = "";
+  // Fetna l-bab (wla l-hero b3id): l-canvas kay-rejje3 l-mémoire dyalo l l-mushaf li ghadi y-ban. Kay-rje3 m-rsoum f nefs l-frame.
+  const surface = nap(() => renderer.setSize(1, 1, false), () => { renderer.setSize(W, H, false); must = true; if (shown && !still) frame(0); }, 900);
   const resize = () => {
     if (!mount.clientWidth || !slots.door.offsetWidth) return; // l-page mkhebbya (navigation): l-9yasat 0 -> n-khelliw l-bab kima houwa
     at = spot();
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
-    renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9)); must = true; // canvas khawi: rasm f nefs l-frame, 7ta f west s-scroll
+    if (!surface.slept()) renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9)); must = true; // canvas khawi: rasm f nefs l-frame, 7ta f west s-scroll
     const o = mount.getBoundingClientRect(), r = slots.door.getBoundingClientRect(), nw = Math.round(r.width), nh = Math.round(r.height);
     door.position.set(r.left - o.left + r.width / 2 - W / 2, H / 2 - (r.top - o.top + r.height / 2), 0); G.uAt.value.copy(door.position);
     if (nw !== dw || nh !== dh) { dw = nw; dh = nh; buildDoor(); }
@@ -386,6 +389,8 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   let t = 0, mx = 0, my = 0, ex = 0, ey = 0, hx = 0, hy = 0, hs = 0, hot = false, over = false, opened = false, write = reduced ? 1 : 0, awake = 4, trip: HeroWalk | null = null, solid: boolean | null = null, must = false;
   const swing: Spring = { x: 0, v: 0 };
   const wake = (s: number) => { awake = Math.max(awake, s); };
+  let close = true;
+  const place = () => { if (close && !gone) surface.show(); else surface.hide(); };
   let box = mount.getBoundingClientRect(), boxAt = 0;
   const point = (x: number, y: number) => {
     const n = performance.now(); if (n - boxAt > 200) { box = mount.getBoundingClientRect(); boxAt = n; }
@@ -463,6 +468,8 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   };
   const io = new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; sync(); } }, { rootMargin: "40px" });
   io.observe(mount);
+  const near = new IntersectionObserver(([e]) => { close = e.isIntersecting; place(); }, { rootMargin: "60% 0px" });
+  near.observe(mount);
   const ro = new ResizeObserver(() => { if (still) return; resize(); if (reduced && shown) frame(4); });
   ro.observe(mount); ro.observe(slots.door); ro.observe(slots.salam); ro.observe(slots.name);
   window.addEventListener("pointermove", onMove, { passive: true });
@@ -482,7 +489,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     open: () => { opened = true; wake(3); if (reduced && shown) frame(4); },
     hover: (on) => { over = on; wake(1.5); },
     refit: () => { if (!still) { resize(); wake(0.4); if (reduced && shown) frame(4); } },
-    hush: (on, off = false) => { hushed = on; gone = off; },
+    hush: (on, off = false) => { hushed = on; if (gone !== off) { gone = off; place(); } },
     walk: (w) => {
       if (!w) { solid = null; if (trip) { trip = null; wake(0.2); } return true; }
       solid ??= shown && gov.able; // l-9arar f l-bdya d d-dekhla: ma kan-bedlouch tari9a f l-west
@@ -490,7 +497,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
       return solid;
     },
     dispose: () => {
-      still = true; stop(); clearTimeout(pend); offHold(); io.disconnect(); ro.disconnect();
+      still = true; stop(); clearTimeout(pend); surface.end(); offHold(); io.disconnect(); near.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);
       document.documentElement.removeEventListener("pointerleave", onEnd); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
