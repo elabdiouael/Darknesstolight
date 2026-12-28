@@ -1,0 +1,18 @@
+.harf { display: grid; grid-template-columns: 60px minmax(0, 1fr) 60px; align-items: center; gap: 14px; }
+.turn { display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid var(--border-gold); border-radius: 50%; color: var(--gold-100); background: #0b2f24; cursor: pointer; transition: background-color 0.25s, border-color 0.25s, scale 0.18s; } .turn:hover { border-color: var(--gold-300); background: #124535; } .turn:active { scale: 0.94; } .turn:disabled { opacity: 0.3; pointer-events: none; }
+.mid { min-width: 0; }
+.where { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 14px; min-height: 2.2rem; text-align: center; }
+.where strong { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.2; color: var(--gold-100); font-variant-numeric: tabular-nums; } :global(html[dir="rtl"]) .where strong { font-family: var(--font-ar-ui); font-size: 1.15rem; line-height: 1.7; }
+.where span { color: var(--text-muted); } .where[data-over] strong { color: #fff; } .where[data-over] span { color: var(--gold-300); }
+.box { position: relative; } .table { height: 176px; }
+/* L-input: l-clavier w lecteur d'écran dima; b s-sba3 ghir mli l-3D ma kaynach */
+.box input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; direction: rtl; } .box:has([data-on]) input { pointer-events: none; }
+.box:has(input:focus-visible) { outline: 2px solid var(--gold-300); outline-offset: 4px; border-radius: 6px; }
+.flat { position: absolute; inset: auto 0 34%; display: flex; gap: 2px; height: 46px; }
+.flat i { display: grid; place-items: center; min-width: 0; border-radius: 3px; font-style: normal; color: var(--text-muted); background: #17362b; } .flat b { font-size: 0.72rem; } .flat i[data-s="past"] { color: #fff3d0; background: #14614a; } .flat i[data-s="here"] { color: #1b1305; background: var(--gold-300); } .flat i[data-cp] { box-shadow: 0 5px 0 -1px var(--emerald-300); }
+.thumb { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 3px; background: #fff; }
+.hint { font-size: 0.88rem; text-align: center; color: var(--text-muted); }
+@media (max-width: 900px) {
+  .harf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .mid { grid-column: 1 / -1; grid-row: 1; margin-inline: -8px; } .table { height: 146px; } .flat b { display: none; }
+  .turn { width: 100%; height: 50px; border-radius: 12px; } .where strong { font-size: 1.45rem; }
+}

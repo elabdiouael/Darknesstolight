@@ -8,6 +8,7 @@ import { DictKey } from "@/i18n/dictionaries";
 import { useToast } from "@/components/common/Toast/Toast";
 import { getSurah, toArabicDigits } from "@/lib/quran";
 import { Verse } from "@/services/quran/quranText";
+import { openTanwin } from "@/lib/tanwin";
 import styles from "./AyahShare.module.css";
 
 type CardTheme = "emerald" | "parchment" | "madina" | "andalus" | "lapis" | "kiswa" | "night";
@@ -103,7 +104,7 @@ const draw = async (canvas: HTMLCanvasElement, opts: {
   ctx.globalAlpha = 1;
 
   // L-aya (taille adaptative)
-  const text = `${opts.verse.text} ﴿${toArabicDigits(opts.verse.id)}﴾`;
+  const text = `${openTanwin(opts.verse.text)} ﴿${toArabicDigits(opts.verse.id)}﴾`;
   const maxH = opts.withTrans && opts.verse.translation ? 560 : 760;
   let size = 72;
   let lines: string[] = [];

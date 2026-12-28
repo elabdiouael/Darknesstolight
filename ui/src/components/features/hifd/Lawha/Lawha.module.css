@@ -1,7 +1,6 @@
-.wrap { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 520px; justify-self: center; }
 /* L-7cheb: l-yed men l-fo9 (thoqba), w z-zwaya medyour */
 .board {
-  position: relative; margin-top: 46px; padding: 14px; border-radius: 10px 10px 34px 34px;
+  position: relative; width: 100%; max-width: 440px; margin: 46px auto 0; padding: 14px; border-radius: 10px 10px 34px 34px;
   background: repeating-linear-gradient(92deg, rgba(40, 20, 6, 0.16) 0 2px, transparent 2px 9px, rgba(255, 220, 160, 0.07) 9px 11px, transparent 11px 19px), linear-gradient(180deg, #9a6534, #6d421f);
   box-shadow: 0 40px 50px -34px #000, inset 0 2px 0 rgba(255, 226, 170, 0.35);
 }
@@ -22,10 +21,5 @@
 .ink > span.num::before { content: "﴿"; } .ink > span.num::after { content: "﴾"; }
 @keyframes write { from { opacity: 0; } }
 .board .ink > .wait { display: block; width: 78%; height: 150px; margin-inline: auto; opacity: 0.6; animation: none; background: repeating-linear-gradient(180deg, transparent 0 28px, rgba(90, 62, 18, 0.22) 28px 30px); }
-.foot { display: flex; flex-direction: column; gap: 14px; }
-.foot p { line-height: 1.6; color: var(--text-muted); }
-.foot strong { color: var(--ivory); }
-.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.btns > * { justify-content: center; }
 @media (max-width: 860px) { .clay { min-height: 270px; padding-bottom: 20px; } }
 :global(html[data-perf="low"]) .ink > span { animation: none; }
