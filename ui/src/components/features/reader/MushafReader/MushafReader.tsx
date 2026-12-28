@@ -610,7 +610,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
     const seg = leaves.flatMap((lf) => lf.segments).find((sg) => sg.surah === s && verse.id >= sg.from && verse.id <= sg.to);
     const to = scope === "ayah" || !seg ? verse.id : seg.to;
     const items = Array.from({ length: to - verse.id + 1 }, (_, i) => ({ surah: s, ayah: verse.id + i }));
-    setTasmia({ items, title: `${t("tasmia.title")} · ${surahName(getSurah(s))}` });
+    setTasmia({ items, title: `${t("tasmia.title")}, ${surahName(getSurah(s))}` });
     setSelected(null);
   };
 
@@ -784,7 +784,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
       case "customAyahs":
         return t("unit.label.customAyahs", { from: firstLeaf.segments[0].from, to: lastLeaf.segments.at(-1)!.to });
       case "surah":
-        return `${surahName(meta)} · ${t("unit.label.surah")}`;
+        return `${surahName(meta)}, ${t("unit.label.surah")}`;
       default:
         return currentPageNo === currentPageEnd
           ? `${t("reader.page")} ${currentPageNo}`
@@ -1150,7 +1150,7 @@ export const MushafReader = ({ khatmaId }: { khatmaId?: string }) => {
           </button>
           <button type="button" className={styles.rb} aria-label={t("reader.tasmiaPage")} onClick={() => setTasmia({
             items: allShownTasmiaItems(),
-            title: `${t("tasmia.title")} · ${unitHeadline}`,
+            title: `${t("tasmia.title")}, ${unitHeadline}`,
           })}>
             <Mic size={19} /><span>{t("reader.tasmiaPage")}</span>
           </button>
