@@ -25,6 +25,7 @@ import { Select } from "@/components/common/Select/Select";
 import { ReciterPicker } from "../ReciterPicker/ReciterPicker";
 import { AyahShare } from "../AyahShare/AyahShare";
 import { CornerOrnament } from "../Ornaments/Ornaments";
+import { openTanwin } from "@/lib/tanwin";
 import styles from "./AyahActionSheet.module.css";
 import { sd } from "@/lib/reveal";
 
@@ -173,7 +174,7 @@ const Studio = ({
       <motion.div className={styles.verse} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
         {(["vTl", "vTr", "vBl", "vBr"] as const).map((c) => <CornerOrnament key={c} className={`${styles.vCorner} ${styles[c]}`} />)}
         <div className={styles.previewWrap}>
-          <p className={`quran-text ${styles.preview}`}>{verse.text}</p>
+          <p className={`quran-text ${styles.preview}`}>{openTanwin(verse.text)}</p>
           {verse.translation && <p className={styles.previewTrans}>{verse.translation}</p>}
         </div>
       </motion.div>
@@ -572,7 +573,7 @@ const WordsPanel = ({ surah, ayah }: { surah: number; ayah: number }) => {
               transition={{ delay: sd(active === null ? Math.min(i, 20) * 0.02 : 0), type: "spring", stiffness: 400, damping: 26 }}>
               <span className={styles.wNum}>{w.position}</span>
               {fallback.includes(i) && <span className={styles.wFallback} title={t("studio.audioFallback")} />}
-              <span className={`quran-text ${styles.wAr}`}>{w.text}</span>
+              <span className={`quran-text ${styles.wAr}`}>{openTanwin(w.text)}</span>
               {w.transliteration && <small className={styles.wTr} dir="ltr">{w.transliteration}</small>}
               <small className={styles.wMean} dir="ltr">{w.translation}</small>
             </motion.button>
