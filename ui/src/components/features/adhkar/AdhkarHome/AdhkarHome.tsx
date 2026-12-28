@@ -24,7 +24,7 @@ import { SebhaString } from "../SebhaString/SebhaString";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarHome.module.css";
 
-const loadStrand = () => import("@/lib/three/adhkar/strand").then((m) => m.makeStrand);
+const loadStrand = () => import("@/lib/three/adhkar/strand").then((m) => m.loadStrand());
 const S = {
   turn: { fr: "Fais tourner la misbaha : dans chaque perle, un monde t'attend.", en: "Turn the misbaha: a world waits inside each bead.", ar: "أدر المسبحة: في كل حبة عالم ينتظرك." },
   back: { fr: "Revenir à l'adhkar du moment", en: "Back to the adhkar of the moment", ar: "العودة إلى أذكار الوقت" },

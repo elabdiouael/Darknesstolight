@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-28 15:40 · 46 files · ~14,644 tokens_
+_llm_extractor v3.0 · 2026-12-28 15:48 · 46 files · ~14,451 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 176, tsx 144, css 104, java 41, py 8, md 4, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 176, tsx 144, css 104, java 41, py 12, md 5, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -111,12 +111,14 @@ Darknesstolight/
       khizana/
         README.md
         … +9 files omitted
+      sebha/
+        README.md
+        hall.py [omitted]
+        pack.py [omitted]
+        sebha.py [omitted]
+        sheet.py [omitted]
       dow.ts [omitted]
-    README.md
-    eslint.config.mjs [omitted]
-    next.config.ts [omitted]
-    package.json [omitted]
-    tsconfig.json [omitted]
+    … +5 files omitted
   … +6 files omitted
 ```
 
@@ -1135,46 +1137,6 @@ public class QuranService {
 }
 ```
 
-### ui/README.md
-````md
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-````
-
 ### ui/src/app/layout.tsx
 ```tsx
 import type { Metadata, Viewport } from "next";
@@ -1495,6 +1457,18 @@ With these rules the bookcase went from 68 to 28 MB of textures and the kiosk fr
 - Velour Velvet, colormass and Rico Cilliers
 - Lythwood Room (room light), Greg Zaal
 ```
+
+### ui/tools/sebha/README.md
+```md
+# Sebha: the gold, glass and silk of the adhkar beads
+
+Pictures rendered with Blender (Cycles), used as sprites by `src/lib/three/adhkar/strand.ts`. The worlds inside the glass stay in the shader (`worlds.ts`).
+
+1. `pip install bpy numpy opencv-python-headless` (Python 3.13). Put `lythwood_room_1k.hdr` (Poly Haven, CC0) in `tex/`.
+2. `python hall.py` draws the hall with lit arches that the glass reflects (`tex/hall.exr`).
+3. `ROT=.55 python sebha.py` renders the parts to `out/` (a few minutes; `Q=.3` for a quick look).
+4. `python pack.py ../../public/sebha/` writes `dhab.webp` (caps at 0 to 105 degrees, spacers at 0 to 90, two pearls), `zjaj.webp` (glass) and `charraba.webp` (tassel). About 0.3 MB in all, 11 MB on the GPU.
+```
 ## Not included
-- omitted (budget): 447 files — see `[omitted]` in Structure
+- omitted (budget): 452 files — see `[omitted]` in Structure
 - too large: ui/src/i18n/dictionaries.ts (150 KB)

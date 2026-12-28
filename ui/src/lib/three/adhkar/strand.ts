@@ -3,7 +3,7 @@
 //  - 33 lo2lo2a d dhab dayrin b l-7ebba = ch7al kemmelti mn dak l-werd l-yawm; w d-denya li dakhel kat-tbeddel m3ahom (chems kat-tla3...)
 //  - Kol 7ebba = quad wa7ed 9bal l-camera, w l-kora m-7souba f l-pixel (chou3a3 / kora): 7afa n9iya f ay résolution, bla mesh
 //  - Dow d kol 7ebba kay-ti7 mlewwen 3la r-rkham (b7al z-zjaj dyal bes7). Kolchi f jouj rasmat instancés.
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Texture, Vector3 } from "three";
 import type { CategoryIcon } from "@/lib/adhkar";
 import { clamp, damp, mix } from "../kit";
 import type { StageMake, StagePiece } from "../stage";
@@ -17,33 +17,33 @@ const r0 = 0.40, FRONT = 0.86, GAP = 1.22, PUSH = 0.62, DIST = 4.5, UP = 2.35, M
 const R33 = 1.17;
 
 const V = /* glsl */ `
-attribute vec4 aC, aK; attribute vec3 aB; varying vec3 vP; flat varying vec4 vC, vK; flat varying vec3 vB; varying vec2 vQ;
-void main() { vC = aC; vK = aK; vB = aB; vec3 f = normalize(aC.xyz - cameraPosition), x, y; float w = aC.w, h = aC.w;
+attribute vec4 aC, aK; attribute vec3 aB; varying vec3 vP; flat varying vec4 vC, vK; flat varying float vS; varying vec2 vQ;
+void main() { vS = 0.0; vC = aC; vK = aK; vec3 f = normalize(aC.xyz - cameraPosition), x, y; float w = aC.w, h = aC.w;
   if (aK.x < 0.5) { w = h = aC.w * (abs(aK.w) < 0.95 || aK.z > 0.0 ? 1.32 : 1.05); x = normalize(cross(f, vec3(0.0, 1.0, 0.0))); y = cross(x, f); }
-  else if (aK.x < 1.5) { w = h = aC.w * 1.12; x = normalize(cross(f, vec3(0.0, 1.0, 0.0))); y = cross(x, f); }
+  else if (aK.x < 1.5 || aK.x > 2.5) { vec3 a = aB; float k = dot(a, f); if (aK.x < 1.5 && k > 0.0) a = -a; w = h = aC.w * (aK.x > 2.5 ? 0.56 : 1.12); vS = degrees(acos(clamp(-dot(a, f), -1.0, 1.0))); x = a - f * dot(a, f); x = length(x) < 1e-3 ? vec3(1.0, 0.0, 0.0) : normalize(x); y = cross(x, f); }
   else { y = aB; h = 1.0; x = normalize(cross(aB, f)); w = aC.w * 1.5; }
   vQ = position.xy; vec4 p = vec4(aC.xyz + x * position.x * w + y * position.y * h, 1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
 
 const F = WORLD_GLSL + /* glsl */ `
-varying vec3 vP; flat varying vec4 vC, vK; flat varying vec3 vB; varying vec2 vQ; uniform float uTime, uSpark; uniform vec3 uAmb;
-vec3 gold(vec3 N, vec3 Vw) { vec3 R = reflect(-Vw, N); R.x = min(R.x, 0.62); return env(R, 0.55) * BRASS * 1.15 + uAmb * 0.35 * max(-N.y, 0.0) + vec3(1.0, 0.8, 0.45) * 0.6 * pow(max(dot(N, normalize(vec3(-0.45, 0.8, 0.5))), 0.0), 30.0); }
-float arch(vec2 q) { q.y += 0.12; return max(abs(q.x) - 0.5, q.y > 0.15 ? length(vec2(q.x, q.y - 0.15)) - 0.5 : -q.y - 0.62); }
+varying vec3 vP; flat varying vec4 vC, vK; flat varying float vS; varying vec2 vQ; uniform float uTime, uSpark; uniform vec3 uAmb; uniform sampler2D uDhab, uZjaj;
+const vec2 SZ = vec2(1024.0, 768.0);
+// Tswira d Blender (dhab.webp): 8 zawyat, kan-khelltou bin jouj. at = rken l-khana (px), n = 3erd l-khana, q = -1 .. 1
+vec4 khana(vec2 at, float n, vec2 q, vec2 dx, vec2 dy) { vec2 p = at + (vec2(q.x, -q.y) * 0.5 + 0.5) * n; p = clamp(p, at + 1.0, at + n - 1.0); vec2 k = vec2(0.5 * n) / SZ; vec4 c = textureGrad(uDhab, vec2(p.x, SZ.y - p.y) / SZ, dx * k, dy * k); return c; }
 void main() {
   vec3 rd = normalize(vP - cameraPosition), ro = cameraPosition; float px = fwidth(vQ.x);
-  if (vK.x > 1.5) { float a = smoothstep(1.0, 1.0 - px * 1.5, abs(vQ.x) * 1.5), n = vQ.x * 1.5; float tw = 0.75 + 0.35 * sin(vQ.y * 90.0 + n * 3.0); vec3 c = vec3(0.62, 0.43, 0.17) * (0.35 + 0.85 * sqrt(max(0.0, 1.0 - n * n))) * tw; gl_FragColor = vec4(ton(c), 1.0) * a; return; }
+  if (vK.x > 1.5 && vK.x < 2.5) { float a = smoothstep(1.0, 1.0 - px * 1.5, abs(vQ.x) * 1.5), n = vQ.x * 1.5; float tw = 0.75 + 0.35 * sin(vQ.y * 90.0 + n * 3.0); vec3 c = vec3(0.62, 0.43, 0.17) * (0.35 + 0.85 * sqrt(max(0.0, 1.0 - n * n))) * tw; gl_FragColor = vec4(ton(c), 1.0) * a; return; }
   vec3 oc = vC.xyz - ro; float b = dot(oc, rd), r = vC.w; vec3 near = ro + rd * b - vC.xyz; float d = length(near) / r, aa = fwidth(d);
-  if (vK.x > 0.5) { float a = smoothstep(1.0, 1.0 - aa * 1.4, d); if (a <= 0.0) discard; vec3 N = normalize(near / r - rd * sqrt(max(0.0, 1.0 - d * d))); vec3 c = gold(N, -rd) * mix(0.55, 1.0, smoothstep(-1.0, 0.1, N.y)); gl_FragColor = vec4(ton(c), 1.0) * a; return; }
+  if (vK.x > 0.5) { vec2 dx = dFdx(vQ), dy = dFdy(vQ); bool top_ = vK.x > 2.5; float g = clamp(top_ ? vS / 15.0 : vS / 90.0 * 7.0, 0.0, 7.0), g0 = floor(g), g1 = min(g0 + 1.0, 7.0); vec4 c = top_ ? mix(khana(256.0 * vec2(mod(g0, 4.0), floor(g0 / 4.0)), 256.0, vQ, dx, dy), khana(256.0 * vec2(mod(g1, 4.0), floor(g1 / 4.0)), 256.0, vQ, dx, dy), smoothstep(0.25, 0.75, g - g0)) : mix(khana(vec2(128.0 * g0, 512.0), 128.0, vQ, dx, dy), khana(vec2(128.0 * g1, 512.0), 128.0, vQ, dx, dy), smoothstep(0.25, 0.75, g - g0)); if (c.a < 0.004) discard; c.rgb *= mix(vec3(1.0), vec3(0.75) + uAmb * 0.9, 0.35); gl_FragColor = c; return; }
   // ---- 7ebba d zjaj ----
   vec3 f = normalize(vec3(oc.x, 0.0, oc.z)), X = normalize(cross(f, vec3(0.0, 1.0, 0.0))), Y = vec3(0.0, 1.0, 0.0); vec3 fy = normalize(oc), Yy = cross(X, fy);
   vec2 s2 = vec2(dot(near, X), dot(near, Yy)) / r; vec4 o = vec4(0.0);
   float body = smoothstep(1.0, 1.0 - aa * 1.4, d);
   // 33 lo2lo2a
   float show = smoothstep(0.9, 0.25, abs(vK.w)); if (d > 1.0 - aa * 2.0) { float rr = length(s2), an = fract(atan(s2.x, s2.y) / 6.2831853 + 1.0) * 33.0, id = floor(an); float per = 6.2831853 * ${R33} / 33.0; vec2 q = vec2((an - id - 0.5) * per, rr - ${R33}) / (per * 0.40); float dq = length(q), e = fwidth(rr) / (per * 0.40); float lit = step(id + 0.5, vK.z * 33.0);
-      float a = smoothstep(1.0 + e * 0.5, 1.0 - e * 0.7, dq); vec2 tn = normalize(s2), tt = vec2(tn.y, -tn.x); vec2 n2 = tt * q.x + tn * q.y; vec3 N = X * n2.x + Yy * n2.y - rd * sqrt(max(0.0, 1.0 - min(dq * dq, 1.0))); N = normalize(N);
-      vec3 c = mix(vec3(0.030, 0.115, 0.085) * (0.5 + 0.8 * max(N.y, 0.0)) + vec3(0.25, 0.4, 0.3) * 0.35 * pow(max(dot(N, normalize(vec3(-0.45, 0.8, 0.5))), 0.0), 16.0), gold(N, -rd) * 1.05 + vec3(0.30, 0.19, 0.05), lit); 
-      float line = smoothstep(fwidth(rr) + 0.020, 0.012, abs(rr - ${R33})) * step(fract(atan(s2.x, s2.y) / 6.2831853 + 1.0), vK.z) * step(0.001, vK.z); o = mix(vec4(vec3(0.95, 0.72, 0.32), 1.0) * line * 0.9, vec4(ton(c), 1.0) * a, show); }
+      vec2 tn = normalize(s2), tt = vec2(tn.y, -tn.x), n2 = (tt * q.x + tn * q.y) / 1.12, dx = dFdx(s2) / (per * 0.36), dy = dFdy(s2) / (per * 0.36); vec4 c = dq < 1.12 ? khana(vec2(lit > 0.5 ? 0.0 : 128.0, 640.0), 128.0, n2, dx, dy) : vec4(0.0);
+      float line = smoothstep(fwidth(rr) + 0.020, 0.012, abs(rr - ${R33})) * step(fract(atan(s2.x, s2.y) / 6.2831853 + 1.0), vK.z) * step(0.001, vK.z); vec4 lo = vec4(vec3(0.95, 0.72, 0.32), 1.0) * line * 0.9; o = mix(lo, c + lo * (1.0 - c.a), show); }
   if (body > 0.0) {
-    float z = sqrt(max(0.0, 1.0 - min(d * d, 1.0))); vec3 N = normalize(near / r - rd * z), R = reflect(rd, N); float NV = max(dot(N, -rd), 0.0), fr = 0.04 + 0.96 * pow(1.0 - NV, 4.2);
+    float z = sqrt(max(0.0, 1.0 - min(d * d, 1.0))); vec3 N = normalize(near / r - rd * z); float NV = max(dot(N, -rd), 0.0), fr = 0.04 + 0.96 * pow(1.0 - NV, 4.2);
     vec2 q = vec2(dot(N, X), dot(N, Yy)); float l = length(q); vec3 c;
     if (vK.y > -0.5) {
       vec2 w = q * (0.58 + 0.62 * pow(l, 5.0)); float yaw = vK.w * 0.55; vec3 dir = normalize(vec3(w.x, w.y + 0.16, -1.0)); dir = vec3(dir.x * cos(yaw) - dir.z * sin(yaw), dir.y, dir.x * sin(yaw) + dir.z * cos(yaw));
@@ -53,17 +53,15 @@ void main() {
       if (vK.z > 0.999) c += vec3(1.0, 0.76, 0.34) * 0.16 * smoothstep(0.55, 1.0, l);
     } else {                                                     // 7ebba khawya: "zid werd dyalek"
       c = mix(vec3(0.020, 0.085, 0.062), uAmb * 0.22 + vec3(0.02, 0.10, 0.07), 0.5 + 0.5 * q.y) + vec3(0.10, 0.30, 0.22) * pow(l, 5.0) * 0.8; float pl = min(max(abs(q.x) - 0.24, abs(q.y) - 0.035), max(abs(q.y) - 0.24, abs(q.x) - 0.035)), e = fwidth(q.x); c = mix(c, vec3(1.0, 0.78, 0.38), smoothstep(e, -e, pl)); float g = abs(length(q) - 0.46) - 0.012; c = mix(c, vec3(1.0, 0.78, 0.38) * 0.8, smoothstep(e, -e, g)); }
-    // L-3aks: l-bit, chrjem b 9ews, w chrit f l-7afa
-    vec3 ev = env(R, 0.35); c += ev * fr * 0.85;
-    vec2 h = (q - vec2(-0.40, 0.46)) / 0.30; h = vec2(h.x * 0.90 + h.y * 0.34, h.y * 0.94 - h.x * 0.34) * vec2(1.35, 1.0); float e = fwidth(h.x) + 0.05, win = smoothstep(e, -e, arch(h)) * smoothstep(0.0, 0.07, abs(h.x)) * smoothstep(0.0, 0.07, abs(h.y - 0.02)); c += vec3(1.0, 0.95, 0.82) * win * 0.62 * (0.7 + 0.5 * h.y);
-    c += vec3(1.0, 0.9, 0.7) * 0.75 * exp(-dot(q - vec2(0.50, -0.56), q - vec2(0.50, -0.56)) * 130.0) * 0.6;
+    // L-3aks (zjaj.webp, Blender): qa3a b 9wasat m-dwwya m-3kousa f z-zjaj, mn barra w mn dakhel
+    vec3 gl = textureGrad(uZjaj, s2 * 0.4902 + 0.5, dFdx(s2) * 0.4902, dFdy(s2) * 0.4902).rgb; gl *= gl; gl = max(gl - 0.035, 0.0) * mix(0.34, 0.90, smoothstep(0.55, 1.0, l)); c = c * (1.0 - 0.5 * fr) + gl;
     o = mix(o, vec4(ton(c), 1.0), body);
   }
   if (o.a < 0.003) discard; gl_FragColor = o;
 }`;
 
 /** Dow w dell d kol 7ebba 3la r-rkham */
-const DV = /* glsl */ `attribute vec4 aC, aK; varying vec2 vQ; flat varying vec4 vC, vK; void main() { vC = aC; vK = aK; vQ = position.xy * 3.0; vec4 p = vec4(aC.x + position.x * aC.w * 3.0, 0.004, aC.z - position.y * aC.w * 3.0, 1.0); if (aK.x > 1.5) p.w = 0.0; gl_Position = projectionMatrix * viewMatrix * vec4(p.xyz, 1.0); if (aK.x > 1.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
+const DV = /* glsl */ `attribute vec4 aC, aK; varying vec2 vQ; flat varying vec4 vC, vK; void main() { vC = aC; vK = aK; vQ = position.xy * 3.0; vec4 p = vec4(aC.x + position.x * aC.w * 3.0, 0.004, aC.z - position.y * aC.w * 3.0, 1.0); gl_Position = projectionMatrix * viewMatrix * vec4(p.xyz, 1.0); if (aK.x > 1.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 const DF = WORLD_GLSL + /* glsl */ `varying vec2 vQ; flat varying vec4 vC, vK; void main() { float d = length(vQ), out_ = smoothstep(3.0, 1.2, d); vec2 s = (vQ - vec2(0.42, -0.34)) * vec2(0.86, 1.0); float sh = exp(-dot(s, s) * 0.95) * 0.62 + exp(-d * d * 2.4) * 0.45; vec3 c = vec3(0.0);
   if (vK.x < 0.5 && vK.y > -0.5) { Wd k = wd(int(vK.y + 0.5)); vec2 g = vQ - vec2(0.72, -0.62); float r = length(g * vec2(0.92, 1.0)); vec2 g2 = vec2(dot(g, vec2(0.76, -0.65)), dot(g, vec2(0.65, 0.76))) * vec2(0.80, 1.15); float r2 = length(g2); float caus = exp(-r * r * 2.6) * 0.8 + 0.9 * exp(-dot(g2 - vec2(0.34, 0.0), g2 - vec2(0.34, 0.0)) * 9.0) + 0.30 * smoothstep(0.13, 0.0, abs(r2 - 0.74)) * smoothstep(-0.1, 0.9, g2.x / max(r2, 1e-3)); c = (mix(k.hor, k.glow, 0.45) * caus * 0.85 + mix(k.mid, k.hor, 0.5) * 0.30 * exp(-d * d * 0.35)); }
   gl_FragColor = vec4(c * out_, clamp(sh * out_, 0.0, 0.8) * (vK.x < 0.5 ? 1.0 : 0.7)); }`;
@@ -85,12 +83,18 @@ void main() { vec2 p = (vUv - uAt) * vec2(uAsp, 1.0); float d = length(p * vec2(
   gl_FragColor = vec4(ton(c), 1.0); }`;
 
 /** Charraba d 7rir (3la l-ard, f l-blassa fin kat-t-39ed s-sebha) */
-const TAIL = /* glsl */ `varying vec2 vUv; uniform float uTime; void main() { float y = 1.0 - vUv.y, w = 0.10 + 0.34 * pow(y, 0.8), x = (vUv.x - 0.5 - 0.02 * sin(y * 5.0)) / w; float e = fwidth(x); float a = smoothstep(1.0, 1.0 - e * 2.0, abs(x)) * smoothstep(1.0, 0.94 + 0.05 * hash21(vec2(floor(x * 26.0), 1.0)), y); float th = 0.5 + 0.5 * sin(x * 60.0 + 3.0 * vnoise(vec2(x * 8.0, y * 5.0))); vec3 c = mix(vec3(0.012, 0.13, 0.08), vec3(0.07, 0.44, 0.27), th) * (0.45 + 0.75 * (1.0 - x * x)); c = mix(c, vec3(0.95, 0.68, 0.28) * (0.5 + 0.6 * th), smoothstep(0.02, 0.0, abs(y - 0.15) - 0.05)); gl_FragColor = vec4(ton(c), 1.0) * a; }`;
+const TAIL = /* glsl */ `varying vec2 vUv; uniform sampler2D uTail; void main() { gl_FragColor = texture2D(uTail, vUv); }`;
 
-export const makeStrand: StageMake<StrandData> = (env): StagePiece<StrandData> => {
+export interface SebhaPics { dhab: HTMLImageElement; zjaj: HTMLImageElement; charraba: HTMLImageElement }
+const photo = (n: string) => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(n)); im.src = `/sebha/${n}.webp`; });
+/** D-dhab, z-zjaj w ch-charraba m-rsomin b Blender (tools/sebha) */
+export const loadStrand = async () => { const [dhab, zjaj, charraba] = await Promise.all(["dhab", "zjaj", "charraba"].map(photo)); return makeStrand({ dhab, zjaj, charraba }); };
+
+export const makeStrand = (pics: SebhaPics): StageMake<StrandData> => (env): StagePiece<StrandData> => {
   const T = toolbox(env), scene = new Scene(), cam = new PerspectiveCamera(40, 1, 0.1, 60), atlas = newAtlas(MAX), amb = new Vector3(0.2, 0.5, 0.4), amb2 = new Vector3(0.1, 0.3, 0.3); T.keep(atlas.tex);
-  const u = { uWorlds: { value: atlas.tex }, uAmb: { value: amb }, uAmb2: { value: amb2 }, uSpin: { value: 0 }, uRing: { value: 3 }, uAsp: { value: 1 }, uAt: { value: { x: 0.5, y: 0.5 } }, uSpark: { value: 0 } };
-  const CAP = MAX * 5, quad = new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), G = T.keep(new InstancedBufferGeometry()); G.setAttribute("position", quad); G.setIndex([0, 1, 2, 0, 2, 3]);
+  const pic = (im: HTMLImageElement, aniso = 1) => { const t = T.keep(new Texture(im)); t.premultiplyAlpha = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
+  const u = { uWorlds: { value: atlas.tex }, uAmb: { value: amb }, uAmb2: { value: amb2 }, uSpin: { value: 0 }, uRing: { value: 3 }, uAsp: { value: 1 }, uAt: { value: { x: 0.5, y: 0.5 } }, uSpark: { value: 0 }, uDhab: { value: pic(pics.dhab) }, uZjaj: { value: pic(pics.zjaj) }, uTail: { value: pic(pics.charraba, 8) } };
+  const CAP = MAX * 8, quad = new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), G = T.keep(new InstancedBufferGeometry()); G.setAttribute("position", quad); G.setIndex([0, 1, 2, 0, 2, 3]);
   const C = new Float32Array(CAP * 4), K = new Float32Array(CAP * 4), B = new Float32Array(CAP * 3), add = (n: string, a: Float32Array, w: number) => { const x = new InstancedBufferAttribute(a, w); x.setUsage(DynamicDrawUsage); G.setAttribute(n, x); return x; }, attrs = [add("aC", C, 4), add("aK", K, 4), add("aB", B, 3)];
   const mesh = (g: BufferGeometry, m: ReturnType<typeof T.mat>, order: number) => { const x = new Mesh(g, m); x.frustumCulled = false; x.renderOrder = order; scene.add(x); return x; };
   const full = T.keep(new BufferGeometry()); full.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -113,10 +117,11 @@ export const makeStrand: StageMake<StrandData> = (env): StagePiece<StrandData> =
     for (let i = 0; i < n; i++) { const d = wrap(i - s), a = ang(d), r = big(d), p = at[i]; p.x = Math.sin(a) * RING; p.z = Math.cos(a) * RING; p.r = r; p.y = r * 1.02; const plus = i === n - 1; list.push({ d: 0, c: [p.x, p.y, p.z, r], k: [0, plus ? -1 : i, plus ? 0 : pct[i] ?? 0, d], b: [0, 0, 0] }); }
     for (let i = 0; i < n; i++) { const p = at[i], q = at[(i + 1) % n], d0 = wrap(i - s); let d1 = d0 + 1; if (d1 > n / 2 + 0.5) d1 -= n; if (Math.abs(ang(d1) - ang(d0)) > 2) continue;
       list.push({ d: 0.02, c: [(p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2, 0.022], k: [2, 0, 0, 0], b: [(q.x - p.x) / 2, (q.y - p.y) / 2, (q.z - p.z) / 2] });
-      const L = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), t0 = p.r / L, t1 = 1 - q.r / L; for (let j = 0; j < 3; j++) { const t = mix(t0, t1, (j + 0.5) / 3), g = j === 1 ? 0.105 : 0.066; if (t1 > t0) list.push({ d: 0, c: [mix(p.x, q.x, t), mix(p.y, q.y, t), mix(p.z, q.z, t), g], k: [1, 0, 0, 0], b: [0, 0, 0] }); } }
+      const L = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), ax = [(q.x - p.x) / L, (q.y - p.y) / L, (q.z - p.z) / L], t0 = p.r / L, t1 = 1 - q.r / L; for (let j = 0; j < 3; j++) { const t = mix(t0, t1, (j + 0.5) / 3), g = j === 1 ? 0.105 : 0.066; if (t1 > t0) list.push({ d: 0, c: [mix(p.x, q.x, t), mix(p.y, q.y, t), mix(p.z, q.z, t), g], k: [1, 0, 0, 0], b: ax }); }
+      for (const [w, sg] of [[p, 1], [q, -1]] as const) { const v3 = [w.x + ax[0] * sg * w.r * 0.97, w.y + ax[1] * sg * w.r * 0.97, w.z + ax[2] * sg * w.r * 0.97], e = cam.position; list.push({ d: Math.hypot(w.x - e.x, w.y - e.y, w.z - e.z) - Math.hypot(v3[0] - e.x, v3[1] - e.y, v3[2] - e.z) - 0.004, c: [v3[0], v3[1], v3[2], w.r], k: [3, 0, 0, 0], b: ax.map((x) => x * sg) }); } }
     const e = cam.position; for (const i of list) i.d += Math.hypot(i.c[0] - e.x, i.c[1] - e.y, i.c[2] - e.z); list.sort((a, b) => b.d - a.d);
     for (const i of list) { C.set(i.c, o * 4); K.set(i.k, o * 4); B.set(i.b, o * 3); o++; } G.instanceCount = o; attrs.forEach((a) => { a.needsUpdate = true; });
-    const a = ang(wrap(n - 1 - s)), a0 = ang(wrap(-s)), m = Math.abs(a - a0) > 3 ? Math.PI : (a + a0) / 2; tail.position.set(Math.sin(m) * (RING + 0.95), 0.02, Math.cos(m) * (RING + 0.95)); tail.rotation.set(-Math.PI / 2, m + Math.PI, 0); tail.rotation.set(-Math.PI / 2, m, 0); tail.scale.set(1.5, 1.7, 1); u.uSpin.value = s * step * dir;
+    const a = ang(wrap(n - 1 - s)), a0 = ang(wrap(-s)), m = Math.abs(a - a0) > 3 ? Math.PI : (a + a0) / 2; tail.position.set(Math.sin(m) * (RING + 1.30), 0.02, Math.cos(m) * (RING + 1.30)); tail.rotation.set(-Math.PI / 2, m + Math.PI, 0); tail.rotation.set(-Math.PI / 2, m, 0); tail.scale.set(1.72, 2.58, 1); u.uSpin.value = s * step * dir;
   };
   return {
     scene, cam,
