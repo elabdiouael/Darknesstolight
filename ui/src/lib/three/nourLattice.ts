@@ -579,7 +579,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse, pr
     if (acc <= 0) return;
     const rolling = now - lastScroll < 160, busy = !quiet || ring.t < 1 || lift > 0.01 || held && now - lastInput < 1600 || now - lastInput < 1500 || (!coarse && now - lastScroll < 500);
     gov.rest(!busy && !rolling, now);
-    if (!must && ((coarse || lite) && rolling ? acc < 1 / 32 : !busy && acc < Math.max(IDLE, gov.pause) * 0.95)) return;
+    if (!must && !blank && ((coarse || lite) && rolling ? acc < 1 / 32 : !busy && acc < Math.max(IDLE, gov.pause) * 0.95)) return;
     must = false;
     const dt = Math.min(acc, 0.12);
     acc = 0;
