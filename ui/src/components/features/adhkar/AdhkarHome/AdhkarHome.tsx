@@ -2,8 +2,8 @@
 
 // Page /adhkar.
 //   - Sebha 3D (lib/three/adhkar/strand.ts): kol tasnif = 7ebba d zjaj fiha denya dyalo. Sba3 = kat-dewwer s-sebha, lamsa 3la li 9eddamek = kat-dkhol
-//   - Dekka: smiyt l-werd, ch7al b9a, w "bda". Mn b3d: kol l-3awalim (dkhla sri3a), bibliothèque, dyali, l-osbou3, misbaha, favoris
-import React, { useCallback, useRef, useState, ViewTransition } from "react";
+//   - Dekka: smiyt l-werd, ch7al b9a, w "bda". Mn b3d: khit d s-sebha (SebhaString), kol tasnif kay-t7ett wa7ed mor wa7ed m3a s-scroll, bibliothèque, dyali, l-osbou3, misbaha, favoris
+import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -20,6 +20,7 @@ import theme from "@/components/common/Theme/theme.module.css";
 import { Misbaha } from "../Misbaha/Misbaha";
 import { AdhkarLibrary } from "../AdhkarLibrary/AdhkarLibrary";
 import { Denya } from "../Denya/Denya";
+import { SebhaString } from "../SebhaString/SebhaString";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarHome.module.css";
 
@@ -125,7 +126,7 @@ export const AdhkarHome = () => {
 
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}>
-            {tab === "categories" && <Worlds cats={all} onEdit={openEdit} onNew={() => openNew()} />}
+            {tab === "categories" && <SebhaString cats={all} onEdit={openEdit} onNew={() => openNew()} />}
             {tab === "library" && <AdhkarLibrary onCreateWith={(d) => openNew(d)} />}
             {tab === "mine" && (
               custom.list.length === 0 ? (
@@ -135,7 +136,7 @@ export const AdhkarHome = () => {
                   <button className="btn-gold" onClick={() => openNew()}><Plus size={16} /> {t("custom.new")}</button>
                 </div>
               ) : (
-                <Worlds cats={custom.list} onEdit={openEdit} onNew={() => openNew()} />
+                <SebhaString cats={custom.list} onEdit={openEdit} onNew={() => openNew()} />
               )
             )}
           </motion.div>
@@ -180,25 +181,5 @@ export const AdhkarHome = () => {
         onClose={() => setEditor((e) => ({ ...e, open: false }))}
         onSave={custom.save} onDelete={custom.remove} />
     </div>
-  );
-};
-
-/** Kol l-3awalim: dkhla nichan bla ma t-dewwer s-sebha */
-const Worlds = ({ cats, onEdit, onNew }: { cats: AdhkarCategory[]; onEdit: (c: CustomCategory) => void; onNew: () => void }) => {
-  const { t, lang } = useI18n(), progress = useAdhkarProgress();
-  return (
-    <ul className={styles.worlds} data-bare data-reveal-off>
-      {cats.map((c) => { const p = progress.catProgress(c), mine = isCustom(c); return (
-        <li key={c.id}>
-          <Link href={`/adhkar/${c.id}`}>
-            <ViewTransition name={`bead-${c.id}`} share="morph" default="none"><Denya icon={c.icon} pct={p.pct} /></ViewTransition>
-            <strong>{pick(c.title, lang)}</strong>
-            <small data-done={p.pct >= 100 || undefined}>{p.pct >= 100 ? <><Check size={14} /> {t("adhkar.done")}</> : p.items ? `${p.items}/${c.items.length}` : t("adhkar.items", { n: c.items.length })}</small>
-          </Link>
-          {mine && <button type="button" className={styles.edit} onClick={() => onEdit(c)} aria-label={t("custom.edit")} title={t("custom.edit")}><Pencil size={15} /></button>}
-        </li>
-      ); })}
-      <li><button type="button" onClick={onNew}><span className={styles.add}><Plus size={28} /></span><strong>{t("custom.new")}</strong></button></li>
-    </ul>
   );
 };
