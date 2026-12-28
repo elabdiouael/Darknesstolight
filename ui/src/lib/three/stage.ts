@@ -9,6 +9,7 @@ import { tilt } from "@/lib/motion/tilt";
 import type { Env, Hand, Make, Piece } from "./atelier";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { clamp, damp, newRenderer } from "./kit";
+import { nap } from "./nap";
 import { isNourHeld, onNourStill } from "./nourMood";
 
 export interface StageHand extends Hand { /** 0 = l-9et3a f blasstha, 1 = khrejt mn l-fo9 */ scroll: number; /** -1 .. 1: mil d t-tilifoun wla l-curseur 3la l-page */ lookX: number; lookY: number; /** l-yed kat-jerr l-maquette (px mn l-bdya) */ pull: number }
@@ -66,10 +67,12 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
     if (gone || lost || document.hidden || !seen || isNourHeld()) return;
     gov.reset(); acc = 0; raf = requestAnimationFrame(tick);
   };
+  // B3ida mn l-écran: l-canvas kay-rejje3 l-mémoire dyalo (texture w geometrie kay-b9aw), w kat-t-rsem 9bel ma t-dkhol
+  const surface = nap(() => renderer.setSize(1, 1, false), () => { renderer.setSize(w, h, false); if (!gone && !lost && ready) draw(0.001); must = true; });
   const fit = () => {
     const nw = host.clientWidth, nh = host.clientHeight; place();
     if (!nw || !nh || (nw === w && nh === h)) return;
-    w = nw; h = nh; renderer.setSize(w, h, false); piece.size(w, h); must = true; wake(0.5); // canvas khawi: rasm daba, 7ta f west s-scroll (l-bar d Safari)
+    w = nw; h = nh; if (!surface.slept()) renderer.setSize(w, h, false); piece.size(w, h); must = true; wake(0.5); // canvas khawi: rasm daba, 7ta f west s-scroll (l-bar d Safari)
   };
   let box: DOMRect | null = null;
   const at = (e: PointerEvent) => {
@@ -95,6 +98,7 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   document.addEventListener("visibilitychange", sync);
   const off = onNourStill(sync);
   const io = new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; place(); sync(); } }, { rootMargin: "40px" }); io.observe(host);
+  const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) surface.show(); else surface.hide(); }, { rootMargin: "60% 0px" }); near.observe(host);
   const ro = new ResizeObserver(fit); ro.observe(host); ro.observe(document.body);
   const onLost = (e: Event) => { e.preventDefault(); lost = true; sync(); }, onBack = () => { lost = false; piece.restore?.(); wake(1); sync(); };
   el.addEventListener("webglcontextlost", onLost); el.addEventListener("webglcontextrestored", onBack);
@@ -105,7 +109,7 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   return {
     set: (d) => { piece.set(d); wake(0.8); },
     dispose: () => {
-      gone = true; cancelAnimationFrame(raf); off(); io.disconnect(); ro.disconnect(); on.forEach(([k, f]) => touch.removeEventListener(k, f as EventListener));
+      gone = true; cancelAnimationFrame(raf); off(); surface.end(); io.disconnect(); near.disconnect(); ro.disconnect(); on.forEach(([k, f]) => touch.removeEventListener(k, f as EventListener));
       window.removeEventListener("scroll", onScroll); window.removeEventListener("pointermove", onLook); document.removeEventListener("visibilitychange", sync);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
       piece.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove();

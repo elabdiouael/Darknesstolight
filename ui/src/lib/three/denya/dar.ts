@@ -64,7 +64,7 @@ const GLOW = /* glsl */ `
 export const makeDar = (W_: World) => {
   const { u: U, add, keep, group, wake } = W_, root = group(0, YH, 0);
   // ---- L-7ajar
-  const b = keep(bread(W_.renderer, baytGeometry(), { size: W_.px, weight: baytWeight, dow: "/nawafil/dow-dar.webp" })), stone = add(new Mesh(b.geo, keep(bodyMaterial({ ...U, ...b.u }, { head: HEAD, glow: GLOW, vertHead: "uniform float uBuild;", vert: RISE }))), root, 0); add(new Mesh(b.live, keep(shineMaterial({ ...U, ...b.u }, { vertHead: "uniform float uBuild;", vert: RISE }))), root, 1); W_.dell.add(stone, keep(new ShaderMaterial({ uniforms: U, side: DoubleSide, vertexShader: `uniform float uBuild; void main() { vec3 p = position; ${RISE} gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`, fragmentShader: "void main() { gl_FragColor = vec4(1.0); }" })), b.full);
+  const b = keep(bread(W_.renderer, baytGeometry(), { size: W_.px, fine: W_.fine, weight: baytWeight, dow: "/nawafil/dow-dar.webp" })), stone = add(new Mesh(b.geo, keep(bodyMaterial({ ...U, ...b.u }, { head: HEAD, glow: GLOW, vertHead: "uniform float uBuild;", vert: RISE }))), root, 0); add(new Mesh(b.live, keep(shineMaterial({ ...U, ...b.u }, { vertHead: "uniform float uBuild;", vert: RISE }))), root, 1); W_.dell.add(stone, keep(new ShaderMaterial({ uniforms: U, side: DoubleSide, vertexShader: `uniform float uBuild; void main() { vec3 p = position; ${RISE} gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`, fragmentShader: "void main() { gl_FragColor = vec4(1.0); }" })), b.full);
   const lit2 = (f: string, vert = LEAF_V) => W_.mat(`${DELL}${HEAVEN}${UP}${f}`, U, { vert, side: DoubleSide });
   const louha = keep(makeLouha(2)), text = add(new Mesh(louha.geo, W_.mat(hdr(DELL + LOUHA_F, "c"), U, { vert: TEXT_V })), root, 2); U.uText.value = louha.tex;
   // ---- L-ghers d d-dar
@@ -91,7 +91,7 @@ export const makeDar = (W_: World) => {
     SPOT.forEach(([a, c, d, r], i) => U.uAt.value[i].set(s * a, c, d, r));
   };
   return {
-    root, bayAt, again: b.again,
+    root, bayAt, again: () => { b.again(); louha.again(); },
     set: (d: DarData) => {
       if (!first) { d.bays.forEach((q, i) => { if ((q === 1) !== (data.bays[i] === 1)) since[i] = 0; }); if (d.knock !== data.knock) shake = 1; d.plants.forEach((s, i) => { if (s === 1 && data.plants[i] !== 1) { const c = U.uAt.value[i]; uBurst.value.set(c.x, c.y, c.z, c.w); uAge.value = 0; gust = 1; } }); if (d.count > data.count) gust = 1; } else p = d.count / 12;
       first = false; data = d; lay(); louha.draw(d.words, d.bays, d.plants, d.rtl);

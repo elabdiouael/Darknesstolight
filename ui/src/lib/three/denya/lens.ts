@@ -13,7 +13,7 @@ export const LADDER: readonly (readonly [number, number])[] = [[3, 2], [3, 1.5],
 /** 3alam li mount.ts 9ader y-we9fo f chrjem: denya.ts (Nawafil), salat/dounya.ts (Salat) */
 export interface Stage<D> {
   scene: Scene; cam: PerspectiveCamera; build: (d: D, rest: () => Promise<void>) => Promise<void>; later: (rest: () => Promise<void>, gone: () => boolean) => Promise<void>; set: (d: D) => void; go: (where: string, cut: boolean) => void;
-  size: (x: View, usual: number, most: number, native: number) => boolean; look: (x: View) => void; rest: (on: boolean) => boolean; mega: (n: number) => number; quality: (n: number) => boolean; ripple: (t: number) => boolean; again: () => void;
+  size: (x: View, usual: number, most: number, native: number) => boolean; look: (x: View) => void; rest: (on: boolean) => boolean; mega: (n: number) => number; doze: () => void; quality: (n: number) => boolean; ripple: (t: number) => boolean; again: () => void;
   pick: (x: number, y: number, touch: boolean) => [string, number] | null; frame: (dt: number, t: number, hand: Hand) => boolean; draw: (o: { fade: number; top: number }) => void; dispose: () => void;
 }
 export const makeLens = (film: Film) => {
@@ -25,7 +25,7 @@ export const makeLens = (film: Film) => {
     get view() { return view; }, get step() { return step; }, /** Jihaz d3if f l-7araka: bla tfassel d9i9a */ get eco() { return !still && step > 4; }, res, look: (x: View) => { view = x; },
     /** usual / most: di99a l-3adiya w l-kamla; native: pixels d l-écran */
     size: (x: View, usual: number, most: number, native: number) => { view = x; base = usual; full = most; cap = native; return apply(); },
-    rest: (on: boolean) => { still = on; return apply(); }, quality: (n: number) => { step = clamp(Math.round(n), 0, LADDER.length - 1); return apply(); },
+    rest: (on: boolean) => { still = on; return apply(); }, doze: () => { drawn = ""; film.doze(); }, quality: (n: number) => { step = clamp(Math.round(n), 0, LADDER.length - 1); return apply(); },
     /** Megapixels d daraja n (-1: l-kamla) */
     mega: (n: number) => { const k = n < 0 ? full : resOf(n); return (view.w * view.h * k * k) / 1e6; },
   };

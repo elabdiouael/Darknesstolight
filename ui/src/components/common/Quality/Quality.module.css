@@ -2,7 +2,9 @@
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-inline: 4px; }
 .top h3 { font-family: var(--font-display); font-size: 1.24rem; font-weight: 700; line-height: 1.1; color: var(--gold-100); }
 :global(html[dir="rtl"]) .top h3 { font-family: var(--font-ar-ui); font-size: 1.02rem; line-height: 1.4; }
-.fps { font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.fps { min-height: 28px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; cursor: pointer; }
+/* 3lach t-3awdat l-page t-charjat (lib/lifeline.ts): kat-ban mli kat-brek 3la l-FPS */
+.log { display: grid; gap: 4px; margin: 0; padding: 8px 12px; list-style: none; border-radius: 12px; background: rgba(3, 14, 13, 0.5); font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* L-chrjem: 7it dyal zellige 7ay, w l-9dib dyal n-n7as li m3ell9in fih l-fwanis */
 .window {
@@ -10,8 +12,10 @@
   background: rgba(3, 14, 13, 0.34); border: 1px solid rgba(236, 208, 138, 0.42);
 }
 .window[data-live] { background: #04100f; }
-.live { position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 0.6s; }
-.live[data-on] { opacity: 1; }
+/* Kber mn l-chrjem chwiya, w kay-mchi b chwiya (compositor, 0 rsem) */
+.live { position: absolute; inset: -14px -22px; width: calc(100% + 44px); height: calc(100% + 28px); z-index: -1; opacity: 0; transition: opacity 0.6s; }
+.live[data-on] { opacity: 1; animation: wall 16s ease-in-out infinite alternate; }
+@keyframes wall { from { transform: translate3d(-18px, 10px, 0); } to { transform: translate3d(18px, -10px, 0); } }
 .window::after { content: ""; position: absolute; inset: auto 0 0; height: 50px; z-index: -1; background: linear-gradient(transparent, rgba(3, 12, 11, 0.92) 62%); pointer-events: none; }
 .rod { position: absolute; inset: 7px 0 auto; height: 3px; background: linear-gradient(#f3dca0, #8a6a22); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6); }
 

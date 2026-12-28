@@ -29,7 +29,7 @@ export const Mushaf3D = ({ ref, page, read, surah, ayah, marked, from, to, accen
   useEffect(() => {
     const host = box.current!;
     let gone = false, canvas: HTMLCanvasElement | null = null;
-    const io = new IntersectionObserver(([e]) => { seen.current = e.isIntersecting; sync(); }, { rootMargin: "8% 0px" });
+    const io = new IntersectionObserver(([e]) => { seen.current = e.isIntersecting; sync(); }, { rootMargin: "40% 0px" });
     const ro = new ResizeObserver(() => scene.current?.resize(host.clientWidth, host.clientHeight));
     const boot = async () => {
       try {

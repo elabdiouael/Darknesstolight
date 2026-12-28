@@ -21,12 +21,12 @@ const plinth = () => {
 };
 export const makeJazira = (W: World) => {
   const px = Math.min(1024, W.px), any = () => 1; let base: ReturnType<typeof bread> | null = null; const harf = W.keep(makeHarf(W));
-  const isles: Partial<Record<IsleId, { group: ReturnType<World["group"]>; spin: Mesh; again: () => void; clock: number; yaw: number; vel: number }>> = {};
+  const isles: Partial<Record<IsleId, { group: ReturnType<World["group"]>; spin: Mesh; again: () => void; grain: (k: number) => void; clock: number; yaw: number; vel: number }>> = {};
   const U = { ...W.u, uBuild: { value: 9 } }, put = (b: ReturnType<typeof bread>, to: ReturnType<World["group"]> | Mesh, tag: string) => { const a = W.add(new Mesh(b.geo, W.keep(bodyMaterial({ ...U, ...b.u }))), to, 2); W.add(new Mesh(b.live, W.keep(shineMaterial({ ...U, ...b.u }))), to, 2); W.dell.add(a, undefined, b.full, tag); return a; };
-  const build = (id: IsleId) => { if (isles[id]) return isles[id]!; const p = isleAt(id), group = W.group(p.x, 0, p.z); base ??= W.keep(bread(W.renderer, plinth(), { size: px, weight: any })); put(base, group, id); const m = W.keep(bread(W.renderer, tohfaMason(id, false), { size: px, weight: any })), spin = put(m, group, id); spin.parent!.children.slice(-1)[0].visible = true; const live = spin.parent!.children[spin.parent!.children.length - 1] as Mesh; group.remove(live); spin.add(live); group.rotation.y = ISLES[id].at + ISLES[id].turn; group.updateMatrixWorld(true); return (isles[id] = { group, spin, again: () => { base!.again(); m.again(); }, clock: 0, yaw: 0, vel: 0 }); };
+  const build = (id: IsleId) => { if (isles[id]) return isles[id]!; const p = isleAt(id), group = W.group(p.x, 0, p.z); base ??= W.keep(bread(W.renderer, plinth(), { size: px, weight: any })); put(base, group, id); const m = W.keep(bread(W.renderer, tohfaMason(id, false), { size: px, weight: any })), spin = put(m, group, id); spin.parent!.children.slice(-1)[0].visible = true; const live = spin.parent!.children[spin.parent!.children.length - 1] as Mesh; group.remove(live); spin.add(live); group.rotation.y = ISLES[id].at + ISLES[id].turn; group.updateMatrixWorld(true); return (isles[id] = { group, spin, again: () => { base!.again(); m.again(); }, grain: m.grain, clock: 0, yaw: 0, vel: 0 }); };
   const v = new Vector3();
   return {
-    build, harf, again: () => Object.values(isles).forEach((x) => x?.again()),
+    build, harf, /** Di99a kamla ghir l l-jazira li 7na fiha (wla ghadyin liha); alone = l-khrin y-rej3ou sghar */ focus: (id: IsleId | null, alone: boolean) => { if (id) { base?.grain(1); isles[id]?.grain(1); } if (alone) { if (!id) base?.grain(0.25); (Object.keys(isles) as IsleId[]).forEach((k) => { if (k !== id) isles[k]!.grain(0.25); }); } }, again: () => Object.values(isles).forEach((x) => x?.again()),
     /** active: l-jazira li l-camera fiha; hand: jerr (px) 3la t-to7fa */
     frame: (dt: number, t: number, active: IsleId | null, title: string, wide: number, hand: { drag: number; w: number; down: boolean }, cam: Vector3) => {
       let live = false; (Object.keys(isles) as IsleId[]).forEach((id) => {

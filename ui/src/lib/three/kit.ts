@@ -7,6 +7,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, RedFormat, Shape, ShapeGeometry, Vector2,
   WebGLCoordinateSystem, WebGLRenderer, LinearSRGBColorSpace,
 } from "three";
+import { dense } from "./nap";
 
 export const damp = (c: number, t: number, l: number, dt: number) => c + (t - c) * (1 - Math.exp(-l * dt));
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -220,7 +221,7 @@ export const fontsReady = (faces: readonly [css: string, sample: string][]) =>
   Promise.all(faces.map(([f, s]) => document.fonts.load(f, s))).then(() => undefined, () => undefined);
 
 export const newRenderer = (o: { alpha: boolean; antialias: boolean; stencil?: boolean }) => {
-  const r = new WebGLRenderer({ ...o, premultipliedAlpha: true, powerPreference: "high-performance" });
+  const r = new WebGLRenderer({ ...o, antialias: o.antialias && !dense(), premultipliedAlpha: true, powerPreference: "high-performance" });
   r.outputColorSpace = LinearSRGBColorSpace; // kol shader kay-dir t-ton dyalo
   r.setClearColor(0x000000, 0);
   r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // getShaderInfoLog kay-w9ef l-page 7ta y-sali l-GPU

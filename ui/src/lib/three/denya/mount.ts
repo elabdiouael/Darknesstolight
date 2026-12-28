@@ -5,6 +5,7 @@
 //  - 7araka (jerr, tayaran): b9ed ma y-9der l-jihaz. Kan-7esbou b sa7 ch7al kat-takhod tsswira (fence d l-GPU) 9bel ma t-ban l-page -> d-daraja s-s7i7a mn l-lewwel, bla tajriba 9eddam 3inik.
 //    Governor (frameGovernor.ts) ghir l l-iqa3 w l-7imaya: kay-khdem f l-7araka bo7dha, 3emmro mli l-page wa9fa wla mazal kat-bni
 //  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma
+import { thrift } from "@/lib/lifeline";
 import { isLean } from "@/lib/perf";
 import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
@@ -33,7 +34,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   const world = o.world.make({ renderer, calm, big: o.big, phone: coarse, wake, emit: (n, v) => o.onEvent(n, v), small: weak || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 });
   const hand: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0, x: 0, y: 0 }, native = window.devicePixelRatio || 1;
   /** Di99a l-3adiya (2x f tilifoun, 1.75x f PC) w l-kamla: pixel b pixel d l-écran, 7ta l 4K. Écran d PC 3adi (1x): kan-resmou 1.5x w kan-seghrou, bach l-khtout y-koun-ou rta9 */
-  const cut = (w: number, h: number, most: number, px: number) => Math.max(Math.min(1, native), Math.min(most, Math.sqrt(px / Math.max(1, w * h))));
+  const cut = (w: number, h: number, most: number, px: number) => Math.max(Math.min(1, native), Math.min(most, Math.sqrt((px * thrift()) / Math.max(1, w * h))));
   const usual = (w: number, h: number) => cut(w, h, Math.min(native, coarse ? 2 : 1.75), o.big ? 3.4e6 : 1.75e6), whole = (w: number, h: number) => cut(w, h, Math.min(3, coarse ? native : Math.max(native, Math.min(1.75, native * 1.5))), coarse ? 4.2e6 : 8.4e6);
   // ---- Ch7al kat-takhod tsswira f had l-jihaz: ms = fix + mega * k (k: ms l kol megapixel). Kay-t-7fed l l-merra j-jaya
   type Cost = { fix: number; k: number }; const memo = `${o.memoKey}.ms`; let cost: Cost | null = null; try { const c = JSON.parse(localStorage.getItem(memo) ?? "null") as Cost | null; if (c && c.fix >= 0 && c.k > 0) cost = c; } catch { /* bla stockage */ }
@@ -71,31 +72,38 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   let roll = -1; const scroll_ = (v: number) => clamp(v) * Math.max(0, roll);
   const view = (x: Win) => ({ w: x.w, h: x.h, ...x.pad, scroll: on === "hero" ? scroll_((window.scrollY - x.top) / Math.max(1, x.tall * 0.9)) : scroll_((window.scrollY - x.top + 60) / Math.max(1, x.h)), low: Math.max(0, x.h - x.tall) });
   const sized = (x: Win) => world.size(view(x), usual(x.w, x.h), whole(x.w, x.h), native);
-  const fit = () => { const x = on && wins.get(on); if (!x || !built || !x.w || !x.h) return; if (sized(x) && live) { paint(0.001); full = false; } };
+  const fit = () => { const x = on && wins.get(on); if (!x || !built || dozing || !x.w || !x.h) return; if (sized(x) && live) { paint(0.001); full = false; } };
   const paint = (dt: number) => {
     const x = on && wins.get(on); if (!x) return; t += dt; roll = roll < 0 ? (holds ? 0 : 1) : damp(roll, holds ? 0 : 1, 2.5, dt); hand.lookX = damp(hand.lookX, coarse ? tilt.x : lx, 3.2, dt); hand.lookY = damp(hand.lookY, coarse ? tilt.y : ly, 3.2, dt);
     world.look(view(x)); if (world.frame(dt, t, hand)) wake(0.25); hand.dx = 0; world.draw(o.world.skirt(on!, data));
   };
   /** Akher tsswira kat-t-nsekh f l-poster (pixel b pixel): hiya li kat-ban mli l-canvas f chrjem akhor */
   const snap = (x: Win) => { const p = x.poster; p.width = el.width; p.height = el.height; p.getContext("2d")?.drawImage(el, 0, 0); x.ready = true; };
+  /** L-canvas khddam fo9 had l-poster: n-khwiw-h (12 MB f tilifoun) */
+  const empty = (x: Win) => { x.poster.width = x.poster.height = 1; x.ready = false; };
+  /** L-mechhed b3id 3la ch-chacha: tsswirto kat-b9a f l-poster, w la mémoire d r-rasm kat-t-redd. Mli y-9erreb kay-fi9 */
+  let dozing = false, nap = 0; const doze = () => { const x = on && wins.get(on); if (gone || lost || !live || dozing || !x || !x.w || !x.h || !away()) return; if (!(holds && resting && full && !dirty && world.ripple(t))) paint(0.001); snap(x); el.style.visibility = "hidden"; dozing = true; world.doze(); };
+  const away = () => { const y = window.scrollY; return [...wins.values()].every((x) => x.top > y + window.innerHeight + 500 || x.top + x.tall < y - 500); };
+  const rouse = () => { const x = on && wins.get(on); if (!dozing || !x) return; dozing = false; if (x.w && x.h) { sized(x); dirty = false; full = holds; paint(0.001); } el.style.visibility = ""; empty(x); };
   const still_: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0, x: 0, y: 0 };
   /** Naqza l chrjem `on`, bla 7araka: l-camera, l-we9t w l-iftita7 kolchi wasel l blasto 9bel ma n-resmou */
   const jump = (n: number) => { const x = wins.get(on!)!; sized(x); world.look(view(x)); world.go(place(), true); for (let i = 0; i < n; i++) world.frame(0.1, t, still_); awake = 0; };
   const move = (to: WindowName) => {
-    const x = wins.get(to)!, was = on && wins.get(on); if (was && live && was.w) { if (!(holds && resting && full && !dirty && world.ripple(t))) paint(0.001); snap(was); }
-    on = to; hand.down = false; hand.dx = hand.pull = 0; x.el.append(el); if (!built || !x.w) return; if (live && holds) { jump(40); dirty = false; full = true; paint(0.001); return; } sized(x); world.go(place(), true); if (live) { paint(0.016); wake(1.5); }
+    const x = wins.get(to)!, was = on && wins.get(on), slept = dozing; dozing = false; el.style.visibility = ""; if (was && live && was.w && !slept) { if (!(holds && resting && full && !dirty && world.ripple(t))) paint(0.001); snap(was); }
+    on = to; hand.down = false; hand.dx = hand.pull = 0; x.el.append(el); if (!built || !x.w) return; if (live && holds) { jump(40); dirty = false; full = true; paint(0.001); empty(x); return; } sized(x); world.go(place(), true); if (live) { paint(0.016); empty(x); wake(1.5); }
   };
   /** Chrjem li mazal ma t-ftech: kan-resmou-h mn 9bel f l-poster (l-page wa9fa), bach mli y-dkhel b s-scroll y-koun wajed w wade7 */
   const prime = () => { for (const [k, x] of wins) if (k !== on && !x.ready && x.w && x.h) { const was = on!; on = k; jump(40); paint(0.001); snap(x); on = was; jump(6); paint(0.001); full = true; dirty = false; return; } };
   /** S-scroll 9ta3 chi 7araka (l-iftita7, tayaran) f jihaz d3if: ma n-kmmlou-ha-ch b di99a n9assa, kan-douzou l l-akher b "fondu" bin jouj tsawer kamlin */
-  let short = false; const dissolve = () => { short = false; const x = wins.get(on!)!; if (!world.ripple(t)) paint(0.001); snap(x); jump(40); paint(0.001); full = true; dirty = false; el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: "ease-in-out" }); };
+  let short = false; const dissolve = () => { short = false; const x = wins.get(on!)!; if (!world.ripple(t)) paint(0.001); snap(x); jump(40); paint(0.001); full = true; dirty = false; el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: "ease-in-out" }); setTimeout(() => { if (!gone && wins.get(on!) === x && live && !dozing) empty(x); }, 700); };
   /** late: chrjem akhor bda kay-ban f west s-scroll, w l-poster dyalo wajed */
-  let late = false; const choose = () => { let best: WindowName | null = null, most = 0; wins.forEach((x, k) => { const s = seen(x) * (k === on ? 1.12 : 1); if (s > most) { most = s; best = k; } }); late = false; if (best && best !== on) { if (on && live && holds && rolling(performance.now()) && wins.get(best)!.ready) late = true; else move(best); } const show = most > 0; if (show !== visible) { visible = show; sync(); } };
+  let late = false; const choose = () => { let best: WindowName | null = null, most = 0; wins.forEach((x, k) => { const s = seen(x) * (k === on ? 1.12 : 1); if (s > most) { most = s; best = k; } }); late = false; if (best && best !== on) { if (on && live && holds && rolling(performance.now()) && wins.get(best)!.ready) late = true; else move(best); } const show = most > 0; clearTimeout(nap); if (live) { if (!show && !dozing) nap = window.setTimeout(doze, 1200); else if (dozing && !holds && !away()) rouse(); } if (show !== visible) { visible = show; sync(); } };
   let visible = false;
   /** Tilifoun kay-t-mayel f l-yed: l-camera kat-tbe3-ha, khass-ha 7araka smooth */
   const leaning = () => coarse && tilt.on && Math.abs(tilt.x - hand.lookX) > 0.06;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick); const gap = Math.min(0.1, (now - past) / 1000); past = now; const pan = rolling(now), moving = awake > 0 || (hand.down && (!coarse || pulled)) || pan, peek = coarse ? leaning() : now - looks < 500;
+    if (dozing) { if (pan && holds) return; if (late) choose(); rouse(); acc = 0; return; }
     if (pan && holds) { acc = 0; if (!resting) { short = awake > 0; settle(true); } if (!full || dirty) { full = true; dirty = false; paint(0.001); } return; } // tsswira wa7da kamla, w l-page kat-zle9
     if (late) { short = false; choose(); return; }
     if (short && resting && holds) { dissolve(); return; }
@@ -144,7 +152,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
       return () => { x.off(); ro.unobserve(clip); poster.remove(); if (wins.get(name) === x) wins.delete(name); if (on === name) { on = null; if (el.parentElement === box) el.remove(); if (!gone) choose(); } };
     },
     measure: () => measure(), dispose: () => {
-      gone = true; cancelAnimationFrame(raf); off(); ro.disconnect(); window.removeEventListener("resize", onSize); window.removeEventListener("scroll", onScroll); window.removeEventListener("pointermove", onLook); document.removeEventListener("visibilitychange", sync); el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
+      gone = true; clearTimeout(nap); cancelAnimationFrame(raf); off(); ro.disconnect(); window.removeEventListener("resize", onSize); window.removeEventListener("scroll", onScroll); window.removeEventListener("pointermove", onLook); document.removeEventListener("visibilitychange", sync); el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
       [...wins.values()].forEach((x) => { x.off(); x.poster.remove(); }); wins.clear(); world.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove();
     },
   };

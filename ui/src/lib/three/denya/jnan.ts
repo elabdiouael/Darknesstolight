@@ -14,7 +14,7 @@ const HALO_V = "attribute vec4 aH; varying vec2 vUv; varying float vK; uniform f
 const HALO_F = "varying vec2 vUv; varying float vK; uniform float uLampK; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.52, 0.17) * (exp(-d * d * 7.0) * 0.32 + exp(-d * 9.0) * 0.5) * smoothstep(1.0, 0.6, d) * vK * uLampK, 0.0); }";
 
 export const makeJnan = (W: World) => {
-  const root = W.group(0, YH, 0), b = W.keep(bread(W.renderer, jnanGeometry(), { size: W.px, weight: jnanWeight, dow: "/nawafil/dow-jnan.webp" })), U = { ...W.u, uBuild: { value: 9 } };
+  const root = W.group(0, YH, 0), b = W.keep(bread(W.renderer, jnanGeometry(), { size: W.far, fine: W.far, weight: jnanWeight, dow: "/nawafil/dow-jnan.webp", half: W.far < W.px })), U = { ...W.u, uBuild: { value: 9 } };
   const stone = W.add(new Mesh(b.geo, W.keep(bodyMaterial({ ...U, ...b.u }))), root, 4); W.add(new Mesh(b.live, W.keep(shineMaterial({ ...U, ...b.u }))), root, 5); W.dell.add(stone, undefined, b.full);
   const chjer = makeChjer(W), lampG = W.keep(lampGeometry()); (["aT", "aB"] as const).forEach((k) => lampG.setAttribute(k, new BufferAttribute(new Float32Array(lampG.attributes.position.count * (k === "aT" ? 4 : 2)), k === "aT" ? 4 : 2)));
   const lampM = W.keep(shineMaterial(U)); lampM.vertexShader = lampM.vertexShader.replace("vec4 w = modelMatrix * vec4(p, 1.0);", "vec4 w = instanceMatrix * vec4(p, 1.0);"); const lamps = W.add(W.keep(new InstancedMesh(lampG, lampM, FLOAT.length)), W.scene, 9), o = new Object3D(), m4 = new Matrix4();
