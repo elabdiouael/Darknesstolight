@@ -133,7 +133,7 @@ export const makeFalak: StageMake<FalakData> = (env): StagePiece<FalakData> => {
     uLit: { value: new Array<number>(16).fill(0) }, uLamp: { value: LAMPS.map(() => new Vector4()) }, uScale: { value: 1 }, uPlaster: { value: new Vector3(0.90, 0.80, 0.58) }, uPlasterB: { value: new Vector3(0.80, 0.62, 0.38) },
   };
   // ---- L-masjid (3la 9orss)
-  const plateau = new Group(), geo = bin.keep(masjidGeometry(lite)), shade = bin.keep(newShade(env.renderer, [{ geo, like: plateau }], lite ? 512 : 1024));
+  const plateau = new Group(), geo = bin.keep(masjidGeometry(lite)), shade = bin.keep(newShade(env.renderer, [{ geo, like: plateau }], lite ? 1024 : 2048));
   const mosque = new Mesh(geo, bin.keep(masonMaterial({ ...G, ...shade.uniforms }, { fine: !lite, lamps: LAMPS.length }))); mosque.frustumCulled = false; plateau.add(mosque); plateau.rotation.order = "XYZ"; scene.add(plateau);
   // ---- L-7al9a
   const mDial = T.mat(DIAL, G, two), mMetal = T.mat(METAL, G, two), mJamb = T.mat(JAMB, G, two), mBowl = T.mat(BOWL, G, two);

@@ -27,8 +27,9 @@ const plate = (c: CanvasRenderingContext2D, [x, y, w, h]: Tile, on: boolean[], s
 const lines = (s: string) => { const k = s.lastIndexOf(" "); return k > 0 ? [s.slice(0, k), s.slice(k + 1)] : [s]; };
 const fit = (c: CanvasRenderingContext2D, t: string, size: number, wide: number, weight = 700, font = LATIN) => { let s = size; do { c.font = `${weight} ${s}px ${font}`; s -= 2; } while (s > 16 && c.measureText(t).width > wide); return s + 2; };
 
-export const makeLouha = () => {
-  const cv = document.createElement("canvas"); cv.width = TW; cv.height = TH; const c = cv.getContext("2d")!, tex = new CanvasTexture(cv); tex.minFilter = LinearMipmapLinearFilter; tex.magFilter = LinearFilter; tex.anisotropy = 8;
+/** k: di99a d l-ktaba (2 = 2048 px, 4K) */
+export const makeLouha = (k = 1) => {
+  const cv = document.createElement("canvas"); cv.width = TW * k; cv.height = TH * k; const c = cv.getContext("2d")!, tex = new CanvasTexture(cv); tex.minFilter = LinearMipmapLinearFilter; tex.magFilter = LinearFilter; tex.anisotropy = 16; c.scale(k, k);
   let mark = "", gone = false, last: Parameters<typeof draw> | null = null;
   const draw = (w: Words, bays: number[], plants: number[], rtl: boolean) => {
     const id = JSON.stringify([w, bays, plants, rtl]); last = [w, bays, plants, rtl]; if (id === mark) return; mark = id; c.clearRect(0, 0, TW, TH); c.textBaseline = "alphabetic"; const col = (dark: boolean, s: number) => (dark ? "#2b1c02" : s === 3 ? "#b9c9b4" : "#fff4d2");
