@@ -2,7 +2,7 @@
 //  - D-dow, d-dell w wsekh d z-zwaya m7soubin men 9bel: R = l-bit, G = l-lambat, B = wsekh (< .5) / 7ruf memsou7in (> .5). Hna kan-khelltohom m3a lon l-khcheb, l-jeld w n-n7as.
 //  - Bla shadow map: wa9i3i w khfif 7ta f tilifoun 3yan.
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Mesh, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Scene, Texture, Vector2, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Scene, Texture, Vector2, WebGLRenderer,
 } from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -25,6 +25,9 @@ export const room = (renderer: WebGLRenderer, scene: Scene, pic: HTMLImageElemen
 export const texOf = (keep: Keep, aniso: number, first = new Map<HTMLImageElement, Texture>()) => (pic: HTMLImageElement, o: { srgb?: boolean; tile?: number } = {}) => { const was = first.get(pic), t = keep(was ? was.clone() : new Texture(pic)); if (!was) first.set(pic, t); if (o.srgb) t.colorSpace = SRGBColorSpace; if (o.tile) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.setScalar(o.tile); } t.anisotropy = aniso; t.needsUpdate = true; return t; };
 /** Geometrie mn l-GLB, b l-attributs li kay-tsennaw l-materials (aBake = d-dow f kol ras, aLm = blasset d-dow f t-teswira) */
 export const geoOf = (glb: GLTF, keep: Keep) => (n: string) => { const o = glb.scene.getObjectByName(n) as Mesh; o.updateMatrixWorld(true); const g = keep(o.geometry as BufferGeometry); if (g.attributes.color) g.setAttribute("aBake", g.attributes.color as BufferAttribute); if (g.attributes.uv1) g.setAttribute("aLm", g.attributes.uv1 as BufferAttribute); return { g, m: o.matrixWorld }; };
+
+/** L-blayess f l-GLB m-kemmchin f int16: n-refdohom float 9bel ma n-7errko l-geometrie */
+export const settle = (g: BufferGeometry, m: Matrix4) => { const p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = p.getX(i); a[i * 3 + 1] = p.getY(i); a[i * 3 + 2] = p.getZ(i); } g.setAttribute("position", new BufferAttribute(a, 3)); g.applyMatrix4(m); };
 
 const FINISH = (direct: string) => /* glsl */ `#include <lights_fragment_end>
   { vec3 E = dow(bake_); float o = clamp(bake_.r * bake_.r * 2.6 * 1.15 + bake_.g * 0.12, 0.0, 1.0); o *= sqrt(o); reflectedLight.directDiffuse ${direct}; reflectedLight.indirectDiffuse = material.diffuseColor * E; reflectedLight.indirectSpecular *= mix(o, 1.0, 0.05) * (0.45 + 0.55 * clamp(bake_.b * 2.0, 0.0, 1.0)); reflectedLight.directSpecular *= o * o; reflectedLight.indirectSpecular = mix(min(reflectedLight.indirectSpecular, E * 0.10 + 0.002), reflectedLight.indirectSpecular, metalnessFactor); }`;
