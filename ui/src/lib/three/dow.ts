@@ -9,6 +9,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const DIR = "/khizana/";
 export const photo = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = DIR + src; });
+/** Teswira mfekka (4 octets l pixel) ma b9at t-sle7 mor l-upload */
+export const forget = (pics: HTMLImageElement[]) => pics.forEach((p) => { p.onload = p.onerror = null; p.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; });
 export const model = (src: string) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(DIR + src);
 export type Keep = <T extends { dispose: () => void }>(x: T) => T;
 
@@ -19,7 +21,8 @@ export const room = (renderer: WebGLRenderer, scene: Scene, pic: HTMLImageElemen
   const t = new DataTexture(hdr, w, h, undefined, HalfFloatType); t.mapping = EquirectangularReflectionMapping; t.colorSpace = LinearSRGBColorSpace; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true;
   const pm = new PMREMGenerator(renderer); scene.environment = keep(pm.fromEquirectangular(t)).texture; pm.dispose(); t.dispose(); scene.environmentIntensity = 0.50; scene.environmentRotation.y = 2.3;
 };
-export const texOf = (keep: Keep, aniso: number) => (pic: HTMLImageElement, o: { srgb?: boolean; tile?: number } = {}) => { const t = keep(new Texture(pic)); if (o.srgb) t.colorSpace = SRGBColorSpace; if (o.tile) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.setScalar(o.tile); } t.anisotropy = aniso; t.needsUpdate = true; return t; };
+/** Teswira we7da = upload wa7ed: li kay-tbeddel ghir `tile` kay-t-9asem nefs l-mémoire (clone) */
+export const texOf = (keep: Keep, aniso: number, first = new Map<HTMLImageElement, Texture>()) => (pic: HTMLImageElement, o: { srgb?: boolean; tile?: number } = {}) => { const was = first.get(pic), t = keep(was ? was.clone() : new Texture(pic)); if (!was) first.set(pic, t); if (o.srgb) t.colorSpace = SRGBColorSpace; if (o.tile) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.setScalar(o.tile); } t.anisotropy = aniso; t.needsUpdate = true; return t; };
 /** Geometrie mn l-GLB, b l-attributs li kay-tsennaw l-materials (aBake = d-dow f kol ras, aLm = blasset d-dow f t-teswira) */
 export const geoOf = (glb: GLTF, keep: Keep) => (n: string) => { const o = glb.scene.getObjectByName(n) as Mesh; o.updateMatrixWorld(true); const g = keep(o.geometry as BufferGeometry); if (g.attributes.color) g.setAttribute("aBake", g.attributes.color as BufferAttribute); if (g.attributes.uv1) g.setAttribute("aLm", g.attributes.uv1 as BufferAttribute); return { g, m: o.matrixWorld }; };
 
