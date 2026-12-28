@@ -77,11 +77,12 @@ const frame = (c: CanvasRenderingContext2D, right: boolean) => {
   }
 };
 
-/** Kay-rejje3 canvas m-rsoum. Bla réseau: l-itar w n-nmra bo7dhom (bla ktaba mkhellta). */
-export const paintPage = async (page: number, mark: PageMark | null): Promise<HTMLCanvasElement> => {
+/** Kay-rejje3 canvas m-rsoum (`k`: r-résolution, 1 = 720 x 1022). Bla réseau: l-itar w n-nmra bo7dhom (bla ktaba mkhellta). */
+export const paintPage = async (page: number, mark: PageMark | null, k = 1): Promise<HTMLCanvasElement> => {
   const cv = document.createElement("canvas");
-  cv.width = PAGE_W; cv.height = PAGE_H;
+  cv.width = Math.round(PAGE_W * k); cv.height = Math.round(PAGE_H * k);
   const c = cv.getContext("2d")!, right = page % 2 === 1;
+  c.scale(k, k);
   const [blocks] = await Promise.all([
     page >= 1 && page <= TOTAL_PAGES ? loadPage(page, mark).catch(() => null) : null,
     document.fonts.load(FONT(40), "بسم").catch(() => null),

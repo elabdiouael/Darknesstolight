@@ -38,7 +38,7 @@ export const Mushaf3D = ({ ref, page, read, surah, ayah, marked, from, to, accen
         canvas = document.createElement("canvas");
         host.append(canvas);
         const mark = marked ? { surah, ayah } : null;
-        const s = createMushafScene(canvas, { colors: { from, to, accent }, read, page, lastPage: TOTAL_PAGES, high, paint: (p) => paintPage(p, mark), onPage: () => {} });
+        const s = createMushafScene(canvas, { colors: { from, to, accent }, read, page, lastPage: TOTAL_PAGES, high, paint: (p) => paintPage(p, mark, window.matchMedia("(pointer: coarse)").matches ? 1.25 : 1.5), onPage: () => {} });
         scene.current = s;
         s.open(goal.current);
         s.resize(host.clientWidth, host.clientHeight);
@@ -55,11 +55,13 @@ export const Mushaf3D = ({ ref, page, read, surah, ayah, marked, from, to, accen
 
   // S-sba3: l-imin / l-iser = 9leb l-wer9a (scroll d l-page b l-fo9 / l-ta7t kay-b9a khddam: touch-action pan-y)
   const drag = useRef({ id: -1, x: 0, y: 0, lx: 0, lt: 0, v: 0, on: false });
+  const was = useRef([-1, -1]);
   const w = () => box.current?.clientWidth || 1;
   const down = (e: React.PointerEvent) => { if (e.button) return; drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, on: false }; };
   const move = (e: React.PointerEvent) => {
-    const d = drag.current, r = box.current!.getBoundingClientRect();
-    if (e.pointerType === "mouse") scene.current?.tilt(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * -2);
+    const d = drag.current, r = box.current!.getBoundingClientRect(), same = e.clientX === was.current[0] && e.clientY === was.current[1];
+    was.current = [e.clientX, e.clientY]; // scroll b souris wa9fa: nefs l-blassa -> l-mushaf ma kay-t7errek-ch
+    if (e.pointerType === "mouse" && !same) scene.current?.tilt(((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * -2);
     if (d.id !== e.pointerId) return;
     const dx = e.clientX - d.x;
     if (!d.on) {

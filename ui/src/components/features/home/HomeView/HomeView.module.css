@@ -62,6 +62,12 @@
   .hero[data-mode="walk"] .date { order: 0; margin-top: -4px; font-size: 0.9rem; }
   .hero[data-mode="walk"] :is(.ctas, .date) { position: relative; z-index: 1; }
 }
+/* Walk f PC: l-hero = l-écran kaml, l-kamira 3D kat-dkhol mn l-bab (l-canvas ghatti kolchi, 7tta t7t l-header w ch-chrit) */
+@media (min-width: 861px) {
+  .hero[data-mode="walk"] { position: absolute; inset: 0; z-index: 2; min-height: 0; margin: 0; padding: 0 max(20px, calc(50vw - 620px)); }
+  .hero[data-mode="walk"] .sky { --sky: calc(-1 * var(--head)) 0 calc(-1 * var(--dock)); }
+  .hero[data-mode="walk"] .gate { --gate-w: clamp(220px, calc((100svh - var(--head) - var(--dock) - 92px) * 0.72), 350px); }
+}
 @media (max-width: 380px) { .ctas > * { padding-inline: 11px; gap: 7px; font-size: 0.94rem; } }
 :global(html[data-still]) .hero[data-lit] .salam { animation: none; background-position: 0 0; }
 :global(html[data-perf="low"]) .salam { animation: none !important; background-position: 0 0; }

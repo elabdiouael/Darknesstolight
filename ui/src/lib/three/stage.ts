@@ -7,7 +7,7 @@ import type { Camera, WebGLRenderer } from "three";
 import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
 import type { Env, Hand, Make, Piece } from "./atelier";
-import { createFrameGovernor } from "./frameGovernor";
+import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { clamp, damp, newRenderer } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
 
@@ -30,11 +30,12 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   piece.set(data);
 
   const hand: StageHand = { x: 0, y: 0, on: 0, over: false, down: false, dx: 0, dy: 0, scroll: 0, lookX: 0, lookY: 0, pull: 0 };
-  const native = window.devicePixelRatio || 1, PX = o.lite ? 0.62e6 : 1.9e6;
-  const cap = () => Math.max(Math.min(1, native), Math.min(native, o.lite ? 1.6 : 2, Math.sqrt(PX / Math.max(1, host.clientWidth * host.clientHeight))));
-  const dprMax = cap(), low = Math.min(dprMax, o.lite ? 0.7 : 1);
-  const gov = createFrameGovernor({ maxFps: o.lite ? 60 : 120, dprMax, dprMin: low, start: coarse ? Math.min(dprMax, 1.25) : undefined, memoKey: o.memoKey, setDpr: (x) => { renderer.setPixelRatio(x); wake(0.2); } });
-  renderer.setPixelRatio(coarse ? Math.min(dprMax, 1.25) : dprMax);
+  // R-résolution dyal l-écran kamla (7ta 3x); l-governor kay-n9es ghir mli kat-t7errek w l-jihaz ma l7e9ch
+  const native = window.devicePixelRatio || 1, dprMax = fullDpr(host.clientWidth, host.clientHeight, coarse ? 3.4e6 : 4.8e6, o.lite || coarse ? 0 : 2), low = Math.min(dprMax, 1);
+  const first = Math.min(dprMax, coarse ? 1.75 : native);
+  let must = false;
+  const gov = createFrameGovernor({ maxFps: o.lite ? 60 : 120, dprMax, dprMin: low, start: first, memoKey: o.memoKey, setDpr: (x) => { must = true; renderer.setPixelRatio(x); } });
+  renderer.setPixelRatio(gov.dpr);
 
   let t = 0, raf = 0, acc = 0, seen = true, lost = false, top = 0, scrolled = -1e9, looks = 0, lx = 0, ly = 0;
   const place = () => { const r = host.getBoundingClientRect(); top = r.top + window.scrollY; };
@@ -52,8 +53,12 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
     raf = requestAnimationFrame(tick);
     const g = gov.tick(now); if (!g) return;
     acc += g; awake -= g;
-    const rolling = now - scrolled < 140;
-    if (awake <= 0 && !rolling && acc < (o.lite ? 1 / 30 : 1 / 40)) return;
+    const rolling = now - scrolled < 140 + g;
+    // Hani: r-résolution l-kamla, b iqa3 li y-9der 3lih l-jihaz. Scroll f jihaz d3if: s-sora n-na9iya kat-b9a, l-7araka kat-tsenna
+    const wait = rolling && !gov.able && ready;
+    gov.rest(wait || (awake <= 0 && !rolling), now, rolling);
+    if (!must && (wait || (awake <= 0 && !rolling && acc < gov.pause * 0.9))) return;
+    must = false;
     const dt = Math.min(acc, 0.1); acc = 0; draw(dt);
   };
   const sync = () => {
@@ -82,7 +87,8 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
     hand.down = false; hand.pull = 0; if (e.pointerType !== "mouse") leave();
   };
   const onScroll = () => { scrolled = performance.now(); box = null; };
-  const onLook = (e: PointerEvent) => { if (e.pointerType === "touch") return; const n = performance.now(); if (n - looks < 24) return; looks = n; lx = (e.clientX / window.innerWidth) * 2 - 1; ly = 1 - (e.clientY / window.innerHeight) * 2; if (seen) wake(0.8); };
+  let seenX = -1, seenY = -1; // pointermove dyal s-scroll (souris wa9fa): machi 7araka
+  const onLook = (e: PointerEvent) => { if (e.pointerType === "touch" || (e.clientX === seenX && e.clientY === seenY)) return; const n = performance.now(); if (n - looks < 24) return; looks = n; seenX = e.clientX; seenY = e.clientY; lx = (e.clientX / window.innerWidth) * 2 - 1; ly = 1 - (e.clientY / window.innerHeight) * 2; if (seen) wake(0.8); };
   const on: [string, (e: PointerEvent) => void][] = [["pointerenter", enter], ["pointermove", drag], ["pointerleave", leave], ["pointerdown", down], ["pointerup", up], ["pointercancel", leave]];
   on.forEach(([k, f]) => touch.addEventListener(k, f as EventListener, { passive: true }));
   window.addEventListener("scroll", onScroll, { passive: true }); if (!coarse) window.addEventListener("pointermove", onLook, { passive: true });
