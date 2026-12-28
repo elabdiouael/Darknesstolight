@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-28 15:54 · 46 files · ~14,597 tokens_
+_llm_extractor v3.0 · 2026-12-28 16:01 · 46 files · ~14,701 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 176, tsx 144, css 104, java 41, py 16, md 5, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 176, tsx 144, css 104, java 41, py 19, md 5, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -110,7 +110,7 @@ Darknesstolight/
     tools/
       khizana/
         README.md
-        … +13 files omitted
+        … +16 files omitted
       sebha/
         README.md
         hall.py [omitted]
@@ -1454,6 +1454,10 @@ With these rules the bookcase went from 68 to 28 MB of textures and the kiosk fr
 
 `modell.py` (model), `clay.py` (painted clay skin), `bakel.py` (light), `packl.py` (GLB `lou7.glb`, `ldow-b.webp`, `ldow-t.webp`, `ldell.webp`). The board turns, so the light is baked twice: board facing us (red) and turned (green). `lou7a.ts` mixes the two with the angle. The writing stays live: one two-channel canvas per side, and the moment each word appears is worked out from the lines. No cracks inside the painted border, since one could be read as a mark of the text.
 
+## The page stand of the Quran reader
+
+`modelh.py`, `bakeh.py`, `packh.py` make `kersi.glb`: one carved rail panel (repeated along the width), two end pieces, a juz tab and a tassel, all with light per vertex. The pages themselves stay live in `harf.ts`, because they bend under the finger; their edge carries a gilt pattern that breaks up when the book opens.
+
 ## Credits (all CC0, from Poly Haven)
 
 - Rosewood Veneer 1, Jenelle van Heerden
@@ -1474,5 +1478,5 @@ Pictures rendered with Blender (Cycles), used as sprites by `src/lib/three/adhka
 4. `python pack.py ../../public/sebha/` writes `dhab.webp` (caps at 0 to 105 degrees, spacers at 0 to 90, two pearls), `zjaj.webp` (glass) and `charraba.webp` (tassel). About 0.3 MB in all, 11 MB on the GPU.
 ```
 ## Not included
-- omitted (budget): 456 files — see `[omitted]` in Structure
+- omitted (budget): 459 files — see `[omitted]` in Structure
 - too large: ui/src/i18n/dictionaries.ts (150 KB)
