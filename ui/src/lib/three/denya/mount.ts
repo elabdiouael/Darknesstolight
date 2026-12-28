@@ -5,6 +5,7 @@
 //  - 7araka (jerr, tayaran): b9ed ma y-9der l-jihaz. Kan-7esbou b sa7 ch7al kat-takhod tsswira (fence d l-GPU) 9bel ma t-ban l-page -> d-daraja s-s7i7a mn l-lewwel, bla tajriba 9eddam 3inik.
 //    Governor (frameGovernor.ts) ghir l l-iqa3 w l-7imaya: kay-khdem f l-7araka bo7dha, 3emmro mli l-page wa9fa wla mazal kat-bni
 //  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma
+import { thrift } from "@/lib/lifeline";
 import { isLean } from "@/lib/perf";
 import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
@@ -33,7 +34,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   const world = o.world.make({ renderer, calm, big: o.big, phone: coarse, wake, emit: (n, v) => o.onEvent(n, v), small: weak || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 });
   const hand: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0, x: 0, y: 0 }, native = window.devicePixelRatio || 1;
   /** Di99a l-3adiya (2x f tilifoun, 1.75x f PC) w l-kamla: pixel b pixel d l-écran, 7ta l 4K. Écran d PC 3adi (1x): kan-resmou 1.5x w kan-seghrou, bach l-khtout y-koun-ou rta9 */
-  const cut = (w: number, h: number, most: number, px: number) => Math.max(Math.min(1, native), Math.min(most, Math.sqrt(px / Math.max(1, w * h))));
+  const cut = (w: number, h: number, most: number, px: number) => Math.max(Math.min(1, native), Math.min(most, Math.sqrt((px * thrift()) / Math.max(1, w * h))));
   const usual = (w: number, h: number) => cut(w, h, Math.min(native, coarse ? 2 : 1.75), o.big ? 3.4e6 : 1.75e6), whole = (w: number, h: number) => cut(w, h, Math.min(3, coarse ? native : Math.max(native, Math.min(1.75, native * 1.5))), coarse ? 4.2e6 : 8.4e6);
   // ---- Ch7al kat-takhod tsswira f had l-jihaz: ms = fix + mega * k (k: ms l kol megapixel). Kay-t-7fed l l-merra j-jaya
   type Cost = { fix: number; k: number }; const memo = `${o.memoKey}.ms`; let cost: Cost | null = null; try { const c = JSON.parse(localStorage.getItem(memo) ?? "null") as Cost | null; if (c && c.fix >= 0 && c.k > 0) cost = c; } catch { /* bla stockage */ }
