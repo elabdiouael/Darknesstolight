@@ -102,7 +102,7 @@ const Scene = ({ times, now, next, prevAt, current, ring, name, fmt, done, onTog
       <ul className={styles.floors} aria-label={t("salat.today")}>
         {[...FARD].reverse().map((id) => { const i = FARD.indexOf(id), ok = done(id); return <li key={id} data-state={state[i]}><button type="button" onClick={() => press(i)} aria-pressed={ok}><i aria-hidden>{ok && <Check size={18} />}</i><b>{name(id)}</b><span>{fmt(times[id])}</span></button></li>; })}
       </ul>
-      <div className={styles.dock} data-som3a="dock">
+      <div className={styles.dock} data-som3a="dock" data-text>
         <div ref={rail} className={styles.rail} onPointerDown={(e) => { if ((e.target as HTMLElement).closest("ul")) return; e.currentTarget.setPointerCapture(e.pointerId); start(); slide(e); }} onPointerMove={(e) => { if (held && e.currentTarget.hasPointerCapture(e.pointerId)) slide(e); }} onPointerUp={() => { if (held) stop(); }} onPointerCancel={() => { if (held) stop(300); }}>
           <span className={styles.track} aria-hidden />
           <button type="button" className={styles.thumb} style={{ insetInlineStart: `${(posOf(shown) * 100).toFixed(2)}%` }} role="slider" aria-label={t("salat.today")} aria-valuemin={0} aria-valuemax={24} aria-valuenow={new Date(shown).getHours()} aria-valuetext={`${fmt(shown)}, ${name(period)}`} onKeyDown={keys} onBlur={() => { if (scrub != null) stop(300); }}>{isDay ? <Sun size={17} aria-hidden /> : <Moon size={16} aria-hidden />}</button>

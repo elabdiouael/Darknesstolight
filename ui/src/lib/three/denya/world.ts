@@ -9,7 +9,11 @@ import { makeDell } from "./dell";
 import { DELL, HGLSL } from "./glsl";
 
 export type Uni = Record<string, { value: unknown }>;
-export interface WorldOptions { renderer: WebGLRenderer; air: Air; scene: Scene; calm: boolean; /** di99a: tsswira d l-7ajar, d-dell */ px: number; /** jbel d 30 yawm: b3id, tsswira sghira kafya */ hill: number; shade: number; wake: (s?: number) => void }
+export interface WorldOptions { renderer: WebGLRenderer; air: Air; scene: Scene; calm: boolean; /** di99a: tsswira d l-7ajar, d-dell */ px: number; /** n-n9ch d l-7ajar */ fine: number; /** l-ard w l-bni li mora */ far: number; /** jbel d 30 yawm: b3id, tsswira sghira kafya */ hill: number; shade: number; wake: (s?: number) => void }
+/** Kobr t-tsawer (px). Tilifoun: la mémoire d l-GPU sghira (iPhone kay-3awed y-charji l-page ila t-3mmrat): l-9eddam wade7, li mora sgher; kol l-3alam < 130 MB */
+export const stoneSizes = (o: { small?: boolean; phone?: boolean; big: boolean }, most: number) => {
+  const px = o.small ? 1024 : o.big && !o.phone && most >= 8192 ? 4096 : Math.min(2048, most), lean = !!(o.small || o.phone); return { px, fine: lean ? 1024 : px, far: lean ? 1024 : px, hill: lean ? 1024 : 2048, shade: o.small ? 1024 : o.phone ? 1536 : o.big ? 3072 : 2048 };
+};
 export const makeWorld = (o: WorldOptions) => {
   const bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; }, V3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) }), a = o.air.u, dell = keep(makeDell(o.renderer, o.shade, new Vector3(0, 1.1, -0.9), 6.2));
   const u = {
