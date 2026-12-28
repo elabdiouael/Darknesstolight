@@ -154,7 +154,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
   const cur = items[idx], got = cur ? progress.get(cat.id, cur.id) : 0, full = !!cur && got >= cur.count;
 
   return (
-    <div ref={box} className={`${theme.theme} ${styles.inside}`} style={{ ["--h" as string]: cat.hue }} data-no-wind data-reveal-off>
+    <div ref={box} className={`${theme.theme} ${styles.inside}`} style={{ ["--h" as string]: cat.hue }} data-no-wind data-reveal-off={prefs.view === "list" ? undefined : ""}>
       <div className={styles.sky} aria-hidden>
         <Stage3D load={loadKhlwa} data={{ icon: cat.icon, k: p.pct / 100, beat: p.done }} memoKey="ltd.gov.khlwa" className={styles.world}><Denya icon={cat.icon} flat /></Stage3D>
       </div>

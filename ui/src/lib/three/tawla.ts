@@ -12,23 +12,24 @@ export interface TableEnv { renderer: WebGLRenderer; lite: boolean; coarse: bool
 export interface TablePiece<D> {
   scene: Scene; cam: Camera; set: (d: D) => void; size: (w: number, h: number) => void;
   /** true = mazal kat-t7errek */ frame: (dt: number, t: number, hand: TableHand) => boolean;
-  pick?: (x: number, y: number) => [string, number] | null; dispose: () => void;
+  pick?: (x: number, y: number) => [string, number] | null; /** kolchi rah f l-GPU: tsawer l-mfekkin ma b9aw y-ssel7o l walo */ settled?: () => void; dispose: () => void;
 }
 export type TableMake<D> = (env: TableEnv) => TablePiece<D> | Promise<TablePiece<D>>;
 export interface TableHandle<D> { set: (d: D) => void; dispose: () => void }
 
-export const tableRenderer = (o: { canvas?: HTMLCanvasElement; context?: WebGL2RenderingContext }) => {
-  const r = new WebGLRenderer({ ...o, alpha: true, antialias: true, powerPreference: "high-performance" });
+export const tableRenderer = (o: { canvas?: HTMLCanvasElement; context?: WebGL2RenderingContext; antialias?: boolean }) => {
+  const r = new WebGLRenderer({ antialias: true, ...o, alpha: true, powerPreference: "high-performance" });
   r.setClearColor(0, 0); r.outputColorSpace = SRGBColorSpace; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
   r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.shadowMap.autoUpdate = false;
   r.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   return r;
 };
 
-export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o: { lite: boolean; memoKey: string; onReady: () => void; onEvent: (name: string, v: number) => void }): TableHandle<D> | null => {
-  let renderer: WebGLRenderer; try { renderer = tableRenderer({}); } catch { return null; }
-  const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true"); host.append(el);
+export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o: { lite: boolean; memoKey: string; onReady: () => void; /** l-contexte rje3 mn b3d ma t-khser: textures mchaw, khass t-t-bna mn jdid */ onReborn: () => void; onEvent: (name: string, v: number) => void }): TableHandle<D> | null => {
   const coarse = window.matchMedia("(pointer: coarse)").matches, native = window.devicePixelRatio || 1;
+  // Tilifoun b 3x: pixel sgher mn t-tahriss, w l-MSAA t-taklouf 32 octet l kol pixel (iPhone kay-3awed y-loadi s-sef7a)
+  let renderer: WebGLRenderer; try { renderer = tableRenderer({ antialias: !(coarse && native >= 2.75) }); } catch { return null; }
+  const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true"); host.append(el);
   let piece: TablePiece<D> | null = null, latest = data, gone = false, lost = false, seen = true, w = 0, h = 0, raf = 0, last = 0, t = 0, awake = 0, ready = false;
   // ---- Di99a. `k`: ch7al mn l-kamla f l-7araka (1 = kolchi)
   let k = 1, dpr = 0, slow = 0, fast = 0, scrolled = -1e9; try { k = clamp(Number(localStorage.getItem(o.memoKey)) || 1, 0.4, 1); } catch { /* bla stockage */ }
@@ -40,7 +41,7 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   const draw = (dt: number) => {
     t += dt; const gx = coarse ? tilt.x : lx, gy = coarse ? tilt.y : ly; hand.lookX = damp(hand.lookX, gx, 5, dt); hand.lookY = damp(hand.lookY, gy, 5, dt);
     const busy = piece!.frame(dt, t, hand); hand.dx = 0; renderer.render(piece!.scene, piece!.cam);
-    if (!ready) { ready = true; o.onReady(); }
+    if (!ready) { ready = true; o.onReady(); window.setTimeout(() => { if (!gone) piece?.settled?.(); }, 1500); }
     return busy || Math.abs(gx - hand.lookX) + Math.abs(gy - hand.lookY) > 0.012;
   };
   const learn = (ms: number) => { // nos tanya d l-7araka b lag -> 9ell chwiya; bezzaf d l-frames mzyanin -> zid
@@ -58,8 +59,10 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
     if (busy || awake > 0 || hand.down) { raf = requestAnimationFrame(tick); return; }
     if (sharp(1)) renderer.render(piece!.scene, piece!.cam); // r-ra7a: d-di99a l-kamla, w n-wa9fo
   };
+  // Barra l-écran: s-sat7 d r-rsem (kter mn ga3 t-textures) kay-t-sgher l walo, w kay-rje3 9bel ma y-ban
+  let empty = false, leave = 0; const release = () => { leave = 0; if (seen || !piece || gone) return; empty = true; renderer.setPixelRatio(1); renderer.setSize(1, 1, false); };
   const sync = () => { cancelAnimationFrame(raf); raf = 0; run(); };
-  const fit = () => { const nw = host.clientWidth, nh = host.clientHeight; if (!piece || !nw || !nh || (nw === w && nh === h)) return; w = nw; h = nh; dpr = 0; renderer.setSize(w, h, false); sharp(k); piece.size(w, h); if (ready) draw(0.001); wake(); };
+  const fit = () => { if (empty) return; const nw = host.clientWidth, nh = host.clientHeight; if (!piece || !nw || !nh || (nw === w && nh === h)) return; w = nw; h = nh; dpr = 0; renderer.setSize(w, h, false); sharp(k); piece.size(w, h); if (ready) draw(0.001); wake(); };
 
   let box: DOMRect | null = null, from = { x: 0, y: 0, t: 0, id: -1 }, lastX = 0, hovered = 0;
   const at = (e: PointerEvent): [number, number] => { box ??= host.getBoundingClientRect(); return [((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2]; };
@@ -83,9 +86,9 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   // Tilifoun kay-mil f l-yed: n-fi9o ghir ila l-farq kay-ban
   const lean = coarse ? window.setInterval(() => { if (tilt.on && !raf && performance.now() - scrolled > 200 && Math.abs(tilt.x - hand.lookX) + Math.abs(tilt.y - hand.lookY) > 0.05) wake(0.1); }, 120) : 0;
   document.addEventListener("visibilitychange", sync); const off = onNourStill(sync);
-  const io = new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; sync(); if (seen) wake(); } }, { rootMargin: "60px" }); io.observe(host);
+  const io = new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; clearTimeout(leave); if (seen && empty) { empty = false; w = h = 0; fit(); } else if (!seen) leave = window.setTimeout(release, 500); sync(); if (seen) wake(); } }, { rootMargin: "160px 0px" }); io.observe(host);
   const ro = new ResizeObserver(fit); ro.observe(host);
-  const onLost = (e: Event) => { e.preventDefault(); lost = true; sync(); }, onBack = () => { lost = false; renderer.shadowMap.needsUpdate = true; wake(1); };
+  const onLost = (e: Event) => { e.preventDefault(); lost = true; sync(); }, onBack = () => o.onReborn();
   el.addEventListener("webglcontextlost", onLost); el.addEventListener("webglcontextrestored", onBack);
 
   void (async () => {
@@ -96,8 +99,8 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   return {
     set: (d) => { latest = d; piece?.set(d); wake(); },
     dispose: () => {
-      gone = true; cancelAnimationFrame(raf); clearInterval(lean); off(); io.disconnect(); ro.disconnect(); on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("pointermove", onLook); window.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", sync);
-      el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack); piece?.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove();
+      gone = true; clearTimeout(leave); cancelAnimationFrame(raf); clearInterval(lean); off(); io.disconnect(); ro.disconnect(); on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("pointermove", onLook); window.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", sync);
+      el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack); piece?.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.width = el.height = 0; el.remove();
     },
   };
 };

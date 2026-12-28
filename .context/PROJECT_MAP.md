@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-28 14:58 · 47 files · ~14,023 tokens_
+_llm_extractor v3.0 · 2026-12-28 15:26 · 46 files · ~14,630 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 175, tsx 143, css 103, java 41, py 8, md 4, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 175, tsx 144, css 104, java 41, py 8, md 4, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -75,10 +75,10 @@ Darknesstolight/
             AuthService.java [sig]
             CurrentUserService.java [sig]
             GamificationService.java [sig]
-            HifdService.java [sig]
             KhatmaService.java [sig]
             ProgressService.java [sig]
             QuranService.java [sig]
+            HifdService.java [omitted]
           ApiApplication.java [sig]
         resources/ (1 files omitted)
       test/java/com/darktolight/api/ (1 files omitted)
@@ -98,7 +98,7 @@ Darknesstolight/
         manifest.ts [omitted]
         motion.css [omitted]
         providers.tsx [omitted]
-      components/ (236 files omitted)
+      components/ (238 files omitted)
       i18n/ (2 files omitted)
       lib/ (152 files omitted)
       services/
@@ -1014,64 +1014,6 @@ public class GamificationService {
 }
 ```
 
-### api/src/main/java/com/darktolight/api/services/HifdService.java · signatures only
-```java
-@Service
-@RequiredArgsConstructor
-public class HifdService {
-
-    private static final int[] VERSES = {
-            7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77,
-            227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62,
-            55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29,
-            19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6
-    };
-
-    private final HifdRecordRepository hifdRepository;
-    private final HifdPlanRepository planRepository;
-    private final GamificationService gamificationService;
-
-    private static void checkAyah(int surah, int ayah) { … }
-
-    private static int nz(Integer v) { … }
-
-    @Transactional
-    public HifdPlan planFor(User user) { … }
-
-    public static HifdPlanDto toDto(HifdPlan p) { … }
-
-    @Transactional
-    public HifdPlanDto updatePlan(User user, HifdPlanDto req) { … }
-
-    private static int clamp(int v, int min, int max) { … }
-
-    @Transactional
-    public HifdSurahDto startFromSurahBeginning(User user, int surah, int toAyah) { … }
-
-    @Transactional(readOnly = true)
-    public List<HifdSurahDto> summary(User user) { … }
-
-    @Transactional
-    public HifdTodayDto today(User user) { … }
-
-    private SabaqDto sabaq(List<HifdRecord> all, HifdPlan plan) { … }
-
-    @Transactional
-    public ReviewResultDto reviewAyah(User user, int surah, int ayah, int quality) { … }
-
-    @Transactional
-    public ReviewResultDto tasmia(User user, int surah, int ayah, int accuracy, int mistakes) { … }
-
-    public static int qualityFromAccuracy(int acc, int pass) { … }
-
-    private HifdRecord findOrNew(User user, int surah, int ayah) { … }
-
-    private void schedule(HifdRecord r, int q, HifdPlan plan) { … }
-
-    private static ReviewResultDto result(HifdRecord r, int q, boolean passed, int points, User u) { … }
-}
-```
-
 ### api/src/main/java/com/darktolight/api/services/KhatmaService.java · signatures only
 ```java
 @Service
@@ -1474,19 +1416,77 @@ export const userService = {
 
 ### ui/tools/khizana/README.md
 ```md
-# L-khizana w l-qoubba (page Khatma)
+# Blender objects for the pages
 
-The bookcase of the 30 juz and the turning showcase of the khatmas are modelled in Blender by script; light, shadow, dirt and worn edges are baked, then packed for the page.
+How the 30 juz bookcase (`khizana`) and the turning showcase of the khatmas (`qoubba`) are made, and how to make another object the same way. Everything is scripted: no Blender window, no browser.
 
-1. Python 3.13: `pip install bpy shapely numpy opencv-python-headless`
-2. Put the 2K maps listed below in `tex/` (`<name>_diff.jpg`, `_nor_gl.jpg`, `_rough.jpg`, and the room light as `room.hdr`).
-3. `Q=.5 python bake.py` writes `out/` (about 10 minutes on 4 cores).
-4. `python pack.py ../../public/khizana/` writes the textures and `raw.glb`.
-5. `node pack-glb.mjs ../../public/khizana/khizana.glb` (needs `@gltf-transform/core`, `extensions`, `functions` and `meshoptimizer`).
+**The idea.** Model in Python, compute light, shadow, dirt and worn edges once in Blender, pack them small, and let the page only mix them with wood, leather and brass. No shadow maps and no real-time bounce light: that is why it looks real and stays cheap.
 
-The showcase works the same way with `modelq.py`, `bakeq.py`, `packq.py` (writes `rawq.glb`), then `node pack-glb.mjs ../../public/khizana/qoubba.glb rawq.glb`; bake the bookcase first, its volume is shared. The scripts expect this folder at `/root/khz`.
+## 1. Setup
 
-Sizes in `model.py` must match the constants at the top of `src/lib/three/khizana.ts`, and `modelq.py` those of `qoubba.ts`.
+- Python 3.13 venv: `pip install bpy shapely numpy opencv-python-headless` (bpy 5.3 is about 400 MB).
+- Work folder `/root/khz` (the scripts expect that path): copy this folder there, and put the 2K Poly Haven maps in `tex/` as `<name>_diff.jpg`, `<name>_nor_gl.jpg`, `<name>_rough.jpg`, the room light as `room.hdr`.
+- Node packages for packing: `@gltf-transform/core`, `extensions`, `functions`, `meshoptimizer`.
+
+## 2. Model (`model.py`, `modelq.py`)
+
+- Sizes are in three.js axes (x right, y up, z to the viewer). `T()` turns a point into Blender's axes.
+- `Build(name)` collects one part per material (wood, relief, brass, cloth...) and gives every plank its own grain direction. Tools: `rbox` (rounded box), `sweep` / `frame` (mouldings), `lathe`, `torus`, `slab` (cut-out shape with rounded front edge), `strap(girih(...))` (interlaced star carving).
+- Round every edge a little: a sharp edge is what gives a computer model away.
+- Model a repeated thing once: the kiosk is one side drawn six times, the volumes one book drawn 30 times.
+- Check face directions before baking (cast rays from the camera and count faces that look away). A flipped face is invisible on the page but fine in a Blender render.
+- Aim for under 130,000 triangles on screen. `strap` is the expensive one.
+
+## 3. Bake (`bake.py`, `bakeq.py`)
+
+`Q=.5 python bake.py` takes about 10 minutes on 4 cores, `bakeq.py` about 8. Three channels:
+
+| Channel | What | On the page |
+| --- | --- | --- |
+| R | daylight of the room | always on |
+| G | the object's own lamps | can be dimmed (a shelf, a side) |
+| B | dirt in the corners (< .5), worn edges (> .5) | colour and roughness |
+
+- Large flat parts (`bake_img`) go into one light texture. Dense carving (`bake_vert`) keeps its light in the vertices, with no texture at all.
+- An object that turns needs a room that is the same from every side (see `bakeq.py`), plus one real directional light on the page.
+- Bake with the other objects in place, or their shadows are missing.
+
+## 4. Pack
+
+1. `python pack.py ../../public/khizana/` (or `packq.py`): light as square root in WebP, scales 2.6 (R) and 3.0 (G), matched in the page code. Writes `raw.glb` / `rawq.glb`.
+2. `node pack-glb.mjs <out.glb> <raw.glb>`: meshopt compression.
+
+Sizes reached: bookcase 1.24 MB model, 130,000 triangles, 13 draw calls. Kiosk 0.64 MB, 176,000 triangles, 15 draw calls. Textures of both together about 0.75 MB of WebP. The material maps (`khcheb`, `jeld`, `thoub`, `bit`) are shared: reuse them, don't add your own wood.
+
+## 5. On the page
+
+- `src/lib/three/dow.ts` holds the shared part: `photo`, `model`, `room` (reflections), `geoOf`, `texOf`, `litKit` (puts the baked light in a standard material), `woodOf`, `brassOf`, `velvetOf`. Start from `qoubba.ts`, the shorter example.
+- Host: `components/three/Table3D` with a `TableMake` (`tawla.ts`). It loads the scene only near the screen, draws only when something moves, and keeps full resolution at rest.
+- `keep(x)` registers everything to free; `dispose` runs it. A texture made in `size` or `set` must be freed by hand when it is replaced.
+- meshopt positions are 16-bit integers: turn them into floats before `applyMatrix4` (`settle` in `qoubba.ts`), otherwise the object falls apart.
+- Reflections must be half float: iPhones can't filter full float.
+- Sizes in `model.py` must match the constants at the top of `khizana.ts`, those of `modelq.py` the ones of `qoubba.ts`.
+
+## 6. Memory, the part that can make an iPhone reload the page
+
+A file size says nothing: a texture takes width x height x 4 bytes, plus a third for its smaller copies, however small the WebP is.
+
+- 2048 x 2048 = 21 MB, 1024 = 5.3 MB, 512 = 1.3 MB.
+- A drawn canvas counts twice: once on the graphics side, once in the page for as long as the canvas is kept.
+- The drawing surface itself costs about 44 bytes per pixel (4x smoothing): a 390 x 550 box at 3x is about 80 MB, more than all its textures.
+
+So, for every object:
+
+1. Masks (gold, ink, writing) as one channel, not four: `sheet(..., { mask: true })`.
+2. Empty the canvas once it is uploaded (`sheet` does it).
+3. One upload per picture: `texOf` clones the texture to change its repeat, never `new Texture` again.
+4. On a phone, light textures of 1024 at most.
+5. Shrink the drawing surface to nothing when the object leaves the screen (`tawla.ts` does it, and rebuilds the scene if the phone drops its context).
+6. Drop the decoded pictures once they are uploaded: `settled: () => forget(pics)`.
+7. On a touch screen at 3x, no edge smoothing (`antialias: false`): 12 bytes a pixel instead of 44, and the stairs are smaller than the eye sees.
+8. No two objects drawing at the same time if one screen can't show both.
+
+With these rules the bookcase went from 68 to 28 MB of textures and the kiosk from 64 to 25, with no visible change.
 
 ## Credits (all CC0, from Poly Haven)
 
@@ -1496,4 +1496,4 @@ Sizes in `model.py` must match the constants at the top of `src/lib/three/khizan
 - Lythwood Room (room light), Greg Zaal
 ```
 ## Not included
-- omitted (budget): 443 files — see `[omitted]` in Structure
+- omitted (budget): 446 files — see `[omitted]` in Structure
