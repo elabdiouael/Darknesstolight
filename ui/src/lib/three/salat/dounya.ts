@@ -27,7 +27,7 @@ export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
   const wave = [0, 0, 0, 0, 0], shot = { ox: 0, oy: 0 }, v = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(), C = new Vector3(0, 1.0, -2.2), thin = () => town?.thin(lens.step > 4 ? 0.6 : 1), eco = () => { U.uEco.value = lens.eco ? 1 : 0; };
   const wide = () => view.w > 820, far = (w: number, h: number) => { const W_ = Math.max(80, view.w - view.left - view.right), H_ = Math.max(80, view.h - view.top - view.bottom - view.low); return Math.max((w * view.h) / (T2 * W_), (h * view.h) / (T2 * H_)); }, aimRay = (x: number, y: number) => { ray.setFromCamera(nd.set(x, y), cam); return ray.ray; };
   /** S-sma: l-9ows d ch-chems kay-b9a dakhel ch-chrjem (tilifoun day9) */
-  const orbAt = (s: number, out: Vector3) => { s *= data.rtl ? -1 : 1; const half = Math.atan((T2 / 2) * (view.w / view.h)), off = Math.atan((shot.ox / view.h) * T2), az = (off + s * half * (wide() ? 0.62 : 0.80)), up = 0.028 + 0.112 * Math.cos((s * Math.PI) / 2); return out.set(Math.sin(az), Math.tan(up), -Math.cos(az)).normalize().applyAxisAngle(v.set(0, 1, 0), yaw + base()); };
+  const orbAt = (s: number, out: Vector3) => { s *= data.rtl ? -1 : 1; const half = Math.atan((T2 / 2) * (view.w / view.h)), off = Math.atan((shot.ox / view.h) * T2), az = (off + s * half * (wide() ? 0.62 : 0.80)), up = 0.030 + (wide() ? 0.112 : 0.072) * Math.cos((s * Math.PI) / 2); return out.set(Math.sin(az), Math.tan(up), -Math.cos(az)).normalize().applyAxisAngle(v.set(0, 1, 0), yaw + base()); };
   const base = () => 0.10 * (wide() ? 1.6 : 1) + Math.sin(clock * 0.32) * 0.030 * (o.calm ? 0.6 : 1);
   return {
     scene, cam,

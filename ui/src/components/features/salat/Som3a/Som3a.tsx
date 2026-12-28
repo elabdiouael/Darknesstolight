@@ -74,14 +74,14 @@ const Scene = ({ times, now, next, prevAt, current, ring, name, fmt, done, onTog
     const el = hero.current; if (!el) return; let up = 0;
     const lay = () => {
       const w = document.documentElement.clientWidth, box = el.getBoundingClientRect(), y = Math.round(box.top + window.scrollY + up); if (y !== up) { up = y; el.style.setProperty("--up", `${up}px`); } el.style.setProperty("--w", `${w}px`);
-      const r = rail.current!.parentElement!.getBoundingClientRect(); el.style.setProperty("--tall", `${Math.round(r.bottom - el.getBoundingClientRect().top + 52)}px`);
+      const r = rail.current!.parentElement!.getBoundingClientRect(); el.style.setProperty("--deep", `${Math.round(r.bottom - el.getBoundingClientRect().top + 52)}px`);
     };
     lay(); const ro = new ResizeObserver(() => { lay(); measure(); }); ro.observe(document.documentElement); ro.observe(el); return () => ro.disconnect();
   }, [measure]);
   const inset = useCallback(() => {
-    const el = hero.current!, r = el.getBoundingClientRect(), q = (n: string) => el.querySelector<HTMLElement>(`[data-som3a="${n}"]`)!.getBoundingClientRect(), wide = r.width >= 1080, text = q("text"), dock = q("dock"), count = q("count"), tall = parseFloat(el.style.getPropertyValue("--tall")) || r.height;
+    const el = hero.current!, r = el.getBoundingClientRect(), q = (n: string) => el.querySelector<HTMLElement>(`[data-som3a="${n}"]`)!.getBoundingClientRect(), wide = r.width >= 1080, text = q("text"), dock = q("dock"), count = q("count"), deep = parseFloat(el.style.getPropertyValue("--deep")) || r.height;
     const side = wide ? (rtl ? r.right - text.left : text.right - r.left) + 12 : 0;
-    return { top: wide ? (parseFloat(el.style.getPropertyValue("--up")) || 84) + 4 : count.bottom - r.top + 4, bottom: r.top + tall - dock.top + (wide ? 6 : 10), left: rtl ? 0 : side, right: rtl ? side : 0 };
+    return { top: wide ? (parseFloat(el.style.getPropertyValue("--up")) || 84) + 4 : count.bottom - r.top + 4, bottom: r.top + deep - dock.top + (wide ? 6 : 10), left: rtl ? 0 : side, right: rtl ? side : 0 };
   }, [rtl]);
   useLayoutEffect(() => { measure(); }, [measure, rtl]);
 
