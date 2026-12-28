@@ -23,7 +23,7 @@ export const mountDenya = (o: { data: DenyaData; big: boolean; memoKey: string; 
   const wins = new Map<WindowName, Win>(); let on: WindowName | null = null, data = o.data, awake = 5, gone = false, built = false, live = false, lost = false, raf = 0, acc = 0, t = 20, scrolled = -1e9, looks = 0, lx = 0, ly = 0;
   const wake = (s = 0.4) => { awake = Math.max(awake, s); }, rest = () => new Promise<void>((go) => { setTimeout(go, 0); });
   let dirty = false; // l-canvas t-kebber / t-sgher = khawi: khass y-t-rsem f nefs l-frame
-  const world: Denya = makeDenya({ renderer, calm, big: o.big, wake, emit: (n, v) => o.onEvent(n, v), small: weak });
+  const world: Denya = makeDenya({ renderer, calm, big: o.big, phone: coarse, wake, emit: (n, v) => o.onEvent(n, v), small: weak || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 });
   const hand: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0 }, native = window.devicePixelRatio || 1;
   /** Di99a l-kamla: 2x f tilifoun, 1.75x f PC, b 7add d l-pixels */
   const ratio = (w: number, h: number) => Math.max(Math.min(1, native), Math.min(native, coarse ? 2 : 1.75, Math.sqrt((o.big ? 3.4e6 : 1.75e6) / Math.max(1, w * h))));
