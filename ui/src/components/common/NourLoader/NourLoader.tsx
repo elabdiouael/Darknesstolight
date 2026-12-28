@@ -1,11 +1,12 @@
 "use client";
 
 // Loader khfif "Nour": najma 3D kat-dour + 3 nouqat f l-madar + text (optionnel)
-// size: "sm" (f l-panels) / "md" / "page" (f west l-page)
-import React from "react";
+// size: "sm" (f l-panels) / "md"
+import React, { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/I18nProvider";
 import styles from "./NourLoader.module.css";
 
-export const NourLoader = ({ size = "md", label, className }: { size?: "sm" | "md" | "page"; label?: string; className?: string }) => (
+export const NourLoader = ({ size = "md", label, className }: { size?: "sm" | "md"; label?: string; className?: string }) => (
   <span className={`${styles.wrap} ${styles[size]} ${className ?? ""}`} role="status" aria-live="polite">
     <span className={styles.scene} aria-hidden>
       <span className={styles.orbit}><i /><i /><i /></span>
@@ -24,7 +25,17 @@ export const NourLoader = ({ size = "md", label, className }: { size?: "sm" | "m
   </span>
 );
 
-/** Loader dyal page kamla (f west) */
-export const PageLoader = ({ label }: { label?: string }) => (
-  <div className={styles.pageWrap}><NourLoader size="page" label={label} /></div>
-);
+/** Loader dyal page kamla: galb d "Shamsa" (Boot.tsx) kay-dour f dow dyalo. 3emmro ma kay-b9a wa9ef: mor 10 s kay-3ti l-bouton "3awd". */
+export const PageLoader = ({ label }: { label?: string }) => {
+  const { t } = useI18n(), [late, setLate] = useState(false);
+  useEffect(() => { const id = window.setTimeout(() => setLate(true), 10_000); return () => clearTimeout(id); }, []);
+  return (
+    <div className={styles.pageWrap} role="status" aria-live="polite">
+      <span className={styles.shamsa} aria-hidden><i />
+        {/* eslint-disable-next-line @next/next/no-img-element -- nefs t-tsswira d l-bdya, deja f l-cache */}
+        <img src="/boot/heart.webp" alt="" width={424} height={424} /></span>
+      {label && !late && <span className={styles.pageLabel}>{label}</span>}
+      {late && <><p className={styles.pageLabel}>{t("load.slow")}</p><button type="button" className="btn-gold" onClick={() => window.location.reload()}>{t("load.again")}</button></>}
+    </div>
+  );
+};
