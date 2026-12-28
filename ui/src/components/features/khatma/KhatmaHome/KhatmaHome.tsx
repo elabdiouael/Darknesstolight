@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useMe } from "@/components/layout/AppShell/AppShell";
 import { HifdSurah, Khatma, hifdService, khatmaService } from "@/services/api/khatmaService";
+import { Qoubba } from "../Qoubba/Qoubba";
 import { Khizana } from "../Khizana/Khizana";
 import { CreateKhatmaModal, JoinKhatmaModal } from "../KhatmaModals/KhatmaModals";
 import { CountUp } from "@/components/common/Motion/Motion";
@@ -38,6 +39,10 @@ export const KhatmaHome = () => {
   }, [tries]);
 
   const active = useMemo(() => (list ?? []).filter((k) => !k.completed), [list]);
+  // L-khatma li f l-9eddam d l-vitrina: li khtar l-user, wella awwel we7da mazal ma salat. L-khizana t7t kat-tbe3ha.
+  const [turned, setTurned] = useState<number | null>(null), first = Math.max(0, (list ?? NONE).findIndex((k) => !k.completed)), front = turned ?? first;
+  const onFresh = useCallback((k: Khatma) => setList((l) => l && l.map((x) => (x.id === k.id ? k : x))), []);
+  const onGone = useCallback((id: number) => { setList((l) => l && l.filter((x) => x.id !== id)); setTurned((i) => (i === null ? i : Math.max(0, i - 1))); }, []);
   const hifdCount = hifd.reduce((s, h) => s + h.count, 0);
 
   const stats = [
@@ -49,7 +54,8 @@ export const KhatmaHome = () => {
 
   return (
     <div className={styles.page} data-flow>
-      <Khizana list={list ?? NONE} ready={list !== null} failed={failed} onRetry={() => setTries((n) => n + 1)} onNew={() => setCreateOpen(true)} onJoin={() => setJoinOpen(true)} />
+      <Qoubba list={list ?? NONE} ready={list !== null} failed={failed} front={front} onFront={setTurned} onRetry={() => setTries((n) => n + 1)} onNew={() => setCreateOpen(true)} onJoin={() => setJoinOpen(true)} onFresh={onFresh} onGone={onGone} />
+      <Khizana khatma={(list ?? NONE)[front]} />
       <dl className={styles.stats}>
         {stats.map((s) => <div key={s.label}><dd><CountUp value={s.value} /></dd><dt>{s.label}</dt></div>)}
       </dl>

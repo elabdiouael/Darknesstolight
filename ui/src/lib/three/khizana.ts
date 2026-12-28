@@ -3,13 +3,12 @@
 //  - Li t-9raw: jeld khder b dhab. L-7ali: khrej mn s-saff, w d-dhab tale3 fih 9ed ma 9riti. Li b9aw: jeld 9ehwi, bla dow.
 //  - Yed / sba3: jerr -> l-khizana kat-dour. Lamsa 3la mjelled -> kay-khrej w kay-werri wejho.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, DataUtils, DirectionalLight, DoubleSide, EquirectangularReflectionMapping, Float32BufferAttribute, Group, HalfFloatType, InstancedBufferAttribute, InstancedMesh,
-  LinearFilter, LinearSRGBColorSpace, Material, Mesh, MeshStandardMaterial, Object3D, OneFactor, OneMinusSrcAlphaFactor, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Raycaster, RepeatWrapping, SRGBColorSpace, Scene, ShaderMaterial, Sprite, SpriteMaterial, Texture, Vector2, Vector3, Vector4,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, DirectionalLight, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh,
+  Material, Mesh, MeshStandardMaterial, Object3D, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Sprite, SpriteMaterial, Texture, Vector2, Vector3, Vector4,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { toArabicDigits } from "@/lib/quran";
 import { createGlowTexture } from "./nour3d";
+import { EMBOSS, NORMAL, TILE, brassOf, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
 import { C2D, sheet, star8 } from "./khcheb";
 import { Spring, clamp, damp, ease, fontsReady, mix, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
@@ -21,8 +20,6 @@ const COLS = 10, ROWS = 3, TH = 0.31, GAP = 0.012, SH = 1.27, IW = COLS * (TH + 
 const seat = (i: number): [number, number] => { const row = Math.floor(i / COLS), col = i % COLS; return [IW / 2 - 0.05 - (col + 0.5) * (TH + GAP), IH / 2 - (row + 1) * SH + TK / 2]; };
 /** Kol mjelled: [toul, ch7al rje3 l l-lor, l-mila] (nefs l-ar9am li t-7seb bihom d-dow f Blender) */
 const LOOKS = [[0.997, 0.022, 0.012], [0.998, 0.001, -0.009], [0.961, 0.01, -0.013], [1.012, 0.018, 0.009], [1.025, 0.002, -0.01], [0.956, 0.023, 0.016], [0.98, 0.024, 0.007], [0.997, 0.02, 0.002], [0.98, 0.024, -0.0], [0.958, 0.008, -0.0], [0.968, 0.007, -0.003], [0.972, 0.021, -0.018], [0.964, 0.006, -0.005], [0.963, 0.015, -0.013], [1.023, 0.02, -0.009], [1.007, 0.001, 0.01], [0.958, 0.005, -0.003], [0.96, 0.019, -0.019], [1.01, 0.004, -0.005], [0.959, 0.025, 0.013], [0.967, 0.02, -0.005], [1.0, 0.008, 0.0], [0.977, 0.005, -0.008], [0.966, 0.027, 0.011], [0.988, 0.008, 0.016], [1.021, 0.024, -0.001], [1.025, 0.004, 0.012], [0.982, 0.029, 0.005], [0.983, 0.014, -0.02], [0.957, 0.013, 0.01]];
-const dir = "/khizana/";
-const photo = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = dir + src; });
 
 const CW = 200, CH = 640;
 /** D-dhab d 30 dher f teswira we7da (10 x 3), bla lon: l-jeld w d-dhab kay-t-loonou f l-shader */
@@ -51,57 +48,35 @@ const face = (aniso: number) => sheet(672, 960, (c) => {
 /** D-dow l-m7soub: R = l-berra + d-daw l-kbir, G = l-lambat d r-rfouf, B = wsekh d z-zwaya (< .5) / 7ruf memsou7in (> .5) */
 const LIGHT = /* glsl */ `uniform vec3 uLamp, uGlowAt, uGone; uniform float uGlow, uShade; varying vec3 vAt;
 vec3 dow(vec3 k) { vec3 q = k * k; float r = clamp((${(IH / 2).toFixed(3)} - vAt.y) / ${SH.toFixed(2)}, 0.0, 2.999), on = r < 1.0 ? uLamp.x : r < 2.0 ? uLamp.y : uLamp.z; vec3 d = vAt - uGlowAt;
-  vec3 e = q.r * 2.6 * vec3(1.0, 0.845, 0.68) * 0.92 + q.g * 3.0 * on * vec3(1.0, 0.64, 0.32) * 1.35; vec2 g = (vAt.xy - uGone.xy) / vec2(0.62, 0.72);
+  vec3 e = q.r * 2.6 * vec3(1.0, 0.845, 0.68) * 0.70 + q.g * 3.0 * on * vec3(1.0, 0.64, 0.32) * 1.75; vec2 g = (vAt.xy - uGone.xy) / vec2(0.62, 0.72);
   return e * (1.0 - uShade * exp(-dot(g, g)) * step(vAt.z, 0.46)) + vec3(1.0, 0.70, 0.34) * uGlow * exp(-dot(d, d) * 2.6) * (0.25 + 0.75 * smoothstep(0.0, 0.35, k.r + k.g)); }`;
-const FINISH = /* glsl */ `#include <lights_fragment_end>
-  { vec3 E = dow(bake_); float o = clamp(bake_.r * bake_.r * 2.6 * 1.15 + bake_.g * 0.12, 0.0, 1.0); o *= sqrt(o); reflectedLight.directDiffuse = vec3(0.0); reflectedLight.indirectDiffuse = material.diffuseColor * E; reflectedLight.indirectSpecular *= mix(o, 1.0, 0.05) * (0.45 + 0.55 * clamp(bake_.b * 2.0, 0.0, 1.0)); reflectedLight.directSpecular *= o * o; reflectedLight.indirectSpecular = mix(min(reflectedLight.indirectSpecular, E * 0.10 + 0.002), reflectedLight.indirectSpecular, metalnessFactor); }`;
-const NORMAL = (extra = "") => /* glsl */ `{ vec3 mapN = vec3((texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0) * normalScale, 0.0); ${extra} mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }`;
 
 export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, emit }) => {
   const names = [lite ? "dow-s.webp" : "dow.webp", "dow-ktoub.webp", "dell.webp", "khcheb.webp", "khcheb-n.webp", "jeld.webp", "thoub.webp", "bit.webp"];
-  const [pics, glb] = await Promise.all([Promise.all(names.map(photo)), new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${dir}khizana.glb`), fontsReady([['700 104px "Amiri"', "الجزء ٠١٢٣"], ['80px "Amiri Quran"', "وَرَتِّلِ ٱلْقُرْءَانَ"]])]);
+  const [pics, glb] = await Promise.all([Promise.all(names.map(photo)), model("khizana.glb"), fontsReady([['700 104px "Amiri"', "الجزء ٠١٢٣"], ['80px "Amiri Quran"', "وَرَتِّلِ ٱلْقُرْءَانَ"]])]);
   const scene = new Scene(), cam = new PerspectiveCamera(24, 1, 0.5, 40), bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; };
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
-  const tex = (i: number, o: { srgb?: boolean; tile?: number } = {}) => { const t = keep(new Texture(pics[i])); if (o.srgb) t.colorSpace = SRGBColorSpace; if (o.tile) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.setScalar(o.tile); } t.anisotropy = aniso; t.needsUpdate = true; return t; };
+  const load = texOf(keep, aniso), tex = (i: number, o: { srgb?: boolean; tile?: number } = {}) => load(pics[i], o);
 
-  // ---- L-bit li kat-t3kes f n-n7as w l-khcheb (HDR m-kemmech f teswira sghira)
-  { const w = 256, h = 128, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d", { willReadFrequently: true })!; c.drawImage(pics[7], 0, 0, w, h); const px = c.getImageData(0, 0, w, h).data, half = DataUtils.toHalfFloat, hdr = new Uint16Array(w * h * 4); for (let i = 0; i < w * h; i++) { const s = (h - 1 - Math.floor(i / w)) * w + (i % w); for (let k = 0; k < 3; k++) hdr[i * 4 + k] = half(Math.pow(px[s * 4 + k] / 255, 2.6) * 12); hdr[i * 4 + 3] = half(1); }
-    const t = new DataTexture(hdr, w, h, undefined, HalfFloatType); t.mapping = EquirectangularReflectionMapping; t.colorSpace = LinearSRGBColorSpace; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; const pm = new PMREMGenerator(renderer); scene.environment = keep(pm.fromEquirectangular(t)).texture; pm.dispose(); t.dispose(); scene.environmentIntensity = 0.50; scene.environmentRotation.y = 2.3; }
+  room(renderer, scene, pics[7], keep);
   const key = new DirectionalLight(0xffdcae, 1.5); key.position.set(-3.4, 4.8, 6); scene.add(key);
 
   const U = { uLamp: { value: new Vector3() }, uGlowAt: { value: new Vector3() }, uGlow: { value: 0 }, uGone: { value: new Vector3() }, uShade: { value: 0 } };
-  const geo = (n: string) => { const g = keep((glb.scene.getObjectByName(n) as Mesh).geometry as BufferGeometry), o = glb.scene.getObjectByName(n)!; o.updateMatrixWorld(true); return { g, m: o.matrixWorld }; };
-  type Bake = "map" | "vert" | "flat"; const baked = tex(0);
-  /** Material 3adi, walakin d-dow dyalo ja mn Blender */
-  const lit = (m: MeshStandardMaterial, from: Bake, o: { head?: string; vert?: string; body?: string; rough?: string; metal?: string; normal?: string; uniforms?: object; read?: string } = {}) => {
-    m.defines = { ...m.defines, [`BAKE_${from.toUpperCase()}`]: "" }; m.customProgramCacheKey = () => from + (o.body ?? "") + (o.head ?? "");
-    m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, U, { uBake: { value: baked } }, o.uniforms);
-      s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt, vBk; varying vec2 vLm; ${from === "vert" ? "attribute vec4 aBake;" : from === "map" ? "attribute vec2 aLm;" : ""} ${o.head ?? ""}`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>\n${from === "vert" ? "vBk = aBake.rgb;" : from === "map" ? "vLm = aLm;" : ""} { vec4 at_ = vec4(position, 1.0);\n#ifdef USE_INSTANCING\nat_ = instanceMatrix * at_;\n#endif\nvAt = (modelMatrix * at_).xyz; } ${o.vert ?? ""}`);
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uBake; varying vec3 vBk; varying vec2 vLm; vec3 bake_; ${LIGHT} ${o.head?.replace(/attribute[^;]+;/g, "") ?? ""}`)
-        .replace("#include <map_fragment>", `#include <map_fragment>\nbake_ = ${o.read ?? (from === "map" ? "texture2D(uBake, vLm).rgb" : from === "vert" ? "vBk" : "vec3(0.56, 0.0, 0.5)")}; float wear_ = bake_.b * 2.0 - 1.0; ${o.body ?? ""}`)
-        .replace("#include <normal_fragment_maps>", o.normal ?? (m.normalMap ? NORMAL() : "")).replace("#include <roughnessmap_fragment>", `float roughnessFactor = ${o.rough ?? "roughness"};`).replace("#include <metalnessmap_fragment>", `float metalnessFactor = ${o.metal ?? "metalness"};`).replace("#include <lights_fragment_end>", FINISH);
-    };
-    return keep(m);
-  };
-  const mesh = (n: string, m: Material, p: Object3D = root) => { const { g, m: at } = geo(n); if (g.attributes.color) g.setAttribute("aBake", g.attributes.color as BufferAttribute); if (g.attributes.uv1) g.setAttribute("aLm", g.attributes.uv1 as BufferAttribute); const o = new Mesh(g, m); o.applyMatrix4(at); p.add(o); return o; };
+  const geo = geoOf(glb, keep), lit = litKit({ uniforms: U, light: LIGHT, baked: tex(0), keep });
+  const mesh = (n: string, m: Material, p: Object3D = root) => { const { g, m: at } = geo(n), o = new Mesh(g, m); o.applyMatrix4(at); p.add(o); return o; };
 
   // ---- Khcheb, thoub, n7as
-  const TILE = 18, grain = tex(3, { srgb: true, tile: TILE }), grainN = tex(4, { tile: TILE }), WOOD = /* glsl */ `float w_ = max(wear_, 0.0), d_ = max(-wear_, 0.0); { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(l), c, 0.88) * vec3(0.98, 0.94, 0.92); c = mix(c, c * vec3(0.30, 0.24, 0.20), d_ * 0.95); c *= vec3(1.14, 1.38, 1.36); diffuseColor.rgb = mix(c, c * 1.5 + vec3(0.014, 0.008, 0.003), w_ * 0.40); }`, WR = "clamp(0.26 + 0.42 * texture2D(normalMap, vNormalMapUv).b + 0.22 * max(-wear_, 0.0) - 0.05 * max(wear_, 0.0), 0.12, 1.0)";
-  const wood = (from: Bake) => lit(new MeshStandardMaterial({ map: grain, normalMap: grainN, normalScale: new Vector2(0.55, 0.55) }), from, { body: WOOD, rough: WR });
-  const woodV = wood("vert"), brass = lit(new MeshStandardMaterial({ color: new Color(0.50, 0.285, 0.080), metalness: 1, roughness: 0.19 }), "vert", { body: "diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.24, 0.14), max(-wear_, 0.0)); diffuseColor.rgb += vec3(0.12, 0.09, 0.04) * max(wear_, 0.0);", rough: "roughness + 0.30 * max(-wear_, 0.0)" });
+  const wood = woodOf(lit, tex(3, { srgb: true, tile: TILE }), tex(4, { tile: TILE })), woodV = wood("vert"), brass = brassOf(lit);
   mesh("wood", wood("map")); mesh("relief", woodV); mesh("brass", brass);
   const hinges = [-1, 1].map((s) => { const g = new Group(); g.position.set(s * HINGE, 0, OD / 2 + 0.012); g.scale.x = -s; root.add(g); mesh("door", woodV, g); mesh("dbrass", brass, g); return g; });
   const stars = keep(sheet(256, 256, (c) => { c.fillStyle = "#000"; c.fillRect(0, 0, 256, 256); c.strokeStyle = c.fillStyle = "#fff"; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { c.lineWidth = 5; star8(c, x, y, 34); c.stroke(); star8(c, x, y, 12); c.fill(); } for (const [x, y] of [[128, 0], [128, 256], [0, 128], [256, 128]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } }, { srgb: false, aniso, repeat: [1, 1] }));
-  const pile = tex(6, { tile: TILE * 1.4 }); mesh("cloth", lit(new MeshStandardMaterial({ normalMap: pile, normalScale: new Vector2(0.8, 0.8) }), "map", { head: "uniform sampler2D uStar;", uniforms: { uStar: { value: stars } }, body: `vec2 st_ = vNormalMapUv / ${(1.4).toFixed(1)} * 2.4; float s_ = texture2D(uStar, st_).r; diffuseColor.rgb = mix(vec3(0.012, 0.115, 0.066) * (0.55 + 0.9 * texture2D(normalMap, vNormalMapUv).b), vec3(0.58, 0.38, 0.13), s_ * 0.75);`, rough: "mix(0.95, 0.42, s_)", metal: "s_ * 0.6" }));
+  mesh("cloth", velvetOf(lit, tex(6, { tile: TILE * 1.4 }), stars, { pile: "vec3(0.012, 0.085, 0.052)", size: 3.0 }));
 
   // ---- L-aya f l-taj: mina khedra w 7rouf d dhab bareez
   const LW = W - 0.10, LH = 0.36, words = { text: "" }, lineU = { uInk: { value: null as Texture | null } }, writeLine = (c: C2D) => {
     c.fillStyle = "#000"; c.fillRect(0, 0, 2048, 208); c.strokeStyle = c.fillStyle = "#fff"; c.lineWidth = 5; c.strokeRect(14, 14, 2020, 180); c.lineWidth = 2; c.strokeRect(26, 26, 1996, 156); c.textAlign = "center"; c.textBaseline = "alphabetic"; c.direction = "rtl"; let px = 98; do { c.font = `${px}px "Amiri Quran", "Amiri", serif`; px -= 2; } while (c.measureText(words.text).width > 1540 && px > 40); c.fillText(words.text, 1024, 136);
     for (const x of [122, 1926]) { c.lineWidth = 5; star8(c, x, 104, 52); c.stroke(); c.lineWidth = 3; star8(c, x, 104, 38, 0.765, Math.PI / 8); c.stroke(); star8(c, x, 104, 18); c.fill(); }
   };
-  const EMBOSS = (s: string, uv: string, e: string, k: string) => `{ vec2 e_ = ${e}; mapN.xy -= vec2(texture2D(${s}, ${uv} + vec2(e_.x, 0.0)).r - texture2D(${s}, ${uv} - vec2(e_.x, 0.0)).r, texture2D(${s}, ${uv} + vec2(0.0, e_.y)).r - texture2D(${s}, ${uv} - vec2(0.0, e_.y)).r) * ${k}; }`;
   const enamel = lit(new MeshStandardMaterial({ normalMap: tex(5), normalScale: new Vector2(0.05, 0.05) }), "flat", { head: "uniform sampler2D uInk;", uniforms: lineU, body: "float i_ = texture2D(uInk, vNormalMapUv).r; diffuseColor.rgb = mix(vec3(0.004, 0.058, 0.034), vec3(0.80, 0.47, 0.145), i_); bake_.r *= 0.92 + 0.08 * vNormalMapUv.y;", rough: "mix(0.20, 0.27, i_)", metal: "i_", normal: NORMAL(EMBOSS("uInk", "vNormalMapUv", "vec2(1.6 / 2048.0, 1.6 / 208.0)", "0.55")) });
   const band = new Mesh(keep(new PlaneGeometry(LW, LH)), enamel); band.position.set(0, TY + 0.255, OD / 2 + 0.044); root.add(band);
 

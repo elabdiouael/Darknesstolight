@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2026-12-28 14:46 · 47 files · ~13,920 tokens_
+_llm_extractor v3.0 · 2026-12-28 14:58 · 47 files · ~14,023 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 172, tsx 140, css 102, java 41, md 4, yaml 4, py 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 175, tsx 143, css 103, java 41, py 8, md 4, yaml 4, js 3, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -98,9 +98,9 @@ Darknesstolight/
         manifest.ts [omitted]
         motion.css [omitted]
         providers.tsx [omitted]
-      components/ (231 files omitted)
+      components/ (236 files omitted)
       i18n/ (2 files omitted)
-      lib/ (150 files omitted)
+      lib/ (152 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -110,7 +110,7 @@ Darknesstolight/
     tools/
       khizana/
         README.md
-        … +5 files omitted
+        … +9 files omitted
       dow.ts [omitted]
     README.md
     eslint.config.mjs [omitted]
@@ -1474,9 +1474,9 @@ export const userService = {
 
 ### ui/tools/khizana/README.md
 ```md
-# L-khizana (page Khatma)
+# L-khizana w l-qoubba (page Khatma)
 
-The bookcase is modelled in Blender by script; light, shadow, dirt and worn edges are baked, then packed for the page.
+The bookcase of the 30 juz and the turning showcase of the khatmas are modelled in Blender by script; light, shadow, dirt and worn edges are baked, then packed for the page.
 
 1. Python 3.13: `pip install bpy shapely numpy opencv-python-headless`
 2. Put the 2K maps listed below in `tex/` (`<name>_diff.jpg`, `_nor_gl.jpg`, `_rough.jpg`, and the room light as `room.hdr`).
@@ -1484,7 +1484,9 @@ The bookcase is modelled in Blender by script; light, shadow, dirt and worn edge
 4. `python pack.py ../../public/khizana/` writes the textures and `raw.glb`.
 5. `node pack-glb.mjs ../../public/khizana/khizana.glb` (needs `@gltf-transform/core`, `extensions`, `functions` and `meshoptimizer`).
 
-Sizes in `model.py` must match the constants at the top of `src/lib/three/khizana.ts`.
+The showcase works the same way with `modelq.py`, `bakeq.py`, `packq.py` (writes `rawq.glb`), then `node pack-glb.mjs ../../public/khizana/qoubba.glb rawq.glb`; bake the bookcase first, its volume is shared. The scripts expect this folder at `/root/khz`.
+
+Sizes in `model.py` must match the constants at the top of `src/lib/three/khizana.ts`, and `modelq.py` those of `qoubba.ts`.
 
 ## Credits (all CC0, from Poly Haven)
 
@@ -1494,4 +1496,4 @@ Sizes in `model.py` must match the constants at the top of `src/lib/three/khizan
 - Lythwood Room (room light), Greg Zaal
 ```
 ## Not included
-- omitted (budget): 432 files — see `[omitted]` in Structure
+- omitted (budget): 443 files — see `[omitted]` in Structure
