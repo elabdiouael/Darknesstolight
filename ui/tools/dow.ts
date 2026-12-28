@@ -5,12 +5,14 @@ import { writeFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { cpus } from "node:os";
 import { baytGeometry, baytWeight, jnanGeometry, jnanWeight } from "../src/lib/three/denya/bni";
+import { jami3Geometry, jami3Weight, som3aGeometry, som3aWeight } from "../src/lib/three/salat/mdina";
 import { LIVE, layout, Weight } from "../src/lib/three/denya/khebz";
 import { MAT, Mason } from "../src/lib/three/mason";
 
 const N = 1024, RAYS = +(process.env.RAYS ?? 160), LAMP = [9, 10, 11, 13];
 type Part = { name: string; m: Mason; w: Weight };
-const parts = (): Part[] => [{ name: "dar", m: baytGeometry(), w: baytWeight }, { name: "jnan", m: jnanGeometry(), w: jnanWeight }];
+/** SET=salat: s-som3a w l-jami3 (public/salat) */
+const SALAT = process.env.SET === "salat", parts = (): Part[] => SALAT ? [{ name: "som3a", m: som3aGeometry(), w: som3aWeight }, { name: "jami3", m: jami3Geometry(), w: jami3Weight }] : [{ name: "dar", m: baytGeometry(), w: baytWeight }, { name: "jnan", m: jnanGeometry(), w: jnanWeight }];
 const build = () => parts().map((p) => { const g = p.m.build(), at = layout(p.m, p.w); return { ...p, pos: g.attributes.position.array as Float32Array, nor: g.attributes.normal.array as Float32Array, aM: g.attributes.aM.array as Float32Array, ix: g.index!.array as Uint32Array, aB: at.aB.array as Float32Array, copies: p.m.copies, density: at.density }; });
 
 /* ---------- L-3alam: moutallatat + BVH ---------- */
@@ -36,7 +38,7 @@ const world = (ps: ReturnType<typeof build>) => {
   return { ray, hit, kind, normal, lamps, n };
 };
 
-const WATER = -0.70;
+const WATER = SALAT ? -0.02 : -0.70;
 const work = (which: number, part: number, of: number) => {
   const ps = build(), W = world(ps), p = ps[which], P = new Float32Array(N * N * 3), Nn = new Float32Array(N * N * 3), on = new Uint8Array(N * N); const copy = new Uint8Array(p.pos.length / 3); p.copies.forEach(([a, b]) => copy.fill(1, a, b));
   // Kol texel: blasstou w normale dyalou (b 0.75 texel zayda f l-7afa)
@@ -62,6 +64,7 @@ if (!isMainThread) { const { which, part, of } = workerData as { which: number; 
 else void (async () => {
   const to = process.argv[2] ?? "/tmp/dow", k = cpus().length, ps = build(); console.log(ps.map((p) => `${p.name}: ${p.ix.length / 3} tri, density ${p.density.toFixed(0)}`).join(" | "), "lamps", world(ps).lamps.length);
   for (let which = 0; which < ps.length; which++) {
+    if (process.env.ONLY && process.env.ONLY !== ps[which].name) continue;
     const all = await Promise.all(Array.from({ length: k }, (_, part) => new Promise<{ out: Float32Array; on: Uint8Array }>((go, no) => { const w = new Worker(process.argv[1], { workerData: { which, part, of: k } }); w.on("message", go); w.on("error", no); }))); const on = all[0].on, f = new Float32Array(N * N * 3); for (let o = 0; o < N * N; o++) for (let c = 0; c < 3; c++) f[o * 3 + c] = all[o % k].out[o * 3 + c];
     // Tanqia khfifa dakhel l-blassa (bla ma n-fouto l-7afa), mn b3d l-khla kay-3mmer mn jiranou
     const soft = new Float32Array(f); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = y * N + x; if (!on[o]) continue; for (let c = 0; c < 3; c++) { let s = 0, w = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const q = Y * N + X; if (!on[q]) continue; const d = f[q * 3 + c] - f[o * 3 + c], g = Math.exp(-(i * i + j * j) * 0.35 - (d * d) / 0.012); s += f[q * 3 + c] * g; w += g; } soft[o * 3 + c] = s / w; } }

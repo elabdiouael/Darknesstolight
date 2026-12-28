@@ -41,10 +41,12 @@ const HILL_F = /* glsl */ `
 ${HGLSL}
 ${HEAVEN}
 varying vec3 vP, vN; varying vec2 vH; uniform vec3 uKeyD, uAmbC;
+/** Tsswira dayra (k * 2pi = 3adad s7i7): l-mochta9 bla n-naqza d atan, bach ma y-ban-ch khett f j-jbel */
+vec4 round_(float a, float k, float s) { vec2 d = vec2(dFdx(a), dFdy(a)), y = vec2(dFdx(vP.y), dFdy(vP.y)) * s; d -= sign(d) * step(vec2(3.0), abs(d)) * 6.2831853; return textureGrad(uNz, vec2(a * k, vP.y * s), vec2(d.x * k, y.x), vec2(d.y * k, y.y)); }
 void main() {
   vec3 d = vP - cameraPosition; float dist = length(d), g = texture2D(uNz, vP.xz * 0.045 + vP.y * 0.09).r, g2 = texture2D(uNz, vP.xy * 0.13 + vP.z * 0.05).g; vec3 N = normalize(vN + vec3(g - 0.5, (g2 - 0.5) * 0.5, g2 - 0.5) * 1.5);
-  float g3 = texture2D(uNz, vec2(atan(vP.x, vP.z) * 9.0, vP.y * 0.16)).r, gully = abs(g3 - 0.5) * 2.0, snow = vH.x * smoothstep(0.40, 0.60, vH.y + (g - 0.5) * 0.30 + (N.y - 0.4) * 0.45 - gully * 0.10); vec3 wood = mix(vec3(0.020, 0.060, 0.034), vec3(0.060, 0.105, 0.048), g2), rock = mix(vec3(0.115, 0.062, 0.042), vec3(0.255, 0.165, 0.105), g3 * 0.6 + g * 0.4), c = mix(mix(wood, rock, smoothstep(0.16, 0.48, vH.y * (0.5 + vH.x * 0.7) + (g2 - 0.5) * 0.35)), vec3(0.80, 0.85, 0.86), snow);
-  c *= 0.55 + 0.75 * smoothstep(0.0, 0.35, gully); vec3 side = normalize(vec3(uKeyD.x, uKeyD.y * 0.75, uKeyD.z) + vec3(uOrb.x, 0.0, 0.0) * 0.8); float lit = max(dot(N, side), 0.0); c = c * (uKeyC * (0.04 + 1.25 * lit) + uAmbC * (0.55 + 0.35 * N.y)); float low = exp(-max(vP.y, 0.0) * 0.75); c = haze(c, d / dist, dist, mix(0.0040, 0.0056, uDark)); c = mix(c, veil(normalize(vec3(d.x, 0.004, d.z))), low * 0.38);
+  float at_ = atan(vP.x, vP.z), d1 = round_(at_, 17.8254, 0.34).g, d2 = round_(at_, 35.6507, 0.71).r; N = normalize(N + vec3(d1 - 0.5, (d2 - 0.5) * 0.6, d2 - 0.5) * 0.75); float g3 = round_(at_, 8.9127, 0.16).r * 0.84 + d1 * 0.16, gully = abs(g3 - 0.5) * 2.0, snow = vH.x * smoothstep(0.40, 0.60, vH.y + (g - 0.5) * 0.30 + (N.y - 0.4) * 0.45 - gully * 0.10 + (d2 - 0.5) * 0.06); vec3 wood = mix(vec3(0.020, 0.060, 0.034), vec3(0.060, 0.105, 0.048), g2), rock = mix(vec3(0.115, 0.062, 0.042), vec3(0.255, 0.165, 0.105), g3 * 0.6 + g * 0.4), c = mix(mix(wood, rock, smoothstep(0.16, 0.48, vH.y * (0.5 + vH.x * 0.7) + (g2 - 0.5) * 0.35)), vec3(0.80, 0.85, 0.86), snow);
+  c *= (0.55 + 0.75 * smoothstep(0.0, 0.35, gully)) * (0.86 + 0.28 * d2); vec3 side = normalize(vec3(uKeyD.x, uKeyD.y * 0.75, uKeyD.z) + vec3(uOrb.x, 0.0, 0.0) * 0.8); float lit = max(dot(N, side), 0.0); c = c * (uKeyC * (0.04 + 1.25 * lit) + uAmbC * (0.55 + 0.35 * N.y)); float low = exp(-max(vP.y, 0.0) * 0.75); c = haze(c, d / dist, dist, mix(0.0040, 0.0056, uDark)); c = mix(c, veil(normalize(vec3(d.x, 0.004, d.z))), low * 0.38);
   gl_FragColor = vec4(ton(c), 1.0);
 }`;
 

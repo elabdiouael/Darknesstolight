@@ -56,7 +56,20 @@
 }
 
 /* ---- Walk: l-Journey hiya li kat-7ett kolchi (position absolute, transform b s-scroll) ---- */
-.stage[data-mode="walk"] { position: absolute; inset: 0; margin: 0; display: block; }
-.stage[data-mode="walk"] .niche { inset: calc(-1 * var(--head)) 0 calc(-1 * var(--under)); background: radial-gradient(95% 46% at 50% 38%, #083d2c, #031a11 70%, #02110b); -webkit-mask: linear-gradient(#000 calc(100% - 70px), transparent); mask: linear-gradient(#000 calc(100% - 70px), transparent); }
-.stage[data-mode="walk"] .view { position: absolute; inset: 0 0 var(--info); height: auto; will-change: transform; }
-.stage[data-mode="walk"] .info { position: absolute; inset: auto 0 0; height: var(--info); justify-content: flex-end; padding-bottom: 8px; will-change: transform, opacity; }
+@media (max-width: 860px) {
+  .stage[data-mode="walk"] { position: absolute; inset: 0; margin: 0; display: block; }
+  .stage[data-mode="walk"] .niche { inset: calc(-1 * var(--head)) 0 calc(-1 * var(--under)); background: radial-gradient(95% 46% at 50% 38%, #083d2c, #031a11 70%, #02110b); -webkit-mask: linear-gradient(#000 calc(100% - 70px), transparent); mask: linear-gradient(#000 calc(100% - 70px), transparent); }
+  .stage[data-mode="walk"] .view { position: absolute; inset: 0 0 var(--info); height: auto; will-change: transform; }
+  .stage[data-mode="walk"] .info { position: absolute; inset: auto 0 0; height: var(--info); justify-content: flex-end; padding-bottom: 8px; will-change: transform, opacity; }
+}
+@media (min-width: 861px) {
+  .stage[data-mode="walk"] { position: absolute; inset: 0; grid-template-rows: minmax(0, 1fr); padding-inline: max(20px, calc(50vw - 620px)); }
+  .stage[data-mode="walk"] .niche { inset: calc(-1 * var(--head)) 0 calc(-1 * var(--under)); background: radial-gradient(62% 56% at 40% 50%, #0a4632, #042017 62%, #02110b); }
+  /* L-7afa l-ta7tania kat-doub (gradient, machi mask: khfif f s-scroll) */
+  .stage[data-mode="walk"] .niche::after { content: ""; position: absolute; inset: 100% 0 auto; height: 46px; background: linear-gradient(#02110b, transparent); }
+  :global(html[dir="rtl"]) .stage[data-mode="walk"] .niche { background: radial-gradient(62% 56% at 60% 50%, #0a4632, #042017 62%, #02110b); }
+  .stage[data-mode="walk"] .view { align-self: stretch; height: auto; will-change: transform; }
+  .stage[data-mode="walk"] .info { will-change: transform, opacity; }
+  /* L-wer9a li kat-t-9leb kat-tla3 l l-fo9: l-7afa kat-doub (bla khett m9to3) */
+  .stage[data-mode="walk"] .canvas canvas { -webkit-mask: linear-gradient(transparent, #000 9% 84%, transparent 99%); mask: linear-gradient(transparent, #000 9% 84%, transparent 99%); }
+}

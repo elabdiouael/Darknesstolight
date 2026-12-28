@@ -1,0 +1,12 @@
+.list { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 34px 14px; margin-top: 12px; padding: 0 0 6px; list-style: none; touch-action: pan-y; }
+.stage { position: absolute; inset: 0; }
+.fill { position: absolute !important; inset: 0; }
+.list > li:not(.stage) { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; color: var(--text-muted); pointer-events: none; }
+.list [data-seat] { width: 100px; height: 156px; }
+.list strong { font-size: 1rem; line-height: 1.3; }
+.list small { margin-top: 2px; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.list li[data-on] strong { color: var(--ivory); }
+.list li[data-on] small { color: var(--gold-300); }
+/* Bla 3D */
+.flat { position: absolute; display: grid; place-items: center; width: 92px; height: 92px; font-style: normal; font-family: var(--font-display); font-size: 1.5rem; color: #2a1b02; background: linear-gradient(0deg, #dcb055 var(--done), #1f5a43 var(--done)); clip-path: polygon(50% 0, 64.6% 14.6%, 85.4% 14.6%, 85.4% 35.4%, 100% 50%, 85.4% 64.6%, 85.4% 85.4%, 64.6% 85.4%, 50% 100%, 35.4% 85.4%, 14.6% 85.4%, 14.6% 64.6%, 0 50%, 14.6% 35.4%, 14.6% 14.6%, 35.4% 14.6%); }
+@media (max-width: 760px) { .list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 8px; } .list > li:last-child { grid-column: 2; } .list [data-seat] { height: 146px; } }

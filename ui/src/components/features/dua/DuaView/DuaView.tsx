@@ -2,10 +2,11 @@
 
 // Page dyal d-dou3a: ad3iya mn l-Qur2an w s-Sunna (ba7t, catégories, favoris, 3eddad, Mode Sanctuaire 3D),
 // aw9at l-ijaba (m7souba mn aw9at s-salat), adab d-dou3a, w deftar khass (kay-b9a f had l-jihaz).
-import React, { useEffect, useMemo, useState } from "react";
+// L-khizana 3D (lib/three/dua/khizana.ts): kol tasnif = dorj. Kat-7ell dorj -> bra kat-tla3 mno b n-nass, w l-lista t7t kat-tbe3 nefs d-dorj.
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Search, Heart, Copy, Maximize2, X, Plus, Check, ChevronDown, Trash2, MoonStar, BellRing, Sunset, CalendarHeart,
+  Search, Heart, Copy, Maximize2, X, Plus, Check, ChevronDown, ChevronLeft, ChevronRight, MailOpen, Trash2, MoonStar, BellRing, Sunset, CalendarHeart,
   ArrowDownToDot, RotateCcw, NotebookPen, ScrollText,
 } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -18,7 +19,26 @@ import { DEFAULT_IQAMA, toPrayerInput, useSalatSettings } from "@/lib/salatStore
 import { haptic } from "@/lib/motion/haptics";
 import { trOf } from "@/lib/typo";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
+import { L3, pick } from "@/lib/adhkar";
+import { Inset, Scene } from "@/components/three/Scene/Scene";
+import { useClaim } from "@/components/three/Scene/useClaim";
+import theme from "@/components/common/Theme/theme.module.css";
 import styles from "./DuaView.module.css";
+
+const loadKhizana = () => import("@/lib/three/dua/khizana").then((m) => m.makeKhizana);
+const FAV = 10, BOOK = 11;
+/** Ktaba 9sira 3la n-n7as d kol dorj (l-asma2 l-kamla f d-dekka) */
+const PLATES: L3[] = [
+  { fr: "Toutes", en: "All", ar: "الكل" }, { fr: "Du Coran", en: "Quran", ar: "من القرآن" }, { fr: "Pardon", en: "Forgiveness", ar: "المغفرة" }, { fr: "Guidée", en: "Guidance", ar: "الهداية" },
+  { fr: "Protection", en: "Protection", ar: "الحفظ" }, { fr: "Épreuves", en: "Hardship", ar: "الكرب" }, { fr: "Famille", en: "Family", ar: "الأهل" }, { fr: "Savoir", en: "Knowledge", ar: "العلم" },
+  { fr: "Quotidien", en: "Daily", ar: "اليومية" }, { fr: "Lumière", en: "Light", ar: "النور" }, { fr: "Favoris", en: "Favourites", ar: "المفضلة" }, { fr: "Carnet", en: "Journal", ar: "دفتري" },
+];
+const S = {
+  hint: { fr: "Touche un tiroir : une lettre en sort.", en: "Tap a drawer: a letter comes out.", ar: "المس دُرجًا: تخرج منه رسالة." },
+  read: { fr: "Lire", en: "Read", ar: "اقرأ" },
+  write: { fr: "Écrire", en: "Write", ar: "اكتب" },
+  noFav: { fr: "Ce tiroir attend tes invocations préférées : touche ♥ sur l'une d'elles.", en: "This drawer is waiting for your favourite duas: tap ♥ on one of them.", ar: "هذا الدرج ينتظر أدعيتك المفضلة: المس ♥ على أحدها." },
+} satisfies Record<string, L3>;
 
 const DAY = 86_400_000;
 const NO_FAVS: string[] = [];
@@ -100,35 +120,54 @@ export const DuaView = () => {
   const focused = focus != null ? shown[Math.min(focus, shown.length - 1)] : null;
   const step = (dlt: number) => setFocus((i) => (i == null || shown.length === 0 ? i : (i + dlt + shown.length) % shown.length));
 
-  const openMomentIn3D = () => {
-    setCat("all");
-    setFavOnly(false);
-    setQuery("");
-    const idx = DUAS.findIndex((x) => x.id === moment.id);
-    setFocus(idx >= 0 ? idx : 0);
+  // ---------- L-khizana ----------
+  const top = useRef<HTMLDivElement>(null), book = useRef<HTMLElement>(null), rtl = lang === "ar", Prev = rtl ? ChevronRight : ChevronLeft, Next = rtl ? ChevronLeft : ChevronRight;
+  useClaim(top);
+  const [atBook, setAtBook] = useState(false), [out, setOut] = useState(true), [li, setLi] = useState<number | null>(null); // null = dou3a d had l-la7da
+  const pile = useMemo(() => DUAS.filter((d) => (cat === "all" || d.cats.includes(cat)) && (!favOnly || favs.includes(d.id))), [cat, favOnly, favs]);
+  const drawer = atBook ? BOOK : favOnly ? FAV : cat === "all" ? 0 : DUA_CATS.indexOf(cat) + 1;
+  const seat = li ?? Math.max(0, pile.findIndex((x) => x.id === moment.id)), letter = atBook ? undefined : pile[Math.min(seat, pile.length - 1)], isMoment = !!letter && letter.id === moment.id && drawer === 0;
+  const pull = (i: number) => { setAtBook(i === BOOK); setFavOnly(i === FAV); setCat(i > 0 && i < FAV ? DUA_CATS[i - 1] : "all"); setLi(i === 0 ? null : 0); setQuery(""); setOut(i !== BOOK); };
+  const turn = (d: number) => { if (!pile.length) return; setLi((seat + d + pile.length) % pile.length); setOut(true); };
+  const read = () => { setQuery(""); setFocus(Math.min(seat, pile.length - 1)); };
+  const toBook = () => book.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const onScene = (name: string, v: number) => {
+    if (name === "tap:bra") { haptic("open"); read(); }
+    else if (name === "tap:dorj") { haptic("open"); if (v === drawer) setOut((o) => !o && v !== BOOK); else pull(v); }
   };
+  const scene = (i: Inset) => ({ labels: PLATES.map((l) => pick(l, lang)), open: drawer, text: letter?.ar ?? "", out: out && !!letter, rtl, top: i.top, bottom: i.bottom });
+  const drawerName = atBook ? t("dua.journal") : favOnly ? t("dua.favOnly") : t(`dua.cat.${cat}` as DictKey), letterFav = !!letter && favs.includes(letter.id);
 
   return (
-    <div className={styles.page} data-flow>
-      {/* ===== L-3onwan + bra dyal had l-la7da (kat-t7ell bou7dha) ===== */}
-      <section className={styles.hero}>
-        <div className={styles.heroTxt} data-bare>
-          <h1 className={styles.title}>{t("dua.title")}</h1>
-          <p className={`quran-text ${styles.kicker}`}>{t("dua.kicker")}</p>
-          <p className={styles.sub}>{t("dua.subtitle")}</p>
-        </div>
-        <article className={styles.moment} data-paper>
-          <span className={styles.flap} aria-hidden /><span className={styles.seal} aria-hidden />
-          <h2>{t("dua.moment")}</h2>
-          <p className={`quran-text ${styles.momentAr}`} tabIndex={0}>{moment.ar}</p>
-          {lang !== "ar" && <p className={styles.momentTr}>{tr(moment)}</p>}
-          <footer>
-            <cite>{lang === "ar" ? moment.srcAr : moment.src}</cite>
-            <button onClick={() => copy(moment)} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={18} /></button>
-            <button onClick={openMomentIn3D}><Maximize2 size={18} /> {t("dua.focus")}</button>
-          </footer>
-        </article>
-      </section>
+    <div className={`${theme.theme} ${styles.page}`} data-flow>
+      {/* ===== L-khizana ===== */}
+      <div ref={top}>
+        <Scene className={styles.khizana} load={loadKhizana} data={scene} memoKey="ltd.gov.khizana" onEvent={onScene} label={t("dua.title")}
+          flat={letter && <span className={styles.flat}><span className="quran-text">{letter.ar}</span></span>}>
+          <header className={styles.head} data-over-top>
+            <h1>{t("dua.title")}</h1>
+            <p className="quran-text">{t("dua.kicker")}</p>
+          </header>
+          <div className={styles.deck} data-over-bottom>
+            <button type="button" className={styles.arrow} onClick={() => turn(-1)} disabled={!letter} aria-label={t("adhkar.prev")}><Prev size={24} /></button>
+            <div className={styles.now} key={`${drawer}-${letter?.id}`} aria-live="polite">
+              <small>{isMoment ? t("dua.moment") : drawerName}{letter && !isMoment && ` · ${Math.min(seat, pile.length - 1) + 1}/${pile.length}`}</small>
+              {letter ? <><p className={rtl ? "quran-text" : ""}>{rtl ? letter.ar : tr(letter)}</p><cite>{rtl ? letter.srcAr : letter.src}</cite></> : <p>{atBook ? t("dua.journal.stats", { n: journal.length - answered, a: answered }) : pick(S.noFav, lang)}</p>}
+            </div>
+            <button type="button" className={styles.arrow} onClick={() => turn(1)} disabled={!letter} aria-label={t("adhkar.next")}><Next size={24} /></button>
+            <div className={styles.dActs}>
+              {atBook ? <button type="button" className={styles.main} onClick={toBook}><NotebookPen size={19} /> {pick(S.write, lang)}</button> : (
+                <>
+                  <button type="button" className={styles.main} onClick={read} disabled={!letter}><MailOpen size={19} /> {pick(S.read, lang)}</button>
+                  <button type="button" className={styles.side} data-on={letterFav || undefined} disabled={!letter} onClick={() => { if (letter) { haptic(letterFav ? "tap" : "win"); toggleFav(letter.id); } }} aria-pressed={letterFav} aria-label={t("dua.fav")} title={t("dua.fav")}><Heart size={20} fill={letterFav ? "currentColor" : "none"} /></button>
+                  <button type="button" className={styles.side} disabled={!letter} onClick={() => { if (letter) void copy(letter); }} aria-label={t("common.copy")} title={t("common.copy")}><Copy size={19} /></button>
+                </>
+              )}
+            </div>
+          </div>
+        </Scene>
+        <p className={styles.sub} data-bare>{pick(S.hint, lang)} {t("dua.subtitle")}</p>
+      </div>
 
       {/* ===== Aw9at l-ijaba ===== */}
       <section>
@@ -147,7 +186,7 @@ export const DuaView = () => {
       <section>
         <div className={styles.listHead} data-bare>
           <h2 className={styles.h2}>{t("dua.count", { n: shown.length })}</h2>
-          <button className={styles.favs} data-on={favOnly || undefined} onClick={() => setFavOnly((v) => !v)} aria-pressed={favOnly}>
+          <button className={styles.favs} data-on={favOnly || undefined} onClick={() => { setAtBook(false); setLi(0); setFavOnly((v) => !v); }} aria-pressed={favOnly}>
             <Heart size={18} fill={favOnly ? "currentColor" : "none"} /> {t("dua.favOnly")} {favs.length}
           </button>
           <label className={styles.search}>
@@ -158,7 +197,7 @@ export const DuaView = () => {
         </div>
         <div className={styles.cats} role="tablist" data-bare>
           {(["all", ...DUA_CATS] as const).map((c) => (
-            <button key={c} role="tab" aria-selected={cat === c} onClick={(e) => { setCat(c); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }}>{t(`dua.cat.${c}` as DictKey)}</button>
+            <button key={c} role="tab" aria-selected={cat === c} onClick={(e) => { setAtBook(false); setLi(c === "all" ? null : 0); setCat(c); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }}>{t(`dua.cat.${c}` as DictKey)}</button>
           ))}
         </div>
 
@@ -194,7 +233,7 @@ export const DuaView = () => {
 
       {/* ===== Deftar + Adab ===== */}
       <div className={styles.row} data-stagger data-lands="door">
-        <section className={`glass-panel ${styles.panel}`}>
+        <section ref={book} id="deftar" className={`${theme.slab} ${styles.panel}`}>
           <header className={styles.panelHead}>
             <h2><NotebookPen size={20} /> {t("dua.journal")}</h2>
             <small>{t("dua.journal.stats", { n: journal.length - answered, a: answered })}</small>
@@ -227,7 +266,7 @@ export const DuaView = () => {
           )}
         </section>
 
-        <section className={`glass-panel ${styles.panel}`}>
+        <section className={`${theme.slab} ${styles.panel}`}>
           <header className={styles.panelHead}><h2><ScrollText size={20} /> {t("dua.adab")}</h2></header>
           <ol className={styles.adab}>
             {[1, 2, 3, 4, 5, 6].map((n) => (

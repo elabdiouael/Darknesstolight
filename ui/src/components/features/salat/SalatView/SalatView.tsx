@@ -19,7 +19,7 @@ import { trOf } from "@/lib/typo";
 import { useRugIn } from "@/lib/useRugIn";
 import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import theme from "@/components/common/Theme/theme.module.css";
-import { Falak } from "../Falak/Falak";
+import { Som3a } from "../Som3a/Som3a";
 import { Sajjadat } from "../Sajjadat/Sajjadat";
 import { Qibla } from "../Qibla/Qibla";
 import { Suivi } from "../Suivi/Suivi";
@@ -159,25 +159,15 @@ export const SalatView = () => {
 
   return (
     <div className={`${theme.theme} ${styles.page}`} data-flow ref={page}>
-      {/* ===== L-3onwan + falak (24 h, 3D) ===== */}
-      <section className={styles.hero}>
-        <div className={styles.heroTxt} data-bare data-text>
-          <h1 className={styles.title}>{t("salat.title")}</h1>
-          <p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p>
-          <p className={styles.dates} data-text><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p>
-          <button className={styles.place} data-text onClick={() => setPanel(true)}><MapPin size={17} /> {place}</button>
-          {/* F tilifoun .heroTxt = display: contents (ma-3endou-ch blassa): kol wa7da b data-text dyalha bach l-bsat y-7eyyed mn fo9ha */}
-          <div className={styles.heroBtns} data-text>
-            <button className={settings.alert ? "btn-gold" : "btn-ghost"} onClick={toggleAlert} aria-pressed={settings.alert}>
-              {settings.alert ? <Bell size={16} /> : <BellOff size={16} />} {t("salat.alert")}
-            </button>
-            <button className={`btn-ghost ${panel ? styles.on : ""}`} onClick={() => setPanel((v) => !v)} aria-expanded={panel}>
-              <Settings2 size={16} /> {t("salat.settings")}
-            </button>
-          </div>
-        </div>
-        <Falak times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} done={(p) => p !== "sunrise" && salatLog.has(today, p)} />
-      </section>
+      {/* ===== Som3a 3D: 5 tab9at = 5 salawat, w ch-chems li kat-dour 24 h ===== */}
+      <Som3a times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} ring={!!ringing} done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
+        title={<h1>{t("salat.title")}</h1>}
+        place={<button className={styles.place} onClick={() => setPanel(true)}><MapPin size={17} /> <span>{place}</span></button>}
+        info={<><p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p><p className={styles.dates}><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p></>}
+        tools={<>
+          <button className={settings.alert ? "btn-gold" : "btn-ghost"} onClick={toggleAlert} aria-pressed={settings.alert}>{settings.alert ? <Bell size={16} /> : <BellOff size={16} />} {t("salat.alert")}</button>
+          <button className={`btn-ghost ${panel ? styles.on : ""}`} onClick={() => setPanel((v) => !v)} aria-expanded={panel}><Settings2 size={16} /> {t("salat.settings")}</button>
+        </>} />
 
       {/* ===== Réglages ===== */}
       <AnimatePresence initial={false}>

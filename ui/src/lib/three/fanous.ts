@@ -13,7 +13,7 @@ import {
   SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createFrameGovernor } from "./frameGovernor";
+import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { WindowCamera, damp } from "./kit";
 import { FieldState, Look, SlabLayout, createSlab } from "./formSlab";
 import { isNourHeld, onNourStill } from "./nourMood";
@@ -318,8 +318,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   // ---- 9yassat ----
   let W = 1, H = 1, half = 1;
   const rest = new Vector3(), ROPE = 4.2, FLOOR = -2.72, BACK = -3.2;
-  const PX = lite ? 1.3e6 : 2.6e6, native = window.devicePixelRatio || 1;
-  const dprMax = Math.max(Math.min(1, native), Math.min(native, lite ? 1.5 : 1.75, Math.sqrt(PX / Math.max(1, mount.clientWidth * mount.clientHeight))));
+  const native = window.devicePixelRatio || 1, dprMax = fullDpr(mount.clientWidth, mount.clientHeight, coarse ? 3.4e6 : lite ? 3.6e6 : 5.2e6, lite || coarse ? 0 : 1.5);
   const place = () => {
     // L-fanous kay-tbe3 `slot`: blassto w kobro mn l-CSS (PC: f j-jenb, tilifoun: l-fo9, RTL: l-3aks)
     // Kolchi b nnesba l l-canvas (li kay-scrolli m3a la page) -> bla scrollY
@@ -344,7 +343,8 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     U.uBox.value.set(half * 2, 6.4, 5);
     place(); measure();
   };
-  renderer.setPixelRatio(dprMax);
+  const first = Math.min(dprMax, coarse ? 1.5 : native);
+  renderer.setPixelRatio(first);
   resize();
 
   // ---- L-7araka: bendoul (jouj zwaya) + dawran ----
@@ -386,6 +386,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   stage.addEventListener("focusin", onFocus);
   stage.addEventListener("focusout", onFocus);
 
+  let must = false;
   const btn = panel.querySelector<HTMLElement>('[data-slab="button"]');
   let t = 0;
   const q = new Quaternion(), qy = new Quaternion(), qc = new Quaternion(), Y = new Vector3(0, 1, 0), tmp = new Vector3(), L = U.uL.value;
@@ -440,15 +441,20 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
 
   // ---- Boucle ----
   const gov = createFrameGovernor({
-    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: coarse ? Math.min(dprMax, 1.25) : undefined, memoKey: "ltd.gov.fanous",
-    setDpr: (x) => { renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
+    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: first, memoKey: "ltd.gov.fanous",
+    setDpr: (x) => { must = true; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
   });
-  let raf = 0, acc = 0;
+  let raf = 0, acc = 0, still = 0;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    acc += gov.tick(now);
+    const g = gov.tick(now); acc += g;
+    // Hani (l-fanous kay-tlewwe7 b chwiya, bla yed): r-résolution l-kamla, 30 fps kafyin
+    still = drag || entering || Math.hypot(vax, vaz) > 0.22 || Math.abs(spin) > 0.6 || now - lastT < 900 ? 0 : still + g;
+    const calmed = still > 0.5 && !gov.able; // jihaz 9wi: fps dyal l-écran dima
+    gov.rest(calmed, now);
     // L-ktaba f tilifoun: clavier + l-3D f nefs l-we9t = lag. 30 fps kafyin.
-    if (acc <= 0 || (typing && coarse && acc < 1 / 32)) return;
+    if (acc <= 0 || (!must && ((typing && coarse && acc < 1 / 32) || (calmed && acc < gov.pause * 0.9)))) return;
+    must = false;
     const dt = acc; acc = 0;
     frame(dt);
   };

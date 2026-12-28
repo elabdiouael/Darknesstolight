@@ -1,0 +1,7 @@
+/* 3alam 3D 3la 3erd l-page, mn t7t l-bar. --up: 3louw l-bar (JS), --w: 3erd l-page bla scrollbar, --tall: toul li kat-3tih kol page */
+.scene { --up: 90px; --w: 100vw; --tall: 100svh; position: relative; z-index: 0; width: var(--w); height: var(--tall); margin: calc(-1 * var(--up)) calc(50% - var(--w) / 2) 0; overflow: hidden; overflow: clip; isolation: isolate; }
+.touch { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.touch:active { cursor: grabbing; }
+.fill { position: absolute !important; inset: 0; }
+.over { position: absolute; inset: var(--up) 0 0; z-index: 1; pointer-events: none; }
+.over :is(button, a, input, label, [data-hit]) { pointer-events: auto; }

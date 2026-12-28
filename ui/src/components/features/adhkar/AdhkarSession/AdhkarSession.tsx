@@ -1,5 +1,6 @@
 "use client";
 
+// Page d l-werd = dakhel l-7ebba: d-denya dyalha 3la 3erd l-écran (lib/three/adhkar/khlwa.ts), w kat-tbeddel m3a kol tasbi7a.
 // Session dyal adhkar: carte b carte (focus) wla liste, compteur b touch, fadl + masdar, favoris, partage,
 // passage automatique, vibration, taille dyal l-khatt, Mode Sanctuaire 3D, w ihtifal mli tkemmel l-categorie
 import React, { ViewTransition, useEffect, useRef, useState } from "react";
@@ -16,11 +17,16 @@ import { AdhkarCategory, Dhikr, pick, pickTr } from "@/lib/adhkar";
 import { AdhkarPrefs, buzz, useAdhkarFavorites, useAdhkarPrefs, useAdhkarProgress } from "@/lib/adhkarStore";
 import { isCustom, useAllCategories, useCategory, useCustomAdhkar } from "@/lib/adhkarCustom";
 import { FocusSanctuary3D } from "@/components/three/FocusSanctuary3D/FocusSanctuary3D";
-import { CATEGORY_ICONS } from "../AdhkarNow/AdhkarNow";
+import { Stage3D } from "@/components/three/Stage3D/Stage3D";
+import { useBleed } from "@/components/three/Scene/useBleed";
+import { useClaim } from "@/components/three/Scene/useClaim";
+import theme from "@/components/common/Theme/theme.module.css";
+import { Denya } from "../Denya/Denya";
 import { CategoryEditor } from "../CategoryEditor/CategoryEditor";
 import styles from "./AdhkarSession.module.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const loadKhlwa = () => import("@/lib/three/adhkar/khlwa").then((m) => m.makeKhlwa);
 
 export const AdhkarSession = ({ id, start }: { id: string; start: number | null }) => {
   const { t } = useI18n();
@@ -64,9 +70,13 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
   const all = useAllCategories();
   const p = progress.catProgress(cat);
   const allDone = p.pct >= 100;
-  const Icon = CATEGORY_ICONS[cat.icon] ?? Sparkles;
+  const box = useRef<HTMLDivElement>(null), string = useRef<HTMLDivElement>(null);
+  useBleed(box); useClaim(box, "0px");
   // Catégorie perso khawya (ba9i ma tzad fiha 7ta dhikr): 9bel kant kat-crashi l-page (items[0] undefined)
   const empty = n === 0;
+
+  // L-lo2lo2a li nta fiha dima f west l-khit
+  useEffect(() => { const el = string.current, b = el?.children[idx] as HTMLElement | undefined; if (el && b) { const a = el.getBoundingClientRect(), c = b.getBoundingClientRect(); el.scrollBy({ left: c.left + c.width / 2 - a.left - a.width / 2, behavior: "smooth" }); } }, [idx, prefs.view]);
 
   const go = (to: number) => {
     if (to < 0 || to >= n || to === idx) return;
@@ -140,15 +150,22 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
       onDelete={(cid) => { router.push("/adhkar"); custom.remove(cid); }} />
   ) : null;
 
+  const intro = cat.intro && <p className={`${styles.intro} ${lang === "ar" ? "quran-text" : ""}`}>{pick(cat.intro, lang)}</p>;
+  const cur = items[idx], got = cur ? progress.get(cat.id, cur.id) : 0, full = !!cur && got >= cur.count;
+
   return (
-    <div className={styles.page} style={{ ["--h" as string]: cat.hue }}>
+    <div ref={box} className={`${theme.theme} ${styles.inside}`} style={{ ["--h" as string]: cat.hue }} data-no-wind data-reveal-off>
+      <div className={styles.sky} aria-hidden>
+        <Stage3D load={loadKhlwa} data={{ icon: cat.icon, k: p.pct / 100, beat: p.done }} memoKey="ltd.gov.khlwa" className={styles.world}><Denya icon={cat.icon} flat /></Stage3D>
+      </div>
+      <div className={styles.page}>
       {editor}
       {/* ===== Header ===== */}
-      <header className={styles.head}>
+      <header className={styles.head} data-bare>
         <div className={styles.headRow}>
           <Link href="/adhkar" className={styles.back}><ArrowLeft size={16} /> {t("adhkar.back")}</Link>
           <div className={styles.headTools}>
-            <button className={`btn-gold ${styles.focus3d}`} onClick={() => setSanctuaryOpen(true)} title={t("focus.kicker")} disabled={empty}>
+            <button className={styles.focus3d} onClick={() => setSanctuaryOpen(true)} title={t("focus.kicker")} disabled={empty}>
               <Orbit size={15} /> <span><bdi dir="ltr">3D</bdi> {t("focus.kicker")}</span>
             </button>
             <div className={styles.seg}>
@@ -175,7 +192,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
         </div>
 
         <div className={styles.titleRow}>
-          <ViewTransition name={`bead-${cat.id}`} share="morph" default="none"><span className={styles.icon}><Icon size={28} /></span></ViewTransition>
+          <ViewTransition name={`bead-${cat.id}`} share="morph" default="none"><Denya icon={cat.icon} className={styles.icon} /></ViewTransition>
           <div className={styles.titleTxt}>
             <h1>{pick(cat.title, lang)}</h1>
             <p>{pick(cat.desc, lang)}</p>
@@ -186,9 +203,10 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
           </div>
         </div>
         <div className={styles.bar}><motion.i initial={false} animate={{ width: `${p.pct}%` }} transition={{ duration: 0.6, ease: EASE }} /></div>
-        {cat.intro && <p className={`${styles.intro} ${lang === "ar" ? "quran-text" : ""}`}>{pick(cat.intro, lang)}</p>}
+        {intro}
       </header>
 
+      <div className={styles.work}>
       {/* ===== Fin ===== */}
       <AnimatePresence>
         {allDone && (
@@ -217,7 +235,7 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
       ) : prefs.view === "focus" ? (
         <>
           {/* Chips: dhikr b dhikr */}
-          <div className={styles.chips}>
+          <div ref={string} className={styles.chips}>
             {items.map((d, i) => (
               <button key={d.id} onClick={() => go(i)} aria-label={`${i + 1}`}
                 className={`${styles.chip} ${i === idx ? styles.chipOn : ""} ${isDone(i) ? styles.chipDone : ""}`}>
@@ -241,10 +259,14 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
             </AnimatePresence>
           </div>
 
-          <nav className={styles.nav}>
-            <button className="btn-ghost" disabled={idx === 0} onClick={() => go(idx - 1)}><ChevronLeft size={16} className={styles.flip} /> {t("adhkar.prev")}</button>
-            <span className={styles.navNum}>{idx + 1} / {n}</span>
-            <button className="btn-ghost" disabled={idx === n - 1} onClick={() => go(idx + 1)}>{t("adhkar.next")} <ChevronRight size={16} className={styles.flip} /></button>
+          {/* Dima t7t s-sba3: 9bel, l-7ebba d l-3add, mor */}
+          <nav className={styles.dock}>
+            <button type="button" className={styles.step} disabled={idx === 0} onClick={() => go(idx - 1)} aria-label={t("adhkar.prev")}><ChevronLeft size={24} className={styles.flip} /></button>
+            <button type="button" className={`${styles.pearl} ${full ? styles.pearlDone : ""}`} onClick={(e) => count(idx, e)} aria-label={t("adhkar.tapToCount")}>
+              <CountRing pct={(got / cur.count) * 100} size={96} />
+              <span key={got} className={styles.pearlNum}>{full ? <Check size={34} strokeWidth={2.6} /> : <><strong>{got}</strong><small>/ {cur.count}</small></>}</span>
+            </button>
+            <button type="button" className={styles.step} disabled={idx === n - 1} onClick={() => go(idx + 1)} aria-label={t("adhkar.next")}><ChevronRight size={24} className={styles.flip} /></button>
           </nav>
         </>
       ) : (
@@ -258,6 +280,10 @@ const Session = ({ cat, start }: { cat: AdhkarCategory; start: number | null }) 
           ))}
         </div>
       )}
+
+      <div className={styles.introEnd}>{intro}</div>
+      </div>
+      </div>
 
       {/* ===== Sanctuaire 3D Focus ===== */}
       {!empty && <FocusSanctuary3D
@@ -363,13 +389,13 @@ const DhikrCard = ({ cat, d, index, total, prefs, value, fav, onFav, onCount, co
       </div>
 
       <div className={styles.cardBottom}>
-        <button className={`${styles.counter} ${done ? styles.counterDone : ""}`} onClick={(e) => onCount({ clientX: e.clientX, clientY: e.clientY })}
+        {compact && <button className={`${styles.counter} ${done ? styles.counterDone : ""}`} onClick={(e) => onCount({ clientX: e.clientX, clientY: e.clientY })}
           aria-label={t("adhkar.tapToCount")}>
-          <CountRing pct={pct} size={compact ? 64 : 92} />
+          <CountRing pct={pct} size={64} />
           <span className={styles.counterNum}>
-            {done ? <Check size={compact ? 22 : 30} /> : <><strong>{value}</strong><small>/{d.count}</small></>}
+            {done ? <Check size={22} /> : <><strong>{value}</strong><small>/{d.count}</small></>}
           </span>
-        </button>
+        </button>}
         <div className={styles.meta}>
           <span className={styles.state}>{done ? t("adhkar.done") : t("adhkar.remaining", { n: d.count - value })}</span>
           {d.src && <span className={styles.src}><BookOpenText size={13} /> {d.src}</span>}
