@@ -9,7 +9,7 @@ import { clamp, mix } from "../kit";
 type C3 = string;
 /** ridge: 0 walou, 1 jbal, 2 kotban, 3 hdabi. ground: 0 ma, 1 rmel, 2 rbi3, 3 s7ab. orb: 0 chems, 1 9mar, 2 hilal. thing: 0 walou, 1 jam3, 2 l-qobba l-khedra, 3 dar w nkhel, 4 mushaf, 5 zitouna, 6 khiyam, 7 fnanes, 8 tri9 */
 interface State { top: C3; mid: C3; hor: C3; glow: C3; ridge: C3; ground: C3; alt: number; stars?: number; clouds?: number; rain?: number; galaxy?: number; lit?: number }
-interface World { a: State; b: State; az?: number; size?: number; orb?: 0 | 1 | 2; ridges: 0 | 1 | 2 | 3; high?: number; floor: 0 | 1 | 2 | 3; thing?: number }
+export interface World { a: State; b: State; az?: number; size?: number; orb?: 0 | 1 | 2; ridges: 0 | 1 | 2 | 3; high?: number; floor: 0 | 1 | 2 | 3; thing?: number }
 
 export const WORLDS: Record<CategoryIcon, World> = {
   sunrise: { a: { top: "#0b2a44", mid: "#4a5a6e", hor: "#d98a55", glow: "#ff9a4a", ridge: "#2c3a4a", ground: "#16384a", alt: -0.03, stars: 0.35, clouds: 0.45 }, b: { top: "#2d86a8", mid: "#8cc7c4", hor: "#ffe2a0", glow: "#ffd98a", ridge: "#5b8a86", ground: "#2f8a94", alt: 0.30, clouds: 0.5 }, size: 0.085, ridges: 1, high: 0.12, floor: 0 },
@@ -38,8 +38,8 @@ const WIDE = 8;
 export const newAtlas = (rows: number) => {
   const data = new Float32Array(WIDE * rows * 4), tex = new DataTexture(data, WIDE, rows, RGBAFormat, FloatType); tex.minFilter = tex.magFilter = NearestFilter; tex.wrapS = tex.wrapT = ClampToEdgeWrapping; tex.needsUpdate = true;
   return { tex, rows, /** ambiance: loun l-ofo9 w l-west d d-denya */
-    set: (row: number, icon: CategoryIcon, k: number, seed = row) => {
-      const w = WORLDS[icon] ?? WORLDS.sparkle, t = clamp(k), n = (f: "alt" | "stars" | "clouds" | "rain" | "galaxy" | "lit") => mix(w.a[f] ?? 0, w.b[f] ?? 0, t), c = (f: "top" | "mid" | "hor" | "glow" | "ridge" | "ground") => { const p = rgb(w.a[f]), q = rgb(w.b[f]); return [mix(p[0], q[0], t), mix(p[1], q[1], t), mix(p[2], q[2], t)] as const; };
+    set: (row: number, icon: CategoryIcon | World, k: number, seed = row) => {
+      const w = typeof icon === "string" ? WORLDS[icon] ?? WORLDS.sparkle : icon, t = clamp(k), n = (f: "alt" | "stars" | "clouds" | "rain" | "galaxy" | "lit") => mix(w.a[f] ?? 0, w.b[f] ?? 0, t), c = (f: "top" | "mid" | "hor" | "glow" | "ridge" | "ground") => { const p = rgb(w.a[f]), q = rgb(w.b[f]); return [mix(p[0], q[0], t), mix(p[1], q[1], t), mix(p[2], q[2], t)] as const; };
       data.set([...c("top"), n("stars"), ...c("mid"), n("clouds"), ...c("hor"), n("rain"), ...c("glow"), w.az ?? 0, n("alt"), w.size ?? 0, w.orb ?? 0, n("galaxy"), ...c("ridge"), w.ridges, ...c("ground"), w.floor, w.thing ?? 0, n("lit"), w.high ?? 0.1, (seed * 7.31) % 17], row * WIDE * 4); tex.needsUpdate = true;
       return { mid: c("mid"), hor: c("hor"), top: c("top"), glow: c("glow") };
     } };
