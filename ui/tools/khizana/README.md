@@ -70,6 +70,14 @@ So, for every object:
 
 With these rules the bookcase went from 68 to 28 MB of textures and the kiosk from 64 to 25, with no visible change.
 
+## The board of the Hifd page
+
+`modell.py` (model), `clay.py` (painted clay skin), `bakel.py` (light), `packl.py` (GLB `lou7.glb`, `ldow-b.webp`, `ldow-t.webp`, `ldell.webp`). The board turns, so the light is baked twice: board facing us (red) and turned (green). `lou7a.ts` mixes the two with the angle. The writing stays live: one two-channel canvas per side, and the moment each word appears is worked out from the lines. No cracks inside the painted border, since one could be read as a mark of the text.
+
+## The page stand of the Quran reader
+
+`modelh.py`, `bakeh.py`, `packh.py` make `kersi.glb`: one carved rail panel (repeated along the width), two end pieces, a juz tab and a tassel, all with light per vertex. The pages themselves stay live in `harf.ts`, because they bend under the finger; their edge carries a gilt pattern that breaks up when the book opens.
+
 ## Credits (all CC0, from Poly Haven)
 
 - Rosewood Veneer 1, Jenelle van Heerden
