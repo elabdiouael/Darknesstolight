@@ -7,7 +7,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3,
 } from "three";
 import type { TemplateId } from "@/lib/templates";
-import { EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
+import { EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, settle, texOf, velvetOf, woodOf } from "./dow";
 import { C2D, sheet, star8 } from "./khcheb";
 import { Spring, clamp, damp, ease, fontsReady, mix, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
@@ -58,8 +58,6 @@ const writePlate = (c: C2D, title: string, label: string, blank: boolean) => {
   if (!blank) { c.direction = "ltr"; c.font = '700 104px "Amiri", serif'; c.fillText(label, PW / 2, BH + PH / 2 + 34, PW - 40); }
   else { star8(c, PW / 2, BH + PH / 2, 40); c.lineWidth = 6; c.stroke(); star8(c, PW / 2, BH + PH / 2, 17); c.fill(); }
 };
-/** L-blayess f l-GLB m-kemmchin f int16: n-refdohom float 9bel ma n-7errko l-geometrie */
-const settle = (g: BufferGeometry, m: Matrix4) => { const p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = p.getX(i); a[i * 3 + 1] = p.getY(i); a[i * 3 + 2] = p.getZ(i); } g.setAttribute("position", new BufferAttribute(a, 3)); g.applyMatrix4(m); };
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 const LIGHT = /* glsl */ `varying float vBay; vec3 dow(vec3 k) { vec3 q = k * k; return q.r * 2.6 * vec3(1.0, 0.845, 0.68) * 0.78 + q.g * 3.0 * vBay * vec3(1.0, 0.66, 0.34) * 1.05; }`;
