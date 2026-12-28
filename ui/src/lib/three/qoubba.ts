@@ -7,7 +7,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3,
 } from "three";
 import type { TemplateId } from "@/lib/templates";
-import { EMBOSS, NORMAL, TILE, brassOf, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
+import { EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
 import { C2D, sheet, star8 } from "./khcheb";
 import { Spring, clamp, damp, ease, fontsReady, mix, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
@@ -42,7 +42,7 @@ const covers = (aniso: number, k: number) => sheet(SHEET * k, TALL * k, (c) => {
   }
   const x = CELL * 5, m = x + SPINE / 2, at = (v: number) => h * (1 - v), rule = (v: number, l: number) => { c.lineWidth = l; c.beginPath(); c.moveTo(x, at(v)); c.lineTo(x + SPINE, at(v)); c.stroke(); };
   for (const b of [0.13, 0.32, 0.51, 0.70, 0.89]) for (const s of [-1, 1]) { rule(b + s * 0.030, 6); rule(b + s * 0.038, 2.5); } rule(0.030, 9); rule(0.970, 9); for (const v of [0.225, 0.415, 0.605, 0.795]) { star(m, at(v), 66, 6); star(m, at(v), 46, 3, 0.765, Math.PI / 8); star(m, at(v), 19, 0); }
-}, { srgb: false, aniso });
+}, { mask: true, aniso });
 
 const ARABIC = /[\u0600-\u06ff]/, BW = 1280, BH = 296, PH = 128, PW = 440;
 /** Lou7a d wejh wa7ed: s-smiya (fo9) w l-mi'awiya (te7t) */
@@ -77,7 +77,7 @@ export const makeQoubba: TableMake<QoubbaData> = async ({ renderer, lite, emit }
   const spin = Array.from({ length: N }, (_, i) => new Matrix4().makeRotationY(i * STEP)), six = (g: BufferGeometry, m: MeshStandardMaterial, at?: Matrix4) => { if (at) settle(g, at); g.setAttribute("aBay", bay); const o = keep(new InstancedMesh(g, m, N)); spin.forEach((q, i) => o.setMatrixAt(i, q)); o.frustumCulled = false; root.add(o); return o; };
   const wood = woodOf(lit, tex(3, { srgb: true, tile: TILE }), tex(4, { tile: TILE })), brass = brassOf(lit), part = (n: string, m: MeshStandardMaterial) => { const { g, m: at } = geo(n); return six(g, m, at); };
   part("qwood", wood("map")); part("qrelief", wood("vert")); part("qbrass", brass);
-  const stars = keep(sheet(256, 256, (c) => { c.fillStyle = "#000"; c.fillRect(0, 0, 256, 256); c.strokeStyle = c.fillStyle = "#fff"; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { c.lineWidth = 5; star8(c, x, y, 34); c.stroke(); star8(c, x, y, 12); c.fill(); } for (const [x, y] of [[128, 0], [128, 256], [0, 128], [256, 128]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } }, { srgb: false, aniso, repeat: [1, 1] }));
+  const stars = keep(sheet(256, 256, (c) => { c.fillStyle = "#000"; c.fillRect(0, 0, 256, 256); c.strokeStyle = c.fillStyle = "#fff"; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { c.lineWidth = 5; star8(c, x, y, 34); c.stroke(); star8(c, x, y, 12); c.fill(); } for (const [x, y] of [[128, 0], [128, 256], [0, 128], [256, 128]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); } }, { mask: true, aniso, repeat: [1, 1] }));
   part("qcloth", velvetOf(lit, tex(6, { tile: TILE * 1.4 }), stars, { pile: "vec3(0.010, 0.050, 0.034)", size: 3.6 }));
   // L-qoubba l-khedra: zellij lamme3 b njoum d dhab
   part("qdome", lit(new MeshStandardMaterial({ normalMap: tex(5, { tile: TILE * 1.2 }), normalScale: new Vector2(0.10, 0.10) }), "vert", { head: "uniform sampler2D uStar; varying vec2 vRaw;", vert: `vRaw = uv * ${TILE}.0 - 3.0;`, uniforms: { uStar: { value: stars } }, body: "vec2 g_ = vRaw * vec2(1.0, 0.92); float s_ = texture2D(uStar, g_).r * smoothstep(0.10, 0.35, vRaw.y) * smoothstep(3.9, 3.1, vRaw.y); diffuseColor.rgb = mix(vec3(0.004, 0.072, 0.042) * (0.75 + 0.5 * texture2D(normalMap, vNormalMapUv).b) * (1.0 - 0.6 * max(-wear_, 0.0)), vec3(0.72, 0.42, 0.13), s_ * 0.85);", rough: "mix(0.17, 0.28, s_)", metal: "mix(0.0, 0.95, s_)" }));
@@ -86,13 +86,13 @@ export const makeQoubba: TableMake<QoubbaData> = async ({ renderer, lite, emit }
   // ---- Lou7at: smiya + mi'awiya
   const plateGeo = keep((() => { const g = new BufferGeometry(), V = BH + PH, P: number[] = [], U: number[] = [], quad = (w: number, h: number, y: number, z: number, u0: number, v0: number, u1: number, v1: number) => { P.push(-w / 2, y - h / 2, z, w / 2, y - h / 2, z, w / 2, y + h / 2, z, -w / 2, y + h / 2, z); U.push(u0, v0, u1, v0, u1, v1, u0, v1); }; quad(1.07, 1.07 * (BH / BW), BAND, A + 0.001, 0, PH / V, 1, 1); quad(0.342, 0.0995, 0.086, 0.9875, 0, 0, PW / BW, PH / V);
     g.setAttribute("position", new Float32BufferAttribute(P, 3)); g.setAttribute("uv", new Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); g.computeVertexNormals(); g.setAttribute("aBay", new Float32BufferAttribute(new Float32Array(8), 1)); return g; })());
-  const plates = spin.map((q) => { const u = { uInk: { value: null as Texture | null } }, m = new Mesh(plateGeo, lit(new MeshStandardMaterial({ normalMap: tex(5), normalScale: new Vector2(0.04, 0.04) }), "flat", { head: "uniform sampler2D uInk;", uniforms: u, body: "float i_ = texture2D(uInk, vNormalMapUv).r; diffuseColor.rgb = mix(vec3(0.004, 0.058, 0.034), vec3(0.86, 0.52, 0.17), i_); bake_.r = 0.60;", rough: "mix(0.22, 0.30, i_)", metal: "i_ * 0.92", normal: NORMAL(EMBOSS("uInk", "vNormalMapUv", "vec2(1.5 / 1280.0, 1.5 / 424.0)", "0.5")) })); m.applyMatrix4(q); root.add(m); return { m, u, sig: "" }; });
+  const plates = spin.map((q) => { const u = { uInk: { value: null as Texture | null } }, m = new Mesh(plateGeo, lit(new MeshStandardMaterial({ normalMap: tex(5, { tile: 1 }), normalScale: new Vector2(0.04, 0.04) }), "flat", { head: "uniform sampler2D uInk;", uniforms: u, body: "float i_ = texture2D(uInk, vNormalMapUv).r; diffuseColor.rgb = mix(vec3(0.004, 0.058, 0.034), vec3(0.86, 0.52, 0.17), i_); bake_.r = 0.60;", rough: "mix(0.22, 0.30, i_)", metal: "i_ * 0.92", normal: NORMAL(EMBOSS("uInk", "vNormalMapUv", "vec2(1.5 / 1280.0, 1.5 / 424.0)", "0.5")) })); m.applyMatrix4(q); root.add(m); return { m, u, sig: "" }; });
 
   // ---- 6 msa7ef
   const { g: bg, m: bm } = geo("book"); settle(bg, bm); bg.setAttribute("aZone", bg.attributes.color as BufferAttribute); const tint = new InstancedBufferAttribute(new Float32Array(N * 4), 4), state = new InstancedBufferAttribute(new Float32Array(N * 4), 4); bg.setAttribute("aTint", tint); bg.setAttribute("aOn", state);
   const leather = lit(new MeshStandardMaterial({ normalMap: tex(5, { tile: 1 }), normalScale: new Vector2(1.2, 1.2), side: DoubleSide }), "map", {
     head: "attribute vec4 aZone; attribute vec4 aTint; attribute vec4 aOn; varying float vZ; varying vec4 vTint; varying vec4 vOn; varying vec2 vRaw; uniform sampler2D uGilt, uBook; float g_, read_, lum_;",
-    vert: "vZ = floor(aZone.r * 3.0 + 0.5); vTint = aTint; vOn = aOn; vRaw = uv; vNormalMapUv = (vZ < 0.5 ? vec2(uv.x * 0.40, uv.y) : vec2(uv.x * 0.66, uv.y)) * 1.7 + aTint.w * 1.7;", uniforms: { uGilt: { value: keep(covers(aniso, lite ? 0.6 : 1)) }, uBook: { value: tex(1) } },
+    vert: "vZ = floor(aZone.r * 3.0 + 0.5); vTint = aTint; vOn = aOn; vRaw = uv; vNormalMapUv = (vZ < 0.5 ? vec2(uv.x * 0.40, uv.y) : vec2(uv.x * 0.66, uv.y)) * 1.7 + aTint.w * 1.7;", uniforms: { uGilt: { value: keep(covers(aniso, lite ? 0.8 : 1)) }, uBook: { value: tex(1) } },
     // vOn: x = 9ed ma t9ra, y = mkhtar, z = khawi, w = khrej mn blassto (d-dell kay-7eyyed)
     read: "mix(texture2D(uBook, vLm).rgb, vec3(0.62, 0.20, 0.5), vOn.w * 0.8)",
     body: /* glsl */ `lum_ = texture2D(normalMap, vNormalMapUv).b; vec2 gu_ = vZ < 0.5 ? vec2((${CELL * 5}.0 + clamp(vRaw.x, 0.01, 0.99) * ${SPINE}.0) / ${SHEET}.0, vRaw.y) : vec2((vTint.w + clamp(vRaw.x, 0.002, 0.998)) * ${CELL}.0 / ${SHEET}.0, vRaw.y);
@@ -115,7 +115,7 @@ export const makeQoubba: TableMake<QoubbaData> = async ({ renderer, lite, emit }
   const size = () => Math.max(N, data!.items.length + 1), side = () => (data!.rtl ? -1 : 1), slotOf = (f: number) => f + N * Math.round((pos - f) / N), itemOf = (f: number) => mod(slotOf(f), size()), aim = (i: number) => { const L = size(); target = i + L * Math.round((pos - i) / L); };
   /** l-wejh f (instance) kay-t7ett f z-zawya side * f */ const angle = (f: number) => side() * f * STEP;
   const setFaces = () => { for (let f = 0; f < N; f++) { q1.makeRotationY(angle(f)); spin[f].copy(q1); plates[f].m.matrixAutoUpdate = false; plates[f].m.matrix.copy(q1); plates[f].m.matrixWorldNeedsUpdate = true; } root.children.forEach((m) => { if (m instanceof InstancedMesh && m !== books) { spin.forEach((s, i) => m.setMatrixAt(i, s)); m.instanceMatrix.needsUpdate = true; } }); };
-  const write = (f: number) => { const it = data!.items[itemOf(f)], sig = it ? `${it.title}|${it.label}` : `+${data!.add}`, p = plates[f]; if (p.sig === sig) return false; p.sig = sig; p.u.uInk.value?.dispose(); p.u.uInk.value = sheet(BW, BH + PH, (c) => writePlate(c, it?.title ?? data!.add, it?.label ?? "", !it), { srgb: false, aniso }); return true; };
+  const write = (f: number) => { const it = data!.items[itemOf(f)], sig = it ? `${it.title}|${it.label}` : `+${data!.add}`, p = plates[f]; if (p.sig === sig) return false; p.sig = sig; p.u.uInk.value?.dispose(); p.u.uInk.value = sheet(BW, BH + PH, (c) => writePlate(c, it?.title ?? data!.add, it?.label ?? "", !it), { mask: true, aniso }); return true; };
   const [bs, by] = [new Vector3(...BOOK.s), BOOK.lean], quarter = new Matrix4().makeRotationY(Math.PI / 2), inner = new Matrix4().makeTranslation(0.33, 0, (-0.31 / 2) * bs.x), rot = new Quaternion(), eu = new Euler();
   const frame = (dt: number, _t: number, hand: TableHand): boolean => {
     const d = data!; let busy = age < 2.2; age += dt; if (!begun) { begun = true; aim(d.front); pos = target - 1.7; }
@@ -136,7 +136,7 @@ export const makeQoubba: TableMake<QoubbaData> = async ({ renderer, lite, emit }
   /** Kay-rejje3 l-index d l-khatma (wla d l-wejh l-khawi) */
   const pick = (x: number, y: number): [string, number] | null => { root.updateMatrixWorld(); ray.setFromCamera(P.set(x, y), cam); const hit = ray.intersectObject(glass, false)[0]; return hit?.instanceId === undefined ? null : ["item", itemOf(hit.instanceId)]; };
   const piece: TablePiece<QoubbaData> = {
-    scene, cam, frame, pick,
+    scene, cam, frame, pick, settled: () => forget(pics),
     set: (d: QoubbaData) => { const was = data; data = d; if (!was || was.rtl !== d.rtl) setFaces(); if (was && (was.front !== d.front || was.items.length !== d.items.length)) { if (was.items.length !== d.items.length) { pos = d.front + (pos - Math.round(pos)); alive.fill(1); } aim(d.front); } sent = d.front; },
     size: (w: number, h: number) => { vw = w; cam.aspect = w / h; const hh = (TOP - FLOOR + 0.16) / 2, vf = Math.tan((cam.fov * Math.PI) / 360), dist = Math.max(hh / vf, 1.44 / (vf * cam.aspect)) + 0.62; look = (TOP + FLOOR) / 2 - 0.05; camY = look + 0.75; cam.position.set(0, camY, dist); cam.lookAt(0, look, 0); cam.updateProjectionMatrix(); },
     dispose: () => { plates.forEach((p) => p.u.uInk.value?.dispose()); bin.forEach((x) => x.dispose()); },
