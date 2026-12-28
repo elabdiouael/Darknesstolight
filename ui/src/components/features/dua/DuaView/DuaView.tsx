@@ -25,7 +25,7 @@ import { useClaim } from "@/components/three/Scene/useClaim";
 import theme from "@/components/common/Theme/theme.module.css";
 import styles from "./DuaView.module.css";
 
-const loadKhizana = () => import("@/lib/three/dua/khizana").then((m) => m.makeKhizana);
+const loadKhizana = () => import("@/lib/three/dua/khizana").then((m) => m.loadKhizana());
 const FAV = 10, BOOK = 11;
 /** Ktaba 9sira 3la n-n7as d kol dorj (l-asma2 l-kamla f d-dekka) */
 const PLATES: L3[] = [
