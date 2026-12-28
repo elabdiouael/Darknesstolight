@@ -27,7 +27,7 @@ export const DenyaProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (!able) return; let gone = false; const all = wins.current;
     void import("@/lib/three/denya/mount").then(({ mountDenya }) => {
-      if (gone) return; const h = mountDenya({ data: data.current, big: big.current, memoKey: "ltd.gov.denya", onReady: () => { if (!gone) setOn(true); }, onEvent: (n, v) => { if (!gone) ears.current.forEach((f) => f(n, v)); } });
+      if (gone) return; const h = mountDenya({ data: data.current, big: big.current, memoKey: "ltd.gov.denya4k", onReady: () => { if (!gone) setOn(true); }, onEvent: (n, v) => { if (!gone) ears.current.forEach((f) => f(n, v)); } });
       if (!h) return; handle.current = h; all.forEach((w, name) => { w.off = h.attach(name, w.el, w.clip, w.inset); });
     }).catch(() => undefined); // réseau: l-version HTML kat-b9a
     return () => { gone = true; all.forEach((w) => { w.off?.(); w.off = undefined; }); handle.current?.dispose(); handle.current = null; setOn(false); };
