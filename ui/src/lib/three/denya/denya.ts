@@ -27,9 +27,9 @@ const FOV = 34, T2 = 2 * Math.tan((FOV * Math.PI) / 360), TAU = Math.PI * 2;
 /** Niveau d j-jawda: [film, di99a] mn l-9wi l d3if */
 const LADDER: readonly (readonly [number, number])[] = [[3, 1], [3, 0.86], [2, 0.86], [2, 0.74], [1, 0.74], [1, 0.60], [0, 0.55], [0, 0.40]];
 
-export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l kbar: PC */ big: boolean; /** jihaz d3if bezzaf: tsawer sghar */ small?: boolean; wake: (s?: number) => void; emit: (name: string, v: number) => void }) => {
+export const makeDenya = (o: { renderer: WebGLRenderer; calm: boolean; /** px l kbar: PC */ big: boolean; /** Tilifoun: l-mémoire d l-GPU sghira (iPhone kay-3awed y-charji l-page ila fatet) */ phone?: boolean; /** jihaz d3if bezzaf: tsawer sghar */ small?: boolean; wake: (s?: number) => void; emit: (name: string, v: number) => void }) => {
   const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260); ard.all.forEach((x) => scene.add(x));
-  const most = o.renderer.capabilities.maxTextureSize, W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, px: o.small ? 1024 : o.big && most >= 8192 ? 4096 : Math.min(2048, most), shade: o.small ? 1024 : o.big ? 3072 : 2048, wake: o.wake }), U = W.u;
+  const most = o.renderer.capabilities.maxTextureSize, W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, px: o.small ? 1024 : o.big && !o.phone && most >= 8192 ? 4096 : Math.min(2048, most), hill: o.small || o.phone ? 1024 : 2048, shade: o.small ? 1024 : o.big && !o.phone ? 3072 : 2048, wake: o.wake }), U = W.u;
   let dar: ReturnType<typeof makeDar>, jnan: ReturnType<typeof makeJnan> | undefined, isles: ReturnType<typeof makeJazira>, jbal: Jbal | null = null;
   let data!: DenyaData, view: View = { w: 1, h: 1, top: 0, bottom: 0, left: 0, right: 0, scroll: 0, low: 0 }, place: Place = "dar", at: Place = "dar", first = true;
   let yaw = 0, vel = 0, goal = 0, hold = 0, sway = 1, zoomT = 0, zoom = 0, tx = 0, high = 1.9, clock = 0, dpr = 1, step = 0, dragging = false, alt = 0.4, angle = 0, face = 0, dip = 1, drop = 9, jbalYaw = 0;

@@ -9,7 +9,7 @@ import { makeDell } from "./dell";
 import { DELL, HGLSL } from "./glsl";
 
 export type Uni = Record<string, { value: unknown }>;
-export interface WorldOptions { renderer: WebGLRenderer; air: Air; scene: Scene; calm: boolean; /** di99a: tsswira d l-7ajar, d-dell */ px: number; shade: number; wake: (s?: number) => void }
+export interface WorldOptions { renderer: WebGLRenderer; air: Air; scene: Scene; calm: boolean; /** di99a: tsswira d l-7ajar, d-dell */ px: number; /** jbel d 30 yawm: b3id, tsswira sghira kafya */ hill: number; shade: number; wake: (s?: number) => void }
 export const makeWorld = (o: WorldOptions) => {
   const bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; }, V3 = (x = 0, y = 0, z = 0) => ({ value: new Vector3(x, y, z) }), a = o.air.u, dell = keep(makeDell(o.renderer, o.shade, new Vector3(0, 1.1, -0.9), 6.2));
   const u = {
