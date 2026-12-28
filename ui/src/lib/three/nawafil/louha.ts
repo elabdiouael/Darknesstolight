@@ -29,10 +29,10 @@ const fit = (c: CanvasRenderingContext2D, t: string, size: number, wide: number,
 
 /** k: di99a d l-ktaba (2 = 2048 px, 4K) */
 export const makeLouha = (k = 1) => {
-  const cv = document.createElement("canvas"); cv.width = TW * k; cv.height = TH * k; const c = cv.getContext("2d")!, tex = new CanvasTexture(cv); tex.minFilter = LinearMipmapLinearFilter; tex.magFilter = LinearFilter; tex.anisotropy = 16; c.scale(k, k);
+  const cv = document.createElement("canvas"); const c = cv.getContext("2d")!, tex = new CanvasTexture(cv); /** L-canvas kay-t-khwa mli t-tsswira t-wsel l l-GPU (sinon: la mémoire jouj merrat) */ const open = () => { cv.width = TW * k; cv.height = TH * k; c.scale(k, k); }; tex.onUpdate = () => { cv.width = cv.height = 1; }; tex.minFilter = LinearMipmapLinearFilter; tex.magFilter = LinearFilter; tex.anisotropy = 16;
   let mark = "", gone = false, last: Parameters<typeof draw> | null = null;
   const draw = (w: Words, bays: number[], plants: number[], rtl: boolean) => {
-    const id = JSON.stringify([w, bays, plants, rtl]); last = [w, bays, plants, rtl]; if (id === mark) return; mark = id; c.clearRect(0, 0, TW, TH); c.textBaseline = "alphabetic"; const col = (dark: boolean, s: number) => (dark ? "#2b1c02" : s === 3 ? "#b9c9b4" : "#fff4d2");
+    const id = JSON.stringify([w, bays, plants, rtl]); last = [w, bays, plants, rtl]; if (id === mark) return; mark = id; open(); c.textBaseline = "alphabetic"; const col = (dark: boolean, s: number) => (dark ? "#2b1c02" : s === 3 ? "#b9c9b4" : "#fff4d2");
     ([[0], [1, 2], [3], [4], [5]] as const).forEach((ids, k) => {
       const t = BOARD[k], [x, y, W, H] = t, on = ids.map((i) => bays[i] === 1), order = rtl ? [...on].reverse() : on, s = ids.some((i) => bays[i] === 2) ? 2 : bays[ids[0]];
       plate(c, t, order, s, (dark) => {
@@ -56,7 +56,7 @@ export const makeLouha = (k = 1) => {
     list.forEach(([t, x, y, z, w, d]) => { const h = (w * t[3]) / t[2], a = x - w / 2, b = x + w / 2, e = y - h / 2, f = y + h / 2, z0 = z - d, U = (u: number, v: number) => [(t[0] + t[2] * u) / TW, 1 - (t[1] + t[3] * (1 - v)) / TH], g = U(0.004, 0.5), G = [g, g, g, g]; quad([[a, e, z], [b, e, z], [b, f, z], [a, f, z]], [0, 0, 1], [U(0, 0), U(1, 0), U(1, 1), U(0, 1)]); quad([[a, f, z], [b, f, z], [b, f, z0], [a, f, z0]], [0, 1, 0], G); quad([[b, e, z0], [a, e, z0], [a, e, z], [b, e, z]].reverse(), [0, -1, 0], G); quad([[a, e, z0], [a, e, z], [a, f, z], [a, f, z0]], [-1, 0, 0], G); quad([[b, e, z], [b, e, z0], [b, f, z0], [b, f, z]], [1, 0, 0], G); });
     geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.uv.needsUpdate = true;
   };
-  return { tex, geo, draw, place, dispose: () => { gone = true; tex.dispose(); geo.dispose(); } };
+  return { tex, geo, draw, place, /** L-context t-rejje3: n-3awdou n-ktbou */ again: () => { if (last) { mark = ""; draw(...last); } }, dispose: () => { gone = true; tex.dispose(); geo.dispose(); } };
 };
 export { BOARD, HOUR, TAG };
 /** L-ktaba khass-ha t-t-9ra dima: d-dow kay-beddel ghir chwiya, 7ta f l-lil */

@@ -7,6 +7,7 @@
 import React, { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { isStill } from "@/lib/motionPref";
+import { syncRug } from "@/lib/useRug";
 import { useUncovered } from "@/lib/useUncovered";
 import styles from "./FlyingBanner.module.css";
 
@@ -18,6 +19,8 @@ export const FlyingBanner = () => {
   const path = usePathname();
   const ref = useRef<HTMLDivElement>(null);
   const shown = useUncovered(900);
+
+  useEffect(syncRug, [path]);
 
   useEffect(() => {
     const el = ref.current;
