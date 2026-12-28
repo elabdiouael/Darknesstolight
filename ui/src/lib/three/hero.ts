@@ -374,7 +374,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     if (!mount.clientWidth || !slots.door.offsetWidth) return; // l-page mkhebbya (navigation): l-9yasat 0 -> n-khelliw l-bab kima houwa
     at = spot();
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
-    renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9));
+    renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9)); must = true; // canvas khawi: rasm f nefs l-frame, 7ta f west s-scroll
     const o = mount.getBoundingClientRect(), r = slots.door.getBoundingClientRect(), nw = Math.round(r.width), nh = Math.round(r.height);
     door.position.set(r.left - o.left + r.width / 2 - W / 2, H / 2 - (r.top - o.top + r.height / 2), 0); G.uAt.value.copy(door.position);
     if (nw !== dw || nh !== dh) { dw = nw; dh = nh; buildDoor(); }

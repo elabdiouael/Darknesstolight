@@ -367,7 +367,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   };
 
   return {
-    resize: (nw: number, nh: number) => { if (!nw || !nh) return; w = nw; h = nh; cam.aspect = w / h; cam.updateProjectionMatrix(); size(gov.dpr); if (warm && !raf) frame(0); },
+    resize: (nw: number, nh: number) => { if (!nw || !nh) return; w = nw; h = nh; cam.aspect = w / h; cam.updateProjectionMatrix(); size(gov.dpr); must = true; if (warm && !raf) frame(0); },
     /** Shaders + textures wajdin (canvas mazal mkhebbi) */
     warm: async () => { warm = true; await heat(); if (!gone && !raf) frame(0); },
     run: (v: boolean) => { if (on !== v) { on = v; sync(); } },
