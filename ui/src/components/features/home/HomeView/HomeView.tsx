@@ -1,7 +1,7 @@
 "use client";
 
 // Home: mn d-dlam l n-nour. Salam + bab n-nhar (3D), l-mushaf 3D d l-khatma, charrit l-ayat, accès rapide + qualité, l-yawm, riwaq d l-biban, w 3 kalimat.
-// Tilifoun: l-mushaf mor l-bab nichan (Journey, awel scroll kay-tle9ha). PC: 9ism kbir bo7dou mor l-accès rapide.
+// L-mushaf mor l-bab nichan (Journey, awel scroll kay-tle9ha), f tilifoun w PC. Bla 7araka / fenêtre 9sira: 9ism bo7dou mor l-accès rapide.
 // Kol 9ism f composant dyalo; hna ghir t-tartib, l-alwan (HomeView.module.css) w l-hero.
 import React, { useCallback, useRef } from "react";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useMe } from "@/components/layout/AppShell/AppShell";
 import { useStage } from "@/lib/useStage";
 import { useUncovered } from "@/lib/useUncovered";
-import type { Hero, HeroState } from "@/lib/three/hero";
+import type { Hero, HeroState, HeroWalk } from "@/lib/three/hero";
 import { AyatBand } from "../AyatBand/AyatBand";
 import { DayGate } from "../DayGate/DayGate";
 import { Hero3D } from "../Hero3D/Hero3D";
@@ -39,7 +39,8 @@ export const HomeView = () => {
   const at = useRef(0), askew = useRef(false);
   const onScene = useCallback((h: Hero | null) => { scene.current = h; askew.current = !!h && at.current > 0; if (h && gate.current) h.set(gate.current); }, []);
   // L-hero 3D twlad w l-page f west s-scroll (l-bab m-kebber): mli kan-rej3o l l-fo9, l-9yas kay-t-3awd
-  const onWalk = useCallback((g: number) => { at.current = g; scene.current?.hush(g > 0); if (!g && askew.current) { askew.current = false; scene.current?.refit(); } }, []);
+  // `view` (PC): l-kamira 3D hiya li kat-dkhol; bla `view` (tilifoun): l-canvas kay-kber b CSS w l-GPU kay-rta7. `false` = ma kayn-ch 3D
+  const onWalk = useCallback((g: number, view: HeroWalk | null) => { at.current = g; const solid = !!scene.current?.walk(view); scene.current?.hush(g > 0 && !(view && solid), g >= 1); if (!g && askew.current) { askew.current = false; scene.current?.refit(); } return solid; }, []);
   const onGate = useCallback((s: HeroState) => { gate.current = s; scene.current?.set(s); }, []);
   const hello = lang === "ar" ? me?.username : me ? t("home.greeting", { name: me.username }) : t("home.salam");
 
