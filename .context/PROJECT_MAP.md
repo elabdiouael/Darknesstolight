@@ -1,5 +1,5 @@
-# Project: darknesstolight
-_llm_extractor v3.0 · 2026-12-28 14:42 · 47 files · ~13,920 tokens_
+# Project: Darknesstolight
+_llm_extractor v3.0 · 2026-12-28 14:46 · 47 files · ~13,920 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -28,7 +28,7 @@ DuoKhatmaRoom, HifdPlan, HifdRecord, Khatma, KhatmaActivity, Khawatir, User
 
 ## Structure
 ```
-darknesstolight/
+Darknesstolight/
   .github/workflows/ (2 files omitted)
   api/
     src/
