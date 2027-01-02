@@ -19,7 +19,7 @@ import { trOf } from "@/lib/typo";
 import { useRugIn } from "@/lib/useRugIn";
 import { SectionHead } from "@/components/features/home/SectionHead/SectionHead";
 import theme from "@/components/common/Theme/theme.module.css";
-import { Som3a } from "../Som3a/Som3a";
+import { Triya } from "../Triya/Triya";
 import { Sajjadat } from "../Sajjadat/Sajjadat";
 import { Qibla } from "../Qibla/Qibla";
 import { Suivi } from "../Suivi/Suivi";
@@ -159,8 +159,8 @@ export const SalatView = () => {
 
   return (
     <div className={`${theme.theme} ${styles.page}`} data-flow ref={page}>
-      {/* ===== Som3a 3D: 5 tab9at = 5 salawat, w ch-chems li kat-dour 24 h ===== */}
-      <Som3a times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} ring={!!ringing} done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
+      {/* ===== Triya 3D: 5 9nadel = 5 salawat, w d-dow kay-tbe3 24 sa3a ===== */}
+      <Triya times={times} now={now} next={next} prevAt={prevAt} current={current} name={pName} fmt={fmt} ring={!!ringing} done={(p) => salatLog.has(today, p)} onToggle={(p) => salatLog.toggle(today, p)}
         title={<h1>{t("salat.title")}</h1>}
         place={<button className={styles.place} onClick={() => setPanel(true)}><MapPin size={17} /> <span>{place}</span></button>}
         info={<><p className={`quran-text ${styles.kicker}`}>{t("salat.kicker")}</p><p className={styles.dates}><span>{gregorian}</span>{hijri && <span>{hijri}</span>}</p></>}

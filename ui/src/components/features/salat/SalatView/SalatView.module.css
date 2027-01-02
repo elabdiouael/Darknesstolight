@@ -1,4 +1,4 @@
-/* ---- Ras l-page (l-ktaba li kat-dkhel f Som3a) ---- */
+/* ---- Ras l-page (l-ktaba li kat-dkhel f Triya) ---- */
 .kicker { width: fit-content; margin-top: 6px; font-size: clamp(1.4rem, 2.3vw, 1.9rem); line-height: 1.9; color: var(--gold-300); }
 .dates { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 14px; font-size: 1.04rem; color: var(--ivory); }
 .dates span::first-letter { text-transform: uppercase; }
