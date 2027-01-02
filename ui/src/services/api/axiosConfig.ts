@@ -6,6 +6,7 @@ const API_URL = rawApiUrl ? (rawApiUrl.endsWith("/api/v1") ? rawApiUrl : `${rawA
 
 export const apiClient = axios.create({
   baseURL: API_URL,
+  timeout: 25_000, // iOS: connexion mata mor n-n3as = request ma kat-jawb-ch 3emmerha, w l-page kat-b9a t-charja
   headers: { "Content-Type": "application/json" },
 });
 

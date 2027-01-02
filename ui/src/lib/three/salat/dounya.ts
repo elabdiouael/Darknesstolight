@@ -9,6 +9,7 @@ import { makeFilm } from "../denya/film";
 import { Hand, Stage, View, makeLens } from "../denya/lens";
 import { lightsAt, moodAt } from "../denya/mood";
 import type { World3D } from "../denya/mount";
+import { cooked } from "../denya/mjessem";
 import { makeWorld, stoneSizes } from "../denya/world";
 import { makeMdina } from "./mdinaKbira";
 import { TF, tierY } from "./mdina";
@@ -23,6 +24,8 @@ const FOV = 34, T2 = 2 * Math.tan((FOV * Math.PI) / 360), FIT = [2.35, 5.30, 2.6
 export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
   const air = newAir(), ard = makeArd(air), film = makeFilm(o.renderer, air, true, o.phone), lens = makeLens(film), scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.3, 260), most = o.renderer.capabilities.maxTextureSize; scene.add(ard.sky, ard.hills); ard.sky.material.fragmentShader = ard.sky.material.fragmentShader.replace("mix(0.026, 0.031, uMoon)", "mix(0.0165, 0.023, uMoon)"); // tilifoun: ch-chrjem day9
   const W = makeWorld({ renderer: o.renderer, air, scene, calm: o.calm, ...stoneSizes(o, most), wake: o.wake }), U = W.u, birds = W.keep(makeSnounou());
+  // L-mjessmat d Blender kay-bdaw y-telecharjiw mn l-lewwel, f nefs l-we9t
+  let gone = false; const models = Promise.all(["som3a", "jami3", "dyour"].map((n) => cooked(`/salat/${n}`))); models.catch(() => {});
   let tower: ReturnType<typeof makeSom3a>, town: ReturnType<typeof makeMdina> | undefined, data!: SalatWorld, view: View = lens.view, first = true, clock = 0, yaw = 0, vel = 0, hold = 0, zoomT = 0, zoom = 0, high = 2.6, alt = 0.4, angle = 0, sun = 0, night = 0, froze = 0, mode: "" | "turn" | "sky" = "", ring = 0, ringT = 0;
   const wave = [0, 0, 0, 0, 0], shot = { ox: 0, oy: 0 }, v = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(), C = new Vector3(0, 1.0, -2.2), thin = () => town?.thin(lens.step > 4 ? 0.6 : 1), eco = () => { U.uEco.value = lens.eco ? 1 : 0; };
   const wide = () => view.w > 820, far = (w: number, h: number) => { const W_ = Math.max(80, view.w - view.left - view.right), H_ = Math.max(80, view.h - view.top - view.bottom - view.low); return Math.max((w * view.h) / (T2 * W_), (h * view.h) / (T2 * H_)); }, aimRay = (x: number, y: number) => { ray.setFromCamera(nd.set(x, y), cam); return ray.ray; };
@@ -31,7 +34,7 @@ export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
   const base = () => 0.10 * (wide() ? 1.6 : 1) + Math.sin(clock * 0.32) * 0.030 * (o.calm ? 0.6 : 1);
   return {
     scene, cam,
-    build: async (d, rest) => { data = d; tower = makeSom3a(W); await rest(); town = makeMdina(W); thin(); film.over(birds.scene, birds.u); await rest(); tower.set(d); alt = d.alt; angle = d.angle; sun = d.sun; night = d.night ? 1 : 0; d.state.forEach((s, i) => { wave[i] = s === 1 ? 40 : 0; }); },
+    build: async (d, rest) => { data = d; const [som3a, jami3, dyour] = await models; if (gone) return; tower = makeSom3a(W, { som3a, jami3 }); await rest(); town = makeMdina(W, dyour); thin(); film.over(birds.scene, birds.u); await rest(); tower.set(d); alt = d.alt; angle = d.angle; sun = d.sun; night = d.night ? 1 : 0; d.state.forEach((s, i) => { wave[i] = s === 1 ? 40 : 0; }); },
     later: async () => {},
     set: (d) => { const kick = !!data && d.go !== data.go; data = d; tower.set(d); if (kick && d.aim >= 0) { zoomT = 1.9; high = tierY(d.aim) + TF * 0.5; hold = 0; } if (d.ring) ringT = 0; },
     go: (_where, cut) => { if (cut) first = true; },
@@ -58,7 +61,7 @@ export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
       if (tower.frame(dt, t, az, ring)) live = true; scene.updateMatrixWorld(true); W.dell.cast(key, C, 8.6); first = false; return live;
     },
     draw: (x) => { froze = U.uClock.value; film.render(scene, cam, { hide: [], exposure: mix(0.56, 0.86, U.uDark.value), bloom: 0.085, rays: 0.5 * (1 - 0.6 * U.uMoon.value) * U.uDisc.value, fade: x.fade, low: view.low, top: x.top }); },
-    dispose: () => { film.dispose(); ard.dispose(); W.dispose(); },
+    dispose: () => { gone = true; film.dispose(); ard.dispose(); W.dispose(); },
   };
 };
 export const SALAT: World3D<SalatWorld> = { make: makeDounya, where: () => "salat", skirt: () => ({ fade: 96, top: 0 }) };

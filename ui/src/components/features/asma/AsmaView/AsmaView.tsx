@@ -86,7 +86,7 @@ const EMPTY: AsmaState = { learned: [], hits: {} };
 // "Wa lillahi l-asma2u l-7usna fad3uhu biha" (7:180, l-bidaya dyal l-aya)
 const HERO_AYA = (() => { const t = ayaOf(7, 180)?.[0] ?? ""; const i = t.indexOf("بِهَا"); return openTanwin(i > 0 ? t.slice(0, i + 5) : t); })();
 const NAMES = ASMA.map((a) => a.ar);
-const loadQobba = () => import("@/lib/three/asma/qobba").then((m) => m.makeQobba);
+const loadQobba = () => import("@/lib/three/asma/qobba").then((m) => m.loadQobba());
 
 const shuffle =<T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 

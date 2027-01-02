@@ -5,14 +5,15 @@
 //    D-dow kay-khrej mn l-bab 3la l-ard b chkel l-9ews. L-aw9at w l-3addad kay-b9aw DOM: z = 0 tabet (WindowCamera) -> dima lass9in.
 //  - Canvas wa7ed, ~20 draw calls. Barra l-écran / t7t l-overlays: 0 khdma. Mli ma kayn 7ta 7araka: 30 fps.
 import {
-  AlwaysStencilFunc, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, EqualStencilFunc, ExtrudeGeometry, Group, IUniform, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points,
-  ReplaceStencilOp, Scene, ShaderMaterial, Shape, Vector2, Vector3,
+  AlwaysStencilFunc, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, EqualStencilFunc, Group, IUniform, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points,
+  ReplaceStencilOp, Scene, ShaderMaterial, Vector2, Vector3,
 } from "three";
 import { ARCH } from "@/lib/arches";
 import { tilt } from "@/lib/motion/tilt";
 import { reportSlowFrames } from "@/lib/perf";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
-import { GLSL, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, paint, plate, spring, sweep } from "./kit";
+import { BACK, BAB_W, type Bab, babNet, makeBab } from "./bab";
+import { GLSL, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, plate, spring } from "./kit";
 import { nap } from "./nap";
 import { isNourHeld, onNourStill } from "./nourMood";
 
@@ -79,50 +80,11 @@ void main() {
 const DUST_F = `varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.82, 0.48) * vA * smoothstep(0.5, 0.05, d), 0.0); }`;
 
 /* ---------- L-bab ---------- */
-/** N-n7as; uDone: d-dow li daz 3la l-9ews (aS) */
-const BRASS_F = /* glsl */ `
-${GLSL}
-varying vec3 vP, vN, vO; varying vec2 vUv; varying float vS; uniform float uDone, uFlare, uDir; uniform vec3 uSunCol, uL;
-void main() {
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N;
-  N = normalize(N + 0.045 * vec3(sin(vUv.x * 0.21 + sin(vUv.y)), sin(vUv.y * 0.9 + sin(vUv.x * 0.13)), 0.0));
-  vec3 R = reflect(-V, N); R.x = min(R.x, 0.62); vec3 Ld = normalize(uL - vP);
-  vec3 col = env(R, 0.6) * BRASS + vec3(1.0, 0.72, 0.34) * uFlare * 0.40 * max(dot(N, Ld), 0.0);
-#ifdef RAIL
-  float s = uDir > 0.0 ? vS : 1.0 - vS, on = smoothstep(uDone + 0.004, uDone - 0.004, s) * step(0.002, uDone);
-  col = mix(col * 0.5, col * 0.55 + vec3(1.0, 0.74, 0.34) * 0.85, on) + uSunCol * exp(-abs(s - uDone) * 70.0) * 0.8 * step(0.002, uDone);
-#endif
-  gl_FragColor = vec4(ton(col), 1.0);
-}`;
-/** Chrit m-zelle9 (khder + khyout d dhab) bin jouj 7wafi */
-const BAND_F = /* glsl */ `
-${GLSL}
-varying vec3 vP, vN; varying vec2 vUv; uniform float uFlare, uBand; uniform vec3 uL;
-void main() {
-  vec3 N = normalize(vN); vec2 p = vec2(vUv.x, vUv.y - uBand * 0.5) / uBand; float n = p.x, aa = fwidth(vUv.y) / uBand * 1.3;
-  vec2 q = vec2(fract(n) - 0.5, p.y); float st = star8(q, 0.27), st2 = star8(q, 0.13), lz = abs(q.x) + abs(q.y) * 0.9 - 0.62;
-  float line = max(max(1.0 - smoothstep(0.02, 0.02 + aa, abs(st)), 1.0 - smoothstep(0.012, 0.012 + aa, abs(lz))), 1.0 - smoothstep(0.0, aa, st2));
-  vec3 col = mix(vec3(0.010, 0.125, 0.086), vec3(0.016, 0.205, 0.140), step(st, 0.0)) * (0.75 + 0.5 * hash21(vec2(floor(n), 2.0)));
-  vec3 Ld = uL - vP; float r = length(Ld); Ld /= r;
-  col += vec3(0.95, 0.66, 0.27) * line * 0.62;
-  vec3 V = normalize(cameraPosition - vP), Hh = normalize(vec3(-0.35, 0.55, 0.75)); col += vec3(0.8, 0.75, 0.6) * pow(max(dot(N, Hh), 0.0), 9.0) * 0.10 + env(reflect(-V, N), 0.4) * 0.05;
-  gl_FragColor = vec4(ton(col), 1.0);
-}`;
-/** Jidar l-bab mn dakhel + l-3tba */
-const JAMB_F = /* glsl */ `
-${GLSL}
-varying vec3 vP, vN, vO; varying vec2 vUv; uniform vec3 uGlow; uniform float uOpen, uJamb;
-void main() {
-  float z = clamp(vUv.y / uJamb, 0.0, 1.0); vec4 zg = zellige(vec2(vUv.x / 26.0, (vUv.y - uJamb * 0.5) / 26.0));
-  float aa = fwidth(vUv.y) / 26.0, line = 1.0 - smoothstep(0.03, 0.03 + aa * 1.6, zg.x);
-  vec3 col = mix(vec3(0.012, 0.13, 0.09), vec3(0.020, 0.21, 0.145), zg.y);
-  col = mix(col, vec3(0.80, 0.55, 0.22), line * 0.85) * (0.16 + (0.30 + 1.2 * z) * uOpen * (0.35 + uGlow));
-  gl_FragColor = vec4(ton(col), 1.0);
-}`;
 /** S-sma w l-mdina: chou3a3 l-3in kay-t9ate3 m3a kol tabaqa f 3om9ha -> parallax s7i7, draw call wa7ed */
 const SKY_F = /* glsl */ `
 ${GLSL}
 varying vec3 vP; uniform sampler2D uCity; uniform vec3 uC0, uC1, uC2, uC3, uAt, uSunCol; uniform vec2 uDoor, uSun; uniform float uNight, uTime, uOpen;
+vec3 panel(vec2 q, float y0, float n) { float h = 1.0 - clamp(q.y, 0.004, 1.0), x = clamp(q.x, 0.002, 0.998), t = (y0 + h * (n - 1.0) + 0.5) / 2220.0, d = (n + 8.0) / 2220.0; float in_ = step(q.y, 0.995) * step(0.0, q.x) * step(q.x, 1.0); return vec3(texture2D(uCity, vec2(x, 1.0 - t)).r, texture2D(uCity, vec2(x, 1.0 - t - d)).r, texture2D(uCity, vec2(x, 1.0 - t - 2.0 * d)).r * in_); }
 vec3 E; vec3 P; vec2 at(float z) { return E.xy + (P.xy - E.xy) * ((E.z - z) / (E.z - P.z)); }
 void main() {
   E = cameraPosition - uAt; P = vP - uAt; vec2 far = at(-1500.0) * 0.62; float y = far.y / uDoor.y + 0.5;
@@ -137,43 +99,24 @@ void main() {
   col += mix(uC3, uSunCol, 0.5) * smoothstep(0.52, 0.85, n) * 0.22 * (1.0 - 0.6 * uNight);
   // Dow ch-chems li 3la l-9ews
   vec2 s = P.xy - uSun; float d = length(s); col += uSunCol * (0.42 * exp(-d / 62.0) + 0.16 * exp(-d / 190.0));
-  float ray = vnoise(vec2(atan(s.y, s.x) * 7.0, uTime * 0.12)) * vnoise(vec2(atan(s.y, s.x) * 15.0 + 4.0, uTime * 0.09)); col += uSunCol * ray * 0.34 * exp(-d / 230.0);
-  // Jouj tabaqat d l-mdina (R = b3ida, G = 9riba, B = chrajem)
-  vec2 a = at(-430.0), b = at(-190.0); float fl = -uDoor.y * 0.5;
-  vec4 f = texture2D(uCity, vec2(a.x / (uDoor.x * 1.55) + 0.53, (a.y - fl) / (uDoor.y * 0.40) + 0.02)), k = texture2D(uCity, vec2(b.x / (uDoor.x * 1.22) + 0.5, (b.y - fl) / (uDoor.y * 0.42) + 0.02));
-  float ya = step((a.y - fl) / (uDoor.y * 0.40), 0.98), yb = step((b.y - fl) / (uDoor.y * 0.42), 0.98);
-  col = mix(col, mix(uC2 * 0.34, uC3, 0.12), f.r * ya * 0.92);
-  col += uC3 * exp(-abs((a.y - fl) / uDoor.y) * 9.0) * 0.16;
-  col = mix(col, vec3(0.010, 0.075, 0.050) + uSunCol * 0.03, k.g * yb);
-  col += vec3(1.0, 0.76, 0.36) * k.b * yb * uNight * (0.8 + 0.2 * sin(uTime * 1.3 + b.x));
+  vec2 sd = s / max(d, 1.0); float ray = vnoise(sd * 5.5 + vec2(9.0, uTime * 0.10)) * vnoise(sd * 12.0 + vec2(uTime * 0.08, 31.0)); col += uSunCol * ray * 0.34 * exp(-d / 230.0);
+  // Jouj tabaqat d l-mdina, mn Blender: chems, sma, w (chedd + chrajem)
+  float fl = -uDoor.y * 0.5, k = uDoor.x / 304.0; vec2 a = at(-900.0 * k), b = at(-${(BACK * 100).toFixed(1)} * k); vec2 qa = vec2(a.x / (8.0 * 78.0 * k) + 0.5, (a.y - fl) / (2.406 * 78.0 * k) - 0.02), qb = vec2(b.x / (6.4 * 72.0 * k) + 0.47, (b.y - fl) / (2.6 * 72.0 * k));
+  vec3 A = panel(qa, 1272.0, 308.0), B = panel(qb, 0.0, 416.0); float day = 1.0 - 0.86 * uNight, lamps = smoothstep(0.0, 0.5, uNight); vec3 stone = vec3(0.92, 0.84, 0.64), amb = mix(uC1, uC2, 0.55 * day) * 1.05 + 0.02;
+  vec3 ca = stone * (amb * A.y + uSunCol * A.x * 0.62 * day), cb = stone * (amb * 0.92 * B.y + uSunCol * B.x * 0.70 * day); float sa = min(A.z * 2.0, 1.0), sb = min(B.z * 2.0, 1.0);
+  col = mix(col, mix(ca, mix(uC2, uC3, 0.55), 0.42 - 0.14 * uNight) + vec3(1.0, 0.72, 0.34) * max(A.z * 2.0 - 1.0, 0.0) * lamps * 0.8, sa);
+  col += uC3 * exp(-max(b.y - fl - 90.0 * k, 0.0) / (70.0 * k)) * 0.12 * day;
+  col = mix(col, cb + vec3(1.0, 0.72, 0.34) * max(B.z * 2.0 - 1.0, 0.0) * lamps * (0.88 + 0.12 * sin(uTime * 1.3 + b.x)), sb);
   gl_FragColor = vec4(col * (0.25 + 0.75 * uOpen), 1.0);
 }`;
 /** Ard dakhel l-bab (zellige) */
 const FLOOR_F = /* glsl */ `
 ${GLSL}
-varying vec3 vP; uniform vec3 uAt, uSunCol, uC3; uniform vec2 uDoor, uSun; uniform float uOpen;
+varying vec3 vP; uniform sampler2D uShade; uniform vec3 uAt, uSunCol, uC3; uniform vec2 uDoor, uSun; uniform float uOpen;
 void main() {
   vec3 p = vP - uAt; vec4 z = zellige(p.xz / 44.0); float aa = (fwidth(p.x) + fwidth(p.z)) / 44.0, line = 1.0 - smoothstep(0.02, 0.02 + aa, z.x);
   vec3 col = mix(vec3(0.012, 0.115, 0.080), vec3(0.022, 0.200, 0.135), z.y) * (0.7 + 0.6 * hash21(z.zw)); col = mix(col, vec3(0.72, 0.50, 0.20), line * 0.8);
-  float g = exp(-abs(p.x - uSun.x * 0.5) / (uDoor.x * 0.30)); col *= 0.35 + uOpen * (0.8 + 1.1 * g); col += (uC3 * 0.20 + uSunCol * 0.16 * g) * uOpen;
-  gl_FragColor = vec4(ton(col), 1.0);
-}`;
-/** Deffa: najma + salib b dlou3 n-n7as tal3in */
-const LEAF_F = /* glsl */ `
-${GLSL}
-varying vec3 vP, vN, vO; uniform vec3 uL, uSunCol; uniform float uOpen, uTile;
-void main() {
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N;
-  vec2 g = vO.xy / uTile + vec2(0.0, 0.5); vec4 z = zellige(g); vec2 q0 = g - floor(g + 0.5), q = abs(q0);
-  float aa = (fwidth(g.x) + fwidth(g.y)) * 0.7, rib = 1.0 - smoothstep(0.055, 0.055 + aa, z.x), in8 = star8(q0, 0.17), inn = 1.0 - smoothstep(0.0, aa, in8);
-  vec2 gr = (max(q.x, q.y) < (q.x + q.y) * 0.70710678 ? sign(q0) * 0.7071 : (q.x > q.y ? vec2(sign(q0.x), 0.0) : vec2(0.0, sign(q0.y)))) * (1.0 - 2.0 * z.y);
-  float bev = smoothstep(0.03, 0.06, z.x) * (1.0 - smoothstep(0.06, 0.10, z.x));
-  vec3 T = vec3(1.0, 0.0, 0.0) * sign(N.z + 1e-4), M = normalize(N + (T * gr.x + vec3(0.0, gr.y, 0.0)) * bev * -0.8);
-  vec3 en = mix(vec3(0.010, 0.120, 0.082), vec3(0.018, 0.225, 0.152), z.y) * (0.8 + 0.4 * hash21(z.zw + 4.0));
-  vec3 R = reflect(-V, M); R.x = min(R.x, 0.62); vec3 brass = env(R, 0.5) * BRASS;
-  vec3 Ld = uL - vP; float r = length(Ld); Ld /= r;
-  vec3 col = mix(en * (0.55 + 0.9 * max(dot(M, normalize(vec3(-0.4, 0.5, 0.8))), 0.0)), brass, max(rib, inn * 0.9));
-  col += uSunCol * uOpen * (max(dot(M, Ld), 0.0) * 0.55 + pow(max(dot(M, normalize(Ld + V)), 0.0), 20.0) * 0.6) * mix(0.5, 1.0, rib);
+  float g = exp(-abs(p.x - uSun.x * 0.5) / (uDoor.x * 0.30)); col *= 0.35 + uOpen * (0.8 + 1.1 * g); col += (uC3 * 0.20 + uSunCol * 0.16 * g) * uOpen; float k = uDoor.x / 304.0; col *= mix(0.30, 1.0, texture2D(uShade, vec2(p.x / (720.0 * k) + 0.5, (-p.z / (100.0 * k) - 0.5) / 4.1)).r);
   gl_FragColor = vec4(ton(col), 1.0);
 }`;
 /** Hala 3la l-7it + dell l-bab */
@@ -207,9 +150,6 @@ varying vec3 vP, vN; varying float vOn; uniform vec3 uSunCol; uniform float uTim
 void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; vec3 R = reflect(-V, N); R.x = min(R.x, 0.62);
   vec3 col = env(R, 0.6) * BRASS * (0.55 + 0.5 * min(vOn, 1.0)) + uSunCol * step(1.5, vOn) * (0.65 + 0.35 * sin(uTime * 2.2)); gl_FragColor = vec4(ton(col), 1.0); }`;
 
-const FAR = "M0 120V84h34v-9h22v9h30V70h12v-7h14v7h12v20h34V76c0-14 12-22 24-24 12 2 24 10 24 24v14h30V72h16v-8h18v8h14v14h32V74h24v10h30v36z";
-const NEAR = "M0 120V98h26v-6h18v6h24V44h3v-5h24v5h3v54h10V28h5v-6h5V12h2V4h2v8h2v10h5v6h5v70h16V92c0-16 15-26 30-28V56h2v8c15 2 30 12 30 28v6h34v-8h20v8h26V86h28v12h30v22z";
-const LIGHTS: P2[] = [[78, 60], [86, 74], [111, 42], [111, 62], [170, 92], [184, 92], [262, 104]];
 const hex = (h: string) => new Vector3(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]);
 /** L-alwan dyal s-sma (l-fo9 -> l-ofo9), nefs l-CSS dyal l-bab */
 const SKIES: Record<Phase, { c: [string, string, string, string]; sun: string }> = {
@@ -240,19 +180,11 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   const G = {
     uTime: { value: 0 }, uL: { value: new Vector3() }, uFlare: { value: 0 }, uOpen: { value: 0 }, uSunCol: { value: new Vector3(1, 0.85, 0.55) }, uGlow: { value: new Vector3() }, uDone: { value: 0 }, uDir: { value: 1 },
     uC0: { value: new Vector3() }, uC1: { value: new Vector3() }, uC2: { value: new Vector3() }, uC3: { value: new Vector3() }, uAt: { value: new Vector3() }, uDoor: { value: new Vector2(1, 1) }, uSun: { value: new Vector2() }, uNight: { value: 0 },
-    uArch: { value: null as unknown }, uCity: { value: null as unknown }, uTile: { value: 40 }, uBand: { value: 18 }, uJamb: { value: 50 }, uSwing: { value: 0 }, uQuad: { value: new Vector2(1, 1) },
+    uArch: { value: null as unknown }, uCity: { value: null as unknown }, uShade: { value: null as unknown }, uSwing: { value: 0 }, uPt: { value: 1 }, uQuad: { value: new Vector2(1, 1) },
   } satisfies U;
   const mat = (fragmentShader: string, o: { own?: U; vert?: string; extra?: object; defines?: Record<string, string> } = {}) =>
     keep(new ShaderMaterial({ vertexShader: o.vert ?? VERT, fragmentShader, uniforms: { ...G, ...o.own }, defines: { ...o.defines }, ...o.extra }));
-  const S = { HAS_S: "" }, two = { side: DoubleSide };
-  // L-mdina f texture wa7da (R = b3ida, G = 9riba, B = chrajem)
-  const city = keep(paint(lite ? 720 : 1080, lite ? 240 : 360, (c) => {
-    c.fillStyle = "#000"; c.fillRect(0, 0, 9999, 9999); c.scale(lite ? 2 : 3, lite ? 2 : 3); c.globalCompositeOperation = "lighter";
-    c.fillStyle = "#f00"; c.fill(new Path2D(FAR)); c.fillStyle = "#0f0"; c.fill(new Path2D(NEAR));
-    c.fillStyle = "#00f"; LIGHTS.forEach(([x, y]) => { c.beginPath(); c.roundRect(x, y, 4, 8, 2); c.fill(); });
-  }));
-  G.uCity.value = city;
-
+  const two = { side: DoubleSide };
   /* ---- L-ktaba ---- */
   type Line = { mesh: Mesh; u: { [k: string]: IUniform }; relief: Relief | null; geo: PlaneGeometry };
   const line = (depth: number, bevel: number, pale: number): Line => {
@@ -269,15 +201,13 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   motes.frustumCulled = false; motes.renderOrder = 30; motes.visible = !reduced; scene.add(motes);
 
   /* ---- L-bab ---- */
-  const door = new Group(), leafL = new Group(), leafR = new Group();
-  scene.add(door); door.add(leafL, leafR);
+  const door = new Group(); let bab: Bab | null = null;
+  scene.add(door);
   const inside = { stencilWrite: true, stencilRef: 1, stencilFunc: EqualStencilFunc }, glowMix = { transparent: true, premultipliedAlpha: true, depthWrite: false };
   const M = {
     mask: mat("void main() { gl_FragColor = vec4(0.0); }", { extra: { colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp } }),
     // L-hala l-lowla (mor kolchi): blending bla `transparent` -> kat-b9a f l-liste d l-opaques, 9bel l-bab
     halo: mat(HALO_F, { extra: { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, depthWrite: false, depthTest: false } }), sky: mat(SKY_F, { extra: { ...inside, depthWrite: false } }), floor: mat(FLOOR_F, { extra: { ...inside, ...two } }),
-    leaf: mat(LEAF_F, { extra: { ...inside, ...two } }), leafRim: mat(BRASS_F, { defines: S, extra: { ...inside, ...two } }), jamb: mat(JAMB_F, { defines: S, extra: { ...inside, ...two } }),
-    brass: mat(BRASS_F, { defines: S, extra: two }), rail: mat(BRASS_F, { defines: { ...S, RAIL: "" }, extra: two }), band: mat(BAND_F, { defines: S, extra: two }),
     spill: mat(SPILL_F, { extra: { ...glowMix, ...two, depthTest: false } }), orb: mat(ORB_F, { extra: { ...glowMix, depthTest: false } }), ring: mat(RING_F, { vert: RING_V, extra: two }),
   };
   const orb = new Mesh(keep(new PlaneGeometry(1, 1)), M.orb); orb.renderOrder = 12; orb.frustumCulled = false; door.add(orb);
@@ -290,45 +220,16 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
 
   const buildDoor = () => {
     parts.forEach((x) => x.removeFromParent()); geos.forEach((x) => x.dispose()); parts = []; geos = []; archTex?.tex.dispose();
-    const k = dw / 304, P: P2[] = ARCH.gate.pts.map(([x, y]) => [(x - 0.5) * dw, (0.5 - y) * dh]), band = 17 * k, J = 50 * k;
-    const add = (g: BufferGeometry, m: ShaderMaterial, order = 0, into: Group = door) => { const x = new Mesh(g, m); x.frustumCulled = false; x.renderOrder = order; geos.push(g); parts.push(x); into.add(x); return x; };
-    const pr = (p: readonly P2[], o = 0): P2[] => p.map(([a, b]) => [a * k + o, b * k]);
-    G.uBand.value = band; G.uJamb.value = J; G.uDoor.value.set(dw, dh); G.uTile.value = dw / 6;
+    const k = dw / 304, P: P2[] = ARCH.gate.pts.map(([x, y]) => [(x - 0.5) * dw, (0.5 - y) * dh]), J = 50 * k, F = 18 * k, B = BACK * 100 * k;
+    const add = (g: BufferGeometry, m: ShaderMaterial, order = 0) => { const x = new Mesh(g, m); x.frustumCulled = false; x.renderOrder = order; geos.push(g); parts.push(x); door.add(x); return x; };
+    G.uDoor.value.set(dw, dh); bab?.unit(dw / BAB_W, door.position);
     archTex = bakeRelief(dw + 160, dh + 160, 0.5, (c) => { c.beginPath(); P.forEach(([x, y]) => c.lineTo(x + dw / 2 + 80, 80 + dh / 2 - y)); c.closePath(); c.fill(); });
     G.uArch.value = archTex.tex;
 
     const quad = new PlaneGeometry(1, 1), q = add(quad, M.halo, -5); q.scale.set(dw + 230 * k, dh + 190 * k, 1); q.position.z = -8; G.uQuad.value.set(dw + 230 * k, dh + 190 * k);
     add(plate(P), M.mask, 0);
     const sky = add(new PlaneGeometry(dw * 1.6, dh * 1.4), M.sky, 1); sky.position.z = -J;
-    const ground = new PlaneGeometry(dw * 2, 240); ground.rotateX(-Math.PI / 2); add(ground, M.floor, 2).position.set(0, -dh / 2, -J - 105);
-    // L-jidar d dakhel + 3tba dyal l-bab
-    add(sweep(P, [[0, -4 * k], [0, -J]]), M.jamb, 3);
-    const sill = new PlaneGeometry(dw, J); sill.rotateX(-Math.PI / 2); add(sill, M.floor, 3).position.set(0, -dh / 2, -J / 2);
-    // Deffat: nos 9ews b ghold, w 7achiya d n-n7as
-    const mid = P.findIndex(([x]) => x >= 0), top: P2 = [0, P[mid][1]], half: P2[] = [...P.slice(0, mid), top, [0, -dh / 2]];
-    const L: P2[] = half.map(([x, y]) => [x + dw / 2, y]), R: P2[] = L.map(([x, y]) => [-x, y] as const);
-    ([[L, leafL, 1], [R, leafR, -1]] as const).forEach(([pts, g, sg]) => {
-      const e = new ExtrudeGeometry(new Shape(pts.map(([x, y]) => new Vector2(x * 0.985 + sg * dw * 0.004, y))), { depth: 9 * k, bevelEnabled: false }); add(e, M.leaf, 4, g);
-      add(sweep(pts, pr([[-9, 9], [-8.4, 12.5], [-5, 13.4], [-1.6, 12.5], [-1, 9]]), true), M.leafRim, 4, g);
-      g.position.set(-sg * dw / 2, 0, -J * 0.9);
-    });
-    // Itar: mouloura (l-khett dyal n-nhar), chrit m-zelle9, mouloura berraniya
-    add(sweep(P, pr([[-1.5, -6], [-1.5, 2], [0, 6], [3.5, 7.4], [6.5, 5], [7.5, 0.5]])), M.rail, 6);
-    add(sweep(P, [[7.5 * k, 1], [7.5 * k + band, 1]]), M.band, 6);
-    add(sweep(P, pr([[0, 0], [1, 7], [4.5, 11], [8.5, 9.5], [11, 4], [11.5, -2], [11.5, -26]], 7.5 * k + band)), M.brass, 6);
-    // Derja d l-bab
-    // Kol wejh d d-derja = quad: [x, y, z] x 4 + normale; l-wejh l-9eddami fih nefs ch-chrit m-zelle9
-    const face = (v: number[][], n: number[], uv: number[][], m: ShaderMaterial) => {
-      const f = new BufferGeometry(); f.setAttribute("position", new BufferAttribute(new Float32Array(v.flat()), 3)); f.setAttribute("normal", new BufferAttribute(new Float32Array([n, n, n, n].flat()), 3));
-      f.setAttribute("uv", new BufferAttribute(new Float32Array(uv.flat()), 2)); f.setAttribute("aS", new BufferAttribute(new Float32Array(4), 1)); f.setIndex([0, 2, 1, 0, 3, 2]); add(f, m, 5);
-    };
-    ([[80, 0, 24]] as const).forEach(([w, y, d]) => {
-      const x = (dw + w * k) / 2, yy = -dh / 2 - y * k, dd = d * k, e = 2.6 * k, lo = yy - e - band, u = (a: number, b: number) => [[-x, a], [x, a], [x, b], [-x, b]];
-      face([[-x, yy, -10], [x, yy, -10], [x, yy, dd - e], [-x, yy, dd - e]], [0, 1, 0], u(0, 20), M.brass);
-      face([[-x, yy, dd - e], [x, yy, dd - e], [x, yy - e, dd], [-x, yy - e, dd]], [0, 0.7, 0.7], u(0, 4), M.brass);
-      face([[-x, yy - e, dd], [x, yy - e, dd], [x, lo, dd], [-x, lo, dd]], [0, 0, 1], u(band, 0), M.band);
-      face([[-x - e, lo, dd + e], [x + e, lo, dd + e], [x + e, lo - e, dd + e], [-x - e, lo - e, dd + e]], [0, 0.35, 0.93], u(0, 4), M.brass);
-    });
+    const ground = new PlaneGeometry(dw * 2.4, B - F); ground.rotateX(-Math.PI / 2); add(ground, M.floor, 2).position.set(0, -dh / 2, -(B + F) / 2);
     const spill = new PlaneGeometry(dw * 2.6, 320); spill.rotateX(-Math.PI / 2); add(spill, M.spill, 8).position.set(0, -dh / 2 - 22 * k, 160);
   };
   const m4 = new Matrix4();
@@ -340,7 +241,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     const x = (here[0] - 0.5) * dw, y = (0.5 - here[1]) * dh; G.uSun.value.set(x, y); orb.position.set(x, y, 12); orb.scale.setScalar(150 * k);
     const s = clamp(k * 1.02, 0.78, 1.05);
     rings.count = stops.length;
-    stops.forEach((p, i) => { m4.makeScale(s, s, s); m4.setPosition((p.at[0] - 0.5) * dw, (0.5 - p.at[1]) * dh, 6); rings.setMatrixAt(i, m4); ringOn.setX(i, p.state === "past" ? 1 : p.state === "next" ? 2 : 0.2); });
+    stops.forEach((p, i) => { m4.makeScale(s, s, s); m4.setPosition((p.at[0] - 0.5) * dw, (0.5 - p.at[1]) * dh, (p.at[1] > 0.97 ? 38 : 12) * k); rings.setMatrixAt(i, m4); ringOn.setX(i, p.state === "past" ? 1 : p.state === "next" ? 2 : 0.2); });
     rings.instanceMatrix.needsUpdate = true; ringOn.needsUpdate = true;
   };
 
@@ -379,7 +280,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
     if (!surface.slept()) renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9)); must = true; // canvas khawi: rasm f nefs l-frame, 7ta f west s-scroll
     const o = mount.getBoundingClientRect(), r = slots.door.getBoundingClientRect(), nw = Math.round(r.width), nh = Math.round(r.height);
-    door.position.set(r.left - o.left + r.width / 2 - W / 2, H / 2 - (r.top - o.top + r.height / 2), 0); G.uAt.value.copy(door.position);
+    door.position.set(r.left - o.left + r.width / 2 - W / 2, H / 2 - (r.top - o.top + r.height / 2), 0); G.uAt.value.copy(door.position); bab?.unit(dw / BAB_W, door.position);
     if (nw !== dw || nh !== dh) { dw = nw; dh = nh; buildDoor(); }
     applyState(); retext();
   };
@@ -415,7 +316,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     if (trip) cam.dolly(door.position.x, door.position.y + (0.5 - DOOR_AT) * dh, trip.s, trip.x, -trip.y, lookX, lookY); else cam.eye(lookX, lookY);
     const want = opened ? 1.36 + (over ? 0.14 : 0) + clamp((ex * W * 0.5 - door.position.x) / W, -0.4, 0.4) * 0.22 : 0;
     if (reduced) swing.x = want; else if (spring(swing, want, over || swing.x > 0.9 ? 30 : 9, over ? 7.5 : 5.2, d)) wake(0.2);
-    leafL.rotation.y = swing.x; leafR.rotation.y = -swing.x;
+    if (bab) { bab.leaves[0].rotation.y = swing.x; bab.leaves[1].rotation.y = -swing.x; bab.lamp.rotation.z = 0.030 * Math.sin(t * 0.9) + ex * 0.02; bab.lamp.rotation.x = 0.018 * Math.sin(t * 0.7 + 1.0); }
     const op = clamp(swing.x / 1.1); G.uOpen.value = 0.06 + 0.94 * ease(op); G.uSwing.value = 1 - Math.cos(Math.min(swing.x, 1.5)) + 0.03;
     G.uFlare.value = damp(G.uFlare.value, opened ? (over ? 1.25 : 1) * (0.25 + 0.75 * op) : 0.05, 3, dt);
     G.uL.value.set(door.position.x + G.uSun.value.x * 0.4, door.position.y + 20, -60);
@@ -431,9 +332,9 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
 
   const gov = createFrameGovernor({
     maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: Math.min(dprMax, coarse ? 1.5 : native), memoKey: "ltd.gov.hero",
-    setDpr: (x) => { must = true; dpr = x; dust.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
+    setDpr: (x) => { must = true; dpr = x; dust.uPt.value = G.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
   });
-  renderer.setPixelRatio(dprMax); dust.uPt.value = dprMax;
+  renderer.setPixelRatio(dprMax); dust.uPt.value = G.uPt.value = dprMax;
   const onScroll = () => { scrolled = performance.now(); };
   window.addEventListener("scroll", onScroll, { passive: true });
   // L-bab t-7errek f la page bla ma kobro y-tbeddel (ktaba fo9o twalet...): ResizeObserver ma kay-choufhach -> kan-9arnou l-blassa (offset*: bla transform)
@@ -477,11 +378,15 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   document.documentElement.addEventListener("pointerleave", onEnd);
   document.addEventListener("visibilitychange", sync);
   const offHold = onNourStill(sync);
-  const onLost = (e: Event) => { e.preventDefault(); stop(); }, onBack = () => { resize(); sync(); };
+  const onLost = (e: Event) => { e.preventDefault(); stop(); }, onBack = () => { void bab?.revive().then((done) => { if (still) return; resize(); frame(0); done(); sync(); }, () => undefined); };
   el.addEventListener("webglcontextlost", onLost); el.addEventListener("webglcontextrestored", onBack);
   resize();
   const font = (n: HTMLElement): [string, string] => { const c = getComputedStyle(n); return [`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, n.textContent || "a"]; };
-  void fontsReady([font(slots.salam), font(slots.name)]).then(() => { if (still) return; textReady = true; retext(); frame(0); sync(); });
+  void Promise.all([babNet(), fontsReady([font(slots.salam), font(slots.name)])]).then(([net]) => {
+    if (still) return;
+    bab = makeBab(renderer, scene, net, G, VERT, bin.keep, reduced ? 0 : lite ? 160 : 320); door.add(bab.group); G.uCity.value = bab.city; G.uShade.value = bab.shade; bab.unit(dw / BAB_W, door.position);
+    textReady = true; applyState(); retext(); frame(0); bab.settled(); sync();
+  }, () => undefined); // bla réseau: l-bab d CSS kay-b9a
 
   return {
     set: (s) => { state = s; applyState(); wake(0.4); if (reduced && shown) frame(4); },

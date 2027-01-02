@@ -5,14 +5,12 @@ import { writeFileSync } from "node:fs";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { cpus } from "node:os";
 import { baytGeometry, baytWeight, jnanGeometry, jnanWeight } from "../src/lib/three/denya/bni";
-import { jami3Geometry, jami3Weight, som3aGeometry, som3aWeight } from "../src/lib/three/salat/mdina";
 import { LIVE, layout, Weight } from "../src/lib/three/denya/khebz";
 import { MAT, Mason } from "../src/lib/three/mason";
 
 const N = 1024, RAYS = +(process.env.RAYS ?? 160), LAMP = [9, 10, 11, 13];
 type Part = { name: string; m: Mason; w: Weight };
-/** SET=salat: s-som3a w l-jami3 (public/salat) */
-const SALAT = process.env.SET === "salat", parts = (): Part[] => SALAT ? [{ name: "som3a", m: som3aGeometry(), w: som3aWeight }, { name: "jami3", m: jami3Geometry(), w: jami3Weight }] : [{ name: "dar", m: baytGeometry(), w: baytWeight }, { name: "jnan", m: jnanGeometry(), w: jnanWeight }];
+const parts = (): Part[] => [{ name: "dar", m: baytGeometry(), w: baytWeight }, { name: "jnan", m: jnanGeometry(), w: jnanWeight }];
 const build = () => parts().map((p) => { const g = p.m.build(), at = layout(p.m, p.w); return { ...p, pos: g.attributes.position.array as Float32Array, nor: g.attributes.normal.array as Float32Array, aM: g.attributes.aM.array as Float32Array, ix: g.index!.array as Uint32Array, aB: at.aB.array as Float32Array, copies: p.m.copies, density: at.density }; });
 
 /* ---------- L-3alam: moutallatat + BVH ---------- */
@@ -38,7 +36,7 @@ const world = (ps: ReturnType<typeof build>) => {
   return { ray, hit, kind, normal, lamps, n };
 };
 
-const WATER = SALAT ? -0.02 : -0.70;
+const WATER = -0.70;
 const work = (which: number, part: number, of: number) => {
   const ps = build(), W = world(ps), p = ps[which], P = new Float32Array(N * N * 3), Nn = new Float32Array(N * N * 3), on = new Uint8Array(N * N); const copy = new Uint8Array(p.pos.length / 3); p.copies.forEach(([a, b]) => copy.fill(1, a, b));
   // Kol texel: blasstou w normale dyalou (b 0.75 texel zayda f l-7afa)

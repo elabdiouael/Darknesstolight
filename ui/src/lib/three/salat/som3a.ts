@@ -4,28 +4,29 @@ import { BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Ma
 import { Spring, clamp, damp, ease, mix, spring } from "../kit";
 import { LOUHA_F } from "../nawafil/louha";
 import { SPOT_V } from "../nawafil/plants";
-import { leafGeometry } from "../denya/bni";
-import { BEAM_F, LEAF_F, LEAF_V, ROOM_F, TEXT_V, UP } from "../denya/dar";
+import { BEAM_F, LEAF_V, ROOM_F, TEXT_V, UP } from "../denya/dar";
 import { DELL, HEAVEN, hdr } from "../denya/glsl";
-import { Weight, bodyMaterial, bread, shineMaterial } from "../denya/khebz";
+import { shineMaterial } from "../denya/khebz";
+import { Cooked, SHUTTER, castMaterial, skin, unpack } from "../denya/mjessem";
 import type { World } from "../denya/world";
 import { Aw9at, BOARD_W, makeAw9at } from "./aw9at";
-import { LY, TF, TX, T0, WH, WW, WX, WY, jami3Geometry, jami3Weight, som3aGeometry, som3aWeight, tierY } from "./mdina";
+import { LY, TF, TX, T0, WH, WW, WX, WY, tierY } from "./mdina";
 
 export interface Som3aData { /** 0 fat we9tha, 1 t-sellat, 2 we9tha daba, 3 mazal */ state: number[]; words: Aw9at; rtl: boolean }
 const HEAD = "uniform float uBay[10], uTime;";
 const GLOW = /* glsl */ `
-  if (vO.z > ${(TX - 0.02).toFixed(3)} && vO.y > ${T0.toFixed(3)} && (id > 23.5 && id < 24.5 || id > 8.5 && id < 9.5 || id > 28.5)) { float f_ = (vO.y - ${T0.toFixed(3)}) / ${TF.toFixed(3)}; int n_ = int(clamp(floor(f_), 0.0, 4.0)); float y_ = fract(f_) * ${TF.toFixed(3)} - ${(WY + 0.17).toFixed(3)}, x_ = min(abs(abs(vO.x) - ${WX.toFixed(3)}), abs(vO.x)), q_ = 1.0 / (1.0 + (x_ * x_ + y_ * y_) * 22.0); e += col * vec3(1.0, 0.52, 0.17) * uBay[n_] * q_ * q_ * 2.4; }
+  if (vO.z > ${(TX - 0.02).toFixed(3)} && vO.y > ${T0.toFixed(3)}) { float f_ = (vO.y - ${T0.toFixed(3)}) / ${TF.toFixed(3)}; int n_ = int(clamp(floor(f_), 0.0, 4.0)); float y_ = fract(f_) * ${TF.toFixed(3)} - ${(WY + 0.17).toFixed(3)}, x_ = min(abs(abs(vO.x) - ${WX.toFixed(3)}), abs(vO.x)), q_ = 1.0 / (1.0 + (x_ * x_ + y_ * y_) * 22.0); e += col * vec3(1.0, 0.52, 0.17) * uBay[n_] * q_ * q_ * 2.4; }
   if (vO.y > ${(LY - 0.1).toFixed(3)}) e += col * vec3(1.0, 0.62, 0.24) * uBay[5] * exp(-max(length(vO.xz) - 0.3, 0.0) * 4.0) * 1.3;`;
 
 const HALO_F = "varying vec2 vUv, vS; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.58, 0.20) * (exp(-d * d * 5.0) * 0.55 + exp(-d * 7.0) * 0.45) * smoothstep(1.0, 0.55, d) * vS.y, 0.0); }";
-export const makeSom3a = (W: World) => {
+export const makeSom3a = (W: World, src: { som3a: Cooked; jami3: Cooked }) => {
   const { u: U, add, keep, group } = W, root = group(0, 0, 0), HU = { ...U };
-  const block = (m: ReturnType<typeof som3aGeometry>, weight: Weight, name: string, size: number, fine: number, glow?: string) => { const b = keep(bread(W.renderer, m, { size, fine, weight, dow: `/salat/dow-${name}.webp`, half: name === "jami3" && W.far < W.px })), stone = add(new Mesh(b.geo, keep(bodyMaterial({ ...HU, ...b.u }, glow ? { head: HEAD, glow } : {}))), root, 0); add(new Mesh(b.live, keep(shineMaterial({ ...HU, ...b.u }))), root, 1); W.dell.add(stone, undefined, b.full); return b; };
-  const tower = block(som3aGeometry(), som3aWeight, "som3a", W.px, W.fine, GLOW), court = block(jami3Geometry(), jami3Weight, "jami3", W.far, W.far < W.px ? W.far / 2 : W.far);
+  // L-7jer (modda we7da) w li 7ay (n7as, zjaj m-dwi, ma): b jouj mn Blender
+  const block = (c: Cooked, size: number, fine: number, glow?: string) => { const k = keep(skin(W.renderer, c, { size, fine })), stone = add(new Mesh(keep(unpack(c.glb, "stone")!), keep(castMaterial({ ...HU, ...k.u }, glow ? { head: HEAD, glow } : {}))), root, 0), live = unpack(c.glb, "live"); W.dell.add(stone); if (live) { const m = add(new Mesh(keep(live), keep(shineMaterial(HU))), root, 1); W.dell.add(m); } return { ...k, glb: c.glb }; };
+  const tower = block(src.som3a, W.px, W.fine, GLOW), court = block(src.jami3, W.px, W.far);
   const lit2 = (f: string) => W.mat(`${DELL}${HEAVEN}${UP}${f}`, { ...U, uBuild: { value: 9 } }, { vert: LEAF_V, side: DoubleSide }), sign = keep(makeAw9at(2)); add(new Mesh(sign.geo, W.mat(hdr(DELL + LOUHA_F, "c"), { ...U, uBuild: { value: 9 }, uText: { value: sign.tex } }, { vert: TEXT_V })), root, 2);
-  const inst = (g: BufferGeometry, f: string, n: number, order: number) => { const on = new InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute("aOn", on); return { mesh: add(keep(new InstancedMesh(keep(g), lit2(f), n)), root, order), on }; };
-  const room = new PlaneGeometry(1, 1); room.translate(0, 0.5, 0); const leaves = inst(leafGeometry(WW, WH, 0.012), LEAF_F(false), 30, 1), rooms = inst(room, ROOM_F, 15, 3);
+  const inst = (g: BufferGeometry, m: ShaderMaterial, n: number, order: number) => { const on = new InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute("aOn", on); return { mesh: add(keep(new InstancedMesh(keep(g), m, n)), root, order), on }; };
+  const room = new PlaneGeometry(1, 1); room.translate(0, 0.5, 0); const leaves = inst(unpack(src.som3a.glb, "stone_leaf")!, keep(castMaterial({ ...HU, ...tower.u }, SHUTTER)), 30, 1), rooms = inst(room, lit2(ROOM_F), 15, 3);
   W.dell.add(leaves.mesh, keep(new ShaderMaterial({ side: DoubleSide, vertexShader: "void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }", fragmentShader: "void main() { gl_FragColor = vec4(1.0); }" })));
   const beam = add(new Mesh(keep(new PlaneGeometry(1, 1)), W.soft(BEAM_F, U)), root, 72); beam.position.set(0, LY + 1.55, 0); beam.scale.set(1.5, 2.6, 1);
   // Halat: l-fanous, w tab9at m-dwiyin

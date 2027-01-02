@@ -6,9 +6,10 @@ import "@/lib/motionWebkit";
 import { I18nProvider } from "@/i18n/I18nProvider";
 import { ToastProvider } from "@/components/common/Toast/Toast";
 import { CelebrationProvider } from "@/components/common/Celebration/Celebration";
-import { Splash } from "@/components/common/Ambient/Ambient";
+import { BootEnd } from "@/components/common/Boot/BootEnd";
 import { PerfRoot } from "@/components/common/Perf/Perf";
 import { FxPointer } from "@/components/common/Ambient/FxPointer";
+import { TouchBloom } from "@/components/common/Ambient/TouchBloom";
 import { NourBackground } from "@/components/three/NourBackground";
 import { FlyingBanner } from "@/components/common/FlyingBanner/FlyingBanner";
 import { PwaRegister } from "@/components/common/PwaRegister/PwaRegister";
@@ -27,7 +28,8 @@ export const Providers = ({ children }: { children: React.ReactNode }) => (
           {/* usePathname f les pages dynamiques (/khatma/[id]) khasso Suspense f l-prerender */}
           <Suspense fallback={null}><FlyingBanner /></Suspense>
           <FxPointer />
-          <Splash />
+          <TouchBloom />
+          <BootEnd />
         </CelebrationProvider>
       </ToastProvider>
     </I18nProvider>
