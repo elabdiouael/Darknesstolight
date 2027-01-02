@@ -2,7 +2,7 @@
 //  - D-dow, d-dell w wsekh d z-zwaya m7soubin men 9bel: R = l-bit, G = l-lambat, B = wsekh (< .5) / 7ruf memsou7in (> .5). Hna kan-khelltohom m3a lon l-khcheb, l-jeld w n-n7as.
 //  - Bla shadow map: wa9i3i w khfif 7ta f tilifoun 3yan.
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshStandardMaterial, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Scene, Texture, Vector2, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshStandardMaterial, PMREMGenerator, RedFormat, RepeatWrapping, SRGBColorSpace, Scene, Texture, Vector2, WebGLRenderer,
 } from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -23,6 +23,17 @@ export const room = (renderer: WebGLRenderer, scene: Scene, pic: HTMLImageElemen
 };
 /** Teswira we7da = upload wa7ed: li kay-tbeddel ghir `tile` kay-t-9asem nefs l-mémoire (clone) */
 export const texOf = (keep: Keep, aniso: number, first = new Map<HTMLImageElement, Texture>()) => (pic: HTMLImageElement, o: { srgb?: boolean; tile?: number } = {}) => { const was = first.get(pic), t = keep(was ? was.clone() : new Texture(pic)); if (!was) first.set(pic, t); if (o.srgb) t.colorSpace = SRGBColorSpace; if (o.tile) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.setScalar(o.tile); } t.anisotropy = aniso; t.needsUpdate = true; return t; };
+/** Tsawer d scene: kay-t-uploadaw merra, l-version l-mfekka kat-t-mse7 (`settled`), w ila l-jihaz rma l-contexte kay-rej3o mn l-cache (`revive`) */
+export const album = (names: string[], pics: HTMLImageElement[], keep: Keep, aniso: number) => {
+  const load = texOf(keep, aniso), all: [number, Texture][] = [], note = (i: number, t: Texture) => { all.push([i, t]); return t; };
+  return {
+    tex: (i: number, o: { srgb?: boolean; tile?: number } = {}) => note(i, load(pics[i], o)),
+    /** Lon wa7ed (1 octet) */
+    grey: (i: number) => { const t = keep(new Texture(pics[i])); t.format = RedFormat; t.anisotropy = aniso; t.needsUpdate = true; return note(i, t); },
+    settled: () => forget(pics),
+    revive: async () => { const again = await Promise.all(names.map(photo)); all.forEach(([i, t]) => { t.source.data = again[i]; t.needsUpdate = true; }); return () => forget(again); },
+  };
+};
 /** Geometrie mn l-GLB, b l-attributs li kay-tsennaw l-materials (aBake = d-dow f kol ras, aLm = blasset d-dow f t-teswira) */
 export const geoOf = (glb: GLTF, keep: Keep) => (n: string) => { const o = glb.scene.getObjectByName(n) as Mesh; o.updateMatrixWorld(true); const g = keep(o.geometry as BufferGeometry); if (g.attributes.color) g.setAttribute("aBake", g.attributes.color as BufferAttribute); if (g.attributes.uv1) g.setAttribute("aLm", g.attributes.uv1 as BufferAttribute); return { g, m: o.matrixWorld }; };
 

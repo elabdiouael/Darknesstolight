@@ -432,7 +432,6 @@ const fr = {
   "share.theme.kiswa": "Kiswa",
   // ---- Turn 9: maktaba, catégories perso, mot à mot, splash ----
   "common.loadingShort": "Chargement",
-  "splash.meaning": "Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux",
   "studio.stop": "Arrêter",
   "studio.syncPlay": "Récitation synchronisée",
   "studio.wordRepeat": "Répéter",
@@ -1592,7 +1591,6 @@ const en: Dict = {
   "share.theme.kiswa": "Kiswa",
   // ---- Turn 9: maktaba, catégories perso, mot à mot, splash ----
   "common.loadingShort": "Loading",
-  "splash.meaning": "In the name of Allah, the Most Gracious, the Most Merciful",
   "studio.stop": "Stop",
   "studio.syncPlay": "Synced recitation",
   "studio.wordRepeat": "Repeat",
@@ -2749,7 +2747,6 @@ const ar: Dict = {
   "share.theme.kiswa": "كسوة",
   // ---- Turn 9: maktaba, catégories perso, mot à mot, splash ----
   "common.loadingShort": "جارٍ التحميل",
-  "splash.meaning": "بسم الله الرحمن الرحيم",
   "studio.stop": "إيقاف",
   "studio.syncPlay": "تلاوة متزامنة",
   "studio.wordRepeat": "تكرار",

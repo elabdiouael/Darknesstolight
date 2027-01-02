@@ -1,9 +1,9 @@
 // "Bab" (l-hero d l'accueil): l-bab, l-fanous s-sghir, n-nafoura w l-mdina li mor l-bab, kolhom mn Blender (tools/bab).
 //  - 1 we7da = 100 px f bab d 304 px. D-dow m7soub men 9bel: R = l-bit li 9eddam l-bab, G = s-sma li kat-dkhel mn l-bab l-me7loul, B = wsekh / 7ruf memsou7in.
 //  - Hna ghir l-materials: hero.ts kay-7ell l-bab, kay-7erek l-kamira w kay-3ti lon s-sma.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, EqualStencilFunc, Group, IUniform, Mesh, MeshStandardMaterial, Points, RedFormat, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, EqualStencilFunc, Group, IUniform, Mesh, MeshStandardMaterial, Points, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { type Bake, type Keep, type LitExtra, TILE, forget, geoOf, litKit, model, photo, room, settle, texOf, woodOf } from "./dow";
+import { type Bake, type Keep, type LitExtra, TILE, album, geoOf, litKit, model, photo, room, settle, woodOf } from "./dow";
 
 export const BAB_W = 3.04, BAB_H = BAB_W / 0.72;
 /** Nafoura: blassa f 3om9 l-bab; l-ard kat-wsel 7ta l BACK */
@@ -48,9 +48,8 @@ const GLOW_F = /* glsl */ `varying vec2 vUv; uniform float uNight, uTime; void m
 
 export interface Bab { group: Group; leaves: [Group, Group]; lamp: Group; /** L-mdina (R): 6 lou7at we7da t7t we7da */ city: Texture; /** Dell n-nafoura 3la l-ard */ shade: Texture; settled: () => void; revive: () => Promise<() => void>; unit: (k: number, at: Vector3) => void }
 export const makeBab = (renderer: WebGLRenderer, scene: Scene, { pics, glb }: BabNet, G: BabUniforms, vert: string, keep: Keep, drops: number): Bab => {
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), texs: [number, Texture][] = [], load = texOf(keep, aniso), note = (i: number, t: Texture) => { texs.push([i, t]); return t; }, tex = (i: number, o: { srgb?: boolean; tile?: number } = {}) => note(i, load(pics[i], o)), own = { uUnit: { value: 100 }, uLampAt: { value: new Vector3() } };
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), { tex, grey, settled, revive } = album(NAMES, pics, keep, aniso), own = { uUnit: { value: 100 }, uLampAt: { value: new Vector3() } };
   room(renderer, scene, pics[6], keep); scene.environmentIntensity = 0.62; scene.environmentRotation.y = 1.55; const key = new DirectionalLight(0xffe2b8, 1.7); key.position.set(-3.4, 4.4, 3.2); scene.add(key);
-  const grey = (i: number) => { const t = keep(new Texture(pics[i])); t.format = RedFormat; t.anisotropy = aniso; t.needsUpdate = true; return note(i, t); };
   const inside = { stencilWrite: true, stencilRef: 1, stencilFunc: EqualStencilFunc };
   const kit = (baked: Texture, leaf: boolean) => {
     const lit = litKit({ uniforms: { ...G, ...own }, light: LIGHT(leaf), baked, keep, direct: "*= 0.0" });
@@ -88,7 +87,5 @@ export const makeBab = (renderer: WebGLRenderer, scene: Scene, { pics, glb }: Ba
   const airy = { transparent: true, premultipliedAlpha: true, depthWrite: false };
   const glow = new Mesh(glowG, mk(GLOW_F, airy)); glow.position.set(0, -0.54, 0.16); glow.frustumCulled = false; glow.renderOrder = 7; lamp.add(glow);
   if (drops) { const g = keep(new BufferGeometry()); g.setAttribute("position", new BufferAttribute(new Float32Array(drops * 3), 3)); g.setAttribute("aR", new BufferAttribute(new Float32Array(drops * 4).map((_, i) => (i % 4 === 3 ? ((i >> 2) % 5 ? 1 : 0) : Math.random())), 4)); const p = new Points(g, mk(DROP_F, airy, DROP_V)); p.frustumCulled = false; p.renderOrder = 7; group.add(p); }
-  /** Mor l-upload t-tsawer l-mfekkin ma b9aw y-sel7ou; ila l-jihaz rma l-contexte, kan-jibohom mn l-cache */
-  const settled = () => forget(pics), revive = async () => { const again = await Promise.all(NAMES.map(photo)); texs.forEach(([i, t]) => { t.source.data = again[i]; t.needsUpdate = true; }); return () => forget(again); };
   return { group, leaves: swing, lamp, city: grey(3), shade: grey(2), settled, revive, unit: (k, at) => { own.uUnit.value = k; group.scale.setScalar(k); own.uLampAt.value.set(at.x, at.y + 1.38 * k, at.z - 0.25 * k); } };
 };

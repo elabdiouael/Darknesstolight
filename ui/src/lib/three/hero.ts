@@ -5,7 +5,7 @@
 //    D-dow kay-khrej mn l-bab 3la l-ard b chkel l-9ews. L-aw9at w l-3addad kay-b9aw DOM: z = 0 tabet (WindowCamera) -> dima lass9in.
 //  - Canvas wa7ed, ~20 draw calls. Barra l-écran / t7t l-overlays: 0 khdma. Mli ma kayn 7ta 7araka: 30 fps.
 import {
-  AlwaysStencilFunc, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, EqualStencilFunc, Group, IUniform, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points,
+  AlwaysStencilFunc, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, EqualStencilFunc, Group, IUniform, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Points,
   ReplaceStencilOp, Scene, ShaderMaterial, Vector2, Vector3,
 } from "three";
 import { ARCH } from "@/lib/arches";
@@ -13,6 +13,8 @@ import { tilt } from "@/lib/motion/tilt";
 import { reportSlowFrames } from "@/lib/perf";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { BACK, BAB_W, type Bab, babNet, makeBab } from "./bab";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { model, settle } from "./dow";
 import { GLSL, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, plate, spring } from "./kit";
 import { nap } from "./nap";
 import { isNourHeld, onNourStill } from "./nourMood";
@@ -141,14 +143,21 @@ const ORB_F = /* glsl */ `
 varying vec2 vUv; uniform vec3 uSunCol; uniform float uTime, uNight;
 void main() { vec2 q = (vUv - 0.5) * 2.0; float d = length(q); vec3 c = vec3(1.0, 0.97, 0.88) * smoothstep(0.155, 0.125, d) + uSunCol * (0.75 * exp(-d * 7.5) + 0.22 * exp(-d * 2.8) * (0.85 + 0.15 * sin(uTime * 1.6)));
   gl_FragColor = vec4(c * smoothstep(1.0, 0.7, d), smoothstep(0.155, 0.125, d)); }`;
+/** Medaliyat d s-salawat (yawm.glb): dima 9eddam l-7it w l-7jer (3om9 m-zeyyer 7da l-3in), ya3ni kamlin f kol we9t */
 const RING_V = /* glsl */ `
-attribute float aOn; varying vec3 vP, vN; varying float vOn;
-void main() { vOn = aOn; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
+attribute float aOn; varying vec3 vP, vN, vO; varying float vOn;
+void main() { vOn = aOn; vO = position; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = (gl_Position.z / gl_Position.w * 0.02 - 0.97) * gl_Position.w; }`;
 const RING_F = /* glsl */ `
 ${GLSL}
-varying vec3 vP, vN; varying float vOn; uniform vec3 uSunCol; uniform float uTime;
+varying vec3 vP, vN, vO; varying float vOn; uniform vec3 uSunCol; uniform float uTime;
 void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; vec3 R = reflect(-V, N); R.x = min(R.x, 0.62);
-  vec3 col = env(R, 0.6) * BRASS * (0.55 + 0.5 * min(vOn, 1.0)) + uSunCol * step(1.5, vOn) * (0.65 + 0.35 * sin(uTime * 2.2)); gl_FragColor = vec4(ton(col), 1.0); }`;
+  vec3 col = env(R, 0.7) * BRASS * (0.80 + 0.30 * min(vOn, 1.0)); col *= mix(0.45, 1.0, smoothstep(0.98, 1.06, length(vO.xy)));
+  #ifdef DISH
+  // Mina: khdra = mazal, dhab = dazt, byed kay-tnefess = l-jaya
+  float past = smoothstep(0.5, 0.9, vOn) * (1.0 - step(1.5, vOn)), now = step(1.5, vOn), d = length(vO.xy); vec3 glass = env(R, 0.6);
+  col = vec3(0.007, 0.110, 0.068) * (0.9 + 0.5 * N.y) + glass * 0.10; col = mix(col, (env(R, 1.0) * 0.55 + 0.34) * BRASS, past); col = mix(col, vec3(1.25, 1.08, 0.74) * (1.0 + 0.22 * sin(uTime * 2.2)) + glass * 0.15, now); col *= 1.0 - 0.35 * smoothstep(0.80, 1.0, d);
+  #endif
+  gl_FragColor = vec4(ton(col), 1.0); }`;
 
 const hex = (h: string) => new Vector3(...[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]);
 /** L-alwan dyal s-sma (l-fo9 -> l-ofo9), nefs l-CSS dyal l-bab */
@@ -208,13 +217,11 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     mask: mat("void main() { gl_FragColor = vec4(0.0); }", { extra: { colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp } }),
     // L-hala l-lowla (mor kolchi): blending bla `transparent` -> kat-b9a f l-liste d l-opaques, 9bel l-bab
     halo: mat(HALO_F, { extra: { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, depthWrite: false, depthTest: false } }), sky: mat(SKY_F, { extra: { ...inside, depthWrite: false } }), floor: mat(FLOOR_F, { extra: { ...inside, ...two } }),
-    spill: mat(SPILL_F, { extra: { ...glowMix, ...two, depthTest: false } }), orb: mat(ORB_F, { extra: { ...glowMix, depthTest: false } }), ring: mat(RING_F, { vert: RING_V, extra: two }),
+    spill: mat(SPILL_F, { extra: { ...glowMix, ...two, depthTest: false } }), orb: mat(ORB_F, { extra: { ...glowMix, depthTest: false } }), ring: mat(RING_F, { vert: RING_V, extra: two }), dish: mat(RING_F, { vert: RING_V, defines: { DISH: "" } }),
   };
   const orb = new Mesh(keep(new PlaneGeometry(1, 1)), M.orb); orb.renderOrder = 12; orb.frustumCulled = false; door.add(orb);
-  const ringGeo = keep(new LatheGeometry([[13.4, 5], [14.2, 8], [16.4, 9], [18.6, 7], [19.6, 2], [19.6, -4]].map(([x, y]) => new Vector2(x, y)), lite ? 28 : 44));
-  ringGeo.rotateX(Math.PI / 2);
-  const rings = new InstancedMesh(ringGeo, M.ring, 6), ringOn = new InstancedBufferAttribute(new Float32Array(6), 1);
-  ringGeo.setAttribute("aOn", ringOn); rings.frustumCulled = false; rings.count = 0; door.add(rings);
+  const ringOn = new InstancedBufferAttribute(new Float32Array(6), 1); let rings: InstancedMesh[] = [];
+  const setRings = (glb: GLTF) => { rings = (["ymed", "yenam"] as const).map((n, i) => { const o = glb.scene.getObjectByName(n) as Mesh; o.updateMatrixWorld(true); const g = keep(o.geometry as BufferGeometry); settle(g, o.matrixWorld); g.setAttribute("aOn", ringOn); const x = new InstancedMesh(g, i ? M.dish : M.ring, 6); x.frustumCulled = false; x.renderOrder = 9 + i; x.count = 0; door.add(x); return x; }); };
   let geos: BufferGeometry[] = [], parts: Mesh[] = [], archTex: Relief | null = null;
   let W = 1, H = 1, dw = 1, dh = 1, state: HeroState | null = null;
 
@@ -239,10 +246,9 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     [G.uC0, G.uC1, G.uC2, G.uC3].forEach((u, i) => u.value.copy(hex(sk.c[i]))); G.uSunCol.value.copy(hex(sk.sun)); G.uGlow.value.copy(hex(sk.c[2])).add(hex(sk.c[3])).multiplyScalar(0.7);
     G.uNight.value = phase === "night" ? 1 : phase === "dusk" ? 0.35 : 0; G.uDone.value = done; G.uDir.value = rtl ? -1 : 1;
     const x = (here[0] - 0.5) * dw, y = (0.5 - here[1]) * dh; G.uSun.value.set(x, y); orb.position.set(x, y, 12); orb.scale.setScalar(150 * k);
-    const s = clamp(k * 1.02, 0.78, 1.05);
-    rings.count = stops.length;
-    stops.forEach((p, i) => { m4.makeScale(s, s, s); m4.setPosition((p.at[0] - 0.5) * dw, (0.5 - p.at[1]) * dh, (p.at[1] > 0.97 ? 38 : 12) * k); rings.setMatrixAt(i, m4); ringOn.setX(i, p.state === "past" ? 1 : p.state === "next" ? 2 : 0.2); });
-    rings.instanceMatrix.needsUpdate = true; ringOn.needsUpdate = true;
+    const s = 13.4 * clamp(k * 1.02, 0.9, 1.05);
+    stops.forEach((p, i) => { m4.makeScale(s, s, s); m4.setPosition((p.at[0] - 0.5) * dw, (0.5 - p.at[1]) * dh, 0); rings.forEach((x) => x.setMatrixAt(i, m4)); ringOn.setX(i, p.state === "past" ? 1 : p.state === "next" ? 2 : 0.2); });
+    rings.forEach((x) => { x.count = stops.length; x.instanceMatrix.needsUpdate = true; }); ringOn.needsUpdate = true;
   };
 
   /* ---- 9yassat ---- */
@@ -382,8 +388,9 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   el.addEventListener("webglcontextlost", onLost); el.addEventListener("webglcontextrestored", onBack);
   resize();
   const font = (n: HTMLElement): [string, string] => { const c = getComputedStyle(n); return [`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, n.textContent || "a"]; };
-  void Promise.all([babNet(), fontsReady([font(slots.salam), font(slots.name)])]).then(([net]) => {
+  void Promise.all([babNet(), model("yawm.glb"), fontsReady([font(slots.salam), font(slots.name)])]).then(([net, small]) => {
     if (still) return;
+    setRings(small);
     bab = makeBab(renderer, scene, net, G, VERT, bin.keep, reduced ? 0 : lite ? 160 : 320); door.add(bab.group); G.uCity.value = bab.city; G.uShade.value = bab.shade; bab.unit(dw / BAB_W, door.position);
     textReady = true; applyState(); retext(); frame(0); bab.settled(); sync();
   }, () => undefined); // bla réseau: l-bab d CSS kay-b9a
@@ -406,7 +413,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);
       document.documentElement.removeEventListener("pointerleave", onEnd); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
-      geos.forEach((x) => x.dispose()); archTex?.tex.dispose(); salam.relief?.tex.dispose(); name.relief?.tex.dispose(); rings.dispose(); bin.empty();
+      geos.forEach((x) => x.dispose()); archTex?.tex.dispose(); salam.relief?.tex.dispose(); name.relief?.tex.dispose(); rings.forEach((x) => x.dispose()); bin.empty();
       renderer.dispose(); renderer.forceContextLoss(); el.remove();
     },
   };

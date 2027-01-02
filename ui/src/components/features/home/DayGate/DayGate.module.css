@@ -62,6 +62,9 @@
 .stop small { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .stop[data-side="left"] > span { top: 0; right: 28px; translate: 0 -50%; text-align: right; }
 .stop[data-side="right"] > span { top: 0; left: 28px; translate: 0 -50%; text-align: left; }
+/* Fajr w l-3icha: barra l-7jer d l-9a3ida */
+.stop[data-low][data-side="left"] > span { right: 39px; }
+.stop[data-low][data-side="right"] > span { left: 39px; }
 .stop[data-side="top"] > span { bottom: 24px; left: 0; translate: -50% 0; text-align: center; }
 .stop[data-state="past"] i { color: #1b1305; background: var(--gold-300); border-color: transparent; }
 .stop[data-state="next"] i { color: #1b1305; background: #fff4d6; border-color: transparent; box-shadow: 0 0 0 6px rgba(255, 244, 214, 0.18); }
@@ -73,7 +76,7 @@
 :global([data-live]) .sky > :not(.core) { display: none; }
 /* D-deffat kay-dkhlou mor l-ktaba: ghilala ghamqa khfifa bach t-b9a t-9ra */
 :global([data-live]) .core::before { content: ""; position: absolute; z-index: -1; inset: -26px 4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(3, 34, 24, 0.72), rgba(3, 34, 24, 0.44) 55%, transparent); }
-:global([data-live]) .stop i { width: 27px; height: 27px; margin: -13.5px 0 0 -13.5px; border: 0; box-shadow: none; }
+:global([data-live]) .stop i { width: 27px; height: 27px; margin: -13.5px 0 0 -13.5px; border: 0; box-shadow: none; background: none; } /* l-medaliya b rass-ha f l-3D */
 
 /* D-dow li kay-khrej mn l-bab 3la l-ard */
 .spill {
@@ -100,6 +103,8 @@
   .stop small { font-size: 0.7rem; }
   .stop[data-side="left"] > span { right: 19px; }
   .stop[data-side="right"] > span { left: 19px; }
+  .stop[data-low][data-side="left"] > span { right: 28px; }
+  .stop[data-low][data-side="right"] > span { left: 28px; }
   .spill { height: 44px; }
 }
 :global(html[data-perf="low"]) .here::before { animation: none; }

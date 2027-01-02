@@ -2,11 +2,12 @@
 
 // Sheet: f tilifoun = bottom sheet (kat-tjbed l-te7t bach tseddha), f PC = panneau f west l-écran.
 // Portal f body + scroll lock + Escape. Kay-sta3mlouh /asma w /qissas.
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { X } from "lucide-react";
 import { useNourHold } from "@/lib/three/useNourHold";
+import { useHydrated } from "@/lib/useHydrated";
 import styles from "./Sheet.module.css";
 
 interface SheetProps {
@@ -20,8 +21,7 @@ interface SheetProps {
 
 export const Sheet = ({ open, onClose, label, children, tone, wide }: SheetProps) => {
   const drag = useDragControls();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   useNourHold(open);
   useEffect(() => {
     if (!open) return;

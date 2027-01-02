@@ -487,7 +487,7 @@ html[dir="rtl"] :is(.btn-gold, .btn-ghost) { font-family: var(--font-ar-ui); fon
    medium: bla blur dyal l-background (ghali bezzaf f téléphone) w bla animations dayma dyal d-décor
    low   : zid 3lihom: bla ombres kbar, bla halos, w les cartes li barra l-écran ma kay-t-rendrawch */
 html:is([data-perf="medium"], [data-perf="low"]) * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-html:is([data-perf="medium"], [data-perf="low"]) :is(.gold-text, .nour-border::before, [class*="logoSvg"], [class*="logoHalo"], [class*="barBorder"] i, [class*="aura"], [class*="Glow"], [class*="sheen"]::before) { animation: none !important; }
+html:is([data-perf="medium"], [data-perf="low"]) :is(.gold-text, .nour-border::before, [class*="aura"], [class*="Glow"], [class*="sheen"]::before) { animation: none !important; }
 html:is([data-perf="medium"], [data-perf="low"]) .gold-text { background-position: 30% 50%; }
 html[data-perf="low"] :is(.glass-panel, .fx-card) { box-shadow: none !important; }
 html[data-perf="low"] .fx-card::after { display: none; }

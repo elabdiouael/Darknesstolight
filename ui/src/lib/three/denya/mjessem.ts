@@ -10,7 +10,7 @@ const image = (src: string, tries = 3): Promise<HTMLImageElement> => new Promise
 const pics = async (path: string) => { const [c, n, l] = await Promise.all(["c", "n", "l"].map((k) => image(`${path}-${k}.webp`))); return { c, n, l }; };
 const retry = <T,>(f: () => Promise<T>, n = 3): Promise<T> => f().catch((e) => { if (n < 2) throw e; return new Promise<void>((go) => setTimeout(go, 700)).then(() => retry(f, n - 1)); });
 export interface Cooked { path: string; glb: GLTF; c: HTMLImageElement; n: HTMLImageElement; l: HTMLImageElement }
-/** Bda y-telecharger; `path` bla extension (matalan "/salat/som3a") */
+/** Bda y-telecharger; `path` bla extension (matalan "/salat/triya") */
 /** Nouskha m-dghouta b gzip (3 merrat khef) ila l-navigateur kay-3ref y-7ell-ha, sinon l-GLB nefso */
 const glb_ = async (path: string): Promise<GLTF> => {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); if (typeof DecompressionStream === "undefined") return loader.loadAsync(`${path}.glb`);

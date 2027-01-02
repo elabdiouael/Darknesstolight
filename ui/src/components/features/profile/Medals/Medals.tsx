@@ -7,7 +7,7 @@ import { haptic } from "@/lib/motion/haptics";
 import styles from "./Medals.module.css";
 
 export interface Medal { id: string; name: string; done: number; goal: string; text: string }
-const load = () => import("@/lib/three/profile/midalyat").then((m) => m.makeMidalyat);
+const load = () => import("@/lib/three/profile/midalyat").then((m) => m.loadMidalyat());
 
 export const Medals = ({ list }: { list: Medal[] }) => {
   const box = useRef<HTMLUListElement>(null), [at, setAt] = useState<{ x: number; y: number }[]>([]), [spin, setSpin] = useState<[number, number]>([0, 0]), r = 46;

@@ -9,3 +9,17 @@
 5. `python prev.py out.png 1.36` renders a preview (1.36 = doors open, 0 = shut).
 
 An open sheet (a moulding, a flat bed) has no inside, so its faces can end up turned away and bake black: `along` and `flat` mark theirs as `sure`.
+
+# The Quran stand of the home page (`rehal.glb`, `kdow.webp`)
+
+`modelr.py` models the stand, the star table and the beads, `baker.py` bakes the light twice (book closed in R, book open in G, dirt in B), `packr.py <out>/` then `node pack-glb.mjs <out>/rehal.glb rawr.glb` pack it. The page side is `src/lib/three/rehal.ts`; the book itself stays live in `mushaf3d.ts`.
+
+# The small things of the home page and of the bars
+
+`yawm.py <wall|coin|star|zina|glb>` models and renders, `packy.py <out>/` then `node pack-glb.mjs <out>/yawm.glb rawy.glb` pack:
+
+- `jidar.webp` (normal + openness) and `jidar-m.webp` (which piece, its tint, gold and grout): the mosaic behind the "today" cards, 4 by 4 stars, repeats.
+- `sekka.webp`: face of the level coin. The number is added by the page.
+- `yawm.glb`: school board, prayer medallion of the door.
+- `najma.webp`: the gold star of the header, 24 frames of half a turn. `najma-1.webp` is its first frame.
+- `zina.webp`: six glazed buttons (emerald, sky, honey, gold, gold disc, emerald disc) for the menu and the bottom bar.

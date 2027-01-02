@@ -133,7 +133,7 @@ const Dome = ({ go }: { go: ReturnType<typeof useItems>["go"] }) => {
           style={{ "--x": SPOTS[i].x.toFixed(4), "--y": SPOTS[i].y.toFixed(4), "--i": i } as React.CSSProperties}
           onPointerDown={(e) => down(e, i)} onFocus={() => aim(i)}
           onClick={(e) => { if (g.current.eat && e.timeStamp - g.current.eat < 500) return; go(p, e.currentTarget); }}>
-          <span className={styles.tile} data-glaze={i % 3}><i /><p.icon size={20} aria-hidden /></span>
+          <span className={styles.tile} data-glaze={i % 3}><p.icon size={20} aria-hidden /></span>
           <span className={styles.name}>{t(p.short ?? p.key)}</span>
         </button>
       ))}

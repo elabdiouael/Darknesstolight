@@ -3,9 +3,12 @@
 // w s-sfa7i dyalo homa s-sfa7i l-7a9i9iya fin wselti. Hna ghir l-mechhed: l-data w l-UI f KhatmaStage.
 //   s-sef7a l-fardiya (r) f l-imin, r+1 f l-iser. Tekhanet kol jiha = ch7al 9riti / ch7al b9a.
 import * as THREE from "three";
-import { applyStudioEnvironment, createGlowTexture, createRubElHizbGeometry, disposeScene } from "./nour3d";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { applyStudioEnvironment, createGlowTexture, disposeScene } from "./nour3d";
 import { createFrameGovernor, fullDpr } from "./frameGovernor";
 import { dense, nap } from "./nap";
+import { NORMAL } from "./dow";
+import { makeRehal, rehalNet } from "./rehal";
 
 const W = 1, H = 1.42, T = 0.17, C = 0.02, A = 0.36; // sef7a, tekhana, ghlaf, l-mil dyal kol jiha (rehal)
 const NU = 22;
@@ -81,17 +84,6 @@ const drawCover = (c: CanvasRenderingContext2D, w: number, h: number, ink: strin
   c.font = '700 62px "Amiri", serif'; c.fillText("الكريم", x, y + 78);
 };
 
-const woodTex = () => canvasTex(512, 512, (c) => {
-  c.fillStyle = "#4a2611"; c.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 150; i++) {
-    const y = (i * 97) % 512, a = 0.05 + ((i * 37) % 10) / 60;
-    c.strokeStyle = i % 3 ? `rgba(44, 20, 6, ${a})` : `rgba(150, 88, 40, ${a})`; c.lineWidth = 1 + (i % 4);
-    c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(160, y + ((i * 13) % 26) - 13, 340, y - ((i * 7) % 22) + 11, 512, y); c.stroke();
-  }
-  c.strokeStyle = "rgba(30, 12, 3, 0.75)"; c.lineWidth = 5;
-  for (let x = 128; x < 512; x += 256) for (let y = 128; y < 512; y += 256) { for (const q of [122, 104, 52]) { star(c, x, y, q); c.stroke(); } }
-});
-
 export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !dense(), alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0, 0);
@@ -114,33 +106,11 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   const world = new THREE.Group(), book = new THREE.Group();
   scene.add(world); world.add(book);
 
-  /* ---- Rehal + najma li t7tou ---- */
-  const wood = woodTex(); wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.repeat.set(1.36, 1.36); wood.anisotropy = aniso;
-  const board = new THREE.Shape();
-  const D = 0.735, UP = 1.1, DN = -0.98;
-  board.moveTo(UP - 0.1, -D); board.quadraticCurveTo(UP, -D, UP, -D + 0.12);
-  for (let i = 0; i < 5; i++) { const a = -D + 0.12 + (i * (2 * D - 0.24)) / 5, b = a + (2 * D - 0.24) / 5; board.quadraticCurveTo(UP + 0.055, (a + b) / 2, UP, b); }
-  board.quadraticCurveTo(UP, D, UP - 0.1, D);
-  board.lineTo(DN, D); board.lineTo(DN, 0.47);
-  board.bezierCurveTo(DN + 0.3, 0.45, DN + 0.36, 0.2, DN + 0.56, 0); board.bezierCurveTo(DN + 0.36, -0.2, DN + 0.3, -0.45, DN, -0.47);
-  board.lineTo(DN, -D); board.closePath();
-  const boardGeo = new THREE.ExtrudeGeometry(board, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 12 });
-  boardGeo.rotateX(Math.PI / 2); // t-toul dyalha 3la x, l-3erd 3la z, l-fo9 f y = 0
-  const woodMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.5, ...(opt.high ? { bumpMap: wood, bumpScale: 1.4 } : {}) });
-  for (const s of [1, -1]) {
-    const m = new THREE.Mesh(boardGeo, woodMat);
-    m.rotation.set(0, s > 0 ? 0 : Math.PI, A); m.position.y = -0.014;
-    m.castShadow = m.receiveShadow = true;
-    world.add(m);
-  }
-  const floorY = DN * Math.sin(-A) * -1 - 0.075;
-  const glaze = new THREE.MeshStandardMaterial({ color: new THREE.Color(opt.colors.from).lerp(new THREE.Color("#02100c"), 0.62), roughness: 0.5, metalness: 0.1 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xd9ae4a, metalness: 1, roughness: 0.3, emissive: 0x2a1c02, emissiveIntensity: 0.5 });
-  const slab = (r: number, d: number, y: number, mat: THREE.Material) => {
-    const g = createRubElHizbGeometry(r, r * 0.765, 0, d); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 8);
-    const m = new THREE.Mesh(g, mat); m.position.y = y; m.receiveShadow = true; world.add(m);
-  };
-  slab(1.3, 0.05, floorY - 0.045, glaze); slab(1.33, 0.02, floorY - 0.1, gold); slab(1.44, 0.05, floorY - 0.16, glaze); slab(1.47, 0.02, floorY - 0.21, gold);
+  /* ---- Rehal w t-tabla (Blender): kay-dekhlo mli y-wslo mn r-réseau; `warm` kat-tsennahom ---- */
+  const bin: { dispose: () => void }[] = [];
+  let rehal: ReturnType<typeof makeRehal> | null = null;
+  const stand = rehalNet().then((net) => { if (gone) return; rehal = makeRehal(renderer, net, (x) => { bin.push(x); return x; }); world.add(rehal.group); grain(); dirty = true; });
+  stand.catch(() => undefined); // warm() hiya li kat-goul l-ghalta
 
   /* ---- Jouj nsas dyal l-ktab ---- */
   const goldInk = "#e9c25e", cw = 640, ch = 900;
@@ -148,11 +118,17 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   // Kanal l-khder = roughness, l-zre9 = metalness: 7na bghina l-3eks f l-khder -> kan-khddmou bump + metalness mn nefs t-teswira
   coverMap.anisotropy = coverMetal.anisotropy = aniso;
   const leather = new THREE.MeshStandardMaterial({ color: new THREE.Color(opt.colors.from).multiplyScalar(0.9), roughness: 0.55 });
-  const faceMat = new THREE.MeshStandardMaterial({ map: coverMap, roughness: 0.46, ...(opt.high ? { bumpMap: coverMetal, bumpScale: 2.2 } : {}), side: THREE.DoubleSide });
+  const faceMat = new THREE.MeshStandardMaterial({ map: coverMap, roughness: 0.46, side: THREE.DoubleSide });
+  /** Jeld 7a9i9i: 7bibat f l-ghlaf */
+  const grain = () => {
+    for (const [m, n, k] of [[leather, 7, 0.5], [faceMat, 5, 0.38]] as const) { m.normalMap = rehal!.leather(n); m.normalScale.setScalar(k); m.needsUpdate = true; }
+  };
+  leather.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", `#ifdef USE_NORMALMAP\n${NORMAL()}\n#endif`); };
   faceMat.onBeforeCompile = (s) => {
     s.uniforms.uGilt = { value: coverMetal };
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uGilt;")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nfloat gilt = texture2D(uGilt, vMapUv).g; metalnessFactor = gilt * 0.92; roughnessFactor = mix(roughnessFactor, 0.28, gilt);");
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nfloat gilt = texture2D(uGilt, vMapUv).g; metalnessFactor = gilt * 0.92; roughnessFactor = mix(roughnessFactor, 0.28, gilt);")
+      .replace("#include <normal_fragment_maps>", `#ifdef USE_NORMALMAP\n${NORMAL("mapN *= 1.0 - 0.8 * gilt;")}\n#endif`);
   };
   const edgeTex = canvasTex(8, 64, (c) => { for (let y = 0; y < 64; y++) { c.fillStyle = y % 3 === 0 ? "#a9843a" : y % 2 ? "#f0d999" : "#dcbc70"; c.fillRect(0, y, 8, 1); } });
   const edgeMat = new THREE.MeshStandardMaterial({ map: edgeTex, roughness: 0.42, metalness: 0.35, side: THREE.DoubleSide });
@@ -168,7 +144,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
     const parts = [strip(1, (i, r) => [s * (W + (r ? 0.008 : 0)), r ? C : topAt(1, t), (i ? 1 : -1) * H / 2], (i, r) => [i, r ? 0 : edgeH * 12])];
     for (const z of [-1, 1]) parts.push(strip(NU, (i, r) => [s * (i / NU) * W, r ? C : topAt(i / NU, t), z * H / 2], (i, r) => [i / NU, r ? 0 : (topAt(i / NU, t) - C) * 12]));
     for (const p of parts) { const m = new THREE.Mesh(p, edgeMat); m.castShadow = m.receiveShadow = true; g.add(m); }
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(W + 0.045, C, H + 0.075), leather); lid.position.set(s * (W + 0.045) / 2, C / 2, 0);
+    const lid = new THREE.Mesh(new RoundedBoxGeometry(W + 0.045, C, H + 0.075, 3, C * 0.46), leather); lid.position.set(s * (W + 0.045) / 2, C / 2, 0);
     const face = new THREE.Mesh(strip(1, (i, r) => [s * i * (W + 0.045), -0.0012, (r ? 1 : -1) * (H + 0.075) / 2], (i, r) => [s > 0 ? 1 - i : i, r ? 0 : 1]), faceMat);
     top.castShadow = top.receiveShadow = lid.castShadow = face.receiveShadow = true;
     g.add(top, lid, face); book.add(g);
@@ -313,7 +289,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
     if (o === goal && o > 0.9 && !opened) { opened = true; void around(); } // s-sfa7i l-okhrin: ba3d ma l-7alla tsali
     const beam = Math.sin(Math.PI * clamp((o - 0.12) / 0.7));
     halo.material.opacity = 0.1 + 0.16 * ease(o) + 0.5 * beam; lamp.intensity = 0.5 * ease(o) + 3.2 * beam;
-    dustMat.opacity = 0.15 + 0.7 * ease(o * 1.4);
+    dustMat.opacity = 0.15 + 0.7 * ease(o * 1.4); rehal?.pose(ease((o - 0.1) / 0.5), 0.25 * ease(o) + beam);
     for (let i = 0; i < N_DUST; i++) {
       const [a, b, c] = seed[i], y = (b + t * (0.03 + c * 0.05)) % 1;
       dp[i * 3] = (a - 0.5) * 2.4 + Math.sin(t * 0.5 + i) * 0.06; dp[i * 3 + 1] = y * 1.7 - 0.1; dp[i * 3 + 2] = (c - 0.5) * 1.5;
@@ -349,7 +325,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   const sync = () => { cancelAnimationFrame(raf); raf = 0; if (on && !document.hidden && !gone) { gov.reset(); raf = requestAnimationFrame(loop); } };
   document.addEventListener("visibilitychange", sync);
   // Context rje3 (iOS): s-sfa7i khass-hom y-t-rasmo men jdid
-  const again = () => { pages.forEach((x) => x.dispose()); pages.clear(); asked.clear(); renderer.shadowMap.needsUpdate = true; dress(); void around(); };
+  const again = () => { void rehal?.revive().then((done) => { if (gone) return; frame(0); done(); }, () => undefined); pages.forEach((x) => x.dispose()); pages.clear(); asked.clear(); renderer.shadowMap.needsUpdate = true; dress(); void around(); };
   canvas.addEventListener("webglcontextrestored", again);
   dress();
   void want([r0, r0 + 1]);
@@ -372,7 +348,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   return {
     resize: (nw: number, nh: number) => { if (!nw || !nh) return; w = nw; h = nh; cam.aspect = w / h; cam.updateProjectionMatrix(); size(gov.dpr); must = true; if (warm && !raf) frame(0); },
     /** Shaders + textures wajdin (canvas mazal mkhebbi) */
-    warm: async () => { warm = true; await heat(); if (!gone && !raf) frame(0); },
+    warm: async () => { await stand; warm = true; await heat(); if (!gone && !raf) frame(0); rehal?.settled(); },
     run: (v: boolean) => { if (on !== v) { on = v; if (v) surface.show(); else surface.hide(); sync(); } },
     open: (v: number, snap = false) => { goal = clamp(v); if (snap) o = goal; dirty = dirty || snap; },
     tilt: (x: number, y: number) => { gx = x; gy = y; },
@@ -398,7 +374,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
     },
     dispose: () => {
       gone = true; surface.end(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll); canvas.removeEventListener("webglcontextrestored", again);
-      pages.forEach((p) => p.dispose()); [wood, coverMap, coverMetal, edgeTex, blank, glowTex].forEach((x) => x.dispose());
+      pages.forEach((p) => p.dispose()); [coverMap, coverMetal, edgeTex, blank, glowTex, ...bin].forEach((x) => x.dispose());
       env.dispose(); disposeScene(scene); renderer.dispose(); renderer.forceContextLoss();
     },
   };

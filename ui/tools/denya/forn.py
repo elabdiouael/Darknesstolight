@@ -89,6 +89,22 @@ def m_rug(name='rug', a=(.36, .030, .022), b=(.66, .42, .12)):
     """woven stripes and diamonds"""
     g = base(name); u = g.new('ShaderNodeSeparateXYZ'); g.link(g.uv, u.inputs[0]); X = g.f('DIVIDE', u.outputs[0], .17); Y = g.f('DIVIDE', u.outputs[1], .17); d = g.f('ADD', g.f('ABSOLUTE', g.f('SUBTRACT', g.f('FRACT', g.f('MULTIPLY', X, 3)), .5)), g.f('ABSOLUTE', g.f('SUBTRACT', g.f('FRACT', g.f('MULTIPLY', Y, 3)), .5))); k = g.step(d, .30, .36); w = g.step(g.f('ABSOLUTE', g.f('SUBTRACT', d, .5)), .06, .03); col = g.mix(k, b, a); col = g.mix(w, col, (.78, .70, .54)); e = g.step(g.f('ABSOLUTE', g.f('SUBTRACT', X, .5)), .40, .42); col = g.mix(e, col, (.012, .09, .06)); th = g.noise(g.map(g.uv, (40, 420)), 1, 2); return g, g.done(g.mix(1, col, g.new_grey(g.lerp(th, .6, 1.4)), 'MULTIPLY'), .05, g.bump(th, .002, g.nb), None, dirt=.6)
 def m_plain(name, col, gloss=.1): g = base(name); return g, g.done(g.mix(1, col, g.new_grey(g.lerp(g.noise(g.pos, 9), .75, 1.25)), 'MULTIPLY'), gloss, g.nb)
+GOLD = (1., .70, .285)
+def m_gold(name='gold', sheet=None, unit=.1, k=1., off=(0, 0), gloss=.86):
+    """gilt brass: bright on the ridges, brown in the cut lines. sheet: pattern cut in the metal"""
+    g = base(name); w = g.noise(g.pos, 38, 5); col = g.mix(1, GOLD, g.new_grey(g.lerp(w, .86, 1.12)), 'MULTIPLY'); n = g.bump(g.noise(g.pos, 130, 3), .00035, g.nb); q = g.lerp(w, gloss-.10, gloss+.06)
+    if sheet: c, a, h, A = g.sheet(sheet, unit, off); col = g.mix(g.step(h, .12, .55), g.mix(1, col, (.50, .33, .20), 'MULTIPLY'), col); n = g.bump(h, A*k, n); q = g.f('MULTIPLY', q, g.lerp(g.step(h, .12, .55), .72, 1.))
+    return g, g.done(col, q, n, None, dirt=.42, reach=.028, grime=.06)
+def m_gilt(name, sheet, unit, off=(0, 0), lo=.30, hi=.46):
+    """glass painted with gold: gloss over .5 is gold, under it clear glass"""
+    g = base(name); c, a, h, A = g.sheet(sheet, unit, off); k = g.step(h, lo, hi); w = g.noise(g.pos, 46, 4); return g, g.done(g.mix(k, (.80, .95, .86), g.mix(1, GOLD, g.new_grey(g.lerp(w, .84, 1.10)), 'MULTIPLY')), g.lerp(k, .06, .90), g.bump(h, A*.35, g.nb), None, dirt=.9, reach=.01, grime=.02)
+def m_clear(name='clear'): g = base(name); return g, g.done((.80, .95, .86), .06, g.nb, None, dirt=.9, reach=.01, grime=.0)
+def m_tadelakt(name='tadelakt', a=(.010, .118, .074), b=(.022, .185, .112)):
+    """polished lime plaster: slow clouds of shade, soft trowel marks"""
+    g = base(name); w = g.noise(g.pos, 1.9, 6, .62); f = g.noise(g.map(g.pos, (1, 1, 2.4)), 9, 5, .6); col = g.mix(g.step(w, .28, .72), a, b); col = g.mix(1, col, g.new_grey(g.lerp(f, .78, 1.24)), 'MULTIPLY'); return g, g.done(col, g.lerp(f, .46, .62), g.bump(f, .003, g.nb), None, dirt=.55, grime=.10)
+def m_marble(name, a=(.78, .71, .58), b=(.90, .85, .74), slab=.05, tile=1.1):
+    """polished slabs: veins, thin dark joints"""
+    g = base(name); v = g.map(g.pos, (1, 1, 1)); w = g.noise(v, 1.6, 7, .68); vein = g.f('POWER', g.f('SUBTRACT', 1, g.f('ABSOLUTE', g.f('MULTIPLY_ADD', w, 2, -1))), 26); w2 = g.noise(v, 4.1, 6, .7); fine = g.f('POWER', g.f('SUBTRACT', 1, g.f('ABSOLUTE', g.f('MULTIPLY_ADD', w2, 2, -1))), 34); col = g.mix(g.noise(v, 2.2, 4), a, b); col = g.mix(g.f('MULTIPLY', vein, .62), col, tuple(x*.34 for x in a)); col = g.mix(g.f('MULTIPLY', fine, .35), col, tuple(x*.45 for x in a)); return g, g.done(col, .90, g.nb, None, dirt=.6, grime=.06)
 def m_voussoir(name='voussoir', w=.034):
     g = base(name); u = g.new('ShaderNodeSeparateXYZ'); g.link(g.uv, u.inputs[0]); q = g.f('DIVIDE', u.outputs[0], w); k = g.f('GREATER_THAN', g.f('FRACT', g.f('MULTIPLY', q, .5)), .5); f = g.f('ABSOLUTE', g.f('SUBTRACT', g.f('FRACT', q), .5)); j = g.step(f, .40, .47); col = g.mix(k, (.80, .72, .56), (.010, .150, .085)); col = g.mix(1, col, g.new_grey(g.lerp(g.noise(g.pos, 30), .72, 1.28)), 'MULTIPLY'); col = g.mix(j, col, (.30, .22, .14)); return g, g.done(col, g.lerp(k, .30, .80), g.bump(g.f('SUBTRACT', 1, j), .003, g.nb), None, dirt=.5)
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, Smartphone } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useHydrated } from "@/lib/useHydrated";
 import styles from "./PwaRegister.module.css";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -78,16 +79,9 @@ const LABELS = {
 export const PwaInstallCard = () => {
   const { lang } = useI18n();
   const promptEvent = useSyncExternalStore(subscribePrompt, getPromptSnapshot, () => null);
-  const [standalone, setStandalone] = useState(true);
-  const [isIos, setIsIos] = useState(false);
-
-  useEffect(() => {
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setStandalone(isStandalone);
-    setIsIos(/iphone|ipad|ipod/i.test(window.navigator.userAgent));
-  }, []);
+  const hydrated = useHydrated(), [done, setDone] = useState(false);
+  const standalone = !hydrated || done || window.matchMedia("(display-mode: standalone)").matches || (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const isIos = hydrated && /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
   if (standalone) return null;
 
@@ -100,7 +94,7 @@ export const PwaInstallCard = () => {
     if (res.outcome === "accepted") {
       deferredPrompt = null;
       notify();
-      setStandalone(true);
+      setDone(true);
     }
   };
 

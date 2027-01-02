@@ -9,7 +9,7 @@ import { makeDell } from "./dell";
 import { DELL, HGLSL } from "./glsl";
 
 export type Uni = Record<string, { value: unknown }>;
-export interface WorldOptions { renderer: WebGLRenderer; air: Air; scene: Scene; calm: boolean; /** di99a: tsswira d l-7ajar, d-dell */ px: number; /** n-n9ch d l-7ajar */ fine: number; /** l-ard w l-bni li mora */ far: number; /** jbel d 30 yawm: b3id, tsswira sghira kafya */ hill: number; shade: number; wake: (s?: number) => void }
+export interface WorldOptions { renderer: WebGLRenderer; air: Air; scene: Scene; calm: boolean; /** di99a: tsswira d l-7ajar, d-dell */ px: number; /** n-n9ch d l-7ajar */ fine: number; /** l-ard w l-bni li mora */ far: number; /** jbel d 30 yawm: b3id, tsswira sghira kafya */ hill: number; shade: number; wake: (s?: number) => void; /** false: bla ghers (tsswirt l-wra9 ma kat-t-telecharja-ch) */ plants?: boolean; small?: boolean; phone?: boolean }
 /** Kobr t-tsawer (px). Tilifoun: la mémoire d l-GPU sghira (iPhone kay-3awed y-charji l-page ila t-3mmrat): l-9eddam wade7, li mora sgher; kol l-3alam < 130 MB */
 export const stoneSizes = (o: { small?: boolean; phone?: boolean; big: boolean }, most: number) => {
   const px = o.small ? 1024 : o.big && !o.phone && most >= 8192 ? 4096 : Math.min(2048, most), lean = !!(o.small || o.phone); return { px, fine: lean ? 1024 : px, far: lean ? 1024 : px, hill: lean ? 1024 : 2048, shade: o.small ? 1024 : o.phone ? 1536 : o.big ? 3072 : 2048 };
@@ -26,7 +26,7 @@ export const makeWorld = (o: WorldOptions) => {
   const soft = (f: string, uniforms: Uni, vert?: string) => mat(f.replaceAll("gl_FragColor = vec4(", "gl_FragColor = vec4((uHdr > 0.5 ? 1.7 : 1.0) * "), uniforms, { vert, transparent: true, premultipliedAlpha: true, depthWrite: false });
   /** Modda 9dima (GLSL d l-kit) -> HDR */
   const film = <M extends ShaderMaterial>(m: M) => { m.fragmentShader = m.fragmentShader.replace(GLSL, HGLSL).replace(SUNLIGHT, DELL); m.defines.FINE = ""; return m; };
-  let leaves = false; const stop = loadGhers(false, (t) => { u.uTex.value = keep(t); leaves = true; dell.stale(); o.wake(1.5); });
+  let leaves = false; const stop = o.plants === false ? () => {} : loadGhers(false, (t) => { u.uTex.value = keep(t); leaves = true; dell.stale(); o.wake(1.5); });
   /** D-dell d l-wra9: b chkel l-wer9a (tsswira), bla ri7 */
   const shadowOf = (m: ShaderMaterial) => keep(new ShaderMaterial({ uniforms: { ...m.uniforms, uSway: { value: 0 } }, vertexShader: m.vertexShader, fragmentShader: "varying vec2 vUv; varying vec4 vQ; uniform sampler2D uTex; void main() { if (vQ.w < 1.5 && texture2D(uTex, vUv).a < 0.42) discard; gl_FragColor = vec4(1.0); }", side: DoubleSide }));
   const group = (x: number, y: number, z: number) => { const g = new Group(); g.position.set(x, y, z); o.scene.add(g); return g; };

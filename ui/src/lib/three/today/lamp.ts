@@ -3,6 +3,7 @@ import { Euler, Group, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Scene, Torus
 import { lanternGeometry } from "../fanous";
 import { Env, Hand, Make, Piece } from "../atelier";
 import { GOLD, Spring, WindowCamera, clamp, damp, spring } from "../kit";
+import { ready } from "./assets";
 import { BRASS_FRAG, GLOW_FRAG, HOLES, niche, toolbox } from "./studio";
 
 export interface LampData { fill: number; /** px l-ktaba t7t */ foot: number }
@@ -47,3 +48,4 @@ export const makeLamp: Make<LampData> = (env: Env): Piece<LampData> => {
   function place() { const free = h - data.foot; R = Math.min(w * 0.24, free * 0.235); yc = h / 2 - free * 0.52; }
 };
 const zs = new Vector3();
+export const loadLamp = () => ready().then(() => makeLamp);

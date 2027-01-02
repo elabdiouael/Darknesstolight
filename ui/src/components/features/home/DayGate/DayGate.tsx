@@ -100,7 +100,7 @@ export const DayGate = ({ day, arch, onState, onHover }: GateProps) => {
         {stops.map(({ id, ms, state: s, side, at: [x, y] }) => {
           const Icon = ICONS[id];
           return (
-            <span key={id} className={styles.stop} data-side={side} data-state={s} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
+            <span key={id} className={styles.stop} data-side={side} data-low={y > 0.97 || undefined} data-state={s} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>
               <i><Icon size={14} aria-hidden /></i>
               <span><b>{t(`salat.p.${id}` as DictKey)}</b><small>{fmt(ms)}</small></span>
             </span>
