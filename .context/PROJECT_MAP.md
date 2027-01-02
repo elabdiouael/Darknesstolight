@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2027-01-02 13:22 · 46 files · ~13,206 tokens_
+_llm_extractor v3.0 · 2027-01-02 13:24 · 48 files · ~13,753 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 180, tsx 146, css 105, py 45, java 41, md 9, yaml 4, js 4, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 183, tsx 146, css 105, py 50, java 41, md 11, js 6, yaml 4, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -112,6 +112,15 @@ Darknesstolight/
       denya/ (8 files omitted)
       dua/ (4 files omitted)
       khizana/ (18 files omitted)
+      profile/
+        README.md
+        export.mjs [omitted]
+        medals.py [omitted]
+        packmed.py [omitted]
+        room.ts [omitted]
+      qissas/
+        README.md
+        … +6 files omitted
       qobba/
         README.md
         packq.py [omitted]
@@ -1384,6 +1393,27 @@ export const userService = {
 };
 ```
 
+### ui/tools/profile/README.md
+```md
+# Profile objects made in Blender
+
+- Loom room and shuttle: `room.ts` + `export.mjs`, then `../qissas/qis.py mensej nezg` and `packm.py`. The sun comes through a carved wooden screen; `mensej-dow.webp` is the light that falls on the rug, which the page weaves itself from the user's days.
+- Medal: `medals.py` models the face, `packmed.py ../../public/profile` writes `midalya.webp` (left half relief, right half shade, enamel, bed of the number). Both need `../dua/{dua,sheet}.py` and `../khizana/{model,scene}.py` next to them.
+```
+
+### ui/tools/qissas/README.md
+```md
+# The 25 story models, finished in Blender
+
+`maquettes.ts` describes each story (landscape, buildings, objects) with the page's own sculptor. Blender gives them real stone, sand, wood and grass, real leaves, and light that is traced for the sky of that story. No model shows a prophet or a person.
+
+1. `export.mjs` writes the shapes to `in/`.
+2. `python qis.py wra9 sniya adam idris ...` (bpy 5.x, numpy, opencv; `T` threads, `S` picture size, `Q` samples). Published with `S=1280 Q=.4`. Needs `tex/` with these 1k Poly Haven pictures (CC0): coast_sand_01, red_sand, aerial_rocks_02, cliff_side, leafy_grass, large_sandstone_blocks_01, bark_brown_02, palm_tree_bark, clay_plaster, sapele_veneer.
+3. `python packm.py ../../public/qissas wra9 sniya adam ...` writes `<id>.bin` (shape) and `<id>.webp` (colour and light in one picture). `lib/three/qissas/nqel.ts` documents the file and draws it.
+
+`wra9` is the leaves picture, `sniya` the golden dish. `../profile/room.ts` (the loom room) goes through the same steps: `python qis.py mensej nezg`, then `packm.py ../../public/profile mensej nezg`.
+```
+
 ### ui/tools/qobba/README.md
 ```md
 # Qobbat l-asma: pictures rendered in Blender
@@ -1417,5 +1447,5 @@ Pictures rendered with Blender (Cycles), used as sprites by `src/lib/three/adhka
 4. `python pack.py ../../public/sebha/` writes `dhab.webp` (caps at 0 to 105 degrees, spacers at 0 to 90, two pearls), `zjaj.webp` (glass) and `charraba.webp` (tassel). About 0.3 MB in all, 11 MB on the GPU.
 ```
 ## Not included
-- omitted (budget): 497 files — see `[omitted]` in Structure
+- omitted (budget): 507 files — see `[omitted]` in Structure
 - too large: ui/src/i18n/dictionaries.ts (150 KB)
