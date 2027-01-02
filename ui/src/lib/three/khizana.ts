@@ -8,7 +8,7 @@ import {
 } from "three";
 import { toArabicDigits } from "@/lib/quran";
 import { createGlowTexture } from "./nour3d";
-import { EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
+import { anisoOf, EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, texOf, velvetOf, woodOf } from "./dow";
 import { C2D, sheet, star8 } from "./khcheb";
 import { Spring, clamp, damp, ease, fontsReady, mix, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
@@ -55,7 +55,7 @@ export const makeKhizana: TableMake<KhizanaData> = async ({ renderer, lite, coar
   const names = [lite || coarse ? "dow-s.webp" : "dow.webp", "dow-ktoub.webp", "dell.webp", "khcheb.webp", "khcheb-n.webp", "jeld.webp", "thoub.webp", "bit.webp"];
   const [pics, glb] = await Promise.all([Promise.all(names.map(photo)), model("khizana.glb"), fontsReady([['700 104px "Amiri"', "الجزء ٠١٢٣"], ['80px "Amiri Quran"', "وَرَتِّلِ ٱلْقُرْءَانَ"]])]);
   const scene = new Scene(), cam = new PerspectiveCamera(24, 1, 0.5, 40), bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; };
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
+  const aniso = anisoOf(renderer), root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
   const load = texOf(keep, aniso), tex = (i: number, o: { srgb?: boolean; tile?: number } = {}) => load(pics[i], o);
 
   room(renderer, scene, pics[7], keep);

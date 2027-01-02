@@ -1,7 +1,7 @@
 // L-kersi d l-mushaf w t-tabla dyalo (l'accueil), mn Blender (tools/bab/modelr.py): jouj lou7at m-3echqin b nefs l-khecba, n7as, zellij, w tasbi7 7da l-ktab.
 //  - D-dow m7soub men 9bel jouj merrat (l-ktab mesdoud / me7loul) w kan-khelltohom m3a l-7alla. L-ktab b rasso b9a 7ay: wra9ou kay-t-9elleb (mushaf3d.ts).
 import { Color, Group, Mesh, MeshStandardMaterial, WebGLRenderer } from "three";
-import { TILE, type Bake, type Keep, type LitExtra, album, brassOf, geoOf, litKit, model, photo, woodOf } from "./dow";
+import { anisoOf, TILE, type Bake, type Keep, type LitExtra, album, brassOf, geoOf, litKit, model, photo, woodOf } from "./dow";
 
 const NAMES = ["kdow.webp", "khcheb.webp", "khcheb-n.webp", "jeld.webp"];
 export const rehalNet = () => Promise.all([Promise.all(NAMES.map(photo)), model("rehal.glb")]);
@@ -13,7 +13,7 @@ const LIGHT = /* glsl */ `uniform float uTurn, uBeam; varying vec3 vAt;
 const GLAZE = /* glsl */ `float c_ = floor(vTone * 8.0), r_ = fract(vTone * 8.0); vec3 z_ = c_ < 0.5 ? vec3(0.66, 0.60, 0.45) : c_ < 1.5 ? vec3(0.004, 0.135, 0.066) : c_ < 2.5 ? vec3(0.003, 0.036, 0.024) : vec3(0.62, 0.36, 0.10); diffuseColor.rgb = z_ * (0.70 + 0.60 * r_) * (1.0 - 0.40 * max(-wear_, 0.0)) + vec3(0.05, 0.04, 0.03) * max(wear_, 0.0);`;
 
 export const makeRehal = (renderer: WebGLRenderer, [pics, glb]: RehalNet, keep: Keep) => {
-  const { tex, settled, revive } = album(NAMES, pics, keep, Math.min(8, renderer.capabilities.getMaxAnisotropy())), u = { uTurn: { value: 0 }, uBeam: { value: 0 } };
+  const { tex, settled, revive } = album(NAMES, pics, keep, anisoOf(renderer)), u = { uTurn: { value: 0 }, uBeam: { value: 0 } };
   const base = litKit({ uniforms: u, light: LIGHT, baked: tex(0), keep, direct: "*= 0.0" });
   // R = mesdoud, G = me7loul
   const lit = (m: MeshStandardMaterial, from: Bake, x: LitExtra = {}) => { const k = from === "map" ? "texture2D(uBake, vLm)" : "vBk"; return base(m, from, { ...x, read: `vec3(mix(${k}.r, ${k}.g, uTurn), 0.0, ${k}.b)` }); };

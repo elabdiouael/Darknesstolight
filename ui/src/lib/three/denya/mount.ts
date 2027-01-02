@@ -5,12 +5,13 @@
 //    mwejjed mn 9bel f l-poster dyalo (`prime`), l-canvas kay-mchi lih mli s-scroll y-sali. Wa9fa 3la jihaz d3if bezzaf: tsswira wa7da kamla, w fo9ha l-ma w n-njoum (film.ripple)
 //  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma
 import { thrift } from "@/lib/lifeline";
-import { isLean } from "@/lib/perf";
+import { isLean, isSaver } from "@/lib/perf";
 import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
 import type { WebGLRenderer } from "three";
 import { clamp, damp, mix, newRenderer } from "../kit";
 import { isNourHeld, onNourStill } from "../nourMood";
+import { createPace } from "../pace";
 import type { StageOptions } from "./denya";
 import { Hand, LADDER, Stage } from "./lens";
 
@@ -29,6 +30,8 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   const wins = new Map<WindowName, Win>(); let on: WindowName | null = null, data = o.data, awake = 3.2, gone = false, built = false, live = false, lost = false, loading = true, raf = 0, acc = 0, t = 20, scrolled = -1e9, looks = 0, lx = 0, ly = 0;
   const wake = (s = 0.4) => { awake = Math.max(awake, s); }, rest = () => new Promise<void>((go) => { setTimeout(go, 0); });
   let dirty = false; // l-canvas t-kebber / t-sgher = khawi: khass y-t-rsem f nefs l-frame
+  /** L-7issab mechtarek d l-app: l-background w les cartes kay-khelliw l-we9t l had l-mechhed, w l-menu kay-goul l-fps dyalo (pace.ts) */
+  const tell = createPace({ name: o.memoKey.includes("dounya") ? "salat" : "nawafil", rank: 2, gl: null });
   const world = o.world.make({ renderer, calm, big: o.big, phone: coarse, wake, emit: (n, v) => o.onEvent(n, v), small: weak || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 2 });
   const hand: Hand = { dx: 0, pull: 0, down: false, lookX: 0, lookY: 0, x: 0, y: 0 }, native = window.devicePixelRatio || 1;
   /** Di99a l-3adiya (2x f tilifoun, 1.75x f PC) w l-kamla: pixel b pixel d l-écran, 7ta l 4K. Écran d PC 3adi (1x): kan-resmou 1.5x w kan-seghrou, bach l-khtout y-koun-ou rta9 */
@@ -39,7 +42,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   const keep = (c: Cost) => { cost = { fix: +c.fix.toFixed(2), k: +c.k.toFixed(3) }; try { localStorage.setItem(memo, JSON.stringify(cost)); } catch { /* bla stockage */ } };
   const guess = (n: number) => (cost ? cost.fix + cost.k * world.mega(n) : 0), LAST = LADDER.length - 1;
   /** L-iqa3: kan-resmou kol 1, 2, 3.. frames d l-écran, b l-9yas. vs = ms bin jouj frames d l-écran (kay-t-3ellem mn rAF: 16.7, 11.1, 8.3) */
-  let level = 0, vs = 16.7, missed = 0; const gaps: number[] = [], hear = (ms: number) => { if (ms < 4 || ms > 60) return; gaps.push(ms); if (gaps.length < 24) return; gaps.sort((a, b) => a - b); vs = clamp(gaps[4], 6.5, 34); gaps.length = 0; }, every = (ms: number) => clamp(Math.ceil((ms * 1.04 - 0.8) / vs), 1, Math.max(1, Math.round(50 / vs)));
+  let level = 0, vs = 16.7, missed = 0; const gaps: number[] = [], hear = (ms: number) => { if (ms < 4 || ms > 60) return; gaps.push(ms); if (gaps.length < 24) return; gaps.sort((a, b) => a - b); vs = clamp(gaps[4], 6.5, 34); gaps.length = 0; }, every = (ms: number) => clamp(Math.ceil((ms * 1.04 - 0.8) / vs), isSaver() ? Math.max(1, Math.round(33 / vs)) : 1, Math.max(1, Math.round(50 / vs)));
   /** 7araka: kol l-pixels, kol t-tfassel; ila daraja 1 kat-rebbe7 frames (matalan 30 -> 60), hiya. Ghir jihaz ta7t 30 fps kay-khfef (bla ma y-mess l-pixels), w ghir li ta7t 20 fps b hadchi kollo kay-hbet l 2x */
   const plan = () => { if (!cost) return weak ? 2 : 0; if (every(guess(1)) < every(guess(0)) && guess(1) < 34) return 1; if (guess(0) < 34) return 0; for (let n = 1; n < LAST; n++) if (guess(n) < 50) return n; return LAST; };
   /** Jihaz li ma y-9der-ch y-3awd t-tsswira l-kamla f kol frame: f s-scroll kan-jemdou-ha */
@@ -73,7 +76,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   const fit = () => { const x = on && wins.get(on); if (!x || !built || dozing || !x.w || !x.h) return; if (sized(x) && live) { paint(0.001); full = false; } };
   const paint = (dt: number) => {
     const x = on && wins.get(on); if (!x) return; t += dt; roll = roll < 0 ? (holds ? 0 : 1) : damp(roll, holds ? 0 : 1, 2.5, dt); hand.lookX = damp(hand.lookX, coarse ? tilt.x : lx, 3.2, dt); hand.lookY = damp(hand.lookY, coarse ? tilt.y : ly, 3.2, dt);
-    world.look(view(x)); if (world.frame(dt, t, hand)) wake(0.25); hand.dx = 0; world.draw(o.world.skirt(on!, data));
+    world.look(view(x)); if (world.frame(dt, t, hand)) wake(0.25); hand.dx = 0; world.draw(o.world.skirt(on!, data)); tell.size(el.width / Math.max(1, x.w)); tell.note(guess(resting ? -1 : level));
   };
   /** Akher tsswira kat-t-nsekh f l-poster (pixel b pixel): hiya li kat-ban mli l-canvas f chrjem akhor */
   const snap = (x: Win) => { const p = x.poster; p.width = el.width; p.height = el.height; p.getContext("2d")?.drawImage(el, 0, 0); x.ready = true; };
@@ -100,7 +103,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   /** Tilifoun kay-t-mayel f l-yed: l-camera kat-tbe3-ha, khass-ha 7araka smooth */
   const leaning = () => coarse && tilt.on && Math.abs(tilt.x - hand.lookX) > 0.06;
   const tick = (now: number) => {
-    raf = requestAnimationFrame(tick); hear(now - past); const gap = Math.min(0.1, (now - past) / 1000); past = now; const pan = rolling(now), moving = awake > 0 || (hand.down && (!coarse || pulled)) || pan, peek = coarse ? leaning() : now - looks < 500;
+    raf = requestAnimationFrame(tick); tell.tick(now); if (tell.hush) return; hear(now - past); const gap = Math.min(0.1, (now - past) / 1000); past = now; const pan = rolling(now), moving = awake > 0 || (hand.down && (!coarse || pulled)) || pan, peek = coarse ? leaning() : now - looks < 500;
     if (dozing) { if (pan && holds) return; if (late) choose(); rouse(); acc = 0; return; }
     if (pan && holds) { acc = 0; if (!resting) { short = awake > 0; settle(true); } if (!full || dirty) { full = true; dirty = false; paint(0.001); } return; } // tsswira wa7da kamla, w l-page kat-zle9
     if (late) { short = false; choose(); return; }
@@ -109,7 +112,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
       acc += gap; const free = live_(); if (moving || (peek && free && level === 0)) { const dt = Math.max(0.001, Math.min(acc, 0.1)); settle(false); paint(dt); dirty = false; acc = 0; return; }
       if (holds && !loading && full && !dirty && !moving && !busyGpu && now - scrolled > 700) prime();
       if (!dirty && ++missed < every(free || !full ? guess(-1) : guess(-1) * 0.15)) return; missed = 0; const dt = Math.max(0.001, Math.min(acc, 0.1)); acc = 0;
-      if (free || !full || dirty) { dirty = false; full = true; gauge(() => paint(dt)); } else { t += dt; if (!world.ripple(t)) full = false; }
+      if (free || !full || dirty) { dirty = false; full = true; gauge(() => paint(dt)); } else { t += dt; if (!world.ripple(t)) full = false; else tell.note(guess(-1) * 0.15); }
       return;
     }
     acc += gap; if (!dirty && ++missed < every(guess(level))) return; missed = 0; awake -= acc; quiet = moving || (peek && level === 0) ? 0 : quiet + acc; const dt = Math.max(0.001, Math.min(acc, 0.1)); acc = 0; dirty = false;
@@ -150,7 +153,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
       return () => { x.off(); ro.unobserve(clip); poster.remove(); if (wins.get(name) === x) wins.delete(name); if (on === name) { on = null; if (el.parentElement === box) el.remove(); if (!gone) choose(); } };
     },
     measure: () => measure(), dispose: () => {
-      gone = true; clearTimeout(nap); cancelAnimationFrame(raf); off(); ro.disconnect(); window.removeEventListener("resize", onSize); window.removeEventListener("scroll", onScroll); window.removeEventListener("pointermove", onLook); document.removeEventListener("visibilitychange", sync); el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
+      gone = true; tell.end(); clearTimeout(nap); cancelAnimationFrame(raf); off(); ro.disconnect(); window.removeEventListener("resize", onSize); window.removeEventListener("scroll", onScroll); window.removeEventListener("pointermove", onLook); document.removeEventListener("visibilitychange", sync); el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
       [...wins.values()].forEach((x) => { x.off(); x.poster.remove(); }); wins.clear(); world.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove();
     },
   };

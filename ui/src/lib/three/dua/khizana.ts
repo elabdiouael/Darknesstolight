@@ -131,7 +131,7 @@ export const makeKhizana = (pics: DuaPics): StageMake<KhizanaData> => (env): Sta
     const tall = half.y * 2 + CROWN + FOOT + 0.10, wide = half.x * 2 + 0.34, px = Math.min(room() / tall, (W * 0.965) / wide, 260), t = H / px / 2 / DIST; cam.fov = (Math.atan(t) * 360) / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, 0, Math.round(H / 2 - ((D?.top ?? 0) + room() / 2) - (px * (CROWN - FOOT)) / 2), W, H); cam.updateProjectionMatrix(); fill = room() / px; scale = Math.min(1.16, (W / px) * 0.93 / LW / (DIST / (DIST - 1.9)), (fill * 0.97) / LH / (DIST / (DIST - 1.9)));
   };
   return {
-    scene, cam,
+    scene, cam, get still() { return !bra.visible && (!D || D.open < 0); }, // kolchi msdoud: 0 khdma
     set: (d) => { D = d; if (ready) draw(d); if (first) { first = false; if (d.open >= 0) from = d.open; } lay(); env.wake(2); },
     size: (w, h) => { W = w; H = h; du.uPx.value = h * 0.05 * Math.min(2, window.devicePixelRatio || 1); lay(); },
     pick: (x, y) => {

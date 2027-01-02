@@ -7,7 +7,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, Scene, ShaderMaterial, Texture, Vector2, Vector3,
 } from "three";
 import type { TemplateId } from "@/lib/templates";
-import { EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, settle, texOf, velvetOf, woodOf } from "./dow";
+import { anisoOf, EMBOSS, NORMAL, TILE, brassOf, forget, geoOf, litKit, model, photo, room, settle, texOf, velvetOf, woodOf } from "./dow";
 import { C2D, sheet, star8 } from "./khcheb";
 import { Spring, clamp, damp, ease, fontsReady, mix, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
@@ -66,7 +66,7 @@ export const makeQoubba: TableMake<QoubbaData> = async ({ renderer, lite, emit }
   const names = ["qdow.webp", "qdow-ktab.webp", "qdell.webp", "khcheb.webp", "khcheb-n.webp", "jeld.webp", "thoub.webp", "bit.webp"];
   const [pics, glb] = await Promise.all([Promise.all(names.map(photo)), model("qoubba.glb"), fontsReady([['700 104px "Amiri"', "الختمة Khatma 0123%"]])]);
   const scene = new Scene(), cam = new PerspectiveCamera(24, 1, 0.5, 40), bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; };
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
+  const aniso = anisoOf(renderer), root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
   const load = texOf(keep, aniso), tex = (i: number, o: { srgb?: boolean; tile?: number } = {}) => load(pics[i], o); room(renderer, scene, pics[7], keep);
   const key = new DirectionalLight(0xffdcae, 1.55); key.position.set(-3.6, 4.4, 6); scene.add(key);
 

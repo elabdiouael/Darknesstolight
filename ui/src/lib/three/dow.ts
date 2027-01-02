@@ -2,8 +2,9 @@
 //  - D-dow, d-dell w wsekh d z-zwaya m7soubin men 9bel: R = l-bit, G = l-lambat, B = wsekh (< .5) / 7ruf memsou7in (> .5). Hna kan-khelltohom m3a lon l-khcheb, l-jeld w n-n7as.
 //  - Bla shadow map: wa9i3i w khfif 7ta f tilifoun 3yan.
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshStandardMaterial, PMREMGenerator, RedFormat, RepeatWrapping, SRGBColorSpace, Scene, Texture, Vector2, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, HalfFloatType, LinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MeshStandardMaterial, PMREMGenerator, RedFormat, RepeatWrapping, SRGBColorSpace, Scene, ShaderChunk, Texture, Vector2, WebGLRenderer,
 } from "three";
+import { dense } from "./nap";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
@@ -12,6 +13,8 @@ export const photo = (src: string) => new Promise<HTMLImageElement>((ok, no) => 
 /** Teswira mfekka (4 octets l pixel) ma b9at t-sle7 mor l-upload */
 export const forget = (pics: HTMLImageElement[]) => pics.forEach((p) => { p.onload = p.onerror = null; p.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; });
 export const model = (src: string) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(DIR + src);
+/** Di99at l-9raya b l-mayla: 4 kafya 3la pixel d tilifoun (3x), 8 f écran kbir */
+export const anisoOf = (r: WebGLRenderer) => Math.min(dense() ? 4 : 8, r.capabilities.getMaxAnisotropy());
 export type Keep = <T extends { dispose: () => void }>(x: T) => T;
 
 /** L-bit li kat-t3kes f n-n7as w l-khcheb (HDR m-kemmech f teswira sghira) */
@@ -40,6 +43,8 @@ export const geoOf = (glb: GLTF, keep: Keep) => (n: string) => { const o = glb.s
 /** L-blayess f l-GLB m-kemmchin f int16: n-refdohom float 9bel ma n-7errko l-geometrie */
 export const settle = (g: BufferGeometry, m: Matrix4) => { const p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = p.getX(i); a[i * 3 + 1] = p.getY(i); a[i * 3 + 2] = p.getZ(i); } g.setAttribute("position", new BufferAttribute(a, 3)); g.applyMatrix4(m); };
 
+/** D-dow l-hadi jay mn Blender (FINISH): 9raya d l-bit l dak d-dow (nos t-temen d l-materiel) kat-t-rma, donc ma n-9raw-ha-ch */
+const NO_IRRADIANCE = ShaderChunk.lights_fragment_maps.replace("iblIrradiance += getIBLIrradiance( geometryNormal );", "");
 const FINISH = (direct: string) => /* glsl */ `#include <lights_fragment_end>
   { vec3 E = dow(bake_); float o = clamp(bake_.r * bake_.r * 2.6 * 1.15 + bake_.g * 0.12, 0.0, 1.0); o *= sqrt(o); reflectedLight.directDiffuse ${direct}; reflectedLight.indirectDiffuse = material.diffuseColor * E; reflectedLight.indirectSpecular *= mix(o, 1.0, 0.05) * (0.45 + 0.55 * clamp(bake_.b * 2.0, 0.0, 1.0)); reflectedLight.directSpecular *= o * o; reflectedLight.indirectSpecular = mix(min(reflectedLight.indirectSpecular, E * 0.10 + 0.002), reflectedLight.indirectSpecular, metalnessFactor); }`;
 export const NORMAL = (extra = "") => /* glsl */ `{ vec3 mapN = vec3((texture2D(normalMap, vNormalMapUv).xy * 2.0 - 1.0) * normalScale, 0.0); ${extra} mapN.z = sqrt(max(0.05, 1.0 - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); }`;
@@ -56,7 +61,7 @@ export const litKit = (o: { uniforms: object; light: string; baked: Texture; kee
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${from === "vert" ? "vBk = aBake.rgb;" : from === "map" ? "vLm = aLm;" : ""} { vec4 at_ = vec4(position, 1.0);\n#ifdef USE_INSTANCING\nat_ = instanceMatrix * at_;\n#endif\nvAt = (modelMatrix * at_).xyz; } ${o.each?.vert ?? ""} ${x.vert ?? ""}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D uBake; varying vec3 vBk; varying vec2 vLm; vec3 bake_; ${o.each?.frag ?? ""} ${o.light} ${x.head?.replace(/attribute[^;]+;/g, "") ?? ""}`)
       .replace("#include <map_fragment>", `#include <map_fragment>\nbake_ = ${x.read ?? (from === "map" ? "texture2D(uBake, vLm).rgb" : from === "vert" ? "vBk" : "vec3(0.56, 0.0, 0.5)")}; float wear_ = bake_.b * 2.0 - 1.0; ${x.body ?? ""}`)
-      .replace("#include <normal_fragment_maps>", x.normal ?? (m.normalMap ? NORMAL() : "")).replace("#include <roughnessmap_fragment>", `float roughnessFactor = ${x.rough ?? "roughness"};`).replace("#include <metalnessmap_fragment>", `float metalnessFactor = ${x.metal ?? "metalness"};`).replace("#include <lights_fragment_end>", FINISH(o.direct ?? "= vec3(0.0)"));
+      .replace("#include <normal_fragment_maps>", x.normal ?? (m.normalMap ? NORMAL() : "")).replace("#include <roughnessmap_fragment>", `float roughnessFactor = ${x.rough ?? "roughness"};`).replace("#include <metalnessmap_fragment>", `float metalnessFactor = ${x.metal ?? "metalness"};`).replace("#include <lights_fragment_maps>", NO_IRRADIANCE).replace("#include <lights_fragment_end>", FINISH(o.direct ?? "= vec3(0.0)"));
   };
   return o.keep(m);
 };

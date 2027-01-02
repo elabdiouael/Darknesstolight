@@ -12,19 +12,18 @@ import styles from "./NourBackground.module.css";
 
 export const NourBackground = () => {
   const mountRef = useRef<HTMLDivElement>(null);
-  const { tier } = usePerf();
+  const low = usePerf().tier === "low";
   const { bg } = useFx(), frozen = useStill();
 
   useEffect(() => {
     const mount = mountRef.current;
-    if (!mount || tier === "low" || !bg) return;
+    if (!mount || low || !bg) return;
     const off = mountNourLattice(mount, {
-      lite: tier === "medium",
       reduced: frozen,
       coarse: window.matchMedia("(pointer: coarse)").matches,
     });
     return () => off?.();
-  }, [tier, bg, frozen]);
+  }, [low, bg, frozen]);
 
   const still = useSyncExternalStore(onNourStill, () => !!getNourMood().still, () => false);
   return (

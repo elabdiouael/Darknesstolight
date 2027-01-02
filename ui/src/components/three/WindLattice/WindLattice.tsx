@@ -7,8 +7,8 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { isStill } from "@/lib/motionPref";
-import { createFrameGovernor, fullDpr } from "@/lib/three/frameGovernor";
-import { reportSlowFrames, usePerf } from "@/lib/perf";
+import { createPace, fullDpr } from "@/lib/three/pace";
+import { usePerf } from "@/lib/perf";
 import type { MotionLevel } from "@/lib/readerPrefs";
 import styles from "./WindLattice.module.css";
 
@@ -128,7 +128,7 @@ export const WindLattice = ({ color, motion, page, dir }: { color: string; motio
     const frozen = motion === "off" || isStill();
     let renderer: THREE.WebGLRenderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" }); } catch { return; }
-    const dprMax = fullDpr(mount.clientWidth, mount.clientHeight, phone ? 3.4e6 : 4.8e6), dprMin = Math.min(dprMax, 0.75);
+    const dprMax = fullDpr(mount.clientWidth, mount.clientHeight, phone ? 3.4e6 : 4.8e6);
     renderer.setPixelRatio(dprMax);
     mount.appendChild(renderer.domElement);
 
@@ -171,14 +171,11 @@ export const WindLattice = ({ color, motion, page, dir }: { color: string; motio
       camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix();
       if (frozen) draw(0);
     };
-    const gov = createFrameGovernor({
-      maxFps: motion === "soft" ? 30 : 60, dprMax, dprMin, start: phone || lite ? 1 : 1.5, memoKey: lite ? undefined : "ltd.gov.wind.v1",
-      setDpr: (v) => { renderer.setPixelRatio(v); motes.material.uniforms.uPx.value = v * 6; }, onSlow: () => { reportSlowFrames(); },
-    });
+    const pace = createPace({ name: "toub", rank: 2, gl: renderer.getContext() }); pace.size(dprMax);
     motes.material.uniforms.uPx.value = dprMax * 6;
     let raf = 0;
-    const tick = (now: number) => { raf = requestAnimationFrame(tick); const dt = gov.tick(now); if (dt) draw(Math.min(dt, 0.08)); };
-    const run = () => { cancelAnimationFrame(raf); if (frozen || document.hidden) return; gov.reset(); raf = requestAnimationFrame(tick); };
+    const tick = (now: number) => { raf = requestAnimationFrame(tick); const dt = pace.tick(now); if (dt) pace.draw(() => draw(Math.min(dt, 0.08))); };
+    const run = () => { cancelAnimationFrame(raf); if (frozen || document.hidden) return; pace.reset(); raf = requestAnimationFrame(tick); };
     layout();
     const ro = new ResizeObserver(layout); ro.observe(mount);
     document.addEventListener("visibilitychange", run);
@@ -186,7 +183,7 @@ export const WindLattice = ({ color, motion, page, dir }: { color: string; motio
     draw(0); mount.dataset.on = ""; run();
 
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", run);
+      cancelAnimationFrame(raf); pace.end(); ro.disconnect(); document.removeEventListener("visibilitychange", run);
       api.current = null; delete mount.dataset.on;
       geo.dispose(); quad.dispose(); skyM.dispose(); cloths.forEach((m) => m.dispose()); motes.geometry.dispose(); motes.material.dispose();
       renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();

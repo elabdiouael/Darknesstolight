@@ -12,14 +12,12 @@
 //
 // Khfif: WebGL brut (bla three.js). Kol 7aja li hiya "l moubba3 kaml" (ch7al m-7loul, ch7al dayer) kat-t7seb f l-CPU merra
 // l kol moubba3 (~100) machi f kol pixel (millions) -> texture sghira 32x32. S-sma f 1/4 résolution.
-// PC: ghir l-manti9a li 7dya l-curseur kat-t-rsem f kol frame, l-ba9i dyal l-7it 15-20 fps (7arakto bti2a, ma kay-banch).
-// FPS: fps dyal l-écran mli kat-t7errek, 30 fps mli kolchi hani, résolution adaptative (governor) + budget dyal pixels,
-// 0 khdma f l-mushaf (still) / t7t l-overlays (hold) / onglet mkhbi.
+// Pixels: dima dyal l-écran. Frames (pace.ts): kol frame, w l-7it kaml kay-t-3awd y-t-rsem ghir mli t7errek b tolt d pixel wla ktar;
+// bin-hom ghir l-manti9a d l-yed. 0 khdma f l-mushaf (still) / t7t l-overlays (hold) / onglet mkhbi.
 import { consumeWarp, getNourMood, isNourCovered, isNourHeld, dealHues, onNourStill, setNourGrid, setNourWall } from "./nourMood";
-import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { createPace, fullDpr } from "./pace";
 import { nap } from "./nap";
 import { Hand, TILES, createNourField } from "./nourField";
-import { reportSlowFrames } from "@/lib/perf";
 import { tilt } from "@/lib/motion/tilt";
 
 const VERT = `
@@ -257,30 +255,29 @@ const keyColor = (h: number): [number, number, number] => {
   return [0.94, 0.84, 0.58];
 };
 
-export interface LatticeOptions { lite: boolean; reduced: boolean; coarse: boolean }
+export interface LatticeOptions { reduced: boolean; coarse: boolean }
 
 /** Kay-rkkeb l-background f `mount`. Kay-rejje3 t-tanḍif, wla `null` ila WebGL ma kaynch (kay-b9a l-background CSS). */
-export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: LatticeOptions): (() => void) | null => {
+export const mountNourLattice = (mount: HTMLElement, { reduced, coarse }: LatticeOptions): (() => void) | null => {
   const alive = coarse && !reduced, deal = dealHues();
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%";
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+  const ask = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" } as const;
+  const gl = (canvas.getContext("webgl2", ask) ?? canvas.getContext("webgl", ask)) as WebGLRenderingContext | null; // webgl2: bach n-9isso l-we9t d l-GPU
   if (!gl) return null;
   mount.appendChild(canvas);
   setNourWall(canvas);
 
-  // R-résolution l-kamla dyal l-écran (4K = 8.3 Mpx); f l-7araka l-governor kay-n9es ila l-GPU ma l7e9ch
-  const native = window.devicePixelRatio || 1, dprMax = fullDpr(mount.clientWidth, mount.clientHeight, coarse ? 4.2e6 : 8.3e6);
-  const dprMin = Math.min(dprMax, 0.75);
-  let dpr = Math.min(dprMax, coarse ? 1.5 : native), W = 0, H = 0, skyW = 0, skyH = 0;
+  const pace = createPace({ name: "background", rank: 0, gl });
+  let W = 0, H = 0, skyW = 0, skyH = 0;
 
   type Pass = { p: WebGLProgram; u: Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null> };
   type GLRes = { main: Pass; sky: Pass; tex: WebGLTexture; skyTex: WebGLTexture; tiles: WebGLTexture; field: WebGLTexture; tint: WebGLTexture; comp: Pass; base: WebGLTexture; low: WebGLTexture; lowFb: WebGLFramebuffer; fb: WebGLFramebuffer; buf: WebGLBuffer };
   let res: GLRes | null = null;
   const field = createNourField(alive, reduced);
   let fieldW = 0, fieldH = 0;
-  // Rasm b l-manti9a (PC): ch7al mn frame w ch7al mn we9t mn akher rasm kamel
-  let partN = 99, partT = 0, wasCalm = -1, wasDawn = -1, wasX = 1e9, wasY = 0;
+  // Rasm b l-manti9a: ch7al mn we9t mn akher rasm kamel
+  let partT = 0, wasCalm = -1, wasDawn = -1, wasX = 1e9, wasY = 0;
   const last = { x: 0, y: 0, w: 0, h: 0 };
 
   // Jihaz d3if: s-sora n-na9iya l-mekhzouna (`based`), w r-rasm l-khfif
@@ -353,7 +350,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
   };
   const surface = nap(() => { drop(); canvas.width = canvas.height = 1; based = false; }, () => { resize(); if (res) frame(0); }, 1200);
   const resize = () => {
-    const w = mount.clientWidth, h = Math.max(1, mount.clientHeight);
+    const w = mount.clientWidth, h = Math.max(1, mount.clientHeight), dpr = fullDpr(w, h, coarse ? 4.2e6 : 8.3e6); pace.size(dpr); // 4K = 8.3 Mpx
     const bw = Math.max(1, Math.round(w * dpr)), bh = Math.max(1, Math.round(h * dpr));
     if (surface.slept() || (bw === canvas.width && bh === canvas.height && w === W && h === H)) return;
     W = w; H = h;
@@ -437,7 +434,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
     const warp = dt > 0 ? consumeWarp() : 0;
     if (warp > 0) { ring.x = 0; ring.y = 0; ring.t = 0; ring.power = warp; ring.dur = 1.5; ring.far = 1; lift = 0.3; key = keyColor(new Date().getHours()); measure(); }
     lift *= Math.exp(-1.8 * dt);
-    if (gov.able || reduced) { scrollS = damp(scrollS, scroll, 10, dt); dawn = damp(dawn, span > 200 ? Math.min(1, scroll / span) : 0, 3, dt); }
+    if (pace.able || reduced) { scrollS = damp(scrollS, scroll, 10, dt); dawn = damp(dawn, span > 200 ? Math.min(1, scroll / span) : 0, 3, dt); }
     else { slip += (scrollS - scroll) * 0.14; scrollS = scroll; } // l-7it wa9ef m3a l-écran, w ma kay-ne9ez-ch mli n-3awdo n-rsmoh
 
     const small = W < 700;
@@ -451,7 +448,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
     if (dt > 0) { lamp.vx = damp(lamp.vx, (lamp.x - lx) / dt, 16, dt); lamp.vy = damp(lamp.vy, (lamp.y - ly) / dt, 16, dt); }
     // Mazal chi 7aja kat-rje3 l blassto (atar d l-yed, dow d s-scroll, "calm" d l-page)?
     const goalCalm = getNourMood().calm ? 1 : 0, goalDawn = span > 200 ? Math.min(1, scroll / span) : 0;
-    quiet = (held || field.asleep) && Math.abs(calm - goalCalm) < 0.01 && (!gov.able || Math.abs(dawn - goalDawn) < 0.01) && Math.abs(scroll - scrollS) < 0.5;
+    quiet = (held || field.asleep) && Math.abs(calm - goalCalm) < 0.01 && (!pace.able || Math.abs(dawn - goalDawn) < 0.01) && Math.abs(scroll - scrollS) < 0.5;
     if (!soft) {
       away += dt;
       par.x = damp(par.x, alive ? Math.sin(away * 0.47) * 13 + tilt.x * 26 : 0, 2.4, dt);
@@ -479,13 +476,13 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
     }
 
     // Kamel wla ghir l-manti9a? Scroll, mouja dyal d-dow, tebdil dyal l-page, resize -> kamel
-    partN++; partT += dt;
+    partT += dt;
     const drift = Math.abs(offX - wasX) + Math.abs(offY - wasY);
     const everywhere = (ring.far && ring.w > 0.001) || lift > 0.004 || Math.abs(calm - wasCalm) > 0.004;
-    const full = !soft && (reduced || (ring.far && ring.w > 0.001) || drift > 0.5 || lift > 0.004 || Math.abs(scroll - scrollS) > 0.2 || Math.abs(calm - wasCalm) > 0.004 || Math.abs(dawn - wasDawn) > 0.002
-      || (partN > 2 && partT > 0.045) || partT > (coarse ? 0.09 : 0.12) || !field.live.w);
+    const full = !soft && (reduced || (ring.far && ring.w > 0.001) || drift > (0.34 * W) / canvas.width || lift > 0.004 || Math.abs(scroll - scrollS) > 0.2 || Math.abs(calm - wasCalm) > 0.004 || Math.abs(dawn - wasDawn) > 0.002
+      || partT > 1 / 31 || !field.live.w); // ghobra d d-dow: 30 merra f t-tanya kafya, hiya 1/10 d pixel
     const pad = tile * 0.75 + 24, now = field.live;
-    if (full) { blank = false; partN = 0; partT = 0; wasCalm = calm; wasDawn = dawn; wasX = offX; wasY = offY; }
+    if (full) { blank = false; partT = 0; wasCalm = calm; wasDawn = dawn; wasX = offX; wasY = offY; }
 
     const sw = Math.ceil(W / 4), sh = Math.ceil(H / 4);
     const begin = ({ p, u }: Pass) => {
@@ -515,7 +512,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
-    const q = soft ? Math.min(Math.max(1, gov.quick), canvas.width / W) : 0, lw = Math.ceil(W * q), lh = Math.ceil(H * q);
+    const q = soft ? Math.min(1.5, canvas.width / W) : 0, lw = Math.ceil(W * q), lh = Math.ceil(H * q);
     if (soft) {
       if (!based) { gl.activeTexture(gl.TEXTURE5); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, canvas.width, canvas.height, 0); based = true; }
       gl.bindFramebuffer(gl.FRAMEBUFFER, res.lowFb);
@@ -561,39 +558,24 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
   };
 
   // ---- Boucle ----
-  const gov = createFrameGovernor({
-    maxFps: lite ? 60 : 120, dprMax, dprMin,
-    start: dpr, memoKey: "ltd.gov.lattice3",
-    // Jihaz d3if: r-résolution d l-canvas ghir kat-tla3 (l-lamsa 3endha r-rasm l-khfif dyalha)
-    setDpr: (v) => { if (v < dpr && !gov.able) return; dpr = v; resize(); must = true; },
-    onSlow: () => reportSlowFrames(),
-  });
-  // Hani: r-résolution l-kamla, 24 fps kafyin (s-s7ab w l-ghobra bta2). Lamsa: fps dyal l-écran, ghir f l-manti9a d l-yed.
-  // Scroll: 30 fps, bach l-GPU yb9a l s-scroll dyal l-page.
-  const IDLE = 1 / 24;
-  let raf = 0, acc = 0, must = false;
+  // Jihaz li ma l7e9ch: s-sora n-na9iya kat-b9a, l-lamsa 3endha rasm khfif dyalha (`soft`), w f s-scroll 0 rasm
+  let raf = 0, acc = 0;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    acc += gov.tick(now);
+    acc += pace.tick(now);
     if (acc <= 0) return;
-    const rolling = now - lastScroll < 160, busy = !quiet || ring.t < 1 || lift > 0.01 || held && now - lastInput < 1600 || now - lastInput < 1500 || (!coarse && now - lastScroll < 500);
-    gov.rest(!busy && !rolling, now);
-    if (!must && !blank && ((coarse || lite) && rolling ? acc < 1 / 32 : !busy && acc < Math.max(IDLE, gov.pause) * 0.95)) return;
-    must = false;
-    const dt = Math.min(acc, 0.12);
-    acc = 0;
-    t += dt;
-    const soft = (busy || rolling) && !blank && !gov.able;
-    gov.limit(soft ? 1.5 : 9);
+    const rolling = now - lastScroll < 160, busy = !quiet || ring.t < 1 || lift > 0.01 || now - lastInput < 1600;
+    const soft = (busy || rolling) && !blank && !pace.able;
     if (soft) softT = now; else if (lowW && now - softT > 4000) drop();
-    if (soft && !busy) return; // scroll, bla lamsa: s-sora n-na9iya kat-b9a kima hiya (0 rasm)
-    frame(dt, soft);
+    const dt = Math.min(acc, 0.12); acc = 0; t += dt;
+    if (soft && !busy) return;
+    pace.draw(() => frame(dt, soft));
   };
   let still: ReturnType<typeof setInterval> | undefined;
   const start = () => {
     // Page wa9fa (lib/motionPref: "still"): tswira tabta. Kat-t-3awd ghir mli page kat-tleb "calm" (9bel: frame kol 600 ms = l-7it kay-n9ez)
     if (reduced) { frame(0); frame(2); still = setInterval(() => { if (!document.hidden && Math.abs(calm - (getNourMood().calm ? 1 : 0)) > 0.02) frame(2); }, 600); }
-    else { gov.reset(); acc = 0; partT = 1; raf = requestAnimationFrame(tick); }
+    else { pace.reset(); acc = 0; partT = 1; raf = requestAnimationFrame(tick); }
   };
   const stop = () => { cancelAnimationFrame(raf); clearInterval(still); };
   const canRun = () => !document.hidden && !getNourMood().still && !isNourHeld();
@@ -611,7 +593,7 @@ export const mountNourLattice = (mount: HTMLElement, { lite, reduced, coarse }: 
   else if (!document.hidden) frame(0); // frame wa7da daba (shaders kay-t-compilaw t7t s-splash)
 
   return () => {
-    stop(); surface.end();
+    stop(); pace.end(); surface.end();
     offStill();
     clearInterval(measureId);
     document.removeEventListener("visibilitychange", sync);

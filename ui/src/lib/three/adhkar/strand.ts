@@ -3,9 +3,9 @@
 //  - 33 lo2lo2a d dhab dayrin b l-7ebba = ch7al kemmelti mn dak l-werd l-yawm; w d-denya li dakhel kat-tbeddel m3ahom (chems kat-tla3...)
 //  - Kol 7ebba = quad wa7ed 9bal l-camera, w l-kora m-7souba f l-pixel (chou3a3 / kora): 7afa n9iya f ay résolution, bla mesh
 //  - Dow d kol 7ebba kay-ti7 mlewwen 3la r-rkham (b7al z-zjaj dyal bes7). Kolchi f jouj rasmat instancés.
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Texture, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Texture, Vector3, Vector4 } from "three";
 import type { CategoryIcon } from "@/lib/adhkar";
-import { clamp, damp, mix } from "../kit";
+import { clamp, damp, hash21, mix } from "../kit";
 import type { StageMake, StagePiece } from "../stage";
 import { toolbox } from "../today/studio";
 import { makeVeil } from "../veil";
@@ -77,10 +77,12 @@ void main() { vec2 p = vP.xz; float r = length(p), cs = cos(uSpin), sn = sin(uSp
   c += (uAmb * 0.055 + vec3(0.02, 0.05, 0.035)) * (0.35 + 0.9 * sp); float fr = pow(1.0 - Vw.y, 4.0); c += mix(uAmb2, vec3(0.10, 0.24, 0.17), 0.5) * fr * 0.35;
   float far = smoothstep(uRing * 1.15, uRing * 2.7, r); c *= 1.0 - 0.75 * smoothstep(uRing * 0.9, uRing * 2.2, r); gl_FragColor = vec4(ton(c), 1.0) * (1.0 - far); }`;
 
-const BACK = /* glsl */ `varying vec2 vUv; uniform float uTime, uAsp; uniform vec3 uAmb, uAmb2; uniform vec2 uAt;
+const BACK = /* glsl */ `varying vec2 vUv; uniform float uTime, uAsp; uniform vec3 uAmb, uAmb2; uniform vec2 uAt; uniform vec4 uBk[16];
 void main() { vec2 p = (vUv - uAt) * vec2(uAsp, 1.0); float d = length(p * vec2(0.85, 1.0)); vec3 c = mix(vec3(0.010, 0.060, 0.042), vec3(0.003, 0.022, 0.016), smoothstep(0.0, 0.9, d)); c += (uAmb * 0.17 + uAmb2 * 0.10) * exp(-d * d * 5.5);
-  for (int i = 0; i < 16; i++) { float f = float(i); vec2 o = vec2(hash21(vec2(f, 1.0)), hash21(vec2(f, 2.0))); o.y = 0.46 + 0.54 * o.y; o += 0.018 * vec2(sin(uTime * 0.17 + f * 2.0), cos(uTime * 0.13 + f * 3.0)); float r = 0.012 + 0.036 * hash21(vec2(f, 3.0)); float q = length((vUv - o) * vec2(uAsp, 1.0)); c += mix(vec3(1.0, 0.72, 0.32), uAmb, step(0.55, hash21(vec2(f, 5.0)))) * (smoothstep(r, r * 0.86, q) * 0.055 + 0.05 * smoothstep(r * 0.14, 0.0, abs(q - r * 0.9))) * (0.6 + 0.4 * sin(uTime * 0.5 + f)); }
+  for (int i = 0; i < 16; i++) { vec4 b = uBk[i]; float r = abs(b.z), q = length((vUv - b.xy) * vec2(uAsp, 1.0)); if (q < r * 1.1) c += mix(vec3(1.0, 0.72, 0.32), uAmb, step(b.z, 0.0)) * (smoothstep(r, r * 0.86, q) * 0.055 + 0.05 * smoothstep(r * 0.14, 0.0, abs(q - r * 0.9))) * b.w; }
   gl_FragColor = vec4(ton(c), 1.0); }`;
+/** 16 dow b3ad: blassa, kobr (naqis = lon d l-ambiance) w lem3a, merra l kol frame machi l kol pixel */
+const farLights = (b: Vector4[], t: number) => b.forEach((v, f) => { const r = 0.012 + 0.036 * hash21(f, 3); v.set(hash21(f, 1) + 0.018 * Math.sin(t * 0.17 + f * 2), 0.46 + 0.54 * hash21(f, 2) + 0.018 * Math.cos(t * 0.13 + f * 3), hash21(f, 5) >= 0.55 ? -r : r, 0.6 + 0.4 * Math.sin(t * 0.5 + f)); });
 
 /** Charraba d 7rir (3la l-ard, f l-blassa fin kat-t-39ed s-sebha) */
 const TAIL = /* glsl */ `varying vec2 vUv; uniform sampler2D uTail; void main() { gl_FragColor = texture2D(uTail, vUv); }`;
@@ -93,7 +95,7 @@ export const loadStrand = async () => { const [dhab, zjaj, charraba] = await Pro
 export const makeStrand = (pics: SebhaPics): StageMake<StrandData> => (env): StagePiece<StrandData> => {
   const T = toolbox(env), scene = new Scene(), cam = new PerspectiveCamera(40, 1, 0.1, 60), atlas = newAtlas(MAX), amb = new Vector3(0.2, 0.5, 0.4), amb2 = new Vector3(0.1, 0.3, 0.3); T.keep(atlas.tex);
   const pic = (im: HTMLImageElement, aniso = 1) => { const t = T.keep(new Texture(im)); t.premultiplyAlpha = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-  const u = { uWorlds: { value: atlas.tex }, uAmb: { value: amb }, uAmb2: { value: amb2 }, uSpin: { value: 0 }, uRing: { value: 3 }, uAsp: { value: 1 }, uAt: { value: { x: 0.5, y: 0.5 } }, uSpark: { value: 0 }, uDhab: { value: pic(pics.dhab) }, uZjaj: { value: pic(pics.zjaj) }, uTail: { value: pic(pics.charraba, 8) } };
+  const u = { uWorlds: { value: atlas.tex }, uAmb: { value: amb }, uAmb2: { value: amb2 }, uSpin: { value: 0 }, uRing: { value: 3 }, uAsp: { value: 1 }, uAt: { value: { x: 0.5, y: 0.5 } }, uSpark: { value: 0 }, uBk: { value: Array.from({ length: 16 }, () => new Vector4()) }, uDhab: { value: pic(pics.dhab) }, uZjaj: { value: pic(pics.zjaj) }, uTail: { value: pic(pics.charraba, 8) } };
   const CAP = MAX * 8, quad = new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3), G = T.keep(new InstancedBufferGeometry()); G.setAttribute("position", quad); G.setIndex([0, 1, 2, 0, 2, 3]);
   const C = new Float32Array(CAP * 4), K = new Float32Array(CAP * 4), B = new Float32Array(CAP * 3), add = (n: string, a: Float32Array, w: number) => { const x = new InstancedBufferAttribute(a, w); x.setUsage(DynamicDrawUsage); G.setAttribute(n, x); return x; }, attrs = [add("aC", C, 4), add("aK", K, 4), add("aB", B, 3)];
   const mesh = (g: BufferGeometry, m: ReturnType<typeof T.mat>, order: number) => { const x = new Mesh(g, m); x.frustumCulled = false; x.renderOrder = order; scene.add(x); return x; };
@@ -135,7 +137,7 @@ export const makeStrand = (pics: SebhaPics): StageMake<StrandData> => (env): Sta
     size: (w, h) => { W = w; H = h; frameCam(); },
     pick: (x, y) => { let best: [string, number] | null = null, z = 9; const p = new Vector3(), k = H / (2 * Math.tan((cam.fov * Math.PI) / 360)); for (let i = 0; i < n; i++) { const b = at[i]; p.set(b.x, b.y, b.z); const d = p.distanceTo(cam.position), rr = Math.max((b.r / d) * k, 24); p.project(cam); if (Math.hypot(((x - p.x) * W) / 2, ((y - p.y) * H) / 2) < rr && d < z + 90 * (best ? 0 : 1)) { best = [i === n - 1 ? "zid" : "7ebba", i]; z = d; } } return best; },
     frame: (dt, t, hand) => {
-      if (!D) return false; T.time.value = t; let moving = false; const dir = D.rtl ? -1 : 1, per = 1 / Math.max(90, want() * 0.78);
+      if (!D) return false; T.time.value = t; farLights(u.uBk.value, t); let moving = false; const dir = D.rtl ? -1 : 1, per = 1 / Math.max(90, want() * 0.78);
       if (hand.down && Math.abs(hand.pull) > 4) { if (hand.dx) { const d = -hand.dx * per * dir; to += d; v = mix(v, d / Math.max(dt, 0.008), 0.35); } held = moving = true; }
       else if (held) { held = false; to = Math.round(to + clamp(v * 0.30, -6, 6)); v = 0; }
       if (!held) to = damp(to, Math.round(to), 6, dt);

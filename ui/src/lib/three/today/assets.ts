@@ -2,6 +2,7 @@
 import { LinearMipmapLinearFilter, RedFormat, RepeatWrapping, SRGBColorSpace, Texture, WebGLRenderer } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { model, photo } from "../dow";
+import { dense } from "../nap";
 
 type Pic = "jidar" | "jidar-m" | "sekka" | "mdina" | "khcheb" | "khcheb-n" | "selsal";
 const pics = new Map<Pic, HTMLImageElement>(), coming = new Map<string, Promise<unknown>>(), shelf = new WeakMap<WebGLRenderer, Map<Pic, Texture>>();
@@ -14,7 +15,7 @@ export const ready = (...more: Pic[]) => Promise.all((["jidar", "jidar-m", ...mo
 export const pic = (r: WebGLRenderer, n: Pic) => {
   let all = shelf.get(r); if (!all) shelf.set(r, all = new Map());
   let t = all.get(n); if (t) return t;
-  all.set(n, t = new Texture(pics.get(n))); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+  all.set(n, t = new Texture(pics.get(n))); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = Math.min(dense() ? 4 : 8, r.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
   if (n === "mdina") t.format = RedFormat; if (n === "khcheb" || n === "selsal") t.colorSpace = SRGBColorSpace;
   return t;
 };

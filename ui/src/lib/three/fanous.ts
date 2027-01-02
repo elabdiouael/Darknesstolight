@@ -13,11 +13,11 @@ import {
   SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderTarget, WebGLRenderer,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { createPace, fullDpr } from "./pace";
 import { WindowCamera, damp } from "./kit";
 import { FieldState, Look, SlabLayout, createSlab } from "./formSlab";
 import { isNourHeld, onNourStill } from "./nourMood";
-import { reportSlowFrames } from "@/lib/perf";
+import { dense } from "./nap";
 import { tilt } from "@/lib/motion/tilt";
 
 const GOLD = "vec3(1.0, 0.77, 0.40)";
@@ -235,7 +235,7 @@ export const lanternGeometry = (lite: boolean) => {
 export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, slot, stage, panel, rtl, onReady }: FanousOptions): Fanous | null => {
   let renderer: WebGLRenderer;
   // MSAA l l-7wafi dyal l-lou7a: PC 9wi w tilifoun (GPU "tile": kayji b-blach te9riban); PC d3if: bla
-  try { renderer = new WebGLRenderer({ antialias: !lite || coarse, alpha: false, stencil: false, powerPreference: "high-performance" }); } catch { return null; }
+  try { renderer = new WebGLRenderer({ antialias: (!lite || coarse) && !dense(), alpha: false, stencil: false, powerPreference: "high-performance" }); } catch { return null; }
   renderer.outputColorSpace = LinearSRGBColorSpace; // kol shader kay-dir t-ton dyalo
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setClearColor(new Color(0x020f0a));
@@ -318,7 +318,6 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   // ---- 9yassat ----
   let W = 1, H = 1, half = 1;
   const rest = new Vector3(), ROPE = 4.2, FLOOR = -2.72, BACK = -3.2;
-  const native = window.devicePixelRatio || 1, dprMax = fullDpr(mount.clientWidth, mount.clientHeight, coarse ? 3.4e6 : lite ? 3.6e6 : 5.2e6, lite || coarse ? 0 : 1.5);
   const place = () => {
     // L-fanous kay-tbe3 `slot`: blassto w kobro mn l-CSS (PC: f j-jenb, tilifoun: l-fo9, RTL: l-3aks)
     // Kolchi b nnesba l l-canvas (li kay-scrolli m3a la page) -> bla scrollY
@@ -330,12 +329,12 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     mid.x = p.x + p.w / 2 - W / 2; mid.y = H / 2 - p.y - p.h / 2;
     slab.group.position.set(mid.x * k, mid.y * k, 0); slab.group.scale.setScalar(k);
   };
-  /** must: canvas khawi (9yas jdid) -> rasm f nefs l-frame. poked: l-formulaire tbeddel (ktaba, bouton, ghalat) -> l-mechhed machi hani */
-  let must = false, poked = -1e9;
-  const poke = () => { poked = performance.now(); };
+  /** must: canvas khawi (9yas jdid) -> rasm f nefs l-frame. */
+  const pace = createPace({ name: "fanous", rank: 2, gl: renderer.getContext() });
   const resize = () => {
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
-    renderer.setSize(W, H, false); must = true;
+    const dpr = fullDpr(W, H, coarse ? 3.4e6 : lite ? 3.6e6 : 5.2e6, lite || coarse ? 0 : 1.5); renderer.setPixelRatio(dpr); pace.size(dpr);
+    renderer.setSize(W, H, false);
     el.style.width = el.style.height = "100%";
     cam.size((2 * HALF * W) / H, 2 * HALF, CAM_Z);
     half = Math.max(1.55, ((CAM_Z - BACK) * Math.tan((18 * Math.PI) / 180) * W) / H * 0.9);
@@ -346,8 +345,6 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     U.uBox.value.set(half * 2, 6.4, 5);
     place(); measure();
   };
-  const first = Math.min(dprMax, coarse ? 1.5 : native);
-  renderer.setPixelRatio(first);
   resize();
 
   // ---- L-7araka: bendoul (jouj zwaya) + dawran ----
@@ -381,7 +378,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     stage.dataset.grab = "";
   };
   const onUp = (e: PointerEvent) => { if (drag?.id === e.pointerId) { drag = null; delete stage.dataset.grab; } };
-  const onFocus = (e: FocusEvent) => { poke(); typing = e.type === "focusin" && (e.target as Element)?.tagName === "INPUT"; };
+  const onFocus = (e: FocusEvent) => { typing = e.type === "focusin" && (e.target as Element)?.tagName === "INPUT"; };
   window.addEventListener("pointermove", onMove, { passive: true });
   stage.addEventListener("pointerdown", onDown, { passive: true });
   window.addEventListener("pointerup", onUp, { passive: true });
@@ -442,23 +439,12 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   };
 
   // ---- Boucle ----
-  const gov = createFrameGovernor({
-    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: first, memoKey: "ltd.gov.fanous",
-    setDpr: (x) => { must = true; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
-  });
-  let raf = 0, acc = 0, still = 0;
+  let raf = 0, acc = 0;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    const g = gov.tick(now); acc += g;
-    // Hani (l-fanous kay-tlewwe7 b chwiya, bla yed): r-résolution l-kamla, 30 fps kafyin
-    still = drag || entering || slab.busy || Math.hypot(vax, vaz) > 0.22 || Math.abs(spin) > 0.6 || now - Math.max(lastT, poked) < 900 ? 0 : still + g;
-    const calmed = still > 0.5 && !gov.able; // jihaz 9wi: fps dyal l-écran dima
-    gov.rest(calmed, now);
-    // L-ktaba f tilifoun: clavier + l-3D f nefs l-we9t = lag. 30 fps kafyin.
-    if (acc <= 0 || (!must && ((typing && coarse && acc < 1 / 32) || (calmed && acc < gov.pause * 0.9)))) return;
-    must = false;
+    acc += pace.tick(now); if (acc <= 0) return; // kol frame dyal l-écran; l-fanous dima kay-tlewwe7
     const dt = Math.min(acc, 0.12); acc = 0;
-    frame(dt);
+    pace.draw(() => frame(dt));
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const sync = () => {
@@ -466,7 +452,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
     if (document.hidden || isNourHeld()) return; // t7t s-splash: 0 GPU
     if (!lit) { lit = true; onReady(); }
     if (reduced) frame(4); // tswira tabta: kat-t-3awd ghir mli l-formulaire kay-tbeddel
-    else { gov.reset(); acc = 0; raf = requestAnimationFrame(tick); }
+    else { pace.reset(); acc = 0; raf = requestAnimationFrame(tick); }
   };
   const onResize = () => { resize(); if (reduced && lit) frame(4); };
   // L-page twalet / 9saret (compte jdid, message d l-ghalat) -> l-canvas w l-7fari kay-tbe3o
@@ -474,7 +460,7 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   const ro = new ResizeObserver(() => { refit(); if (reduced && lit) frame(4); });
   ro.observe(slot); ro.observe(panel); ro.observe(mount);
   // L-bouton: hover / daghet
-  const onBtn = (e: PointerEvent) => { poke(); const s = e.type; slab.button(s === "pointerenter" ? { hover: e.pointerType === "mouse" } : s === "pointerdown" ? { press: true } : s === "pointerleave" ? { hover: false, press: false } : { press: false }); };
+  const onBtn = (e: PointerEvent) => { const s = e.type; slab.button(s === "pointerenter" ? { hover: e.pointerType === "mouse" } : s === "pointerdown" ? { press: true } : s === "pointerleave" ? { hover: false, press: false } : { press: false }); };
   const BTN = ["pointerenter", "pointerleave", "pointerdown", "pointerup", "pointercancel"] as const;
   BTN.forEach((n) => btn?.addEventListener(n, onBtn));
   window.addEventListener("resize", onResize);
@@ -490,17 +476,17 @@ export const mountFanous = (mount: HTMLElement, { lite, reduced, calm, coarse, s
   sync();
 
   return {
-    setFill: (x) => { poke(); if (x > fill && !reduced) boost = Math.max(boost, 0.35); fill = x; if (reduced && lit) frame(4); },
-    kick: (p) => { if (reduced) return; poke(); spin += (spin >= 0 ? 1 : -1) * p * 7; vaz += p * 0.35 * (Math.random() < 0.5 ? -1 : 1); boost = Math.max(boost, p * 0.25); },
+    setFill: (x) => { if (x > fill && !reduced) boost = Math.max(boost, 0.35); fill = x; if (reduced && lit) frame(4); },
+    kick: (p) => { if (reduced) return; spin += (spin >= 0 ? 1 : -1) * p * 7; vaz += p * 0.35 * (Math.random() < 0.5 ? -1 : 1); boost = Math.max(boost, p * 0.25); },
     signal: (x) => {
-      poke();
       if (x === "enter") { slab.open(); panel.dataset.gone = ""; if (!reduced) { entering = true; boost = 0.8; } return; }
       slab.shake(); if (!reduced) { flick = 1; vaz += 0.9; }
     },
-    field: (i, s) => { poke(); slab.field(i, s); if (reduced && lit) frame(4); },
-    flip: (swap) => { poke(); slab.flip(() => { swap(); refit(true); }); }, // swap = flushSync: l-DOM jdid deja m-9yes
-    busy: (b) => { poke(); slab.button({ busy: b, press: false }); },
+    field: (i, s) => { slab.field(i, s); if (reduced && lit) frame(4); },
+    flip: (swap) => { slab.flip(() => { swap(); refit(true); }); }, // swap = flushSync: l-DOM jdid deja m-9yes
+    busy: (b) => { slab.button({ busy: b, press: false }); },
     dispose: () => {
+      pace.end();
       stop(); offHold(); ro.disconnect(); slab.dispose();
       BTN.forEach((n) => btn?.removeEventListener(n, onBtn));
       panel.style.transform = panel.style.transformOrigin = panel.style.visibility = ""; delete panel.dataset.gone;
