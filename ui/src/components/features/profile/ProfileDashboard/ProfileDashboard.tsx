@@ -31,7 +31,7 @@ const WEEKS = 16;
 const DAY = 86_400_000;
 const EASE = [0.22, 1, 0.36, 1] as const;
 interface Knot { key: string; date: Date; value: number }
-const loadMensej = () => import("@/lib/three/profile/mensej").then((m) => m.makeMensej);
+const loadMensej = () => import("@/lib/three/profile/mensej").then((m) => m.loadMensej());
 const NO_HISTORY: Record<string, number> = {};
 
 const RANKS = [

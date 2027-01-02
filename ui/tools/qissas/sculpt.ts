@@ -1,8 +1,8 @@
 // "N-nqqach": l-m3allem l-bennay (mason.ts) + sotou7 mlwiyin (ard, jbal, ma, chjer, chra3...) f nefs l-geometrie.
 // Kol maquette d l-9issas = geometrie wa7da, modda wa7da, 1 draw call.
 import { BufferAttribute, BufferGeometry, Euler, Matrix4, Quaternion, Vector3 } from "three";
-import type { P2 } from "../kit";
-import { MAT, Mason } from "../mason";
+import type { P2 } from "@/lib/three/kit";
+import { MAT, Mason } from "@/lib/three/mason";
 
 /** Mawad zaydin 3la mason (id >= 20) */
 export const X = { sand: 20, rock: 21, ground: 22, cloth: 23, glow: 24, flat: 25, fire: 26, sea: 27, leaves: 28, frond: 29, crystal: 30, trunk: 31, fall: 32, cloud: 33, whale: 34 } as const;

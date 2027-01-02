@@ -109,7 +109,7 @@ export const makeStrand = (pics: SebhaPics): StageMake<StrandData> => (env): Sta
   const palette: ReturnType<typeof atlas.set>[] = [], rows: string[] = [], at = Array.from({ length: MAX }, () => ({ x: 0, y: 0, z: 0, r: 1 })), list: { d: number; c: number[]; k: number[]; b: number[] }[] = [];
   const wrap = (d: number) => { const m = ((d % n) + n) % n; return m > n / 2 ? m - n : m; };
   const room = () => Math.max(150, H - (D?.top ?? 0) - (D?.bottom ?? 0)), want = () => Math.min(W * 0.60, room() * 0.60, 380);
-  const frameCam = () => { const t = (H * 2 * FRONT) / want() / 2 / Math.hypot(DIST, UP), y = (D?.top ?? 0) + room() * 0.585; cam.fov = (Math.atan(t) * 360) / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, 0, Math.round(H / 2 - y), W, H); cam.updateProjectionMatrix(); u.uAsp.value = W / H; u.uAt.value = { x: 0.5, y: 1 - (y - want() * 0.2) / H }; };
+  const frameCam = () => { const t = (H * 2 * FRONT) / want() / 2 / Math.hypot(DIST, UP), y = (D?.top ?? 0) + room() * 0.545; cam.fov = (Math.atan(t) * 360) / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, 0, Math.round(H / 2 - y), W, H); cam.updateProjectionMatrix(); u.uAsp.value = W / H; u.uAt.value = { x: 0.5, y: 1 - (y - want() * 0.2) / H }; };
   const place = () => {
     const step = (Math.PI * 2) / n, dir = D?.rtl ? -1 : 1, free = Math.PI - (PUSH / RING) ; let o = 0; list.length = 0;
     // Zawya d kol 7ebba: li 9rab l l-9eddam kay-b3dou chwiya bach t-kber l-lewla

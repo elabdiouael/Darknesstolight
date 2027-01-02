@@ -52,7 +52,7 @@ const S = {
   again: { fr: "Relire", en: "Read again", ar: "أعد القراءة" },
 } satisfies Record<string, L3>;
 
-const loadTri9 = () => import("@/lib/three/qissas/tri9").then((m) => m.makeTri9);
+const loadTri9 = (id: string) => import("@/lib/three/qissas/tri9").then((m) => m.loadTri9(id));
 const IDS = PROPHETS.map((p) => p.id);
 const NO_READ: string[] = [];
 const eraOf = (id: string) => ERAS.find((e) => e.id === id)!;
@@ -67,6 +67,7 @@ export const QissasView = () => {
   const [era, setEra] = useState(ERAS[0].id);
   const railRef = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(() => Math.max(0, PROPHETS.findIndex((p) => !read.includes(p.id))));
+  const [load] = useState(() => () => loadTri9(IDS[at]));
   useClaim(top);
 
   // Scroll-spy: l-7e9ba li f west l-écran
@@ -113,7 +114,7 @@ export const QissasView = () => {
     <div className={`${theme.theme} ${styles.page}`} data-flow>
       {/* ===== T-tri9 ===== */}
       <div ref={top}>
-        <Scene className={styles.tri9} load={loadTri9} data={scene} memoKey="ltd.gov.tri9" onEvent={onScene} label={P(S.title)} flat={<Tswira i={at} className={styles.flat} />}>
+        <Scene className={styles.tri9} load={load} data={scene} memoKey="ltd.gov.tri9" onEvent={onScene} label={P(S.title)} flat={<Tswira i={at} className={styles.flat} />}>
           <header className={styles.head} data-over-top>
             <h1>{P(S.title)}</h1>
             <p className="quran-text">{heroCut > 0 ? heroAya.slice(0, heroCut).trim() : heroAya}</p>

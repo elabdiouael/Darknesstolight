@@ -1,11 +1,10 @@
 // 25 maquette: blassa, bni wla 7aja mn kol qissa. Bla 7ta tswira d nabi wla d chi insan: ghir amakin, ma3iyyat, w dow.
 // h = 3louw l-ard, tint = [khdora, naw3 (0 rmel, 1 trab 7mer, 2 rmadi)]. Rayon d l-maquette = 1.
-import { minaret } from "../salat/masjid";
+import { minaret } from "@/lib/three/salat/masjid";
 import { Vector3 } from "three";
-import { MAT } from "../mason";
-import type { P2 } from "../kit";
+import { MAT } from "@/lib/three/mason";
+import type { P2 } from "@/lib/three/kit";
 import { INK, Sculpt, X, at, fbm, rnd, smooth as st, vn } from "./sculpt";
-import type { World } from "../adhkar/worlds";
 
 const { plaster, tile, zellige, brass, wood, stone, leaf, brick, water, sebka } = MAT;
 const TAU = Math.PI * 2, hyp = Math.hypot;
@@ -49,7 +48,7 @@ const BUILD: Record<string, B> = {
   // Iram: 3wamed kbar, w rmel kay-ghattihom
   hud: (s) => {
     s.land((x, z) => dune(x, z, 0.10) + peak(x, z, 0.62, -0.25, 0.34, 0.62, 1.0) + peak(x, z, -0.7, 0.42, 0.22, 0.5, 1.0), sand).dish(); s.m.use(stone).in(-0.12, 0.03, -0.24, 0.12, () => { s.m.box(1.02, 0.05, 0.62); s.m.in(0, 0.05, 0, 0, () => s.m.box(0.92, 0.045, 0.52)); }); const g = s.ground; s.ground = () => 0.12;
-    const row: [number, number, number, boolean, number][] = [[-0.50, 0.02, 0.74, false, 0], [-0.25, 0.0, 0.74, false, 0], [0.0, -0.02, 0.44, true, 0.03], [0.25, -0.05, 0.62, true, -0.02], [-0.46, -0.46, 0.74, false, 0], [-0.21, -0.48, 0.74, false, 0], [0.05, -0.50, 0.70, true, 0], [0.30, -0.52, 0.32, true, 0.05]]; row.forEach(([x, z, h, c, t]) => s.column(x, z, h, 0.052, c, t)); s.m.use(stone).in(-0.375, 0.12 + 0.74 + 0.085, 0.01, 0.0, () => s.m.box(0.42, 0.075, 0.13)); s.m.in(-0.335, 0.945, -0.47, 0, () => s.m.box(0.42, 0.075, 0.13)); s.m.in(-0.485, 0.945, -0.22, Math.PI / 2, () => s.m.box(0.60, 0.075, 0.11)); s.ground = g;
+    const row: [number, number, number, boolean, number][] = [[-0.50, 0.02, 0.74, false, 0], [-0.25, 0.0, 0.74, false, 0], [0.0, -0.02, 0.44, true, 0.03], [0.25, -0.05, 0.62, true, -0.02], [-0.46, -0.46, 0.74, false, 0], [-0.21, -0.48, 0.74, false, 0], [0.05, -0.50, 0.70, true, 0], [0.30, -0.52, 0.32, true, 0.05]]; row.forEach(([x, z, h, c, t]) => s.column(x, z, h, 0.052, c, t)); s.m.use(stone).in(-0.375, 0.12 + 0.74 + 0.085, 0.01, 0.0, () => s.m.box(0.42, 0.075, 0.13)); s.m.in(-0.335, 0.945, -0.47, 0, () => s.m.box(0.42, 0.075, 0.13)); s.m.in(-0.485, 0.949, -0.22, Math.PI / 2, () => s.m.box(0.60, 0.066, 0.11)); s.ground = g;
     s.fallen(0.42, 0.34, 0.5, 0.052, 0.7).fallen(0.02, 0.52, 0.34, 0.052, 2.2); [[0.25, 0.62], [-0.25, 0.42], [0.66, 0.1], [0.6, 0.55]].forEach(([x, z], i) => s.rock(x, z, 0.055 + 0.012 * i, 0.55)); s.palm(-0.76, -0.12, 0.55, 2, { lean: 0.42, dates: false });
   },
   // Byout m-n7outin f j-jbel, w bir
@@ -162,8 +161,8 @@ const BUILD: Record<string, B> = {
   },
   // "Khoudi l-kitaba bi 9owwa": ktab m-7loul fo9 7ejra, f merj zitoun
   yahya: (s) => {
-    s.land((x, z) => 0.04 + 0.07 * fbm(x * 3, z * 3) + peak(x, z, 0, 0, 0.16, 0.7, 1.0), () => [1, 0]).dish(); const m = s.m, y = s.ground(0, 0.02); s.rock(0, 0.02, 0.24, 0.8, 0.55, -0.03); m.use(stone).in(0, y + 0.10, 0.02, 0.0, () => m.box(0.50, 0.05, 0.34, { taper: 0.94 })); for (const e of [-1, 1]) { s.sheet(3, 8, (u, v) => { const t = v * 2 - 1; return [e * t * 0.17, y + 0.15 + v * 0.17, 0.02 + (u - 0.5) * 0.045 + e * 0.05]; }, [wood], { scale: [0.1, 0.4] }); }
-    const Y = y + 0.33; for (const e of [-1, 1]) { const pg = (o: number) => (u: number, v: number): readonly [number, number, number] => { const x = u * 0.31, b = 0.060 * Math.sin(Math.min(1, u * 1.05) * Math.PI * 0.72) + 0.10 * u * 0.62; return [e * x, Y + b + o, 0.02 + (v - 0.5) * 0.40 + 0]; }; s.sheet(s.k(18), 3, pg(0.030), [X.flat, INK.paper]); s.sheet(s.k(18), 3, pg(-0.008), [X.flat, INK.green]); s.sheet(s.k(18), 1, (u, v) => { const p = pg(0.030 - v * 0.034)(u, 1); return p; }, [X.flat, INK.white]); s.sheet(s.k(18), 1, (u, v) => pg(0.030 - v * 0.034)(u, 0), [X.flat, INK.white]); s.sheet(1, 1, (u, v) => pg(0.030 - u * 0.034)(1, v), [X.flat, INK.white]); for (let i = 0; i < 8; i++) s.sheet(s.k(12), 1, (u, v) => { const p = pg(0.0325)(0.14 + u * 0.72, 0.14 + i * 0.10 + v * 0.026); return p; }, [X.flat, i === 0 ? INK.gold : INK.black]); }
+    s.land((x, z) => 0.04 + 0.07 * fbm(x * 3, z * 3) + peak(x, z, 0, 0, 0.16, 0.7, 1.0), () => [1, 0]).dish(); const m = s.m, y = s.ground(0, 0.02); s.rock(0, 0.02, 0.24, 0.8, 0.50, -0.07); m.use(stone).in(0, y + 0.10, 0.02, 0.0, () => m.box(0.50, 0.05, 0.34, { taper: 0.94 })); for (const e of [-1, 1]) { s.sheet(3, 8, (u, v) => { const t = v * 2 - 1; return [e * t * 0.17, y + 0.15 + v * 0.17, 0.02 + (u - 0.5) * 0.045 + e * 0.05]; }, [wood], { scale: [0.1, 0.4] }); }
+    const Y = y + 0.262; for (const e of [-1, 1]) { const pg = (o: number) => (u: number, v: number): readonly [number, number, number] => { const x = u * 0.31, b = 0.060 * Math.sin(Math.min(1, u * 1.05) * Math.PI * 0.72) + 0.10 * u * 0.62; return [e * x, Y + b + o, 0.02 + (v - 0.5) * 0.40 + 0]; }; s.sheet(s.k(18), 3, pg(0.030), [X.flat, INK.paper]); s.sheet(s.k(18), 3, pg(-0.008), [X.flat, INK.green]); s.sheet(s.k(18), 1, (u, v) => { const p = pg(0.030 - v * 0.034)(u, 1); return p; }, [X.flat, INK.white]); s.sheet(s.k(18), 1, (u, v) => pg(0.030 - v * 0.034)(u, 0), [X.flat, INK.white]); s.sheet(1, 1, (u, v) => pg(0.030 - u * 0.034)(1, v), [X.flat, INK.white]); for (let i = 0; i < 8; i++) s.sheet(s.k(12), 1, (u, v) => { const p = pg(0.0325)(0.14 + u * 0.72, 0.14 + i * 0.10 + v * 0.026); return p; }, [X.flat, i === 0 ? INK.gold : INK.black]); }
     s.lamps.push([0, Y + 0.26, 0.10, 1.6]); ([[-0.62, -0.30, 1.15], [0.60, -0.36, 1.2], [-0.30, -0.70, 0.9], [0.28, -0.74, 0.95], [0.76, 0.16, 0.65], [-0.76, 0.20, 0.7]] as const).forEach(([x, z, k], i) => s.tree(x, z, k, { tone: 0.35 + 0.1 * (i % 4), fruit: INK.green })); s.flowers(90, (i) => { const a = i * 2.4, r = 0.34 + 0.52 * rnd(i, 11); return [Math.sin(a) * r, Math.cos(a) * r]; }, INK.flower); s.flowers(40, (i) => { const a = i * 2.4 + 1, r = 0.34 + 0.5 * rnd(i, 12); return [Math.sin(a) * r, Math.cos(a) * r]; }, INK.wheat);
   },
   // N-nekhla d l-rotab w s-sari
@@ -179,20 +178,3 @@ const BUILD: Record<string, B> = {
 export const LAMPS = 4;
 export const buildMaquette = (id: string, lite: boolean) => { const s = new Sculpt(lite); (BUILD[id] ?? BUILD.adam)(s); const geo = s.build(), lamps = s.lamps.sort((a, b) => b[3] - a[3]).slice(0, LAMPS); while (lamps.length < LAMPS) lamps.push([0, -5, 0, 0]); return { geo, lamps }; };
 
-/* ---------- Denya mora kol maquette (worlds.ts): sma, ofo9, w l-wa9t d n-nhar ---------- */
-const W = (top: string, mid: string, hor: string, glow: string, ridge: string, ground: string, alt: number, o: { stars?: number; clouds?: number; rain?: number; galaxy?: number; az?: number; size?: number; orb?: 0 | 1 | 2; ridges?: 0 | 1 | 2 | 3; high?: number; floor?: 0 | 1 | 2 | 3 } = {}): World => { const s = { top, mid, hor, glow, ridge, ground, alt, stars: o.stars, clouds: o.clouds, rain: o.rain, galaxy: o.galaxy }; return { a: s, b: s, az: o.az ?? 0.24, size: o.size ?? 0.05, orb: o.orb ?? 0, ridges: o.ridges ?? 2, high: o.high ?? 0.10, floor: o.floor ?? 1 }; };
-export const SKIES: Record<string, World> = {
-  adam: W("#1a5a78", "#7cc0b4", "#ffe6ae", "#ffd98a", "#4e8a72", "#2e5a38", 0.22, { clouds: 0.5, ridges: 3, floor: 2 }), idris: W("#071436", "#1f3f7a", "#8aa8c8", "#cfe0ff", "#22406a", "#4a6a90", 0.34, { stars: 1.2, galaxy: 0.7, orb: 2, size: 0.05, ridges: 1, high: 0.12, floor: 3 }),
-  nuh: W("#0a141e", "#22384a", "#5a7078", "#9ab0b0", "#0e1a24", "#10242e", 0.2, { clouds: 1.35, rain: 0.8, ridges: 0, size: 0, floor: 0 }), hud: W("#4a2c1c", "#a8683a", "#f0b870", "#ffc880", "#8a5230", "#c08048", 0.16, { clouds: 0.9 }),
-  salih: W("#2a4a6e", "#c08a6a", "#ffd090", "#ffb868", "#8a4a34", "#c07a4a", 0.12, { clouds: 0.35, ridges: 1, high: 0.16 }), ibrahim: W("#1a3a5e", "#8a9a96", "#ffd89a", "#ffd08a", "#7a6048", "#b8905e", 0.10, { clouds: 0.3, ridges: 1, high: 0.15 }),
-  lut: W("#120a0c", "#4a1c14", "#c05a24", "#ff8a3a", "#1c0e0c", "#2a1a14", 0.02, { clouds: 1.0, stars: 0.2, floor: 0, ridges: 1 }), ismail: W("#1a5488", "#8ac4d8", "#ffeec0", "#fff0c0", "#a08058", "#d8b078", 0.36, { clouds: 0.25, ridges: 1, high: 0.12 }),
-  ishaq: W("#060c28", "#1c2c5a", "#7a5a5a", "#ffb070", "#141830", "#3a3040", -0.06, { stars: 1.7, galaxy: 0.8 }), yaqub: W("#1c1c46", "#6a4468", "#f0a070", "#ffa868", "#3a2a48", "#4a5a3a", 0.02, { stars: 0.7, clouds: 0.4, ridges: 3, floor: 2 }),
-  yusuf: W("#050a26", "#16285e", "#4a5a8a", "#c0d0ff", "#0e1638", "#4a4454", 0.40, { stars: 1.9, galaxy: 1.0, orb: 1, size: 0 }), ayyub: W("#1e6a8e", "#90d0c8", "#fff0c4", "#fff0b8", "#5a8a6a", "#4c6a3c", 0.32, { clouds: 0.5, ridges: 3, floor: 2 }),
-  shuayb: W("#2a5a80", "#a0bca0", "#ffe0a0", "#ffd890", "#5a7a4a", "#66663a", 0.20, { clouds: 0.45, ridges: 1, floor: 2 }), musa: W("#0a1a34", "#2a5a7a", "#e8b878", "#ffcc88", "#1a3a50", "#0e3a4a", 0.08, { clouds: 0.8, stars: 0.4, ridges: 0, floor: 0 }),
-  harun: W("#2a3a68", "#c07a68", "#ffcc80", "#ffb060", "#8a5a48", "#c89058", 0.06, { clouds: 0.35 }), dhulkifl: W("#04081e", "#10204a", "#2a3a6a", "#a8c0ff", "#0a1230", "#1c2038", 0.42, { stars: 1.8, galaxy: 0.9, orb: 2, size: 0.06 }),
-  dawud: W("#1a4a70", "#80b0b0", "#ffdca0", "#ffd088", "#4a6a60", "#455c38", 0.14, { clouds: 0.5, ridges: 1, high: 0.24, floor: 2 }), sulayman: W("#1a1244", "#6a3a7a", "#ffb080", "#ffc890", "#3a2450", "#4a3060", 0.05, { clouds: 0.5, stars: 0.8, ridges: 1, floor: 0 }),
-  ilyas: W("#223a4a", "#6a8a88", "#d8dcb0", "#f0ecc0", "#34504a", "#2c4a34", 0.30, { clouds: 0.95, rain: 0.35, ridges: 1, high: 0.18, floor: 2 }), alyasa: W("#1c6a98", "#94d0d8", "#fff2c8", "#fff0c0", "#4a8a62", "#35633c", 0.34, { clouds: 0.5, ridges: 3, floor: 2 }),
-  yunus: W("#02061a", "#0c2044", "#204a6a", "#c0d8ff", "#06122a", "#06202e", 0.27, { stars: 1.4, clouds: 0.4, orb: 1, size: 0.045, ridges: 0, floor: 0 }), zakariyya: W("#0c0a24", "#3a2450", "#a8604a", "#ffb070", "#1a1230", "#2a2038", -0.04, { stars: 1.2, ridges: 1, floor: 0 }),
-  yahya: W("#2a7098", "#a0d4c4", "#fff0b8", "#ffe8a8", "#5a9464", "#3e6a3a", 0.24, { clouds: 0.45, ridges: 3, floor: 2 }), isa: W("#0a1640", "#3a4c86", "#f0b890", "#ffd8a8", "#2a3458", "#4a5a4a", 0.03, { stars: 1.3, clouds: 0.25, ridges: 1, floor: 2 }),
-  muhammad: W("#0c3a4a", "#3a8a7a", "#ffe0a0", "#ffe6a8", "#2a5a4c", "#b89860", 0.12, { clouds: 0.35, stars: 0.5, ridges: 1, high: 0.12 }),
-};
