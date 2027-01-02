@@ -1,5 +1,5 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2027-01-02 14:29 · 48 files · ~13,747 tokens_
+_llm_extractor v3.0 · 2027-01-02 14:36 · 48 files · ~13,747 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -1447,4 +1447,4 @@ Pictures rendered with Blender (Cycles), used as sprites by `src/lib/three/adhka
 ```
 ## Not included
 - omitted (budget): 517 files — see `[omitted]` in Structure
-- too large: ui/src/i18n/dictionaries.ts (150 KB)
+- too large: ui/src/i18n/dictionaries.ts (151 KB)
