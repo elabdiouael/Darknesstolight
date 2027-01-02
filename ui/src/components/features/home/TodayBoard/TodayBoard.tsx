@@ -24,11 +24,11 @@ import styles from "./TodayBoard.module.css";
 
 interface Props { day: DayTimes; data: HomeData }
 
-const loadArcade = () => import("@/lib/three/today/arcade").then((m) => m.makeArcade);
-const loadLamp = () => import("@/lib/three/today/lamp").then((m) => m.makeLamp);
-const loadCoin = () => import("@/lib/three/today/coin").then((m) => m.makeCoin);
-const loadBeads = () => import("@/lib/three/today/beads").then((m) => m.makeBeads);
-const loadBoards = () => import("@/lib/three/today/boards").then((m) => m.makeBoards);
+const loadArcade = () => import("@/lib/three/today/arcade").then((m) => m.loadArcade());
+const loadLamp = () => import("@/lib/three/today/lamp").then((m) => m.loadLamp());
+const loadCoin = () => import("@/lib/three/today/coin").then((m) => m.loadCoin());
+const loadBeads = () => import("@/lib/three/today/beads").then((m) => m.loadBeads());
+const loadBoards = () => import("@/lib/three/today/boards").then((m) => m.loadBoards());
 
 /** Riwaq d 5 9was: wra kol 9ews s-sma dyal wa9to. T-sellat = l-9endil dyalha cha3el */
 const Prayers = ({ day, data }: Props) => {

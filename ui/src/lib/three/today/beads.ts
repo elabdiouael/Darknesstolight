@@ -2,6 +2,7 @@
 import { InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, Scene, SphereGeometry, Vector2, Vector3 } from "three";
 import { Env, Hand, Make, Piece } from "../atelier";
 import { GOLD, WindowCamera, clamp, damp } from "../kit";
+import { ready } from "./assets";
 import { SHADOW_FRAG, niche, toolbox } from "./studio";
 
 export interface BeadsData { /** 0..33 */ lit: number; rtl: boolean; /** px l-fo9 (men fin kay-bda l-kheit) */ top: number; foot: number }
@@ -70,3 +71,4 @@ export const makeBeads: Make<BeadsData> = (env: Env): Piece<BeadsData> => {
     dispose: () => { beads.dispose(); dark.dispose(); T.empty(); },
   };
 };
+export const loadBeads = () => ready().then(() => makeBeads);

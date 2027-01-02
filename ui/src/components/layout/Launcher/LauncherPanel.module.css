@@ -73,25 +73,24 @@
 @keyframes fly { from { opacity: 0; transform: translate3d(calc(var(--x) * var(--r) * -1), calc(var(--y) * var(--r) * -1), 0) scale(0.2) rotate(-160deg); } 30% { opacity: 1; } }
 .spot::before { content: ""; position: absolute; inset: -7px -8px -15px; } /* lamsa wassi3a */
 .tile { position: relative; display: grid; place-items: center; width: 100%; height: 100%; transition: transform 0.5s var(--spring); }
-.tile::before, .tile i { content: ""; position: absolute; inset: 0; clip-path: polygon(50% 0, 64.64% 14.64%, 85.36% 14.64%, 85.36% 35.36%, 100% 50%, 85.36% 64.64%, 85.36% 85.36%, 64.64% 85.36%, 50% 100%, 35.36% 85.36%, 14.64% 85.36%, 14.64% 64.64%, 0 50%, 14.64% 35.36%, 14.64% 14.64%, 35.36% 14.64%); }
-.tile::before { background: #d9b65c; }
-.tile i { inset: 2px; background: radial-gradient(circle at 36% 28%, var(--g1), var(--g2) 74%); }
-.tile[data-glaze="0"] { --g1: #1c8a63; --g2: #07402c; }
-.tile[data-glaze="1"] { --g1: #2466a8; --g2: #0b2c55; }
-.tile[data-glaze="2"] { --g1: #a87525; --g2: #56340a; }
-.tile svg { position: relative; }
+/* Zellijat mn Blender (zina.webp): 0 zmerred, 1 zre9 fate7, 2 3sel, 3 dhab */
+.tile::before { content: ""; position: absolute; inset: -3%; background: url("/khizana/zina.webp") calc(var(--z) * 20%) 0 / 600% 100%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5)); }
+.tile[data-glaze="0"] { --z: 0; }
+.tile[data-glaze="1"] { --z: 1; }
+.tile[data-glaze="2"] { --z: 2; }
+.tile svg { position: relative; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55)); }
 .name { position: absolute; left: 50%; top: calc(100% - 2px); translate: -50% 0; font-size: 0.72rem; font-weight: 700; line-height: 1.1; white-space: nowrap; color: #e9dfc3; text-shadow: 0 1px 3px #04110e, 0 0 6px #04110e; }
 :global(html[dir="rtl"]) .name { font-size: 0.7rem; line-height: 1.35; }
 .spot[aria-current] .name { color: var(--gold-300); }
 .spot[data-on] { z-index: 3; }
 .spot[data-on] .tile { transform: scale(1.2); color: #1b1305; }
-.spot[data-on] .tile::before { background: #fffbe9; }
-.spot[data-on] .tile i { background: radial-gradient(circle at 36% 28%, #fffbe9, #f0cf7d 46%, #c9972f); }
+.spot[data-on] .tile { --z: 3; }
+.spot[data-on] .tile svg { filter: none; }
 /* S-smiya dyalo kayna deja kbira f l-west */
 .spot .name { transition: opacity 0.2s; }
 .spot[data-on] .name { opacity: 0; }
 .spot:focus-visible { outline: none; }
-.spot:focus-visible .tile::before { inset: -4px; background: #fff; }
+.spot:focus-visible .tile { outline: 2px solid #fff; outline-offset: 2px; border-radius: 50%; }
 
 /* Mqarnasat: 4 9ornat m9to3in b nefs d-dayra dyal l-qobba */
 .corner {

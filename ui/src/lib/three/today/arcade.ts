@@ -4,7 +4,8 @@ import { BufferGeometry, InstancedBufferAttribute, InstancedMesh, LatheGeometry,
 import { ARCH } from "@/lib/arches";
 import { Env, Hand, Make, Piece } from "../atelier";
 import { GOLD, P2, Spring, WindowCamera, clamp, damp, plate, spring, sweep } from "../kit";
-import { toolbox } from "./studio";
+import { pic, ready } from "./assets";
+import { MOSAIC, toolbox } from "./studio";
 
 export type DoorState = "done" | "next" | "past" | "later";
 export interface ArcadeData { states: DoorState[]; /** 0..4 (fajr..isha) f t-tertib li kay-bano f l-écran */ phases: number[]; /** px: ras, ktaba t7t, jnab */ top: number; foot: number; side: number }
@@ -14,8 +15,9 @@ attribute vec3 aC; attribute float aX; varying vec3 vP, vN, vO, vC; varying floa
 void main() { vC = aC; vA = aX; vUv = uv; vO = position; mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.0); vP = w.xyz; vN = mat3(m) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // vC = (d-dow d l-9endil, "ndeh", phase)
 const SKY = /* glsl */ `
-varying vec3 vP, vO, vC; varying float vA; varying vec2 vUv; uniform float uTime, uW, uH;
-float dome(vec2 p, float r) { return min(length(p) - r, max(abs(p.x) - r * 0.92, p.y)); }
+varying vec3 vP, vO, vC; varying float vA; varying vec2 vUv; uniform float uTime, uW, uH, uWide; uniform sampler2D uCity;
+// L-mdina d l-hero (mdina.webp): chems, sma, w (chedd + chrajem), kol lou7a fo9 khtha
+vec3 panel(vec2 q, float y0, float n) { float x = abs(fract(q.x * 0.5) * 2.0 - 1.0) * 0.996 + 0.002, h = 1.0 - clamp(q.y, 0.004, 1.0), t = (y0 + h * (n - 1.0) + 0.5) / 2220.0, d = (n + 8.0) / 2220.0; return vec3(texture2D(uCity, vec2(x, 1.0 - t)).r, texture2D(uCity, vec2(x, 1.0 - t - d)).r, texture2D(uCity, vec2(x, 1.0 - t - 2.0 * d)).r * step(q.y, 0.995)); }
 void main() {
   // Kol sma kat-ban ghir men l-9ews dyalha
   vec3 e0 = cameraPosition + (vP - cameraPosition) * (cameraPosition.z / (cameraPosition.z - vP.z)); if (abs(e0.x - vA) > uW * 0.52) discard;
@@ -30,29 +32,31 @@ void main() {
     float moon = smoothstep(0.008, -0.008, max(d - size, size * 0.92 - length(q - sun - vec2(0.045, 0.022)))); c += vec3(1.0, 0.92, 0.70) * (moon * 1.3 + 0.10 * exp(-d * 6.0));
     vec2 g = q * 11.0, id = floor(g); float s = hash21(id); c += vec3(0.9, 0.95, 0.8) * step(0.80, s) * smoothstep(0.10, 0.0, length(fract(g) - 0.5)) * (0.5 + 0.5 * sin(uTime * (0.6 + s) + s * 60.0));
   } else c += vec3(1.0, 0.82, 0.48) * (smoothstep(0.01, -0.01, d - size) * 0.9 * step(0.01, size) + 0.42 * exp(-d * 3.6));
-  // Mdina: 9obba, som3a w stou7
-  float b = -uH / uW * 0.70, x = q.x + 0.13 * ph; vec2 p = vec2(x, q.y - b);
-  float city = min(dome(p - vec2(0.05, 0.13), 0.13), max(abs(p.x - 0.33) - 0.045, p.y - 0.46)); city = min(city, max(abs(p.x - 0.33) - 0.028, p.y - 0.53)); city = min(city, p.y - 0.09 - 0.05 * step(0.5, fract(x * 2.7))); city = min(city, dome(p - vec2(0.62, 0.10), 0.08)); city = min(city, max(abs(p.x + 0.36) - 0.038, p.y - 0.34));
-  float m = smoothstep(0.006, -0.006, city); vec3 shade = mix(top * 0.30, low * 0.12, 0.45) + vec3(0.002, 0.012, 0.008); vec2 wn = vec2(x * 17.0, p.y * 19.0); float lamp = step(0.80, hash21(floor(wn))) * smoothstep(0.34, 0.2, max(abs(fract(wn.x) - 0.5), abs(fract(wn.y) - 0.5)));
-  c = mix(c, shade + vec3(1.0, 0.66, 0.26) * lamp * (ph < 0.5 || ph > 2.5 ? 0.8 : 0.0), m);
+  // Mdina mn Blender, wa7da mor l-5 9was kamlin: l-b3ida f d-dbaba, l-9riba b chrajem m-dwwyin b l-lil
+  float fl = -uH / uW * 0.965, wx = (e0.x + (vP.x - e0.x)) / uWide, wy = (q.y - fl) * uW / uWide, dusk = smoothstep(2.5, 3.0, ph), night = max(step(ph, 0.5) * 0.75, step(3.5, ph)); vec3 stone = vec3(0.92, 0.82, 0.60), amb = mix(top, low, 0.45) + vec3(0.010, 0.026, 0.022) * step(3.5, ph);
+  vec3 A = panel(vec2(wx * 2.60 + 0.3, (wy - 0.034) / 0.122), 1272.0, 308.0), B = panel(vec2(wx * 3.1 + 0.62, wy / 0.131), 0.0, 416.0); float sun_ = (1.0 - night) * (0.55 + 0.45 * dusk);
+  vec3 ca = stone * (amb * A.y * 1.1 + low * A.x * 0.5 * sun_), cb = stone * (amb * B.y * 0.85 + low * B.x * 0.75 * sun_) + vec3(0.002, 0.010, 0.007); float lamp = max(night, dusk * 0.6);
+  c = mix(c, mix(ca, low, 0.40 - 0.15 * night) + vec3(1.0, 0.70, 0.30) * max(A.z * 2.0 - 1.0, 0.0) * lamp * 0.7, min(A.z * 2.0, 1.0)); c = mix(c, cb + vec3(1.0, 0.68, 0.28) * max(B.z * 2.0 - 1.0, 0.0) * lamp, min(B.z * 2.0, 1.0));
   // Li fatet bla ma t-sella w li mazal: tafya. L-jaya: kat-ndeh. T-sellat: ghar9a f d-dhab
   float on = clamp(vC.x + vC.y, 0.0, 1.0); c *= mix(0.62, 1.0 + 0.22 * vC.y * sin(uTime * 2.2), on);
-  c = mix(c, c * 0.55 + vec3(0.66, 0.40, 0.12) * (0.4 + 0.6 * exp(-length(q - vec2(0.0, -0.25)) * 1.6)), vC.x * 0.75);
+  c = mix(c, c * 0.55 + vec3(0.66, 0.40, 0.12) * (0.4 + 0.6 * exp(-length(q - vec2(0.0, -0.25)) * 1.6)), vC.x * 0.50);
   gl_FragColor = vec4(ton(c), 1.0);
 }`;
-const REVEAL = /* glsl */ `
+const REVEAL = MOSAIC + /* glsl */ `
 varying vec3 vP, vN, vC; varying vec2 vUv; uniform float uDeep, uTile;
 void main() {
-  vec3 N = normalize(vN); float k = clamp(-vP.z / uDeep, 0.0, 1.0); vec4 z = zellige(vUv / uTile); float aa = (fwidth(vUv.x) + fwidth(vUv.y)) / uTile, line = 1.0 - smoothstep(0.03, 0.03 + min(aa, 0.4), z.x);
-  vec3 c = mix(mix(vec3(0.014, 0.12, 0.084), vec3(0.028, 0.215, 0.145), z.y), vec3(0.66, 0.45, 0.17), line * 0.7);
-  float up = N.y * 0.5 + 0.5; vec3 lit = c * (0.30 + 0.55 * k * up + (vC.x * 2.1 + vC.y * 0.8) * (0.35 + 0.65 * k)) + ${GOLD} * vC.x * 0.05;
+  vec3 N = normalize(vN), T = normalize(vec3(-N.y, N.x, 0.0)), n, rd = normalize(vP - cameraPosition); vec2 zk; float k = clamp(-vP.z / uDeep, 0.0, 1.0);
+  vec3 c = mosaic(vUv / uTile, 1.0, n, zk); n = normalize(T * n.x + vec3(0.0, 0.0, 1.0) * n.y + N * n.z);
+  float up = n.y * 0.5 + 0.5; vec3 lit = c * (0.30 + 0.60 * k * up + (vC.x * 2.3 + vC.y * 0.8) * (0.25 + 0.75 * k) * (0.5 + up)) + ${GOLD} * vC.x * 0.05 + glaze(rd, n, 0.3 + vC.x) * (0.10 + 0.30 * vC.x + 0.15 * vC.y);
   gl_FragColor = vec4(ton(lit), 1.0);
 }`;
 const TRIM = /* glsl */ `
-varying vec3 vP, vN, vO, vC; uniform float uTime;
+varying vec3 vP, vN, vO, vC; varying vec2 vUv; uniform float uTime, uT;
 void main() {
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N); R.x = min(R.x, 0.62);
-  vec3 c = env(R, 0.4 + 0.6 * vC.x) * BRASS * mix(0.62, 1.12, clamp(vC.x + vC.y, 0.0, 1.0)) + vec3(1.0, 0.70, 0.30) * vC.y * (0.24 + 0.16 * sin(uTime * 2.2)) + ${GOLD} * vC.x * 0.12;
+  // 7bel d dhab m-beroum, kima dak dyal l-bab l-kbir
+  float s_ = (vUv.x + vUv.y * 1.1) * 6.2831853 / (uT * 2.3), fade = smoothstep(4.0, 1.5, fwidth(s_)), rope = smoothstep(uT * 5.0, uT * 4.2, vUv.y) * fade, pit = 0.5 + 0.5 * cos(s_);
+  vec3 N = normalize(vN); N = normalize(N + rope * 0.75 * sin(s_) * normalize(vec3(-N.y, N.x, 0.25))); vec3 V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; vec3 R = reflect(-V, N); R.x = min(R.x, 0.62);
+  vec3 c = env(R, 0.4 + 0.6 * vC.x) * BRASS * mix(0.62, 1.12, clamp(vC.x + vC.y, 0.0, 1.0)) + vec3(1.0, 0.70, 0.30) * vC.y * (0.24 + 0.16 * sin(uTime * 2.2)) + ${GOLD} * vC.x * 0.12; c *= 1.0 - 0.55 * rope * (1.0 - pit) * (1.0 - pit);
   gl_FragColor = vec4(ton(c), 1.0);
 }`;
 const LAMP = /* glsl */ `
@@ -62,21 +66,20 @@ void main() {
   vec3 m = env(reflect(-V, N), vC.x) * BRASS, g = mix(vec3(0.03, 0.12, 0.085), vec3(1.0, 0.74, 0.34) * (1.2 + 2.6 * pow(max(dot(N, V), 0.0), 2.0)), vC.x);
   g += vec3(0.4, 0.5, 0.35) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.3; gl_FragColor = vec4(ton(mix(m, g, glass)), 1.0);
 }`;
-const WALL = /* glsl */ `
+const WALL = MOSAIC + /* glsl */ `
 varying vec3 vP; uniform vec4 uA[5]; uniform vec2 uBox; uniform float uSill, uTile, uTime;
 void main() {
-  vec4 z = zellige(vP.xy / uTile); float aa = (fwidth(vP.x) + fwidth(vP.y)) / uTile, line = 1.0 - smoothstep(0.012, 0.012 + aa * 1.3, z.x), edge = smoothstep(0.05, 0.012, z.x);
+  vec3 n, rd = normalize(vP - cameraPosition); vec2 zk; vec3 c = mosaic(vP.xy / uTile, 0.0, n, zk) * 1.15;
   float g = 0.0, spill = 0.0;
-  for (int i = 0; i < 5; i++) { vec2 d = vP.xy - uA[i].xy; float r = length(d / vec2(1.0, 1.25)) / uA[i].z; g += uA[i].w * exp(-r * 1.15); float b = uSill - vP.y; spill += uA[i].w * step(0.0, b) * exp(-b / uA[i].z * 1.1) * smoothstep(uA[i].z * (0.95 + b / uA[i].z * 0.35), uA[i].z * 0.25, abs(d.x)); }
-  vec3 c = mix(vec3(0.016, 0.142, 0.099), vec3(0.020, 0.175, 0.121), z.y) * (1.0 - 0.35 * edge) + vec3(0.62, 0.43, 0.17) * line * 0.12;
-  float v = 1.0 - 0.5 * smoothstep(0.2, 0.75, length(vP.xy / uBox)); vec3 lit = c * (0.62 * v + 0.25 * smoothstep(-0.5, 0.5, vP.y / uBox.y)) + (c * 2.4 + vec3(0.30, 0.19, 0.055)) * (g * 0.62 + spill * 0.40);
+  for (int i = 0; i < 5; i++) { vec2 d = vP.xy - uA[i].xy; float r = length(d / vec2(1.0, 1.25)) / uA[i].z; vec3 to = normalize(vec3(-d, uA[i].z * 0.55)); g += uA[i].w * exp(-r * 1.15) * (0.25 + 1.5 * max(dot(n, to), 0.0)); float b = uSill - vP.y; spill += uA[i].w * step(0.0, b) * exp(-b / uA[i].z * 1.1) * smoothstep(uA[i].z * (0.95 + b / uA[i].z * 0.35), uA[i].z * 0.25, abs(d.x)); }
+  float v = 1.0 - 0.5 * smoothstep(0.2, 0.75, length(vP.xy / uBox)); vec3 lit = c * (0.62 * v + 0.25 * smoothstep(-0.5, 0.5, vP.y / uBox.y)) + (c * 2.6 + vec3(0.16, 0.10, 0.030)) * (g * 0.62 + spill * 0.40); lit *= 0.55 + 0.62 * max(dot(n, vec3(-0.30, 0.62, 0.73)), 0.0); lit += glaze(rd, n, 0.5) * (0.30 + g) * v * zk.x;
   gl_FragColor = vec4(ton(lit) + (hash21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 
 export const makeArcade: Make<ArcadeData> = (env: Env): Piece<ArcadeData> => {
   const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), N = 5, uDeep = { value: 60 }, uTile = { value: 13 }, uW = { value: 1 }, uH = { value: 1 }, uTime = T.time;
-  const A = Array.from({ length: N }, () => new Vector4(0, 0, 1, 0)), wallU = { uA: { value: A }, uBox: { value: new Vector2() }, uSill: { value: 0 }, uTile: { value: 34 } };
-  const mSky = T.mat(SKY, { uW, uH }, { vert: V5 }), mRev = T.mat(REVEAL, { uDeep, uTile }, { vert: V5, ...T.two }), mTrim = T.mat(TRIM, {}, { vert: V5 }), mLamp = T.mat(LAMP, {}, { vert: V5 }), mWall = T.mat(WALL, wallU), mSill = mTrim;
+  const A = Array.from({ length: N }, () => new Vector4(0, 0, 1, 0)), wallU = { uA: { value: A }, uBox: { value: new Vector2() }, uSill: { value: 0 }, uTile: { value: 34 }, ...T.wall() }, uT = { value: 2 }, uWide = { value: 300 };
+  const mSky = T.mat(SKY, { uW, uH, uWide, uCity: { value: pic(env.renderer, "mdina") } }, { vert: V5 }), mRev = T.mat(REVEAL, { uDeep, uTile, ...T.wall() }, { vert: V5, ...T.two }), mTrim = T.mat(TRIM, { uT }, { vert: V5, ...T.two }), mLamp = T.mat(LAMP, {}, { vert: V5 }), mWall = T.mat(WALL, wallU), mSill = mTrim;
   const cells = new Float32Array(N * 3), attr = new InstancedBufferAttribute(cells, 3), xs = new InstancedBufferAttribute(new Float32Array(N), 1);
   const lampGeo = T.keep(new LatheGeometry([[0, -1.25], [0.05, -1.12], [0.12, -0.98], [0.2, -0.86], [0.5, -0.74], [0.56, -0.62], [0.72, -0.2], [0.5, 0.3], [0.56, 0.36], [0.42, 0.5], [0.22, 0.72], [0.1, 0.95], [0.12, 1.05], [0.05, 1.15], [0.022, 1.2], [0.022, 9]].map(([x, y]) => new Vector2(x, y)), 18));
   let geos: BufferGeometry[] = [], meshes: Mesh[] = [], data: ArcadeData = { states: [], phases: [0, 1, 2, 3, 4], top: 60, foot: 70, side: 20 }, w = 1, h = 1, lamps: InstancedMesh | null = null, aw = 1, ah = 1, lampR = 10;
@@ -88,15 +91,15 @@ export const makeArcade: Make<ArcadeData> = (env: Env): Piece<ArcadeData> => {
     meshes.forEach((m) => { m.removeFromParent(); if (m instanceof InstancedMesh) m.dispose(); }); geos.forEach((g) => g.dispose()); geos = []; meshes = [];
     const cell = (w - data.side * 2) / N; ah = h - data.top - data.foot; aw = Math.min(cell * (w < 560 ? 0.80 : 0.74), ah * 0.72);
     const pts = ARCH.horseshoe.pts, tall = aw / 0.68, cut = 0.56, open: P2[] = pts.map(([x, y]) => [(x - 0.5) * aw, y <= cut ? -y * tall : -(cut * tall + ((y - cut) / (1 - cut)) * (ah - cut * tall))]);
-    cy = h / 2 - data.top; uW.value = aw; uH.value = ah; uDeep.value = Math.min(70, aw * 0.8); uTile.value = Math.max(9, aw * 0.14);
+    cy = h / 2 - data.top; uW.value = aw; uH.value = ah; uDeep.value = Math.min(70, aw * 0.8); uTile.value = Math.max(14, aw * 0.34);
     const arch = open.map(([x, y]) => [x, y] as P2);
     // L-7it b 5 t9abi
     const outer: P2[] = [[w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2], [w / 2, -h / 2]], cx = (i: number) => -w / 2 + data.side + cell * (i + 0.5);
     const wall = plate(outer, Array.from({ length: N }, (_, i) => arch.map(([x, y]) => [x + cx(i), y + cy] as P2))); geos.push(wall); const wm = new Mesh(wall, mWall); wm.frustumCulled = false; scene.add(wm); meshes.push(wm);
     wallU.uBox.value.set(w, h); wallU.uSill.value = cy - ah;
-    const reveal = sweep(arch, [[0, -uDeep.value], [0, 0]], true), t = Math.max(1.6, aw * 0.03), trim = sweep(arch, [[-0.4, 0], [-0.2, t * 1.1], [t * 0.7, t * 1.9], [t * 1.7, t * 1.1], [t * 2.1, 0], [t * 2.6, t * 0.6], [t * 3.1, 0]], true);
+    const reveal = sweep(arch, [[0, -uDeep.value], [0, 0]], true), t = Math.max(1.6, aw * 0.036), trim = sweep(arch, [[-0.4, 0], [-0.2, t * 1.1], [t * 0.7, t * 1.9], [t * 1.7, t * 1.1], [t * 2.1, 0], [t * 2.6, t * 0.6], [t * 3.1, 0]], true);
     const back = new PlaneGeometry(aw * 3.2, ah * 1.9); back.translate(0, -ah * 0.52, 0);
-    inst(back, mSky); inst(reveal, mRev); inst(trim, mTrim);
+    uT.value = t; uWide.value = Math.max(w, 420); inst(back, mSky); inst(reveal, mRev); inst(trim, mTrim);
     lampR = aw * 0.15; lamps = inst(lampGeo, mLamp, false);
     for (let i = 0; i < N; i++) {
       // S-sma m-9abla m3a l-9ews mn blasst l-3in (l-west), machi mn 9eddam kol 9ews
@@ -130,3 +133,4 @@ export const makeArcade: Make<ArcadeData> = (env: Env): Piece<ArcadeData> => {
     dispose: () => { meshes.forEach((m) => { if (m instanceof InstancedMesh) m.dispose(); }); geos.forEach((g) => g.dispose()); T.empty(); },
   };
 };
+export const loadArcade = () => ready("mdina").then(() => makeArcade);

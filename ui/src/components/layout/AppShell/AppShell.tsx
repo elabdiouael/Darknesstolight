@@ -176,9 +176,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         >
           <div ref={barRef} className={`glass-panel ${styles.bar}`} onPointerMove={onBarMove}>
             {/* Bordure animée + Halo + Motif Géométrique Islamique (Spotlight) */}
-            <span className={styles.barBorder} aria-hidden>
-              <i />
-            </span>
+            <span className={styles.barBorder} aria-hidden />
             <span className={styles.barGlow} aria-hidden />
             <span className={styles.barPattern} aria-hidden />
             <span className={styles.barSpot} aria-hidden />
@@ -186,26 +184,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
             {/* Brand / Logo Rub el Hizb 3D */}
             <Link href="/home" className={styles.brand}>
-              <span className={styles.logo} aria-hidden>
-                <span className={styles.logoHalo} />
-                <span className={styles.logoRing} />
-                <svg viewBox="0 0 40 40" width="36" height="36" className={styles.logoSvg}>
-                  <defs>
-                    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#fff4d6" />
-                      <stop offset="0.45" stopColor="#d4af37" />
-                      <stop offset="1" stopColor="#b8922f" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M20 2l5 8.5 9.5-2.5-2.5 9.5L40 20l-8 2.5 2.5 9.5-9.5-2.5L20 38l-5-8.5-9.5 2.5 2.5-9.5L0 20l8-2.5L5.5 8 15 10.5z"
-                    fill="none"
-                    stroke="url(#lg)"
-                    strokeWidth="1.6"
-                  />
-                  <circle cx="20" cy="20" r="5.5" fill="url(#lg)" />
-                </svg>
-              </span>
+              {/* Najma d dhab mn Blender (24 dora m-rsomin): kat-dour mli kat-beddel l-page w f l-hover */}
+              <span className={styles.logo} aria-hidden><span key={pathname} className={styles.najma} /></span>
               <span className={styles.brandText}>
                 <strong dir="ltr">From Darknesses to Light</strong>
                 <em className="quran-text">مِنَ ٱلظُّلُمَٰتِ إِلَى ٱلنُّورِ</em>
@@ -225,7 +205,6 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
               {links.map((l) => {
                 const active = isActive(l.href);
                 const isHovered = hovered === l.href;
-                const showLabel = active || isHovered;
                 const Icon = l.icon;
 
                 return (
@@ -236,7 +215,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                     onPointerEnter={(e) => {
                       if (e.pointerType === "mouse") setHovered(l.href);
                     }}
-                    title={l.label}
+                    aria-label={l.label}
                     aria-current={active ? "page" : undefined}
                   >
                     {/* Capsule Hover (Kat-tbe3 souris b spring) */}
@@ -270,9 +249,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                       </svg>
                     </span>
 
-                    {/* Label animé: kay-ban dima f Active, w kay-t-7el b animation f Hover */}
+                    {/* S-smiya: f l-page li nta fiha dakhel l-capsule; l-khrin b lou7a sghira ta7t l-bar (l-icônes ma kay-t7errkou-ch t7t s-souris) */}
+                    {!active && <span className={styles.tip} aria-hidden>{l.label}</span>}
                     <AnimatePresence initial={false}>
-                      {showLabel && (
+                      {active && (
                         <motion.span
                           className={styles.linkLabel}
                           initial={{ width: 0, opacity: 0, marginLeft: 0 }}

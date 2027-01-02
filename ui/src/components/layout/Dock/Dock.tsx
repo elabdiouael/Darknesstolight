@@ -90,9 +90,6 @@ export const Dock = ({ items, path, orb, open, onOpen, openLabel }: DockProps) =
       <span className={styles.lamp} aria-hidden />
       {items.slice(0, 2).map(link)}
       <button type="button" data-spot="" className={`${styles.orb} ${orb ? styles.orbOn : ""}`} onClick={() => { haptic("tap"); onOpen(); }} aria-label={openLabel} aria-expanded={open}>
-        <span className={styles.orbStar} aria-hidden>
-          <svg viewBox="0 0 40 40"><path d="M20 2l5 8.5 9.5-2.5-2.5 9.5L40 20l-8 2.5 2.5 9.5-9.5-2.5L20 38l-5-8.5-9.5 2.5 2.5-9.5L0 20l8-2.5L5.5 8 15 10.5z" /></svg>
-        </span>
         <span className={styles.orbIcon}>{orb ? <orb.icon size={21} /> : <Sparkles size={21} />}</span>
       </button>
       {items.slice(2).map(link)}
