@@ -40,7 +40,7 @@ const S = {
   tip: { fr: "Conseil", en: "Advice", ar: "نصيحة" },
 } satisfies Record<string, L3>;
 const DUA = "ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ";
-const loadKas = () => import("@/lib/three/nawafil/kas").then((m) => m.makeKas);
+const loadKas = async () => { const [m, { cooked, image }, { ready }] = await Promise.all([import("@/lib/three/nawafil/kas"), import("@/lib/three/denya/mjessem"), import("@/lib/three/today/assets")]); const [src, atlas] = await Promise.all([cooked("/nawafil/hilya"), image("/nawafil/atlas-s.webp"), ready()]); return m.makeKas(src, atlas); };
 const TL = "Dhahaba-z-zama'u, wa-btallati-l-'uruqu, wa thabata-l-ajru in sha' Allah";
 const dur = (ms: number, lang: string) => {
   const m = Math.max(0, Math.ceil(ms / 60_000)), h = Math.floor(m / 60), r = m % 60;

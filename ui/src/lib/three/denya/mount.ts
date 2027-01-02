@@ -1,16 +1,14 @@
 // "Mesre7 d d-denya": canvas WebGL WA7ED l l-page kamla d Nawafil. Kay-mchi l ch-chrjem li kay-ban ktar (l-hero l-fo9, j-jbel l-ta7t); f l-akhor kat-b9a akher tsswira.
-//  - Wa9fa: DIMA pixel b pixel d l-écran, ay jihaz kan, w 3emmerha ma t-hbet. Jihaz 9wi: denya kamla 7eyya. Jihaz d3if: tsswira wa7da kamla, w fo9ha l-ma w n-njoum kay-t-7errkou (film.ripple)
-//  - Scroll: jihaz 9wi kay-kmmel 7ay b l-kamla; jihaz d3if (`holds`): akher tsswira l-kamla kat-b9a kif-ma hiya w L-7ARAKA hiya li kat-we9ef (0 khdma l l-GPU -> scroll rteb), w ch-chrjem l-akhor
-//    mwejjed mn 9bel f l-poster dyalo (`prime`), l-canvas kay-mchi lih mli s-scroll y-sali
-//  - 7araka (jerr, tayaran): b9ed ma y-9der l-jihaz. Kan-7esbou b sa7 ch7al kat-takhod tsswira (fence d l-GPU) 9bel ma t-ban l-page -> d-daraja s-s7i7a mn l-lewwel, bla tajriba 9eddam 3inik.
-//    Governor (frameGovernor.ts) ghir l l-iqa3 w l-7imaya: kay-khdem f l-7araka bo7dha, 3emmro mli l-page wa9fa wla mazal kat-bni
+//  - Pixels: DIMA pixel b pixel d l-écran, mn l-frame l-lowwel, wa9fa w f l-7araka w f s-scroll (/mnt/project-files/3d-budget.md). L-GPU t9il -> kan-n9so l-7araka (frame mn jouj, mn tlata), machi l-wdo7
+//  - Kol frame li kay-3ti l-écran (60 / 90 / 120 Hz), 7ta wa9fa. Kan-7esbou b sa7 ch7al kat-takhod tsswira (fence d l-GPU) 9bel ma t-ban l-page, w kan-3awdou n-9iso f t-tri9 (skhouna)
+//  - Scroll: jihaz li ma kay-l7e9-ch (`holds`): akher tsswira l-kamla kat-b9a kif-ma hiya w L-7ARAKA hiya li kat-we9ef (0 khdma l l-GPU -> scroll rteb), w ch-chrjem l-akhor
+//    mwejjed mn 9bel f l-poster dyalo (`prime`), l-canvas kay-mchi lih mli s-scroll y-sali. Wa9fa 3la jihaz d3if bezzaf: tsswira wa7da kamla, w fo9ha l-ma w n-njoum (film.ripple)
 //  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma
 import { thrift } from "@/lib/lifeline";
 import { isLean } from "@/lib/perf";
 import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
 import type { WebGLRenderer } from "three";
-import { createFrameGovernor } from "../frameGovernor";
 import { clamp, damp, mix, newRenderer } from "../kit";
 import { isNourHeld, onNourStill } from "../nourMood";
 import type { StageOptions } from "./denya";
@@ -40,8 +38,10 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   type Cost = { fix: number; k: number }; const memo = `${o.memoKey}.ms`; let cost: Cost | null = null; try { const c = JSON.parse(localStorage.getItem(memo) ?? "null") as Cost | null; if (c && c.fix >= 0 && c.k > 0) cost = c; } catch { /* bla stockage */ }
   const keep = (c: Cost) => { cost = { fix: +c.fix.toFixed(2), k: +c.k.toFixed(3) }; try { localStorage.setItem(memo, JSON.stringify(cost)); } catch { /* bla stockage */ } };
   const guess = (n: number) => (cost ? cost.fix + cost.k * world.mega(n) : 0), LAST = LADDER.length - 1;
-  /** L-yed kat-jerr d-dar (`grab`): 60 fps 9bel kolchi. L-ba9i (iftita7, tayaran, cherjem kay-t-7ell): 30 .. 40 fps w pixels ktar, l-wdo7 howa l-mohim */
-  let grab = false; const plan = () => { if (!cost) return weak ? 5 : 3; for (let n = 0; n < LAST; n++) if (guess(n) < (grab ? 15 : 28)) return n; for (let n = 5; n <= LAST; n++) if (guess(n) < 24) return n; return LAST; };
+  /** L-iqa3: kan-resmou kol 1, 2, 3.. frames d l-écran, b l-9yas. vs = ms bin jouj frames d l-écran (kay-t-3ellem mn rAF: 16.7, 11.1, 8.3) */
+  let level = 0, vs = 16.7, missed = 0; const gaps: number[] = [], hear = (ms: number) => { if (ms < 4 || ms > 60) return; gaps.push(ms); if (gaps.length < 24) return; gaps.sort((a, b) => a - b); vs = clamp(gaps[4], 6.5, 34); gaps.length = 0; }, every = (ms: number) => clamp(Math.ceil((ms * 1.04 - 0.8) / vs), 1, Math.max(1, Math.round(50 / vs)));
+  /** 7araka: kol l-pixels, kol t-tfassel; ila daraja 1 kat-rebbe7 frames (matalan 30 -> 60), hiya. Ghir jihaz ta7t 30 fps kay-khfef (bla ma y-mess l-pixels), w ghir li ta7t 20 fps b hadchi kollo kay-hbet l 2x */
+  const plan = () => { if (!cost) return weak ? 2 : 0; if (every(guess(1)) < every(guess(0)) && guess(1) < 34) return 1; if (guess(0) < 34) return 0; for (let n = 1; n < LAST; n++) if (guess(n) < 50) return n; return LAST; };
   /** Jihaz li ma y-9der-ch y-3awd t-tsswira l-kamla f kol frame: f s-scroll kan-jemdou-ha */
   let holds = false; const holder = () => (holds = !cost || weak || guess(-1) > (holds ? 13 : 16)), want = () => (holder() ? plan() : 0), rolling = (now: number) => now - scrolled < 160;
   const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -50,16 +50,14 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
     const t0 = performance.now(); draw(); const s = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return go(0); gl.flush();
     const look = () => { if (gone || lost) return go(0); const d = performance.now() - t0; if (gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(s); go(d); } else if (d > 1200) { gl.deleteSync(s); go(document.hidden ? 0 : d); } else setTimeout(look, 2); }; setTimeout(look, 1);
   });
-  let level = 3, gov = createFrameGovernor({ maxFps: 60, dprMax: 1, dprMin: 1, setDpr: () => {} });
-  /** Daraja d l-7araka. Governor y-9der y-hbet jouj darajat (jihaz skhoun); hadik l-merra kan-3e9lou beli t9al mn li 7sebna */
-  const aim = () => { const n = want(), q = 1 - n / 8; level = n; gov = createFrameGovernor({ maxFps: coarse ? 60 : 90, dprMax: q, dprMin: Math.max(0.125, q - 0.25), start: q, setDpr: (v) => { const to = Math.round((1 - v) * 8); if (to > level && cost) keep({ fix: cost.fix, k: cost.k * 1.12 }); level = to; if (world.quality(to)) dirty = true; wake(0.3); } }); if (world.quality(n)) dirty = true; };
+  const aim = () => { level = want(); if (world.quality(level)) dirty = true; };
   // ---- Wa9fa: `resting`. live = l-jihaz 9ader y-3awd kolchi b di99a l-kamla; sinon tsswira wa7da + film.ripple
-  let resting = false, quiet = 0, past = 0, beat = 1 / 30, full = false, busyGpu = false, count = 0, nth = 0, seenLow = 1e9;
-  const live_ = () => !!cost && !weak && guess(-1) < 30, settle = (on_: boolean) => { if (resting === on_) return; resting = on_; if (on_) grab = false; quiet = 0; full = false; if (!on_) { if (want() !== level) aim(); gov.reset(); acc = 0; } if (world.rest(on_)) dirty = true; };
+  let resting = false, quiet = 0, past = 0, full = false, busyGpu = false, count = 0, nth = 0, seenLow = 1e9;
+  const live_ = () => !!cost && !weak && guess(-1) < 30, settle = (on_: boolean) => { if (resting === on_) return; resting = on_; quiet = 0; missed = 99; full = false; if (!on_) { if (want() !== level) aim(); acc = 0; } if (world.rest(on_)) dirty = true; };
   /** 9yas wa7ed f nefs l-we9t; mn kol 3 kan-akhdou s-sghir (l-kbir = l-page kant khddama f chi 7aja khra). L-jihaz skhoun wla berred -> `cost` kay-tbe3 b chwiya */
   const gauge = (draw: () => void) => {
-    if (busyGpu || (live_() && nth++ % 8)) { draw(); return; } busyGpu = true;
-    void timed(draw).then((ms) => { busyGpu = false; if (!ms || !resting) return; seenLow = Math.min(seenLow, ms); if (++count < 3 || !cost) return; const by = seenLow / Math.max(1, guess(-1)); count = 0; seenLow = 1e9; if (Math.abs(by - 1) > 0.15) { const m = mix(1, clamp(by, 0.25, 4), 0.5); keep({ fix: cost.fix * m, k: cost.k * m }); } });
+    if (busyGpu || loading || (live_() && nth++ % 8)) { draw(); return; } busyGpu = true; const at = resting ? -1 : level, was = el.width;
+    void timed(draw).then((ms) => { busyGpu = false; if (!ms || at !== (resting ? -1 : level) || was !== el.width) return; seenLow = Math.min(seenLow, ms); if (++count < 3 || !cost) return; const by = seenLow / Math.max(1, guess(at)); count = 0; seenLow = 1e9; if (Math.abs(by - 1) > 0.15) { const m = mix(1, clamp(by, 0.25, 4), 0.5); keep({ fix: cost.fix * m, k: cost.k * m }); } });
   };
 
   const place = () => o.world.where(on ?? "hero", data);
@@ -102,7 +100,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   /** Tilifoun kay-t-mayel f l-yed: l-camera kat-tbe3-ha, khass-ha 7araka smooth */
   const leaning = () => coarse && tilt.on && Math.abs(tilt.x - hand.lookX) > 0.06;
   const tick = (now: number) => {
-    raf = requestAnimationFrame(tick); const gap = Math.min(0.1, (now - past) / 1000); past = now; const pan = rolling(now), moving = awake > 0 || (hand.down && (!coarse || pulled)) || pan, peek = coarse ? leaning() : now - looks < 500;
+    raf = requestAnimationFrame(tick); hear(now - past); const gap = Math.min(0.1, (now - past) / 1000); past = now; const pan = rolling(now), moving = awake > 0 || (hand.down && (!coarse || pulled)) || pan, peek = coarse ? leaning() : now - looks < 500;
     if (dozing) { if (pan && holds) return; if (late) choose(); rouse(); acc = 0; return; }
     if (pan && holds) { acc = 0; if (!resting) { short = awake > 0; settle(true); } if (!full || dirty) { full = true; dirty = false; paint(0.001); } return; } // tsswira wa7da kamla, w l-page kat-zle9
     if (late) { short = false; choose(); return; }
@@ -110,15 +108,15 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
     if (resting) {
       acc += gap; const free = live_(); if (moving || (peek && free && level === 0)) { const dt = Math.max(0.001, Math.min(acc, 0.1)); settle(false); paint(dt); dirty = false; acc = 0; return; }
       if (holds && !loading && full && !dirty && !moving && !busyGpu && now - scrolled > 700) prime();
-      if (!dirty && acc < (free ? (peek ? 1 / 30 : beat) : 1 / 24) - 0.004) return; const dt = Math.max(0.001, Math.min(acc, 0.1)); acc = 0;
-      if (free || !full || dirty) { dirty = false; full = true; gauge(() => paint(dt)); if (free) beat = clamp((guess(-1) * 1.7) / 1000, coarse ? 1 / 30 : 1 / 40, 1 / 20); } else { t += dt; if (!world.ripple(t)) full = false; }
+      if (!dirty && ++missed < every(free || !full ? guess(-1) : guess(-1) * 0.15)) return; missed = 0; const dt = Math.max(0.001, Math.min(acc, 0.1)); acc = 0;
+      if (free || !full || dirty) { dirty = false; full = true; gauge(() => paint(dt)); } else { t += dt; if (!world.ripple(t)) full = false; }
       return;
     }
-    const g = gov.tick(now); if (g && (loading || !(grab || pan))) gov.reset(now); acc += g; if (!g && !dirty) return; awake -= acc; quiet = moving || (peek && level === 0) ? 0 : quiet + acc; const dt = Math.max(0.001, Math.min(acc, 0.1)); acc = 0; dirty = false;
-    if (quiet > 0.18) { settle(true); acc = dt; dirty = true; return tickNow(now); } paint(dt);
+    acc += gap; if (!dirty && ++missed < every(guess(level))) return; missed = 0; awake -= acc; quiet = moving || (peek && level === 0) ? 0 : quiet + acc; const dt = Math.max(0.001, Math.min(acc, 0.1)); acc = 0; dirty = false;
+    if (quiet > 0.18) { settle(true); acc = dt; dirty = true; return tickNow(now); } gauge(() => paint(dt));
   };
   const tickNow = (now: number) => { cancelAnimationFrame(raf); past = now; tick(now); };
-  const sync = () => { cancelAnimationFrame(raf); raf = 0; if (gone || lost || !live || !visible || document.hidden || isNourHeld()) return; gov.reset(); acc = 0; past = performance.now(); full = false; raf = requestAnimationFrame(tick); };
+  const sync = () => { cancelAnimationFrame(raf); raf = 0; if (gone || lost || !live || !visible || document.hidden || isNourHeld()) return; acc = 0; missed = 99; gaps.length = 0; past = performance.now(); full = false; raf = requestAnimationFrame(tick); };
 
   const onScroll = () => { scrolled = performance.now(); choose(); }, onLook = (e: PointerEvent) => { if (e.pointerType === "touch") return; const n = performance.now(); if (n - looks < 24) return; looks = n; lx = (e.clientX / window.innerWidth) * 2 - 1; ly = 1 - (e.clientY / window.innerHeight) * 2; };
   window.addEventListener("scroll", onScroll, { passive: true }); if (!coarse) window.addEventListener("pointermove", onLook, { passive: true }); document.addEventListener("visibilitychange", sync); const off = onNourStill(sync);
@@ -130,7 +128,7 @@ export const mountDenya = <D,>(o: { world: World3D<D>; data: D; big: boolean; me
   const listen = (name: WindowName, box: HTMLElement) => {
     let from = { x: 0, y: 0, t: 0 }, last = 0, rect: DOMRect | null = null, hovered = 0; const at = (e: PointerEvent): [number, number] => { rect ??= box.getBoundingClientRect(); return [((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2]; };
     const down = (e: PointerEvent) => { if (on !== name || (e.target as HTMLElement).closest("button, a, [data-over]")) return; rect = null; [hand.x, hand.y] = at(e); hand.down = true; hand.pull = 0; pulled = false; last = e.clientX; from = { x: e.clientX, y: e.clientY, t: e.timeStamp }; if (!coarse) wake(1.2); };
-    const drag = (e: PointerEvent) => { if (on !== name) return; if (hand.down) { const d = e.clientX - last; last = e.clientX; hand.dx += d; hand.pull += d; if (!pulled) pulled = Math.abs(hand.pull) > 4 && Math.abs(e.clientX - from.x) > Math.abs(e.clientY - from.y); if (pulled) { wake(1.2); if (!grab) { grab = true; if (live && !resting && want() !== level) aim(); } } if (e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); } else if (e.pointerType === "mouse" && e.timeStamp - hovered > 60) { hovered = e.timeStamp; rect = null; box.style.cursor = (e.target as HTMLElement).closest("button, a") ? "" : world.pick(...at(e), false) ? "pointer" : ""; } };
+    const drag = (e: PointerEvent) => { if (on !== name) return; if (hand.down) { const d = e.clientX - last; last = e.clientX; hand.dx += d; hand.pull += d; if (!pulled) pulled = Math.abs(hand.pull) > 4 && Math.abs(e.clientX - from.x) > Math.abs(e.clientY - from.y); if (pulled) wake(1.2); if (e.pointerType === "mouse" && Math.abs(hand.pull) > 6 && !box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); } else if (e.pointerType === "mouse" && e.timeStamp - hovered > 60) { hovered = e.timeStamp; rect = null; box.style.cursor = (e.target as HTMLElement).closest("button, a") ? "" : world.pick(...at(e), false) ? "pointer" : ""; } };
     const up = (e: PointerEvent) => { if (!hand.down) return; hand.down = false; hand.pull = 0; if (!pulled) hand.dx = 0; if (on === name && e.type === "pointerup" && e.timeStamp - from.t < 600 && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 9) { rect = null; const hit = world.pick(...at(e), true); if (hit) o.onEvent(`tap:${hit[0]}`, hit[1]); } if (pulled || !holds) wake(1.5); };
     const list: [string, (e: PointerEvent) => void][] = [["pointerdown", down], ["pointermove", drag], ["pointerup", up], ["pointercancel", up], ["pointerleave", (e) => { if (e.pointerType !== "mouse" || !box.hasPointerCapture(e.pointerId)) up(e); }]]; list.forEach(([k, f]) => box.addEventListener(k, f as EventListener, { passive: true })); return () => list.forEach(([k, f]) => box.removeEventListener(k, f as EventListener));
   };

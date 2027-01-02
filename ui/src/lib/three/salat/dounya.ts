@@ -26,7 +26,7 @@ export const makeDounya = (o: StageOptions): Stage<SalatWorld> => {
   // L-mjessmat d Blender kay-bdaw y-telecharjiw mn l-lewwel, f nefs l-we9t
   let gone = false; const models = Promise.all(["triya", "qa3a"].map((n) => cooked(`/salat/${n}`))); models.catch(() => {});
   let triya: ReturnType<typeof makeTriya>, room: ReturnType<typeof makeQa3a>, data!: SalatWorld, view: View = lens.view, first = true, clock = 0, zoomT = 0, zoom = 0, alt = 0.4, sun = 0, night = 0, froze = 0, mode: "" | "turn" | "sky" = "", ring = 0, seen = -9, due = 0;
-  const shot = { ox: 0, oy: 0 }, v = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(), C = new Vector3(0, 2.9, -1.6), eco = () => { U.uEco.value = lens.eco ? 1 : 0; };
+  const shot = { ox: 0, oy: 0 }, v = new Vector3(), key = new Vector3(), ray = new Raycaster(), nd = new Vector2(), C = new Vector3(0, 2.9, -1.6), eco = () => { U.uEco.value = lens.eco; };
   const wide = () => view.w > 820, far = (w: number, h: number) => { const W_ = Math.max(80, view.w - view.left - view.right), H_ = Math.max(80, view.h - view.top - view.bottom - view.low); return Math.max((w * view.h) / (T2 * W_), (h * view.h) / (T2 * H_)); }, aimRay = (x: number, y: number) => { ray.setFromCamera(nd.set(x, y), cam); return ray.ray; };
   return {
     scene, cam,

@@ -38,8 +38,18 @@
 .offset small { font-size: 0.8rem; color: var(--text-muted); }
 .offset div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
 .offset b { min-width: 28px; text-align: center; font-size: 0.95rem; color: var(--gold-100); font-variant-numeric: tabular-nums; }
-.offset button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border-glass); background: none; color: var(--gold-300); cursor: pointer; transition: background 0.2s, border-color 0.2s, scale 0.18s; }
+.offset button { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border-glass); background: none; color: var(--gold-300); cursor: pointer; transition: background 0.2s, border-color 0.2s, scale 0.18s; }
+.offset button::after { content: ""; position: absolute; inset: -7px -2px; }
 .offset button:hover { background: rgba(227, 194, 122, 0.14); border-color: var(--border-gold); }
+/* Tilifoun: kol sala f ster bo7dha, b boutons kbar l sba3 */
+@media (max-width: 640px) {
+  .offsets { grid-template-columns: 1fr; gap: 5px; }
+  .offset { flex-direction: row; justify-content: space-between; padding: 4px; padding-inline-start: 14px; }
+  .offset small { font-size: 0.95rem; color: var(--gold-100); }
+  .offset div { flex-wrap: nowrap; }
+  .offset b { min-width: 44px; font-size: 1.05rem; }
+  .offset button { width: 42px; height: 42px; border-radius: 10px; }
+}
 .hint { font-size: 0.88rem; line-height: 1.55; color: var(--text-dim); }
 .note { font-size: 0.94rem; line-height: 1.65; color: var(--text-muted); }
 .settings .note { grid-column: 1 / -1; }
@@ -81,7 +91,7 @@
 .hSearch:focus-within { border-color: var(--gold-300); }
 .hSearch input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--ivory); font: inherit; }
 .hTopics { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.hTopics button { min-height: 38px; padding: 7px 15px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(3, 21, 13, 0.4); color: var(--text-muted); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: background 0.25s, color 0.25s, border-color 0.25s, scale 0.18s var(--ease-lux); }
+.hTopics button { min-height: 42px; padding: 7px 15px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(3, 21, 13, 0.4); color: var(--text-muted); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: background 0.25s, color 0.25s, border-color 0.25s, scale 0.18s var(--ease-lux); }
 .hTopics button:hover { color: var(--gold-100); border-color: var(--border-gold); }
 .hTopicOn, .hTopicOn:hover { color: #1f1604 !important; border-color: transparent !important; background: linear-gradient(135deg, var(--gold-100), var(--gold-500)) !important; }
 .hadiths { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }

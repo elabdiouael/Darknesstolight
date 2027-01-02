@@ -13,7 +13,7 @@ import type { DoorState } from "@/lib/three/today/arcade";
 import styles from "./Sajjadat.module.css";
 
 type Fard = Exclude<PrayerId, "sunrise">;
-const loadRugs = () => import("@/lib/three/salat/rugs").then((m) => m.makeRugs);
+const loadRugs = async () => { const [m, { image }, { ready }] = await Promise.all([import("@/lib/three/salat/rugs"), import("@/lib/three/denya/mjessem"), import("@/lib/three/today/assets")]); const [wool] = await Promise.all([image("/salat/wbar.webp"), ready()]); return m.makeRugs(wool); };
 
 interface Props {
   times: Record<PrayerId, Date | null>; now: number; nextId?: PrayerId; /** L-we9t li 7na fih daba */ current: PrayerId; done: (p: Fard) => boolean; onToggle: (p: Fard) => void;

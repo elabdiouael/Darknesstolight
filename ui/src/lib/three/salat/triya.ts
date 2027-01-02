@@ -26,7 +26,7 @@ void main() {
 const HEAD = /* glsl */ `
 ${HGLSL}
 ${DAKHEL}
-varying vec3 vP, vN, vT, vS, vO; varying vec2 vB, vL; uniform sampler2D uBake, uBump, uDow; uniform samplerCube uEnv; uniform float uEco, uTime;
+varying vec3 vP, vN, vT, vS, vO; varying vec2 vB, vL; uniform sampler2D uBake, uBump, uDow; uniform samplerCube uEnv; uniform float uTime;
 /** L-bit kif kay-ban mn blasst t-triya. Mora l-camera (fin ma kayen walou m-rsoum) = nefs l-7it, m3a ch-chrajem */
 vec3 hall(vec3 r, float lod) { vec3 c = textureLod(uEnv, vec3(r.xy, -abs(r.z)), lod).rgb; float k = max(dot(r, uSun), 0.0); return c * (r.z > 0.0 ? 0.8 : 1.0) + uSunCol * (smoothstep(0.90, 0.97, k) * 0.20 + pow(k, 5.0) * 0.10) + (uSky + uSunCol * 0.10) * 0.45 * smoothstep(0.16, 0.02, abs(r.x + 0.52)) * smoothstep(-0.7, 0.2, r.y); }
 /** Dheb: kolchi n3ikas */

@@ -37,9 +37,10 @@ export const HGLSL = `${GLSL.replace("vec3 ton(", "vec3 ton_(")}\nuniform float 
 /** Lewn mdowwen "l-écran" (b7al l-lou7at d l-ktaba) -> HDR */
 export const hdr = (f: string, c: string) => f.replace(`gl_FragColor = vec4(${c}, 1.0);`, `gl_FragColor = vec4(uHdr > 0.5 ? pow(${c}, vec3(2.2)) * 1.75 : ${c}, 1.0);`);
 
-/** Nefs SUNLIGHT, walakin l-GPU howa li kay-9aren l-3om9 (sampler2DShadow, 4 9rayat m-l-lsin f blasst 9): dell rtab w khef */
-export const DELL = SUNLIGHT.replace("uniform sampler2D uShade;", "uniform highp sampler2DShadow uShade;").replace(/  float z = s\.z[^]*?#endif\n\}/, /* glsl */ `  float z = s.z - 0.0010 - 0.0026 * (1.0 - max(dot(N, uSun), 0.0));
+/** Nefs SUNLIGHT, walakin l-GPU howa li kay-9aren l-3om9 (sampler2DShadow, 4 9rayat m-l-lsin f blasst 9): dell rtab w khef. uEco > 0.2 (n3ikas f l-ma, 7araka f jihaz mtwesset): 9raya we7da; > 0.5: ta bla n9ch d9i9 w bla lem3a */
+export const DELL = SUNLIGHT.replace("uniform sampler2D uShade;", "uniform float uEco; uniform highp sampler2DShadow uShade;").replace(/  float z = s\.z[^]*?#endif\n\}/, /* glsl */ `  float z = s.z - 0.0010 - 0.0026 * (1.0 - max(dot(N, uSun), 0.0));
 #ifdef FINE
+  if (uEco > 0.2) return texture(uShade, vec3(s.xy, z));
   vec2 a = vec2(0.42, 1.10) * uShadeK.x, b = vec2(-a.y, a.x);
   return (texture(uShade, vec3(s.xy + a, z)) + texture(uShade, vec3(s.xy - a, z)) + texture(uShade, vec3(s.xy + b, z)) + texture(uShade, vec3(s.xy - b, z))) * 0.25;
 #else

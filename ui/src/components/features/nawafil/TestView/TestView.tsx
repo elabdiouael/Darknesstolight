@@ -69,7 +69,7 @@ const deal = (what: Pick, miss: string[], last: string[]): Round => {
 
 /* ---- N-najma: 8 rous ---- */
 const pt = (r: number, a: number) => `${(50 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)} ${(50 - r * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
-const loadNejma = () => import("@/lib/three/nawafil/nejma").then((m) => m.makeNejma);
+const loadNejma = async () => { const [m, { cooked }] = await Promise.all([import("@/lib/three/nawafil/nejma"), import("@/lib/three/denya/mjessem")]); return m.makeNejma(await cooked("/nawafil/hilya")); };
 /** 7ala d kol ras (nejma.ts): y s7i7, n ghalat, w daba, o khawi, x ma kaynch */
 const rays = (res: boolean[], total: number, live = true) => Array.from({ length: N }, (_, i) => (i >= total ? "x" : i < res.length ? (res[i] ? "y" : "n") : live && i === res.length ? "w" : "o")).join("");
 const lit = (n = 0) => Array.from({ length: n }, () => true);

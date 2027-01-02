@@ -1,14 +1,14 @@
 // 5 sajjadat 3la dekkana d zellige: kol sala b sajjada dyalha. Mazal: melwiya. Sellitiha: kat-t-frech (dour 7a9i9i dyal toub: spirale f vertex shader),
 // w d-dow dyal chrjem b 9ews kay-nzel 3liha b loun wa9tha. L-jaya: kat-7ell chwiya w kat-ndeh. Li mazal ma wsel we9tha: merbouta b 7zam d dhab.
-// 7 draw calls (kolchi "instanced"). Sakna = ghir l-jaya li kat-tnefess.
+// S-souf (kol 3e9da 7 khyout) w z-zellige mn Blender: tools/denya/wbar.py, tools/yawm. 7 draw calls (kolchi "instanced"). Sakna = ghir l-jaya li kat-tnefess.
 import {
-  BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Mesh, PlaneGeometry, Points, Scene, TorusGeometry, Vector2, Vector3, Vector4, Matrix4,
+  BufferAttribute, BufferGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Mesh, LinearMipmapLinearFilter, PlaneGeometry, Points, RepeatWrapping, Scene, Texture, TorusGeometry, Vector2, Vector3, Vector4, Matrix4,
 } from "three";
 import { ARCH } from "@/lib/arches";
 import type { Env, Hand, Make, Piece } from "../atelier";
 import { GOLD, Spring, WindowCamera, clamp, damp, paint, spring } from "../kit";
 import type { DoorState } from "../today/arcade";
-import { toolbox } from "../today/studio";
+import { MOSAIC, toolbox } from "../today/studio";
 
 export interface RugsData { states: DoorState[]; /** 0..4 (fajr..isha), f t-tertib li kay-ban f l-écran */ designs: number[]; /** px: blasst l-ktaba t7t */ foot: number }
 const N = 5;
@@ -56,16 +56,16 @@ float window(vec2 p, float r) {
 }
 vec3 hourTint(float d) { return d < 0.5 ? vec3(0.86, 0.92, 0.72) : d < 1.5 ? vec3(1.20, 1.02, 0.70) : d < 2.5 ? vec3(1.24, 0.92, 0.48) : d < 3.5 ? vec3(1.28, 0.68, 0.32) : vec3(0.72, 0.84, 0.76); }`;
 const RUG_F = WINDOW + /* glsl */ `
-varying vec2 vUv; varying vec3 vP, vN; varying vec4 vI; varying float vD, vRoll; uniform sampler2D uMap; uniform float uTime, uPx; uniform vec2 uRug;
+varying vec2 vUv; varying vec3 vP, vN; varying vec4 vI; varying float vD, vRoll; uniform sampler2D uWool; uniform sampler2D uMap; uniform float uTime, uPx; uniform vec2 uRug;
 void main() {
   float fr = min(vUv.y, 1.0 - vUv.y) * uRug.y / uRug.x; if (fr < 0.035 && abs(fract(vUv.x * 26.0) - 0.5) > 0.30) discard;
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP); float back = step(dot(N, V), 0.0); if (back > 0.5) N = -N;
   vec3 m = texture2D(uMap, vec2(vUv.x, 1.0 - vUv.y)).rgb; float d = vD;
   vec3 field = d < 0.5 ? vec3(0.018, 0.165, 0.128) : d < 1.5 ? vec3(0.018, 0.150, 0.080) : d < 2.5 ? vec3(0.100, 0.130, 0.034) : d < 3.5 ? vec3(0.200, 0.040, 0.026) : vec3(0.012, 0.078, 0.070);
-  vec3 edge = d < 0.5 ? vec3(0.150, 0.042, 0.030) : d < 1.5 ? vec3(0.010, 0.085, 0.056) : d < 2.5 ? vec3(0.014, 0.100, 0.066) : d < 3.5 ? vec3(0.012, 0.085, 0.056) : vec3(0.125, 0.034, 0.030), gold = vec3(0.74, 0.52, 0.22);
+  vec3 edge = d < 0.5 ? vec3(0.150, 0.042, 0.030) : d < 1.5 ? vec3(0.010, 0.085, 0.056) : d < 2.5 ? vec3(0.014, 0.100, 0.066) : d < 3.5 ? vec3(0.012, 0.085, 0.056) : vec3(0.125, 0.034, 0.030), gold = vec3(0.56, 0.37, 0.13);
   vec3 c = mix(mix(field * 0.62, field * 1.05, m.b), edge, m.g); c = mix(c, gold, clamp(m.r * 1.15, 0.0, 1.0));
-  // Khyout: sda w lo7ma + wbar li kay-lme3 f j-jnab
-  vec2 t = vUv * vec2(150.0, 150.0 * uRug.y / uRug.x); float fade = smoothstep(0.7, 0.2, fwidth(t.x)); float knit = (0.5 + 0.5 * sin(t.x * 6.2831)) * (0.5 + 0.5 * sin(t.y * 6.2831)); c *= 0.86 + 0.26 * mix(0.5, knit, fade) + 0.10 * (vnoise(vUv * vec2(60.0, 120.0)) - 0.5);
+  // Souf: kol 3e9da 3endha mayl w dell dyalha
+  vec2 t = vUv * vec2(84.0, 84.0 * uRug.y / uRug.x) / 40.0, tx = dFdx(t), ty = dFdy(t); vec3 wl = texture2D(uWool, t).rgb, px = dFdx(vP), py = dFdy(vP), T = normalize(px * ty.y - py * tx.y + 1e-6), B = normalize(-px * ty.x + py * tx.x + 1e-6); vec2 sl = (wl.rg - vec2(0.494, 0.592)) * 2.3; N = normalize(N + T * sl.x - B * sl.y); c *= mix(0.22, 1.42, wl.b * wl.b) * (0.94 + 0.34 * (vnoise(vec2(vUv.x * 1.6 + d * 9.0, vUv.y * 34.0)) - 0.5) + 0.22 * (vnoise(vUv * vec2(84.0, 150.0)) - 0.5));
   if (fr < 0.035) c = vec3(0.78, 0.68, 0.46) * (0.7 + 0.3 * sin(vUv.x * 160.0));
   c = mix(c, c * 0.62 + 0.015, vRoll * (1.0 - back));                         // dher s-sajjada (mli melwiya)
   vec3 L = normalize(vec3(-0.25, 0.85, 0.45)); float nl = max(dot(N, L), 0.0), flat_ = 1.0 - vRoll;
@@ -74,11 +74,10 @@ void main() {
   c = c * light * 1.25 + (c + 0.03) * pow(1.0 - max(dot(N, V), 0.0), 2.4) * (0.35 + 0.8 * lit) * 0.6; c += ${GOLD} * m.r * lit * w * 0.10;
   gl_FragColor = vec4(ton(c) + (hash21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
-const FLOOR_F = WINDOW + /* glsl */ `
+const FLOOR_F = WINDOW + MOSAIC + /* glsl */ `
 varying vec3 vP, vO; varying vec2 vUv; uniform vec4 uR[5]; uniform vec4 uS[5]; uniform vec2 uBox, uRug; uniform float uTile, uTime;
 void main() {
-  vec2 p = vO.xy; vec4 z = zellige(p / uTile); float aa = (fwidth(p.x) + fwidth(p.y)) / uTile, line = 1.0 - smoothstep(0.022, 0.022 + min(aa, 0.6) * 1.3, z.x), r = hash21(z.zw + 3.0);
-  vec3 c = mix(mix(vec3(0.009, 0.075, 0.052), vec3(0.018, 0.135, 0.092), z.y * 0.6 + r * 0.4), vec3(0.46, 0.32, 0.13), line * 0.42), light = vec3(0.50, 0.58, 0.48); float dark = 1.0;
+  vec2 p = vO.xy, mk; vec3 mn, c = mosaic(p / uTile * 1.15, 1.0, mn, mk) * 1.15, light = vec3(0.50, 0.58, 0.48); float dark = 1.0;
   for (int i = 0; i < 5; i++) {
     vec2 q = p - vec2(uR[i].x, 0.0); float U = uR[i].y, Ro = uR[i].z, lit = uR[i].w;
     vec2 h = vec2(uRug.x * 0.5, U * 0.5), e = abs(q - vec2(0.0, uRug.y * 0.5 - U * 0.5)) - h; float d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0); dark *= 1.0 - 0.62 * exp(-max(d, 0.0) / (3.0 + uRug.x * 0.03)) * smoothstep(0.0, 4.0, U);
@@ -89,11 +88,11 @@ void main() {
   float b = min(uBox.x * 0.5 - abs(p.x), uBox.y * 0.5 - abs(p.y)); col = mix(col, vec3(0.95, 0.68, 0.30) * (0.55 + 0.25 * sin(p.x * 0.02)), smoothstep(5.2, 4.2, b) * smoothstep(2.0, 3.0, b));
   gl_FragColor = vec4(ton(col) + (hash21(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
-const FRONT_F = /* glsl */ `
+const FRONT_F = MOSAIC + /* glsl */ `
 varying vec2 vUv; varying vec3 vP; uniform vec2 uFace;
 void main() {
-  vec2 p = (vUv - 0.5) * uFace; float k = uFace.y; vec4 z = zellige(p / (k * 0.72)); float aa = fwidth(p.x) / k * 1.6, line = 1.0 - smoothstep(0.03, 0.03 + aa, z.x), rim = smoothstep(0.36, 0.40, abs(p.y / k)), side = smoothstep(0.5, 0.40, abs(p.x / uFace.x));
-  vec3 c = mix(mix(vec3(0.014, 0.115, 0.080), vec3(0.028, 0.235, 0.155), z.y), vec3(0.80, 0.56, 0.23), line * 0.8) * 0.62, brass = env(normalize(vec3(p.x / uFace.x * 1.6, (vUv.y - 0.5) * 2.4, 1.0)), 0.6) * BRASS * 1.05;
+  vec2 p = (vUv - 0.5) * uFace; float k = uFace.y; vec2 mk; vec3 mn, tile = mosaic(p / (k * 0.72), 1.0, mn, mk); float rim = smoothstep(0.36, 0.40, abs(p.y / k)), side = smoothstep(0.5, 0.40, abs(p.x / uFace.x));
+  vec3 c = tile * 0.95, brass = env(normalize(vec3(p.x / uFace.x * 1.6, (vUv.y - 0.5) * 2.4, 1.0)), 0.6) * BRASS * 1.05;
   gl_FragColor = vec4(ton(mix(c, brass, rim) * mix(0.5, 1.0, side)), 1.0);
 }`;
 /** 7zam d dhab 3la li mazal ma wsel we9tha */
@@ -112,16 +111,17 @@ void main() { float t = clamp(uBurst.y - aR.x * 0.35, 0.0, 1.6) / 1.25, e = 1.0 
   vec4 w = modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * viewMatrix * w; gl_PointSize = uPt * (1.4 + 3.0 * aR.w); }`;
 const DUST_F = `varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.82, 0.48) * vA * smoothstep(0.5, 0.05, d), 0.0); }`;
 
-export const makeRugs: Make<RugsData> = (env: Env): Piece<RugsData> => {
+export const makeRugs = (wool: HTMLImageElement): Make<RugsData> => (env: Env): Piece<RugsData> => {
   const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), floor = new Group(), lite = env.lite, RW = lite ? 512 : 1024; // 4K: kol khit f z-zerbiya kay-ban
   const map = T.keep(paint(RW, RW * 2, (c) => drawRug(c, RW, RW * 2), 8));
+  const uWool = { value: T.keep(new Texture(wool)) }; { const t = uWool.value; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.needsUpdate = true; }
   const uRug = { value: new Vector2(100, 200) }, uThick = { value: 3 }, uCore = { value: 6 }, uR = { value: Array.from({ length: N }, () => new Vector4()) }, uS = { value: Array.from({ length: N }, () => new Vector4()) }, uBox = { value: new Vector2() }, uFace = { value: new Vector2() }, uBeam = { value: new Vector4() }, uBurst = { value: new Vector4(0, 0, 0, 0) }, uTile = { value: 30 };
   const info = new InstancedBufferAttribute(new Float32Array(N * 4), 4), design = new InstancedBufferAttribute(new Float32Array(N), 1), one = new Matrix4();
   const instanced = (g: BufferGeometry, m: ConstructorParameters<typeof InstancedMesh>[1], into: Group | Scene) => { T.keep(g); g.setAttribute("aI", info); g.setAttribute("aD", design); const x = new InstancedMesh(g, m, N); for (let i = 0; i < N; i++) x.setMatrixAt(i, one); x.frustumCulled = false; into.add(x); T.keep(x); return x; };
   const strip = new PlaneGeometry(1, 1, 1, lite ? 56 : 90);
-  const slab = new Mesh(T.keep(new PlaneGeometry(1, 1)), T.mat(FLOOR_F, { uR, uS, uBox, uRug, uTile })), front = new Mesh(T.keep(new PlaneGeometry(1, 1)), T.mat(FRONT_F, { uFace }));
+  const slab = new Mesh(T.keep(new PlaneGeometry(1, 1)), T.mat(FLOOR_F, { ...T.wall(), uR, uS, uBox, uRug, uTile })), front = new Mesh(T.keep(new PlaneGeometry(1, 1)), T.mat(FRONT_F, { ...T.wall(), uFace }));
   scene.add(floor, front); slab.frustumCulled = front.frustumCulled = false; floor.add(slab);
-  instanced(strip, T.mat(RUG_F, { uMap: { value: map }, uRug, uThick, uCore }, { vert: RUG_V, ...T.two }), floor);
+  instanced(strip, T.mat(RUG_F, { uMap: { value: map }, uWool, uRug, uThick, uCore }, { vert: RUG_V, ...T.two }), floor);
   const cordGeo = T.keep(new TorusGeometry(1, 0.10, 8, 26)); cordGeo.rotateY(Math.PI / 2); const cords = new InstancedMesh(cordGeo, T.mat(CORD_F, {}, { side: DoubleSide }), N); cords.frustumCulled = false; floor.add(cords); T.keep(cords);
   const beams = instanced(new PlaneGeometry(1, 1), T.mat(BEAM_F, { uRug, uBeam }, { vert: BEAM_V, ...T.soft, depthTest: false }), scene); beams.renderOrder = 10;
   const DUST = lite ? 40 : 90, dustGeo = T.keep(new BufferGeometry()); dustGeo.setAttribute("position", new BufferAttribute(new Float32Array(DUST * 3), 3)); dustGeo.setAttribute("aR", new BufferAttribute(new Float32Array(DUST * 4).map(() => Math.random()), 4));

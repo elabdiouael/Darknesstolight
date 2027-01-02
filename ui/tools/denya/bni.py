@@ -130,9 +130,9 @@ class Model:
         """roof of half round glazed tiles: eave along x at (y, z), going up `rise` over `run` towards -z. hip: how much each end moves in at the top"""
         slope = math.hypot(run, rise); n = max(2, round(w/pitch)); p = w/n; ca, sa = run/slope, rise/slope; R = random.Random(seed); m = max(1, round(slope/long)); l = slope/m; r = p*.44
         T = lambda x, u, h: (x, y+u*sa+h*ca, z-u*ca+h*sa)  # u up the slope, h off it
-        # the bed under the tiles, and the light of the slope (a flat proxy just above it)
+        # the bed under the tiles, and the light of the slope (a flat proxy that must clear the top of the tiles, or it bakes black)
         P = [T(-w/2, 0, .002), T(w/2, 0, .002), T(w/2-hip[1], slope, .002), T(-w/2+hip[0], slope, .002)]; UV = [(-w/2, 0), (w/2, 0), (w/2-hip[1], slope), (-w/2+hip[0], slope)]
-        g = len(s.proxies); r3, t3, c3 = s.M[-1]; s.proxies.append((np.array([T(a, b, r*1.25) for a, b in UV])@r3.T*c3+t3, np.array(UV)*c3))
+        g = len(s.proxies); r3, t3, c3 = s.M[-1]; s.proxies.append((np.array([T(a, b, r*1.11+lift+.003) for a, b in UV])@r3.T*c3+t3, np.array(UV)*c3))
         s.chart(P, [[0, 1, 2, 3]], UV, light=(g, np.array(UV)*c3), dens=.35)
         for i in range(n):
             x = -w/2+(i+.5)*p; top = slope

@@ -51,7 +51,7 @@ def merlon(m, k=1.):
     with m.use('plaster', .02):
         q = Polygon(P); m.plate(q, t)
         with m.at(ry=pi): m.plate(q, t)
-        for a, b in zip(P[1:], P[2:]+P[:1]): m.rim([b, a], -t, t, smooth=False, inside=True) if a != P[0] else None
+        for a, b in zip(P[1:], P[2:]+P[:1]): m.rim([a, b], -t, t, smooth=False, inside=True) if a != P[0] else None
 def lantern(m, k, lit=11):
     """brass lamp on a stone post"""
     with m.use('white'): m.box(.105*k, .020*k, .105*k, b=.004*k)

@@ -30,4 +30,4 @@
   .row li > span { height: 26px; line-height: 26px; font-size: 1.14rem; }
   .row small { height: 18px; font-size: 0.72rem; line-height: 18px; letter-spacing: -0.02em; }
 }
-@media (max-width: 380px) { .row strong { font-size: 0.8rem; } .row li > span { font-size: 1.02rem; } .row small { font-size: 0.66rem; } }
+@media (max-width: 380px) { .row strong { font-size: 0.8rem; } .row li > span { font-size: 1.02rem; } .row small { font-size: 0.7rem; } }

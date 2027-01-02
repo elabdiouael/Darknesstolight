@@ -25,7 +25,7 @@ export class Mason {
     let from = 0, n = 0; places.forEach(([x, y, z, ry, s], i) => { const c0 = this.charts.length; this.down(x, y, z, ry ?? 0, s ?? 1); f(); this.up(); if (!i) { from = c0; n = this.charts.length - c0; } else for (let k = 0; k < n; k++) this.twin.set(c0 + k, from + k); }); return this;
   }
 
-  /** Nuskhat (sommets a0 .. a1): tools/dow.ts ma kay-7seb-hom-ch */
+  /** Nuskhat (sommets a0 .. a1) */
   get copies() { return [...this.twin.keys()].map((k) => this.charts[k]); }
 
   use(id: number, x = 0, y = 0) { this.mat = [id, x, y]; return this; }

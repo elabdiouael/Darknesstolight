@@ -1,4 +1,4 @@
-// "D-dar" f d-denya: l-9eta3 li kay-t7errkou (24 deffa, bab, 8 wer9at d l-9obba, kewkeb), l-lou7at, 8 nabtat w l-jehnnamiya. L-7ajar mn bni.ts, d-dow mn khebz.ts.
+// "D-dar" f d-denya: l-bni, d-deffat, l-bab w wer9at l-9obba m-sawbin f Blender (tools/denya/bayt.py); hna kay-t-7errkou, m3a kewkeb, l-lou7at, 8 nabtat w l-jehnnamiya.
 // Kol khana = jouj chrajem = jouj rak3at: lamsa 3la cherjem / lou7a / nebta / bab -> pick().
 import { BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, Points, Ray, ShaderMaterial, Vector3, Vector4 } from "three";
 import { Spring, clamp, damp, ease, mix, spring } from "../kit";
@@ -7,9 +7,10 @@ import { ghersGeometry, ghersMaterial } from "../nawafil/ghers";
 import { BOARD, HOUR, LOUHA_F, TAG, Words, makeLouha } from "../nawafil/louha";
 import { DUST_F, DUST_V, SPOT_F, SPOT_V } from "../nawafil/plants";
 import { SIDE, STAR_F, kewkebGeometry } from "../nawafil/qaida";
-import { CW, DOME, F, H, HINGE, LOW, PY, SPOT, TAGS, W, WX, WY, Y1, Y2, YD, YT, ZD, baytGeometry, baytWeight, colX, floorOf, leafGeometry, petalGeometry } from "./bni";
+import { CW, DOME, F, H, HINGE, LOW, PY, SPOT, TAGS, W, WX, WY, X, Y1, Y2, YD, YT, ZD, colX, floorOf } from "./bni";
 import { DELL, HEAVEN, hdr } from "./glsl";
-import { bodyMaterial, bread, shineMaterial } from "./khebz";
+import { shineMaterial } from "./khebz";
+import { Cooked, SHUTTER, castMaterial, skin, unpack } from "./mjessem";
 import type { World } from "./world";
 
 export interface DarData {
@@ -22,13 +23,6 @@ export const TEXT_V = "uniform float uBuild; varying vec3 vP, vN, vO; varying ve
 const RISE = "p.y = min(p.y, max(uBuild, -0.8));";
 
 export const LEAF_V = "attribute vec2 aOn; uniform float uBuild; varying vec3 vP, vN, vO; varying vec2 vOn, vUv; void main() { vOn = aOn; vUv = uv; vO = position; vec4 p = instanceMatrix * vec4(position, 1.0); p.y = min(p.y, max(uBuild, -0.8)); vec4 w = modelMatrix * p; vP = w.xyz; vN = mat3(modelMatrix) * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }";
-export const LEAF_F = (door: boolean) => /* glsl */ `
-varying vec3 vP, vN, vO; varying vec2 vOn;
-void main() {
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; vec2 p = vO.xy; float aa = fwidth(p.x) + fwidth(p.y), g = 0.0, net = 0.0; vec3 c;
-  ${door ? "vec4 z = zellige(p * 11.0); float line = 1.0 - smoothstep(0.04, 0.04 + aa * 16.0, z.x); c = mix(vec3(0.020, 0.200, 0.135), vec3(0.034, 0.300, 0.200), z.y); g = line * 0.9;" : "vec2 d = vec2(p.x + p.y, p.x - p.y) * 27.0, f = abs(fract(d) - 0.5); net = smoothstep(0.24, 0.24 + aa * 26.0, max(f.x, f.y)); c = mix(vec3(0.012, 0.080, 0.055), vec3(0.030, 0.230, 0.150), net); g = smoothstep(0.012, 0.006, p.x) * 0.8;"}
-  float sh = shaded(vP, N); vec3 L = daylight(N, sh, 0.85), col = c * L * 1.25; col = mix(col, (veil(up_(reflect(-V, N))) * 0.9 + uSky * 0.5) * BRASS, g); col += c * vec3(1.0, 0.62, 0.25) * vOn.x * 4.0 * (0.4 + 0.6 * abs(N.x)) + ${door ? "0.0" : "(1.0 - net) * vec3(1.0, 0.56, 0.18) * vOn.y * 0.9"}; gl_FragColor = vec4(ton(col), 1.0);
-}`;
 /** Dakhel l-bit: fanous m3elle9. aOn.y = 1: l-bab (kay-ban mno r-riad) */
 export const ROOM_F = /* glsl */ `
 varying vec2 vUv, vOn; uniform float uTime;
@@ -38,15 +32,8 @@ void main() {
   else { float on = vOn.x; p.y *= 2.0; vec3 s = mix(vec3(1.0, 0.66, 0.26), vec3(0.72, 0.52, 0.20), smoothstep(0.4, 2.0, p.y)) * (0.8 + 1.4 * exp(-length(p - vec2(0.0, 0.6)) * 2.0)); float tree = 1e3; for (int i = 0; i < 2; i++) tree = min(tree, abs(p.x - (i == 0 ? -0.30 : 0.30)) - 0.10 * smoothstep(1.25, 0.35, p.y)); c = mix(s, vec3(0.030, 0.190, 0.095), smoothstep(0.02, -0.02, min(tree, p.y - 0.34 - 0.06 * vnoise(vec2(p.x * 9.0, 1.0))))); c = mix(c, vec3(1.0, 0.84, 0.52), smoothstep(0.02, -0.02, abs(p.x) - 0.05 - (0.40 - p.y) * 0.5) * step(p.y, 0.40)); c = c * on + vec3(0.008, 0.020, 0.014); }
   gl_FragColor = vec4(ton(c * (uHdr > 0.5 ? 2.6 : 1.6)), 1.0);
 }`;
-/** War9a d l-9obba: barra 9ermoud khder b 7afat d n7as, dakhel zellige d dhab b d-dow d l-kewkeb. aOn.x = ch7al m7loula */
-const PETAL_F = /* glsl */ `
-varying vec3 vP, vN, vO; varying vec2 vUv, vOn; uniform float uTime;
-void main() {
-  vec3 N = normalize(vN), V = normalize(cameraPosition - vP); bool in_ = dot(N, V) < 0.0; if (in_) N = -N; float a = atan(vO.x, vO.z), aa = fwidth(a) * 1.3, rib = smoothstep(0.345 - aa, 0.355, abs(a)), y = vUv.y; vec3 c, e = vec3(0.0); float m = rib;
-  if (!in_) { float rows = y * 21.0, row = floor(rows); vec2 q = vec2(fract(a * 7.6394 + 0.5 * mod(row, 2.0)) - 0.5, fract(rows)); float r = hash21(vec2(floor(a * 7.6394 + 0.5 * mod(row, 2.0)), row)), sc = 1.0 - smoothstep(0.30, 0.62, length(q * vec2(1.1, 0.8))); c = mix(vec3(0.010, 0.150, 0.098), vec3(0.030, 0.345, 0.215), 0.45 * r + 0.55 * sc) * (0.62 + 0.55 * q.y); m = max(m, smoothstep(0.018, 0.010, abs(y - 0.05))); }
-  else { vec4 z = zellige(vec2(a * 7.0, y * 10.0)); float line = 1.0 - smoothstep(0.03, 0.06 + fwidth(y) * 9.0, z.x); c = mix(vec3(0.60, 0.40, 0.14), vec3(0.030, 0.260, 0.170), z.y); m = max(m, line * 0.9); e = c * vec3(1.0, 0.70, 0.32) * vOn.x * 0.95 + vec3(1.0, 0.60, 0.20) * vOn.x * exp(-y * 4.5) * 0.42; }
-  float sh = in_ ? 0.6 : shaded(vP, N); vec3 L = daylight(N, sh, 0.95), H_ = normalize(uSun + V), col = c * L + uSunCol * sh * pow(max(dot(N, H_), 0.0), 40.0) * 0.45; col = mix(col, (veil(up_(reflect(-V, N))) * 0.9 + uSky * 0.5) * BRASS + e * 0.4, m); gl_FragColor = vec4(ton(col + e), 1.0);
-}`;
+/** War9a d l-9obba: barra 9ermoud khder b 7afat d n7as, dakhel zellige b d-dow d l-kewkeb. aOn.x = ch7al m7loula */
+const PETAL = { vertHead: "attribute vec2 aOn; varying vec2 vOn; varying float vIn;", vert: "vOn = aOn; vIn = dot(normal, vec3(position.x, position.y - 0.10, position.z)) < 0.0 ? 1.0 : 0.0;", world: "modelMatrix * instanceMatrix", head: "varying vec2 vOn; varying float vIn;", glow: "l = vec3(mix(0.90, 0.55, vIn), 0.02, 0.16); if (vIn > 0.5) e = col * vec3(1.0, 0.70, 0.32) * vOn.x * 0.95 + vec3(1.0, 0.60, 0.20) * vOn.x * exp(-vO.y * 6.0) * 0.42;" };
 export const BEAM_F = "varying vec2 vUv; uniform float uE, uTime; void main() { float x = abs(vUv.x - 0.5) * 2.0, y = vUv.y, w = mix(0.16, 0.95, y); float a = smoothstep(w, w * 0.1, x) * (1.0 - y) * (1.0 - y) * 1.3 * smoothstep(0.0, 0.05, y) * (0.8 + 0.2 * sin(x * 26.0 + uTime * 0.7)); gl_FragColor = vec4(vec3(1.0, 0.74, 0.34) * a * uE, 0.0); }";
 
 const MOTE_V = "attribute vec4 aR; uniform float uTime, uPt, uAmt; varying float vA; void main() { float t = uTime * (0.05 + 0.05 * aR.w) + aR.x * 6.2831853, r = 0.9 + 1.1 * aR.y; vec3 p = vec3(sin(t) * r, 0.15 + aR.z * 2.6 + 0.12 * sin(uTime * 0.7 + aR.x * 30.0), cos(t) * r); vA = (0.35 + 0.65 * sin(uTime * (0.8 + aR.w) + aR.x * 40.0)) * uAmt; vec4 w = modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * viewMatrix * w; gl_PointSize = uPt * (0.5 + aR.w) / gl_Position.w; }";
@@ -56,22 +43,23 @@ const MOTE_F = "varying float vA; void main() { float d = length(gl_PointCoord -
 /** Dow li khass d-dar: ch-chrajem m-dwiyin 3la l-7it, l-bab 3la l-ard, w 7afa d dow mli l-bni kay-tla3 */
 const HEAD = "uniform float uBay[10], uBuild, uAmtDoor, uNight;";
 const GLOW = /* glsl */ `
-  if (id > 23.5 && id < 24.5 || id > 27.5 && id < 28.5) { if (vO.z > -0.13 && vO.y > Y1_) { vec2 f = vec2(vO.x / CW_ + 1.5, (vO.y - Y1_) / F_); int n = (f.y > 1.0 ? 0 : 3) + int(clamp(floor(f.x), 0.0, 2.0)); vec2 a = vec2(abs((fract(f.x) - 0.5) * CW_) - WX_, fract(f.y) * F_ - WY_); float q = 1.0 / (1.0 + dot(a, a) * 16.0); q *= q; e += col * vec3(1.0, 0.50, 0.16) * uBay[n] * q * q * 2.6; } }
-  else if (id > 24.5 && id < 25.5) { vec2 q = vO.xz; if (vUv.x > -90.0 && vM.y > 0.5 && vM.y < 1.5) e += col * vec3(1.0, 0.58, 0.20) * (0.05 + 2.4 * uAmtDoor) * exp(-length(q - vec2(0.0, ZD_)) * 2.6); else if (vM.y < 0.5) e += col * vec3(1.0, 0.56, 0.20) * uBay[8] * exp(-q.x * q.x * 9.0 - max(q.y - 0.12, 0.0) * 2.6) * 3.6; }
-  else if (id > 25.5 && id < 26.5) e += smoothstep(0.075, 0.03, col.r) * vec3(1.0, 0.50, 0.15) * (0.10 + 1.8 * uBay[9]);
-  if (uBuild < 2.9) { float d_ = max(uBuild - vO.y, 0.0); e += vec3(1.0, 0.72, 0.30) * exp(-d_ * 26.0) * 6.0; }`.replaceAll("Y1_", Y1.toFixed(3)).replaceAll("CW_", CW.toFixed(3)).replaceAll("F_", F.toFixed(3)).replace("WX_", WX.toFixed(3)).replace("WY_", (WY + 0.16).toFixed(3)).replace("ZD_", `(${ZD.toFixed(2)})`);
+  if (vO.y > Y1_ && vO.y < YT_) { if (vO.z > -0.13) { vec2 f = vec2(vO.x / CW_ + 1.5, (vO.y - Y1_) / F_); int n = (f.y > 1.0 ? 0 : 3) + int(clamp(floor(f.x), 0.0, 2.0)); vec2 a = vec2(abs((fract(f.x) - 0.5) * CW_) - WX_, fract(f.y) * F_ - WY_); float q = 1.0 / (1.0 + dot(a, a) * 16.0); q *= q; e += col * vec3(1.0, 0.50, 0.16) * uBay[n] * q * q * 2.6; } }
+  else if (G.y > 0.7) { vec2 q = vO.xz; if (vO.y > YT_) e += col * vec3(1.0, 0.58, 0.20) * (0.05 + 2.4 * uAmtDoor) * exp(-length(q - vec2(0.0, ZD_)) * 2.6); else if (vO.y > -0.03 && vO.y < 0.04 && q.y > -0.1) e += col * vec3(1.0, 0.56, 0.20) * uBay[8] * exp(-q.x * q.x * 9.0 - max(q.y - 0.12, 0.0) * 2.6) * 3.6; }
+  if (abs(vO.x) > SIDE_ && vO.y > MASH0 && vO.y < MASH1) e += smoothstep(0.055, 0.02, max(col.r, col.g)) * vec3(1.0, 0.50, 0.15) * (0.10 + 1.8 * uBay[9]);
+  if (uBuild < 2.9) { float d_ = max(uBuild - vO.y, 0.0); e += vec3(1.0, 0.72, 0.30) * exp(-d_ * 26.0) * 6.0; }`.replaceAll("Y1_", Y1.toFixed(3)).replaceAll("YT_", YT.toFixed(3)).replace("SIDE_", (X + 0.015).toFixed(3)).replace("MASH0", (Y2 + 0.15).toFixed(3)).replace("MASH1", (Y2 + 0.48).toFixed(3)).replaceAll("CW_", CW.toFixed(3)).replaceAll("F_", F.toFixed(3)).replace("WX_", WX.toFixed(3)).replace("WY_", (WY + 0.16).toFixed(3)).replace("ZD_", `(${ZD.toFixed(2)})`);
 
-export const makeDar = (W_: World) => {
+export const makeDar = (W_: World, bayt: Cooked) => {
   const { u: U, add, keep, group, wake } = W_, root = group(0, YH, 0);
   // ---- L-7ajar
-  const b = keep(bread(W_.renderer, baytGeometry(), { size: W_.px, fine: W_.fine, weight: baytWeight, dow: "/nawafil/dow-dar.webp" })), stone = add(new Mesh(b.geo, keep(bodyMaterial({ ...U, ...b.u }, { head: HEAD, glow: GLOW, vertHead: "uniform float uBuild;", vert: RISE }))), root, 0); add(new Mesh(b.live, keep(shineMaterial({ ...U, ...b.u }, { vertHead: "uniform float uBuild;", vert: RISE }))), root, 1); W_.dell.add(stone, keep(new ShaderMaterial({ uniforms: U, side: DoubleSide, vertexShader: `uniform float uBuild; void main() { vec3 p = position; ${RISE} gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`, fragmentShader: "void main() { gl_FragColor = vec4(1.0); }" })), b.full);
+  const b = keep(skin(W_.renderer, bayt, { size: W_.px, fine: W_.fine })), S = { ...U, ...b.u }, part = (name: string) => unpack(bayt.glb, name)!, stone = add(new Mesh(keep(part("stone")), keep(castMaterial(S, { head: HEAD, glow: GLOW, vertHead: "uniform float uBuild;", vert: RISE }))), root, 0); add(new Mesh(keep(part("live")), keep(shineMaterial(U, { vertHead: "uniform float uBuild;", vert: RISE }))), root, 1); W_.dell.add(stone, keep(new ShaderMaterial({ uniforms: U, side: DoubleSide, vertexShader: `uniform float uBuild; void main() { vec3 p = position; ${RISE} gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`, fragmentShader: "void main() { gl_FragColor = vec4(1.0); }" })));
   const lit2 = (f: string, vert = LEAF_V) => W_.mat(`${DELL}${HEAVEN}${UP}${f}`, U, { vert, side: DoubleSide });
   const louha = keep(makeLouha(2)), text = add(new Mesh(louha.geo, W_.mat(hdr(DELL + LOUHA_F, "c"), U, { vert: TEXT_V })), root, 2); U.uText.value = louha.tex;
   // ---- L-ghers d d-dar
   const grass: [number, number, number][] = []; { let s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; for (let i = 0; i < 230; i++) { if (i % 2) { const side = i % 4 === 1 ? 1 : -1; grass.push([side * (0.21 + 0.88 * r()), 0.140, 0.19 + 0.29 * r()]); } else { const x = (r() * 2 - 1) * 1.0, z = 0.57 + 0.34 * r(); if (Math.abs(x) > 0.10 || z > 0.70 && Math.abs(x) > 0.055) grass.push([x, LOW, z]); } } }
-  const pm = keep(W_.film(ghersMaterial(U, { cover: true }))), plants = add(new Mesh(keep(ghersGeometry({ grass, vine: [[[1.10, 0.14, 0.10], [1.10, 0.42, 0.12], [1.13, 0.62, 0.12], [1.085, 0.95, 0.075], [1.10, 1.28, 0.075], [1.075, 1.62, 0.075], [1.12, 1.90, 0.15], [0.98, 2.03, 0.14], [0.74, 2.05, 0.10]], [[-1.10, 0.14, 0.10], [-1.09, 0.44, 0.12], [-1.13, 0.64, 0.12], [-1.09, 0.95, 0.075], [-1.10, 1.22, 0.075]]] })), pm), root, 6); plants.visible = false; W_.dell.add(plants, W_.shadowOf(pm));
-  const inst = (g: BufferGeometry, f: string, n: number, order = 1) => { const on = new InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute("aOn", on); const mesh = add(keep(new InstancedMesh(keep(g), lit2(f), n)), root, order); return { mesh, on }; };
-  const leaves = inst(leafGeometry(W, H, 0.010), LEAF_F(false), 24), doors = inst(leafGeometry(0.27, 0.39, 0.014), LEAF_F(true), 2), petals = inst(petalGeometry(), PETAL_F, 8), room = new PlaneGeometry(1, 1); room.translate(0, 0.5, 0); const rooms = inst(room, ROOM_F, 13, 3); [leaves, doors, petals].forEach((x) => W_.dell.add(x.mesh));
+  const pm = keep(W_.film(ghersMaterial(U, { cover: !W_.dense }))), plants = add(new Mesh(keep(ghersGeometry({ grass, vine: [[[1.10, 0.14, 0.10], [1.10, 0.42, 0.12], [1.13, 0.62, 0.12], [1.085, 0.95, 0.075], [1.10, 1.28, 0.075], [1.075, 1.62, 0.075], [1.12, 1.90, 0.15], [0.98, 2.03, 0.14], [0.74, 2.05, 0.10]], [[-1.10, 0.14, 0.10], [-1.09, 0.44, 0.12], [-1.13, 0.64, 0.12], [-1.09, 0.95, 0.075], [-1.10, 1.22, 0.075]]] })), pm), root, 6); plants.visible = false; W_.dell.add(plants, W_.shadowOf(pm));
+  const inst = (g: BufferGeometry, m: ShaderMaterial, n: number, order = 1) => { const on = new InstancedBufferAttribute(new Float32Array(n * 2), 2); g.setAttribute("aOn", on); const mesh = add(keep(new InstancedMesh(keep(g), m, n)), root, order); return { mesh, on }; };
+  const leaves = inst(part("stone_leaf"), keep(castMaterial(S, SHUTTER)), 24), doors = inst(part("stone_gate"), keep(castMaterial(S, { ...SHUTTER, glow: "l = vec3(0.62, 0.05, 0.12); e += col * vec3(1.0, 0.62, 0.25) * vOn.x * 2.2;" })), 2), petals = inst(part("stone_petal"), keep(castMaterial(S, PETAL)), 8), room = new PlaneGeometry(1, 1); room.translate(0, 0.5, 0); const rooms = inst(room, lit2(ROOM_F), 13, 3), many = keep(new ShaderMaterial({ side: DoubleSide, vertexShader: "void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }", fragmentShader: "void main() { gl_FragColor = vec4(1.0); }" })); [leaves, doors, petals].forEach((x) => W_.dell.add(x.mesh, many));
+  const ribs = part("live_petal"), brass = keep(shineMaterial(U)); brass.vertexShader = brass.vertexShader.replace("modelMatrix * vec4(p, 1.0)", "modelMatrix * instanceMatrix * vec4(p, 1.0)").replace("mat3 r = mat3(modelMatrix);", "mat3 r = mat3(modelMatrix) * mat3(instanceMatrix);"); const rib = add(keep(new InstancedMesh(keep(ribs), brass, 8)), root, 1); rib.instanceMatrix = petals.mesh.instanceMatrix;
   const star = add(new Mesh(keep(kewkebGeometry()), W_.mat(STAR_F.replace("(0.35 + 1.4 * uE)", "(0.5 + 3.4 * uE)"), U, { side: DoubleSide })), root, 2), beam = add(new Mesh(keep(new PlaneGeometry(1, 1)), W_.soft(BEAM_F, U)), root, 72);
   const flat = keep(new PlaneGeometry(1, 1)); flat.rotateX(-Math.PI / 2); const spotA = new InstancedBufferAttribute(new Float32Array(16), 2); flat.setAttribute("aS", spotA); const spots = add(keep(new InstancedMesh(flat, W_.soft(SPOT_F, U, SPOT_V), 8)), root, 66);
   const pts = (n: number, vert: string, frag: string, u: Record<string, { value: unknown }>) => { const g = keep(new BufferGeometry()); g.setAttribute("position", new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("aR", new BufferAttribute(new Float32Array(n * 4).map(() => Math.random()), 4)); const p = new Points(g, W_.soft(frag, u, vert)); p.frustumCulled = false; p.renderOrder = 74; root.add(p); return p; };

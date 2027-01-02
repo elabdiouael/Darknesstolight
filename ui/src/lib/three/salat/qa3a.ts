@@ -9,7 +9,7 @@ const V = "attribute vec4 aT, aQ; varying vec3 vP, vN, vT, vS; varying vec2 vB, 
 const F = /* glsl */ `
 ${HGLSL}
 ${DAKHEL}
-varying vec3 vP, vN, vT, vS; varying vec2 vB, vL; uniform sampler2D uBake, uBump, uDow; uniform vec3 uSpot; uniform float uEco, uTime;
+varying vec3 vP, vN, vT, vS; varying vec2 vB, vL; uniform sampler2D uBake, uBump, uDow; uniform vec3 uSpot; uniform float uTime;
 void main() {
   vec4 t = texture2D(uBake, vB); vec2 b = uEco > 0.5 ? vec2(0.5) : texture2D(uBump, vB).rg; vec3 l = texture2D(uDow, vL).rgb, col = t.rgb * t.rgb, V = normalize(cameraPosition - vP), G = normalize(vN); float gloss = t.a; l *= l;
   vec2 s = (b - 0.5) / 0.3; vec3 N = normalize(G + normalize(vT) * s.x + normalize(vS) * s.y); float ao = clamp(pow(l.r, 0.6) * 1.15 + l.g * 0.35, 0.0, 1.0);

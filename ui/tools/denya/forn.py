@@ -162,9 +162,15 @@ def pictures(out, name, col, nor, light, empty=None, sizes=(2048, 1536, 1024), q
         if a.shape[0] > n: a = cv2.resize(a.astype(np.float32), (n, n), interpolation=cv2.INTER_AREA)
         im = Image.fromarray((np.clip(a, 0, 1)*255+.5).astype(np.uint8)); im.save(f'{out}/{name}-{k}.webp', quality=w, method=6); print(name, k, im.size, os.path.getsize(f'{out}/{name}-{k}.webp')//1024, 'KB', flush=True)
 LAMP = (1., .50, .16)
-def cook(name, M, mats, out, size=2048, light=1024, spp=(12, 6, 128), around=(), sun=(), direct=None, q=(77, 74, 74), pad=4, exportonly=False):
+def dull(name, col):
+    """matte colour for what only has to receive or return light (ground, roof planes, lamps): the painted materials show nothing until mode() wires them"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree.nodes; n.clear(); d = n.new('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value = (*col, 1); o = n.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(d.outputs[0], o.inputs[0]); return m
+def whole(M):
+    """a face that uses the same corner twice (the tip of a turned shape) makes Blender crash"""
+    for c in M.charts: c.f = [q for q in c.f if len(set(q)) > 2]
+def cook(name, M, mats, out, size=2048, light=1024, spp=(12, 6, 128), around=(), sun=(), direct=None, q=(77, 74, 74), pad=4, exportonly=False, lightonly=False):
     """M: Model. mats: function that builds the materials. around: extra polygons that only cast shadow. sun: directions for the bounce. direct: a sun that never moves, baked with its shadows"""
-    t0 = time.time(); sc = scene(8); mats = mats(); solid = [c for c in M.charts if c.mat not in LIVE]; live = [c for c in M.charts if c.mat in LIVE]
+    whole(M); t0 = time.time(); spp = (*spp[:2], spp[2]*3//4) if lightonly else spp; sc = scene(8); mats = mats(); solid = [c for c in M.charts if c.mat not in LIVE]; live = [c for c in M.charts if c.mat in LIVE]
     A, k = layout([(c.uv, c.dens) for c in solid], size, pad); print(name, 'charts', len(solid), 'triangles', M.size, 'pixels per unit', round(k), flush=True)
     # light places: one per placement, roofs by their proxy
     places = [(i, c, p) for i, c in enumerate(solid) for p in c.places]; own = [q for q in places if q[2][2] is None]; items = [(c.uv, c.lite*(.6+.4*min(1.5, c.dens))) for _, c, _ in own]+[(uv, .8) for _, uv in M.proxies]
@@ -176,18 +182,20 @@ def cook(name, M, mats, out, size=2048, light=1024, spp=(12, 6, 128), around=(),
     if exportonly: return
     first = mesh('first', [(c, c.places[0]) for c in solid], mats, {'m': [c.uv for c in solid], 'a': A}); rest = [(i, c, p) for i, c, p in places if p is not c.places[0]]; others = []
     if rest: others.append(mesh('rest', [(c, p) for _, c, p in rest], mats, {'m': [c.uv for _, c, _ in rest]}))
-    grey = m_plain('grey', (.45, .36, .25))[1]; mats['grey'] = None
+    grey = dull('grey', (.45, .36, .25)); mats['grey'] = None
     if len(around): others.append(soup('around', around, grey))
     glass = bpy.data.materials.new('glass'); glass.use_nodes = True; gt = glass.node_tree; gt.nodes.clear(); em = gt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (1, 1, 1, 1); em.inputs[1].default_value = 0; go = gt.nodes.new('ShaderNodeOutputMaterial'); gt.links.new(em.outputs[0], go.inputs[0])
     lampcharts = [(c, p) for c in live if c.mat == 'glow' for p in c.places]; metal = [(c, p) for c in live if c.mat != 'glow' for p in c.places]
-    if metal: others.append(soup('metal', [p[0][q] for c, p in metal for q in c.f], m_plain('metal', (.55, .36, .14))[1]))
+    if metal: others.append(soup('metal', [p[0][q] for c, p in metal for q in c.f], dull('metal', (.55, .36, .14))))
     lampo = soup('lamps', [p[0][q] for c, p in lampcharts for q in c.f], glass) if lampcharts else None; G_ = [m[0] for m in mats.values() if m]
     def mode(w): [g.mode(w) for g in G_]
-    mode('c'); c = bake([first], 'a', size, 'EMIT', G_, spp[0]); print('colour', round(time.time()-t0), 's', flush=True)
-    mode('g'); g = bake([first], 'a', size, 'EMIT', G_, 4)
-    mode('n'); n = bake([first], 'a', size, 'NORMAL', G_, spp[1]); print('normals', round(time.time()-t0), 's', flush=True)
-    col = np.sqrt(np.clip(c[:, :, :3], 0, 1)); v = n[:, :, :3]*2-1; z = np.maximum(v[:, :, 2], .28); s = np.clip(v[:, :, :2]/z[..., None], -1.6, 1.6)*.3+.5; empty = n[:, :, 3] < .5; s[empty] = .5; np.savez_compressed(f'{HERE}/{name}-raw.npz', col=col.astype(np.float16), s=s.astype(np.float16), g=g[:, :, 0].astype(np.float16), a=c[:, :, 3] > .5)
-    pictures(out, name, col, np.dstack([s, g[:, :, 0]]), None, c[:, :, 3] < .5, q=q)
+    if lightonly: Z = np.load(f'{HERE}/{name}-raw.npz'); c = np.dstack([Z['col'].astype(np.float32)**2, Z['a'].astype(np.float32)])
+    else:
+        mode('c'); c = bake([first], 'a', size, 'EMIT', G_, spp[0]); print('colour', round(time.time()-t0), 's', flush=True)
+        mode('g'); g = bake([first], 'a', size, 'EMIT', G_, 4)
+        mode('n'); n = bake([first], 'a', size, 'NORMAL', G_, spp[1]); print('normals', round(time.time()-t0), 's', flush=True)
+        col = np.sqrt(np.clip(c[:, :, :3], 0, 1)); v = n[:, :, :3]*2-1; z = np.maximum(v[:, :, 2], .28); s = np.clip(v[:, :, :2]/z[..., None], -1.6, 1.6)*.3+.5; empty = n[:, :, 3] < .5; s[empty] = .5; np.savez_compressed(f'{HERE}/{name}-raw.npz', col=col.astype(np.float16), s=s.astype(np.float16), g=g[:, :, 0].astype(np.float16), a=c[:, :, 3] > .5)
+        pictures(out, name, col, np.dstack([s, g[:, :, 0]]), None, c[:, :, 3] < .5, q=q)
     # light: every placement, all with the colour picture that was just painted
     im = bpy.data.images.new('paint', size, size, float_buffer=True, is_data=True); im.pixels.foreach_set(np.dstack([c[:, :, :3], np.ones((size, size))])[::-1].astype(np.float32).ravel()); paint = bpy.data.materials.new('paint'); paint.use_nodes = True; nt = paint.node_tree; nt.nodes.clear(); a, b, d, e = (nt.nodes.new('ShaderNode'+n) for n in ('UVMap', 'TexImage', 'BsdfDiffuse', 'OutputMaterial')); a.uv_map = 'a'; b.image = im; nt.links.new(a.outputs[0], b.inputs[0]); nt.links.new(b.outputs[0], d.inputs[0]); nt.links.new(d.outputs[0], e.inputs[0]); one = {n: (None, paint) for n in mats}
     first.hide_render = True; [setattr(o, 'hide_render', True) for o in others if o.name == 'rest']

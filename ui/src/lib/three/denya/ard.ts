@@ -1,7 +1,8 @@
 // "D-denya": sma, jbal l-Atlas b telj, w bouhayra kat-3kess kolchi. 3 draw calls. L-9eta3 (dar, jbel, tou7af) kay-t7etto f-ha.
-import { BufferAttribute, BufferGeometry, IUniform, Mesh, PlaneGeometry, ShaderMaterial, Texture, Vector2, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, IUniform, LinearFilter, LinearMipmapLinearFilter, Mesh, OrthographicCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Texture, Vector2, Vector3, WebGLRenderTarget, type WebGLRenderer } from "three";
 import { HGLSL } from "./glsl";
 import { HEAVEN, noiseTexture } from "./glsl";
+import { image } from "./mjessem";
 
 const SKY_V = "varying vec3 vDir; void main() { vec3 e = vec3((position.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (position.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.0); vDir = transpose(mat3(viewMatrix)) * e; gl_Position = vec4(position.xy, 0.999999, 1.0); }";
 /** alpha = 0: l-film kay-3ref fin kayna s-sma (chou3a3 d ch-chems) */
@@ -24,31 +25,28 @@ void main() {
   gl_FragColor = vec4(ton(c), 0.0);
 }`;
 
-/** Jbal: 3 selasel mora ba3diyat-hom (l-9rab ghame9, l-b3id b telj) */
-const mountains = () => {
-  const pos: number[] = [], nor: number[] = [], m: number[] = [], ix: number[] = [], h1 = (i: number, s: number) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
-  const noise = (x: number, per: number, s: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f), w = (j: number) => ((j % per) + per) % per; return h1(w(i), s) * (1 - u) + h1(w(i + 1), s) * u; };
-  ([[34, 2.3, 11, 1, 220, 0.0], [52, 6.4, 9, 2, 260, 0.45], [82, 13.5, 8, 3, 300, 1.0]] as const).forEach(([R, H, f, s, seg, far]) => {
-    const rows = 9, base = pos.length / 3, P: Vector3[][] = [];
-    const high = (t: number) => { let v = 0, a = 1, k = f; for (let o = 0; o < 5; o++) { v += a * (1 - Math.abs(noise(t * k, k, s * 10 + o) * 2 - 1)); a *= 0.5; k *= 2; } return Math.pow(v / 1.9, 1.75); };
-    for (let j = 0; j <= rows; j++) { P[j] = []; for (let i = 0; i <= seg; i++) { const t = i / seg, a = t * Math.PI * 2, e = j / rows, crag = (noise(t * 64 + j * 0.37, 64, s * 31 + j) - 0.5) * 0.30 * H * Math.sin(e * Math.PI), r = R - e * H * 0.75 + (noise(t * 90, 90, s * 57 + j) - 0.5) * H * 0.55 * (1 - e * 0.6), y = -0.4 + (high(t) * H + 0.4) * Math.pow(e, 0.86) + crag; P[j][i] = new Vector3(Math.sin(a) * r, y, Math.cos(a) * r); } }
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= seg; i++) { const l = P[j][i ? i - 1 : seg - 1], r = P[j][i < seg ? i + 1 : 1], u = P[Math.min(rows, j + 1)][i], d = P[Math.max(0, j - 1)][i], n = r.clone().sub(l).cross(u.clone().sub(d)).normalize(); if (n.dot(P[j][i]) > 0) n.negate(); const p = P[j][i]; pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); m.push(far, p.y / H); if (j < rows && i < seg) { const k = base + j * (seg + 1) + i; ix.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1); } }
-  });
-  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute("aH", new BufferAttribute(new Float32Array(m), 2)); g.setIndex(ix); return g;
+/** Jbal l-Atlas: tsswira d 90 daraja kat-t-3awed 4 merrat (tools/denya/atlas.py: widan n9chou-ha, Blender dwwa-ha b 3 chmous). Dayra b l-camera: b3ida bezzaf, ma kat-t-7errek-ch */
+const LAT = [-1.6, 11.2], belt = () => {
+  const pos: number[] = [], uv: number[] = [], ix: number[] = [], A = 96, B = 6; for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) { const a = (i / A - 0.5) * Math.PI * 2, e = ((LAT[0] + (LAT[1] - LAT[0]) * (j / B)) * Math.PI) / 180; pos.push(Math.sin(a), Math.tan(e), -Math.cos(a)); uv.push((i / A - 0.5) * 4 + 0.35, j / B); if (i < A && j < B) { const k = j * (A + 1) + i; ix.push(k, k + 1, k + A + 2, k, k + A + 2, k + A + 1); } }
+  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(ix); return g;
 };
-const HILL_V = "attribute vec2 aH; varying vec3 vP, vN; varying vec2 vH; void main() { vH = aH; vN = normal; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
+const HILL_V = "varying vec3 vD; varying vec2 vU; void main() { vU = uv; vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position * 118.0, 1.0); }";
 const HILL_F = /* glsl */ `
 ${HGLSL}
 ${HEAVEN}
-varying vec3 vP, vN; varying vec2 vH; uniform vec3 uKeyD, uAmbC;
-/** Tsswira dayra (k * 2pi = 3adad s7i7): l-mochta9 bla n-naqza d atan, bach ma y-ban-ch khett f j-jbel */
-vec4 round_(float a, float k, float s) { vec2 d = vec2(dFdx(a), dFdy(a)), y = vec2(dFdx(vP.y), dFdy(vP.y)) * s; d -= sign(d) * step(vec2(3.0), abs(d)) * 6.2831853; return textureGrad(uNz, vec2(a * k, vP.y * s), vec2(d.x * k, y.x), vec2(d.y * k, y.y)); }
+varying vec3 vD; varying vec2 vU; uniform vec3 uKeyD, uAmbC; uniform sampler2D uRock, uRay; uniform float uShow;
 void main() {
-  vec3 d = vP - cameraPosition; float dist = length(d), g = texture2D(uNz, vP.xz * 0.045 + vP.y * 0.09).r, g2 = texture2D(uNz, vP.xy * 0.13 + vP.z * 0.05).g; vec3 N = normalize(vN + vec3(g - 0.5, (g2 - 0.5) * 0.5, g2 - 0.5) * 1.5);
-  float at_ = atan(vP.x, vP.z), d1 = round_(at_, 17.8254, 0.34).g, d2 = round_(at_, 35.6507, 0.71).r; N = normalize(N + vec3(d1 - 0.5, (d2 - 0.5) * 0.6, d2 - 0.5) * 0.75); float g3 = round_(at_, 8.9127, 0.16).r * 0.84 + d1 * 0.16, gully = abs(g3 - 0.5) * 2.0, snow = vH.x * smoothstep(0.40, 0.60, vH.y + (g - 0.5) * 0.30 + (N.y - 0.4) * 0.45 - gully * 0.10 + (d2 - 0.5) * 0.06); vec3 wood = mix(vec3(0.020, 0.060, 0.034), vec3(0.060, 0.105, 0.048), g2), rock = mix(vec3(0.115, 0.062, 0.042), vec3(0.255, 0.165, 0.105), g3 * 0.6 + g * 0.4), c = mix(mix(wood, rock, smoothstep(0.16, 0.48, vH.y * (0.5 + vH.x * 0.7) + (g2 - 0.5) * 0.35)), vec3(0.80, 0.85, 0.86), snow);
-  c *= (0.55 + 0.75 * smoothstep(0.0, 0.35, gully)) * (0.86 + 0.28 * d2); vec3 side = normalize(vec3(uKeyD.x, uKeyD.y * 0.75, uKeyD.z) + vec3(uOrb.x, 0.0, 0.0) * 0.8); float lit = max(dot(N, side), 0.0); c = c * (uKeyC * (0.04 + 1.25 * lit) + uAmbC * (0.55 + 0.35 * N.y)); float low = exp(-max(vP.y, 0.0) * 0.75); c = haze(c, d / dist, dist, mix(0.0040, 0.0056, uDark)); c = mix(c, veil(normalize(vec3(d.x, 0.004, d.z))), low * 0.38);
-  gl_FragColor = vec4(ton(c), 1.0);
+  vec4 t = texture2D(uRock, vU), r = texture2D(uRay, vU); float a = smoothstep(0.30, 0.70, t.a) * uShow; if (a < 0.01) discard; vec3 d = normalize(vD), c = t.rgb * t.rgb, l = r.rgb * r.rgb;
+  float s = clamp(uOrb.x * 1.7 + uKeyD.x * 0.6, -1.0, 1.0), lit = l.r * max(-s, 0.0) + l.b * max(s, 0.0) + l.g * (0.16 + 0.44 * (1.0 - abs(s))); c *= uKeyC * lit * 1.55 + uAmbC * 0.80;
+  float dist = mix(30.0, 112.0, r.a); c = haze(c, d, dist, mix(0.0032, 0.0062, uDark)); c = mix(c, veil(normalize(vec3(d.x, 0.006, d.z))), exp(-max(d.y + 0.004, 0.0) * 70.0) * 0.55); gl_FragColor = vec4(ton(mix(veil(d), c, a)), 1.0);
 }`;
+/** T-tsswira (3 chrayt: lewn, chmous, jbel/sma + b3d) -> jouj textures b mipmaps, w n-nouskha l-kbira kat-t-ms7 */
+const paintRock = (r: WebGLRenderer, im: HTMLImageElement) => {
+  const w = Math.min(im.naturalWidth, r.capabilities.maxTextureSize), h = w / 8, src = new Texture(im); src.flipY = false; src.generateMipmaps = false; src.minFilter = LinearFilter; src.needsUpdate = true;
+  const quad = new PlaneGeometry(2, 2), cam = new OrthographicCamera(), scene = new Scene(), was = r.getRenderTarget(), out = ["vec4(b(0.0).rgb, b(2.0).r)", "vec4(b(1.0).rgb, b(2.0).g)"].map((f) => {
+    const t = new WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, anisotropy: 4 }), m = new ShaderMaterial({ uniforms: { uT: { value: src } }, vertexShader: "varying vec2 vU; void main() { vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: `varying vec2 vU; uniform sampler2D uT; vec4 b(float k) { return texture2D(uT, vec2(vU.x, (k + 1.0 - clamp(vU.y, 0.002, 0.998)) / 3.0)); } void main() { gl_FragColor = ${f}; }`, depthTest: false, depthWrite: false }), q = new Mesh(quad, m); q.frustumCulled = false; scene.clear(); scene.add(q); r.setRenderTarget(t); r.render(scene, cam); m.dispose(); return t;
+  }); r.setRenderTarget(was); quad.dispose(); src.dispose(); im.src = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; return out;
+};
 
 const WATER_V = "varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
 /** L-mouja d l-bouhayra (l-film kay-3awd y-7sebha bo7dha mli l-camera wa9fa) */
@@ -57,14 +55,14 @@ const WATER_F = /* glsl */ `
 ${HGLSL}
 ${HEAVEN}
 ${WAVES}
-varying vec3 vP; uniform sampler2D uMirror; uniform vec2 uRes; uniform vec3 uKeyD, uAmbC; uniform float uGlass; uniform vec4 uDrop;
+varying vec3 vP; uniform sampler2D uMirror; uniform vec2 uRes; uniform vec3 uKeyD, uAmbC; uniform float uGlass, uEdge; uniform vec4 uDrop;
 void main() {
   vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; vec2 p = vP.xz; float t = uClock, near = 1.0 / (1.0 + dist * 0.055);
   vec2 n = waves(p, t, near);
   // 7al9at mli kat-t-lmess l-ma
   { vec2 q = p - uDrop.xy; float r = length(q), a = uDrop.z, w = sin((r - a * 1.15) * 22.0) * exp(-abs(r - a * 1.15) * 3.6) * exp(-a * 0.85) * uDrop.w; n += normalize(q + 1e-4) * w * 0.9; }
   vec3 N = normalize(vec3(n.x * 0.115, 1.0, n.y * 0.115)), R = reflect(-V, N); R.y = abs(R.y); float f = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0); f = max(f, 0.30);
-  vec3 sky = heaven(R), c; if (uGlass > 0.5) { vec2 uv = gl_FragCoord.xy * uRes + N.xz * vec2(0.42, 0.95) * (0.35 + 0.65 * near) * min(1.0, 5.0 / dist); vec4 m = texture2D(uMirror, clamp(uv, 0.002, 0.998)); sky = m.rgb; }
+  vec3 sky, c; if (uGlass > 0.5) { vec2 uv = gl_FragCoord.xy * uRes + N.xz * vec2(0.42, 0.95) * (0.35 + 0.65 * near) * min(1.0, 5.0 / dist); vec4 m = texture2D(uMirror, clamp(uv, vec2(0.002), vec2(0.998, uEdge))); sky = m.rgb; } else sky = heaven(R);
   vec3 deep = vec3(0.0035, 0.034, 0.028) * (uKeyC * 0.55 + uAmbC * 2.6) + uMid * 0.030; c = mix(deep, sky * vec3(0.90, 0.98, 0.93), f);
   vec3 H = normalize(uOrb + V); float gli = pow(max(dot(N, H), 0.0), 420.0) * 3.0 + pow(max(dot(N, normalize(uKeyD + V)), 0.0), 260.0) * 0.25; c += uGlow * gli * uDisc * (1.0 - 0.45 * uDark);
   c = haze(c, -V, dist, 0.010); gl_FragColor = vec4(ton(c), uHdr > 0.5 ? 0.6 : 1.0);
@@ -72,11 +70,12 @@ void main() {
 
 export type DU = Record<string, IUniform>;
 /** Uniforms mechtarkin: kol modda f d-denya kat-akhod-hom mn hna (nefs l-objet) */
-export const newAir = () => { const v = () => ({ value: new Vector3() }); const nz = noiseTexture(); return { nz, u: { uZen: v(), uMid: v(), uHor: v(), uGlow: v(), uOrb: { value: new Vector3(0, 0.3, -1) }, uKeyC: v(), uKeyD: { value: new Vector3(0, 1, 0) }, uAmbC: v(), uDark: { value: 0 }, uClock: { value: 0 }, uPhase: { value: 0.3 }, uMoon: { value: 0 }, uDisc: { value: 1 }, uNz: { value: nz as Texture }, uHdr: { value: 0 }, uMirror: { value: null as Texture | null }, uRes: { value: new Vector2(1, 1) }, uGlass: { value: 0 }, uDrop: { value: { x: 0, y: 0, z: 9, w: 0 } } } }; };
+export const newAir = () => { const v = () => ({ value: new Vector3() }); const nz = noiseTexture(); return { nz, u: { uZen: v(), uMid: v(), uHor: v(), uGlow: v(), uOrb: { value: new Vector3(0, 0.3, -1) }, uKeyC: v(), uKeyD: { value: new Vector3(0, 1, 0) }, uAmbC: v(), uDark: { value: 0 }, uClock: { value: 0 }, uPhase: { value: 0.3 }, uMoon: { value: 0 }, uDisc: { value: 1 }, uNz: { value: nz as Texture }, uHdr: { value: 0 }, uMirror: { value: null as Texture | null }, uRes: { value: new Vector2(1, 1) }, uGlass: { value: 0 }, /** 7add l-ofo9 f t-tsswira d l-ma (ma fo9o walou m-rsoum) */ uEdge: { value: 1 }, /** 1 = bla n9ch d9i9 w bla lem3a: jihaz d3if, w dima f t-tsswira li kat-t3kess f l-ma */ uEco: { value: 0 }, uDrop: { value: { x: 0, y: 0, z: 9, w: 0 } } } }; };
 export type Air = ReturnType<typeof newAir>;
-export const makeArd = (air: Air) => {
+export const makeArd = (air: Air, renderer: WebGLRenderer, lean: boolean, wake: (s?: number) => void) => {
   const u = air.u as unknown as DU, tri = new BufferGeometry(); tri.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const sky = new Mesh(tri, new ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, uniforms: u, depthWrite: false })), hills = new Mesh(mountains(), new ShaderMaterial({ vertexShader: HILL_V, fragmentShader: HILL_F, uniforms: u, side: 2 })), flat = new PlaneGeometry(260, 260); flat.rotateX(-Math.PI / 2);
+  const sky = new Mesh(tri, new ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, uniforms: u, depthWrite: false })), rock: DU = { uRock: { value: null }, uRay: { value: null }, uShow: { value: 0 } }, hills = new Mesh(belt(), new ShaderMaterial({ vertexShader: HILL_V, fragmentShader: HILL_F, uniforms: { ...u, ...rock }, side: 2 })), flat = new PlaneGeometry(260, 260); flat.rotateX(-Math.PI / 2);
   const water = new Mesh(flat, new ShaderMaterial({ vertexShader: WATER_V, fragmentShader: WATER_F, uniforms: u })); [sky, hills, water].forEach((x, i) => { x.frustumCulled = false; x.renderOrder = [60, 50, 40][i]; });
-  return { sky, hills, water, all: [sky, hills, water], dispose: () => { [sky, hills, water].forEach((x) => { x.geometry.dispose(); x.material.dispose(); }); air.nz.dispose(); } };
+  let gone = false, pics: WebGLRenderTarget[] = []; hills.visible = false; const load = () => { void image(`/nawafil/atlas${lean ? "-s" : ""}.webp`).then((im) => { if (gone) return; pics.forEach((t) => t.dispose()); pics = paintRock(renderer, im); rock.uRock.value = pics[0].texture; rock.uRay.value = pics[1].texture; hills.visible = true; wake(2); }, () => {}); }; load();
+  return { sky, hills, water, all: [sky, hills, water], /** L-context t-rejje3 */ again: load, /** Jbal kay-banou chwiya b chwiya; kay-rejje3 wach mazal */ frame: (dt: number) => { const k = rock.uShow; if (!hills.visible || (k.value as number) >= 1) return false; k.value = Math.min(1, (k.value as number) + dt * 0.9); return true; }, dispose: () => { gone = true; pics.forEach((t) => t.dispose()); [sky, hills, water].forEach((x) => { x.geometry.dispose(); x.material.dispose(); }); air.nz.dispose(); } };
 };
