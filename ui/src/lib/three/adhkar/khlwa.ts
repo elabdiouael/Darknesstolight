@@ -21,9 +21,9 @@ void main() {
 
 export const makeKhlwa: StageMake<KhlwaData> = (env): StagePiece<KhlwaData> => {
   const T = toolbox(env), scene = new Scene(), cam = new PerspectiveCamera(), atlas = newAtlas(1), S = Array.from({ length: N }, () => new Vector4(0, 0, 0, 0)); T.keep(atlas.tex);
-  const u = { uWorlds: { value: atlas.tex }, uBeat: { value: 0 }, uHor: { value: 0.6 }, uAsp: { value: 1 }, uFov: { value: 1 }, uWide: { value: 0 }, uLook: { value: { x: 0, y: 0 } }, uS: { value: S } };
+  const u = { uW: { value: atlas.data }, uBeat: { value: 0 }, uHor: { value: 0.6 }, uAsp: { value: 1 }, uFov: { value: 1 }, uWide: { value: 0 }, uLook: { value: { x: 0, y: 0 } }, uS: { value: S } };
   const g = T.keep(new BufferGeometry()); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
-  const mesh = new Mesh(g, T.mat(F, u, { vert: "varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }", depthTest: false, depthWrite: false })); mesh.frustumCulled = false; scene.add(mesh);
+  const mesh = new Mesh(g, T.mat(F, u, { defines: { ONE_WORLD: "" }, vert: "varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }", depthTest: false, depthWrite: false })); mesh.frustumCulled = false; scene.add(mesh);
   let D: KhlwaData | null = null, k = 0, seen = -1, next = 0, rtl = false; const sparks = Array.from({ length: N }, () => ({ t: 9, x: 0, y: 0.4 }));
   const paint = () => { if (D) atlas.set(0, WORLDS[D.icon] ? D.icon : "sparkle", k, 1); };
   return {

@@ -1,64 +1,33 @@
-// N-njoum d les tests: kol najma = 8 7ejrat m-na99chin f n7as. Jawab s7i7 -> l-7ejra kat-tla3, kat-t-9leb w kat-ch3el; ghalat -> 7mra w kat-dkhol.
+// N-njoum d les tests: kol najma = 8 7ejrat m-na99chin f dheb (Blender, tools/denya/hilya.py). Jawab s7i7 -> l-7ejra kat-tla3, kat-t-9leb w kat-ch3el; ghalat -> 7mra w kat-dkhol.
 // Blasst w kobr kol najma = [data-nejma] f l-HTML. 3 draw calls l ga3 n-njoum.
-import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Scene, Vector3 } from "three";
+import { InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Scene, Vector3 } from "three";
 import type { Env, Hand, Make, Piece } from "../atelier";
 import { GOLD, Spring, WindowCamera, clamp, damp, spring } from "../kit";
 import { spotsIn } from "../place";
 import { toolbox } from "../today/studio";
+import type { Cooked } from "../denya/mjessem";
+import { makeHilya } from "../salat/hilya";
 
 /** Kol najma = 8 7rof: y (s7i7), n (ghalat), o (khawya), w (daba), x (ma kaynach). `key`: tbeddel -> n-3awdo n-9iso */
 export interface NejmaData { stars: string[]; key: string }
-const MAX = 8, TIP = 0.485, IN = 0.215, SIDE = 0.325, ANG = (19 * Math.PI) / 180;
+const MAX = 8;
 
-/** 7ejra we7da (ras l-fo9): 4 wjouh fo9 + 7afa d n7as. aE = (bo3d mn l-7afa, 0 7ejra / 1 n7as) */
-const gemGeo = () => {
-  const P = [[0, IN], [Math.sin(ANG) * SIDE, Math.cos(ANG) * SIDE], [0, TIP], [-Math.sin(ANG) * SIDE, Math.cos(ANG) * SIDE]] as const, top = [0, 0.315, 0.105] as const, pos: number[] = [], nor: number[] = [], e: number[] = [];
-  const tri = (a: readonly number[], b: readonly number[], c: readonly number[], ea: number, eb: number, ec: number, kind: number) => { const u = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), v = new Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]), n = u.cross(v).normalize(); pos.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) nor.push(n.x, n.y, n.z); e.push(ea, kind, eb, kind, ec, kind); };
-  for (let i = 0; i < 4; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % 4], a = [ax, ay, 0.035], b = [bx, by, 0.035], a0 = [ax, ay, -0.03], b0 = [bx, by, -0.03]; tri(b, a, top, 0, 0, 1, 0); tri(a, b, b0, 0, 0, 0, 1); tri(a, b0, a0, 0, 0, 0, 1); tri([0, 0.315, -0.03], a0, b0, 0, 0, 0, 1); }
-  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(e), 2)); return g;
-};
-/** Chebka d n7as li chadda l-7ejrat + dayra f l-west */
-const frameGeo = () => {
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [];
-  const ring = (pts: (i: number) => [number, number], n: number, wide: number, z0: number, z1: number, kind: number) => {
-    for (let i = 0; i < n; i++) {
-      const p = pts(i), q = pts((i + 1) % n), k = (v: [number, number], s: number): [number, number] => { const l = Math.hypot(v[0], v[1]); return [(v[0] / l) * (l + s), (v[1] / l) * (l + s)]; }, a = k(p, -wide), b = k(q, -wide), c = k(q, wide), d = k(p, wide), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = Math.hypot(m[0], m[1]) || 1, ox = m[0] / l, oy = m[1] / l;
-      const quad = (A: number[], B: number[], C: number[], E: number[], N: number[]) => { [A, B, C, A, C, E].forEach((v) => { pos.push(...v); nor.push(...N); uv.push(kind, 1); }); };
-      quad([...a, z1 * 0.4], [...b, z1 * 0.4], [...q, z1], [...p, z1], [-ox * 0.7, -oy * 0.7, 0.7]); quad([...p, z1], [...q, z1], [...c, z1 * 0.4], [...d, z1 * 0.4], [ox * 0.7, oy * 0.7, 0.7]); quad([...d, z1 * 0.4], [...c, z1 * 0.4], [...c, z0], [...d, z0], [ox, oy, 0]);
-    }
-  };
-  const star = (i: number): [number, number] => { const a = (i / 16) * Math.PI * 2, r = i % 2 ? 0.352 : 0.512; return [Math.sin(a) * r, Math.cos(a) * r]; };
-  ring(star, 16, 0.011, -0.05, 0.045, 0); ring((i) => { const a = (i / 32) * Math.PI * 2; return [Math.sin(a) * 0.208, Math.cos(a) * 0.208]; }, 32, 0.013, -0.05, 0.075, 0);
-  // 9a3 l-west: mina khedra
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, b = ((i + 1) / 24) * Math.PI * 2; pos.push(0, 0, 0.02, Math.sin(b) * 0.2, Math.cos(b) * 0.2, 0.02, Math.sin(a) * 0.2, Math.cos(a) * 0.2, 0.02); for (let k = 0; k < 3; k++) { nor.push(0, 0, 1); uv.push(1, 1); } }
-  // L-9a3 dyal n-najma kamla (dell mora l-7ejrat)
-  for (let i = 0; i < 16; i++) { const [ax, ay] = star(i), [bx, by] = star((i + 1) % 16); pos.push(0, 0, -0.035, bx, by, -0.035, ax, ay, -0.035); for (let k = 0; k < 3; k++) { nor.push(0, 0, 1); uv.push(2, 1); } }
-  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); return g;
-};
-const V = /* glsl */ `
-attribute vec4 aS; varying vec3 vP, vN; varying vec2 vUv; varying vec4 vS;
-void main() { vUv = uv; vS = aS; mat4 m = modelMatrix * instanceMatrix; vec4 w = m * vec4(position, 1.0); vP = w.xyz; vN = mat3(m) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const V = "attribute vec4 aS; varying vec2 vUv; varying vec4 vK; void main() { vUv = uv; vK = aS; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }";
 // aS: 7ejra = (ch3el, 7mer, ghames9, nabda); najma = (ch3el d n-najma kamla, 0, 0, 0)
 const GEM = /* glsl */ `
-varying vec3 vP, vN; varying vec2 vUv; varying vec4 vS;
-void main() {
-  vec3 N = normalize(vN), E = normalize(cameraPosition - vP), R = reflect(-E, N); if (vUv.y > 0.5) { gl_FragColor = vec4(ton(env(R, 0.7) * BRASS), 1.0); return; }
-  float aa = fwidth(vUv.x) * 1.2, rim = smoothstep(0.085 + aa, 0.085, vUv.x), k = vUv.x, fres = pow(1.0 - max(dot(N, E), 0.0), 3.0), f = 0.72 + 0.28 * sin(k * 9.0 + 1.0);
-  vec3 off = mix(vec3(0.006, 0.070, 0.050), vec3(0.020, 0.230, 0.155), k) * f + env(R, 0.8) * vec3(0.16, 0.30, 0.22) * (0.35 + 0.65 * fres);
-  vec3 on = mix(vec3(0.95, 0.46, 0.08), vec3(1.85, 1.32, 0.55), smoothstep(0.0, 1.0, k)) * (0.90 + 0.20 * f) + env(R, 1.0) * vec3(0.50, 0.40, 0.22);
-  vec3 bad = mix(vec3(0.120, 0.012, 0.010), vec3(0.420, 0.050, 0.030), k) * f + env(R, 0.7) * vec3(0.32, 0.13, 0.10) * (0.35 + 0.65 * fres);
-  vec3 c = mix(mix(off, bad, vS.y), on, vS.x); c += ${GOLD} * vS.w * (0.10 + 0.55 * k); c = mix(c, env(R, 0.9) * BRASS * 1.25 + ${GOLD} * 0.25 * vS.x, rim); gl_FragColor = vec4(ton(c * (1.0 - 0.62 * vS.z)), 1.0);
-}`;
-const FRAME = /* glsl */ `
-varying vec3 vP, vN; varying vec2 vUv; varying vec4 vS;
-void main() { vec3 N = normalize(vN), E = normalize(cameraPosition - vP), R = reflect(-E, N); vec3 c = vUv.x < 0.5 ? env(R, 0.9) * BRASS * 1.25 + ${GOLD} * vS.x * 0.20 : vUv.x < 1.5 ? vec3(0.010, 0.085, 0.060) + env(R, 0.3) * 0.06 + ${GOLD} * vS.x * 0.03 : vec3(0.030, 0.022, 0.008) + ${GOLD} * vS.x * 0.40; gl_FragColor = vec4(ton(c), 1.0); }`;
+  vec3 R = reflect(-V, N); float k = clamp(1.0 - length((vO.xy - vec2(0.0, 0.318)) / vec2(0.108, 0.170)), 0.0, 1.0), fres = pow(1.0 - max(dot(N, V), 0.0), 3.0), f = 0.72 + 0.28 * sin(k * 9.0 + N.x * 5.0 + N.y * 3.0 + 1.0), lem = pow(max(dot(N, normalize(KEY + V)), 0.0), 40.0);
+  vec3 off = mix(vec3(0.006, 0.070, 0.050), vec3(0.020, 0.230, 0.155), k) * f + env(R, 0.8) * vec3(0.20, 0.36, 0.27) * (0.35 + 0.65 * fres);
+  vec3 on = mix(vec3(0.95, 0.46, 0.08), vec3(1.85, 1.32, 0.55), smoothstep(0.0, 1.0, k)) * (0.80 + 0.30 * f) + env(R, 1.0) * vec3(0.55, 0.44, 0.24);
+  vec3 bad = mix(vec3(0.120, 0.012, 0.010), vec3(0.420, 0.050, 0.030), k) * f + env(R, 0.7) * vec3(0.36, 0.14, 0.11) * (0.35 + 0.65 * fres);
+  c = mix(mix(off, bad, vK.y), on, vK.x) + vec3(1.0, 0.95, 0.85) * lem * 0.5; c += ${GOLD} * vK.w * (0.10 + 0.55 * k); c *= 1.0 - 0.62 * vK.z;`;
+const FRAME = `c += ${GOLD} * vK.x * (vO.z < -0.030 ? 0.55 : 0.05 + 0.10 * met);`;
 const HALO = /* glsl */ `
-varying vec2 vUv; varying vec4 vS; void main() { vec2 q = (vUv - 0.5) * 2.0; float d = length(q); float dark = exp(-d * d * 4.2) * smoothstep(1.0, 0.6, d) * 0.70 * (1.0 - 0.6 * vS.x); gl_FragColor = vec4(vec3(1.0, 0.68, 0.26) * vS.x * 0.55 * exp(-d * d * 4.6) * smoothstep(1.0, 0.5, d), dark); }`;
+varying vec2 vUv; varying vec4 vK; void main() { vec2 q = (vUv - 0.5) * 2.0; float d = length(q); float dark = exp(-d * d * 4.2) * smoothstep(1.0, 0.6, d) * 0.70 * (1.0 - 0.6 * vK.x); gl_FragColor = vec4(vec3(1.0, 0.68, 0.26) * vK.x * 0.55 * exp(-d * d * 4.6) * smoothstep(1.0, 0.5, d), dark); }`;
 
-export const makeNejma: Make<NejmaData> = (env: Env): Piece<NejmaData> => {
-  const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), gem = T.keep(gemGeo()), frame = T.keep(frameGeo()), flat = T.keep(new PlaneGeometry(1, 1)), gi = new InstancedBufferAttribute(new Float32Array(MAX * 8 * 4), 4), fi = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
+export const makeNejma = (src: Cooked): Make<NejmaData> => (env: Env): Piece<NejmaData> => {
+  const T = toolbox(env), scene = new Scene(), cam = new WindowCamera(), K = makeHilya(env, T, src, 1024), gem = K.part("gem"), frame = K.part("najma"), inst = { head: "varying vec4 vK;", vertHead: "attribute vec4 aS; varying vec4 vK;", vertBody: "vK = aS;", world: "modelMatrix * instanceMatrix" }, flat = T.keep(new PlaneGeometry(1, 1)), gi = new InstancedBufferAttribute(new Float32Array(MAX * 8 * 4), 4), fi = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
   gem.setAttribute("aS", gi); frame.setAttribute("aS", fi); flat.setAttribute("aS", fi);
-  const halos = T.keep(new InstancedMesh(flat, T.mat(HALO, {}, { vert: V, ...T.soft }), MAX)), frames = T.keep(new InstancedMesh(frame, T.mat(FRAME, {}, { vert: V, side: 2 }), MAX)), gems = T.keep(new InstancedMesh(gem, T.mat(GEM, {}, { vert: V, side: 2 }), MAX * 8));
+  const halos = T.keep(new InstancedMesh(flat, T.mat(HALO, {}, { vert: V, ...T.soft }), MAX)), frames = T.keep(new InstancedMesh(frame, K.mat({ ...inst, body: FRAME }), MAX)), gems = T.keep(new InstancedMesh(gem, K.mat({ ...inst, body: GEM }), MAX * 8));
   halos.frustumCulled = frames.frustumCulled = gems.frustumCulled = false; frames.renderOrder = 1; gems.renderOrder = 2; scene.add(halos, frames, gems);
   interface Gem { s: Spring; on: number; bad: number; dim: number; now: number }
   const all: Gem[] = Array.from({ length: MAX * 8 }, () => ({ s: { x: 0, v: 0 }, on: 0, bad: 0, dim: 0, now: 0 })), at = Array.from({ length: MAX }, () => ({ x: 0, y: 0, r: 40, near: 0, sway: { x: 0, v: 0 } as Spring })), m = new Matrix4(), g = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), k = new Vector3(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
@@ -86,6 +55,6 @@ export const makeNejma: Make<NejmaData> = (env: Env): Piece<NejmaData> => {
       }
       gi.needsUpdate = fi.needsUpdate = gems.instanceMatrix.needsUpdate = frames.instanceMatrix.needsUpdate = halos.instanceMatrix.needsUpdate = true; return live;
     },
-    dispose: () => T.empty(),
+    restore: K.again, dispose: () => T.empty(),
   };
 };

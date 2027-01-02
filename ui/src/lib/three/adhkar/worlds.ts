@@ -37,7 +37,7 @@ const WIDE = 8;
 /** Jadwal d l-3awalim l l-GPU: ster = denya */
 export const newAtlas = (rows: number) => {
   const data = new Float32Array(WIDE * rows * 4), tex = new DataTexture(data, WIDE, rows, RGBAFormat, FloatType); tex.minFilter = tex.magFilter = NearestFilter; tex.wrapS = tex.wrapT = ClampToEdgeWrapping; tex.needsUpdate = true;
-  return { tex, rows, /** ambiance: loun l-ofo9 w l-west d d-denya */
+  return { tex, data, rows, /** ambiance: loun l-ofo9 w l-west d d-denya */
     set: (row: number, icon: CategoryIcon | World, k: number, seed = row) => {
       const w = typeof icon === "string" ? WORLDS[icon] ?? WORLDS.sparkle : icon, t = clamp(k), n = (f: "alt" | "stars" | "clouds" | "rain" | "galaxy" | "lit") => mix(w.a[f] ?? 0, w.b[f] ?? 0, t), c = (f: "top" | "mid" | "hor" | "glow" | "ridge" | "ground") => { const p = rgb(w.a[f]), q = rgb(w.b[f]); return [mix(p[0], q[0], t), mix(p[1], q[1], t), mix(p[2], q[2], t)] as const; };
       data.set([...c("top"), n("stars"), ...c("mid"), n("clouds"), ...c("hor"), n("rain"), ...c("glow"), w.az ?? 0, n("alt"), w.size ?? 0, w.orb ?? 0, n("galaxy"), ...c("ridge"), w.ridges, ...c("ground"), w.floor, w.thing ?? 0, n("lit"), w.high ?? 0.1, (seed * 7.31) % 17], row * WIDE * 4); tex.needsUpdate = true;
@@ -48,12 +48,17 @@ export type Atlas = ReturnType<typeof newAtlas>;
 
 /** world(row, rd, t, fine): rd = jiha (y l-fo9, -z l-9eddam). fine: di99a d n-njoum (1 l l-7ebba, kter mli d-denya 3la 3erd l-écran) */
 export const WORLD_GLSL = /* glsl */ `
+#ifdef ONE_WORLD
+uniform vec4 uW[8];
+#define W_(i, r) uW[i]
+#else
 uniform highp sampler2D uWorlds;
+#define W_(i, r) texelFetch(uWorlds, ivec2(i, r), 0)
+#endif
 struct Wd { vec3 top, mid, hor, glow, ridge, ground; float stars, clouds, rain, galaxy, az, alt, size, orb, ridges, floor_, thing, lit, high, seed; };
-Wd wd(int r) { vec4 a = texelFetch(uWorlds, ivec2(0, r), 0), b = texelFetch(uWorlds, ivec2(1, r), 0), c = texelFetch(uWorlds, ivec2(2, r), 0), d = texelFetch(uWorlds, ivec2(3, r), 0), e = texelFetch(uWorlds, ivec2(4, r), 0), f = texelFetch(uWorlds, ivec2(5, r), 0), g = texelFetch(uWorlds, ivec2(6, r), 0), h = texelFetch(uWorlds, ivec2(7, r), 0);
+Wd wd(int r) { vec4 a = W_(0, r), b = W_(1, r), c = W_(2, r), d = W_(3, r), e = W_(4, r), f = W_(5, r), g = W_(6, r), h = W_(7, r);
   return Wd(a.rgb, b.rgb, c.rgb, d.rgb, f.rgb, g.rgb, a.w, b.w, c.w, e.w, d.w, e.x, e.y, e.z, f.w, g.w, h.x, h.y, h.z, h.w); }
 float fbm3(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.28 + vnoise(p * 4.31 + 3.7) * 0.17; }
-float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash21(vec2(i, 4.7)), hash21(vec2(i + 1.0, 4.7)), f); }
 float seg(vec2 p, vec2 a, vec2 b, float r) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)) - r; }
 float box2(vec2 p, vec2 c, vec2 h) { vec2 d = abs(p - c) - h; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
 float dome2(vec2 p, vec2 c, float r) { p -= c; float d = length(p * vec2(1.0, 0.86)) - r; d = min(d, max(abs(p.x) - r * 0.22 * smoothstep(r * 1.75, r * 0.9, p.y), abs(p.y - r * 1.2) - r * 0.5)); return max(d, -p.y); }
@@ -79,21 +84,22 @@ vec3 heaven(Wd w, vec3 rd, float t, float fine) {
   float y = rd.y; vec3 c = mix(w.hor, w.mid, smoothstep(0.0, 0.26, y)); c = mix(c, w.top, smoothstep(0.14, 0.85, y)); vec3 o = orbDir(w); float d = max(dot(rd, o), 0.0);
   c += w.glow * (0.55 * pow(d, 7.0) + 0.55 * pow(d, 60.0)) * step(0.001, w.size);
   vec2 s = vec2(atan(rd.x, -rd.z), y) ; float up = smoothstep(0.02, 0.22, y);
-  if (w.galaxy > 0.0) { float b = (y - 0.36 - s.x * 0.42); float m = exp(-b * b * 22.0) * (0.35 + 0.9 * fbm3(s * 5.0 + w.seed)); c += mix(w.glow, vec3(1.0, 0.9, 0.75), 0.35) * m * w.galaxy * 0.42 * up; }
-  if (w.stars > 0.0) { for (int i = 0; i < 2; i++) { vec2 g = s * (i == 0 ? 13.0 : 27.0) * fine + w.seed, id = floor(g); float h = hash21(id + 11.0); vec2 q = fract(g) - 0.5 - (vec2(hash21(id + 3.1), hash21(id + 5.7)) - 0.5) * 0.7; float a = step(1.0 - 0.34 * w.stars, h); c += vec3(1.0, 0.94, 0.82) * a * smoothstep(0.13, 0.0, length(q)) * (0.55 + 0.45 * sin(t * (0.8 + h * 2.0) + h * 40.0)) * up * (i == 0 ? 1.1 : 0.6); } }
+  if (w.galaxy > 0.0) { float b = (y - 0.36 - s.x * 0.42); b = exp(-b * b * 22.0); if (b > 0.004) c += mix(w.glow, vec3(1.0, 0.9, 0.75), 0.35) * b * (0.35 + 0.9 * fbm3(s * 5.0 + w.seed)) * w.galaxy * 0.42 * up; }
+  if (w.stars > 0.0) { for (int i = 0; i < 2; i++) { vec2 g = s * (i == 0 ? 13.0 : 27.0) * fine + w.seed, id = floor(g); float h = hash21(id + 11.0); if (h < 1.0 - 0.34 * w.stars) continue; vec2 q = fract(g) - 0.5 - (vec2(hash21(id + 3.1), hash21(id + 5.7)) - 0.5) * 0.7; c += vec3(1.0, 0.94, 0.82) * smoothstep(0.13, 0.0, length(q)) * (0.55 + 0.45 * sin(t * (0.8 + h * 2.0) + h * 40.0)) * up * (i == 0 ? 1.1 : 0.6); } }
   if (w.size > 0.0) { float a = acos(clamp(dot(rd, o), -1.0, 1.0)), e = 0.006 + fwidth(a) * 0.7;
     if (w.orb < 0.5) c = mix(c, vec3(1.0, 0.93, 0.72) * 1.7, smoothstep(w.size + e, w.size - e, a));
     else { vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), -o)), u = cross(-o, rt); vec2 q = vec2(dot(rd, rt), dot(rd, u)) / w.size; float disc = smoothstep(1.0 + e / w.size, 1.0 - e / w.size, length(q)), mare = 0.84 + 0.22 * fbm3(q * 2.4 + 3.0); if (w.orb > 1.5) disc *= smoothstep(0.96 - e / w.size, 0.96 + e / w.size, length(q - vec2(-0.46, 0.20))); c = mix(c, vec3(1.0, 0.96, 0.84) * mare * 1.25, disc); } }
-  if (w.clouds > 0.0 && y > 0.0) { vec2 p = rd.xz / (y + 0.16) * 1.15 + vec2(t * 0.012, w.seed); float f = fbm3(p * vec2(1.0, 1.7)), m = smoothstep(0.80 - 0.42 * w.clouds, 0.98 - 0.22 * w.clouds, f) * smoothstep(0.0, 0.12, y); float lit = fbm3(p * vec2(1.0, 1.7) + normalize(o.xz + 1e-3) * 0.10) ; vec3 k = mix(mix(w.mid, w.top, 0.3) * 0.75, mix(w.glow, vec3(1.0), 0.35) * 0.95, clamp(0.55 + (f - lit) * 4.0 + 0.6 * pow(d, 3.0), 0.0, 1.0)); c = mix(c, k, m * 0.85); }
+  if (w.clouds > 0.0 && y > 0.0) { vec2 p = rd.xz / (y + 0.16) * 1.15 + vec2(t * 0.012, w.seed); float f = fbm3(p * vec2(1.0, 1.7)), m = smoothstep(0.80 - 0.42 * w.clouds, 0.98 - 0.22 * w.clouds, f) * smoothstep(0.0, 0.12, y); float lit = m > 0.0 ? fbm3(p * vec2(1.0, 1.7) + normalize(o.xz + 1e-3) * 0.10) : f; vec3 k = mix(mix(w.mid, w.top, 0.3) * 0.75, mix(w.glow, vec3(1.0), 0.35) * 0.95, clamp(0.55 + (f - lit) * 4.0 + 0.6 * pow(d, 3.0), 0.0, 1.0)); c = mix(c, k, m * 0.85); }
   return c;
 }
 /** S-sma + l-jbal + l-khiyalat (kolchi li fo9 l-ofo9) */
 vec3 above(Wd w, vec3 rd, float t, float fine) {
   vec3 c = heaven(w, rd, t, fine); float az = atan(rd.x, -rd.z), e = rd.y / max(length(rd.xz), 1e-3), aa = 0.003 + fwidth(e); vec3 o = orbDir(w);
-  if (w.ridges > 0.5) for (int i = 0; i < 3; i++) { float f = float(i), x = az * (3.2 + f * 1.3) + f * 13.7 + w.seed, h;
+  if (w.ridges > 0.5 && e < w.high * 1.8 + aa + 0.02) for (int i = 0; i < 3; i++) { // l-fo9: 0 jbal, 0 7sab
+    float f = float(i), x = az * (3.2 + f * 1.3) + f * 13.7 + w.seed, h;
     if (w.ridges < 1.5) h = w.high * (1.15 - 0.30 * f) * (0.35 + 0.75 * n1(x) + 0.28 * n1(x * 2.7) + 0.12 * n1(x * 6.1) + 0.05 * n1(x * 15.0)); else if (w.ridges < 2.5) { float s = x * 0.55; h = w.high * (0.95 - 0.24 * f) * (0.25 + 0.55 * (0.5 + 0.5 * sin(s * 2.0 + 1.4 * sin(s * 0.9 + f))) + 0.45 * n1(s * 1.1)); } else h = w.high * (1.1 - 0.28 * f) * (0.45 + 0.45 * sin(x * 0.8 + f) * 0.6 + 0.45 * n1(x * 0.8) + 0.05 * n1(x * 9.0));
     float m = smoothstep(h + aa, h - aa, e), side = 0.5 + 0.5 * sin(x * 2.0 + e * 14.0); vec3 k = mix(w.ridge, w.hor, 0.58 - 0.26 * f + 0.25 * smoothstep(h, 0.0, e) * (1.0 - f * 0.4)); k += w.glow * 0.18 * exp(-abs(e - h) * 60.0) * pow(max(dot(normalize(vec3(rd.x, 0.0, rd.z)), normalize(vec3(o.x, 0.0, o.z))), 0.0), 8.0); k *= 0.92 + 0.10 * side; c = mix(c, k, m); }
-  if (w.thing > 0.5) { vec2 p = vec2(az, e) * 8.2; p.y += 0.02; vec2 q = thing(w.thing, p, t); float a = 0.02 + fwidth(p.x) * 0.9, m = smoothstep(a, -a, q.x); vec3 dark = w.ridge * 0.62 + w.hor * 0.05, warm = vec3(1.0, 0.70, 0.28) * w.lit * 1.55; vec3 k = dark;
+  float wide = fwidth(az) * 8.2; if (w.thing > 0.5 && e < 1.05 && abs(az) < 0.62) { vec2 p = vec2(az, e) * 8.2; p.y += 0.02; vec2 q = thing(w.thing, p, t); float a = 0.02 + wide * 0.9, m = smoothstep(a, -a, q.x); vec3 dark = w.ridge * 0.62 + w.hor * 0.05, warm = vec3(1.0, 0.70, 0.28) * w.lit * 1.55; vec3 k = dark;
     if (w.thing > 1.5 && w.thing < 2.5) { float dm = smoothstep(0.62, 0.55, length((p - vec2(0.0, 0.96)) * vec2(1.0, 0.86))) * step(0.96, p.y); k = mix(mix(w.ridge, vec3(0.75, 0.68, 0.56), 0.28), mix(vec3(0.02, 0.20, 0.10), vec3(0.06, 0.42, 0.20), smoothstep(-0.5, 0.5, p.x)), dm); }
     if (w.thing > 3.5 && w.thing < 4.5) k = mix(dark, vec3(1.0, 0.90, 0.62) * (0.35 + 0.75 * w.lit), q.y); else if (w.thing > 4.5 && w.thing < 5.5) k = mix(w.ridge * 0.6, mix(w.ground, w.glow, 0.25) * (0.45 + 0.6 * vnoise(p * 9.0)), smoothstep(0.6, 0.9, p.y)); else if (w.thing > 5.5 && w.thing < 6.5) k = vec3(0.95, 0.90, 0.78) * q.y * (0.6 + 0.4 * w.lit); else k = mix(k, warm, q.y);
     c = mix(c, k, m); if (w.thing > 3.5 && w.thing < 4.5) c += vec3(1.0, 0.80, 0.42) * w.lit * (0.42 * exp(-abs(p.x) * (2.2 - 1.1 * smoothstep(0.0, 5.0, p.y))) * smoothstep(1.9, 2.6, p.y) * smoothstep(9.0, 2.2, p.y) + 0.24 * exp(-dot(p - vec2(0.0, 2.1), p - vec2(0.0, 2.1)) * 0.35)); if (w.thing > 6.5 && w.thing < 7.5) for (int i = 0; i < 5; i++) { float x = (float(i) - 2.0) * 1.15, y = 4.0 - 0.55 * (1.0 - pow(abs(float(i) - 2.0) / 2.0, 2.0)) - 0.35 * mod(float(i), 2.0); vec2 z = p - vec2(x, y); c += vec3(1.0, 0.62, 0.24) * w.lit * 0.20 * exp(-dot(z, z) * 2.4); } }

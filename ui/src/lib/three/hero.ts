@@ -10,12 +10,11 @@ import {
 } from "three";
 import { ARCH } from "@/lib/arches";
 import { tilt } from "@/lib/motion/tilt";
-import { reportSlowFrames } from "@/lib/perf";
-import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { createPace, fullDpr } from "./pace";
 import { BACK, BAB_W, type Bab, babNet, makeBab } from "./bab";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { model, settle } from "./dow";
-import { GLSL, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, plate, spring } from "./kit";
+import { GLSL_TEX, P2, Relief, Spring, VERT, WindowCamera, bakeRelief, clamp, damp, ease, fontsReady, newBin, newRenderer, noiseTex, plate, spring } from "./kit";
 import { nap } from "./nap";
 import { isNourHeld, onNourStill } from "./nourMood";
 
@@ -30,7 +29,7 @@ export interface Hero { set: (s: HeroState) => void; /** L-ktaba tbeddlat (smiya
 
 /* ---------- Relief d l-ktaba ---------- */
 const TEXT_F = /* glsl */ `
-${GLSL}
+${GLSL_TEX}
 varying vec3 vP;
 uniform sampler2D uMap; uniform vec2 uSize, uMid; uniform vec3 uHand, uL; uniform float uDepth, uBevel, uWrite, uTime, uPx, uDir, uFlare, uPale;
 float sd(vec2 p) { vec2 q = p - uMid, h = q - uHand.xy; float s = texture2D(uMap, q / uSize + 0.5).r; return s + uHand.z * 2.6 * exp(-dot(h, h) / 5200.0) * smoothstep(-9.0, 0.0, s); }
@@ -84,7 +83,7 @@ const DUST_F = `varying float vA; void main() { float d = length(gl_PointCoord -
 /* ---------- L-bab ---------- */
 /** S-sma w l-mdina: chou3a3 l-3in kay-t9ate3 m3a kol tabaqa f 3om9ha -> parallax s7i7, draw call wa7ed */
 const SKY_F = /* glsl */ `
-${GLSL}
+${GLSL_TEX}
 varying vec3 vP; uniform sampler2D uCity; uniform vec3 uC0, uC1, uC2, uC3, uAt, uSunCol; uniform vec2 uDoor, uSun; uniform float uNight, uTime, uOpen;
 vec3 panel(vec2 q, float y0, float n) { float h = 1.0 - clamp(q.y, 0.004, 1.0), x = clamp(q.x, 0.002, 0.998), t = (y0 + h * (n - 1.0) + 0.5) / 2220.0, d = (n + 8.0) / 2220.0; float in_ = step(q.y, 0.995) * step(0.0, q.x) * step(q.x, 1.0); return vec3(texture2D(uCity, vec2(x, 1.0 - t)).r, texture2D(uCity, vec2(x, 1.0 - t - d)).r, texture2D(uCity, vec2(x, 1.0 - t - 2.0 * d)).r * in_); }
 vec3 E; vec3 P; vec2 at(float z) { return E.xy + (P.xy - E.xy) * ((E.z - z) / (E.z - P.z)); }
@@ -113,7 +112,7 @@ void main() {
 }`;
 /** Ard dakhel l-bab (zellige) */
 const FLOOR_F = /* glsl */ `
-${GLSL}
+${GLSL_TEX}
 varying vec3 vP; uniform sampler2D uShade; uniform vec3 uAt, uSunCol, uC3; uniform vec2 uDoor, uSun; uniform float uOpen;
 void main() {
   vec3 p = vP - uAt; vec4 z = zellige(p.xz / 44.0); float aa = (fwidth(p.x) + fwidth(p.z)) / 44.0, line = 1.0 - smoothstep(0.02, 0.02 + aa, z.x);
@@ -131,7 +130,7 @@ void main() {
 }`;
 /** D-dow li kay-khrej 3la l-ard: kol no9ta kat-chouf wach l-chou3a3 dyal ch-chems kay-douz mn l-9ews */
 const SPILL_F = /* glsl */ `
-${GLSL}
+${GLSL_TEX}
 varying vec3 vP; uniform sampler2D uArch; uniform vec3 uAt, uSunCol; uniform vec2 uDoor, uSun; uniform float uFlare, uSwing;
 void main() {
   vec3 p = vP - uAt, L = vec3(uSun.x * 0.45, uDoor.y * 0.62, -300.0); float t = -p.z / (L.z - p.z); vec2 q = mix(p.xy, L.xy, t);
@@ -148,7 +147,7 @@ const RING_V = /* glsl */ `
 attribute float aOn; varying vec3 vP, vN, vO; varying float vOn;
 void main() { vOn = aOn; vO = position; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = (gl_Position.z / gl_Position.w * 0.02 - 0.97) * gl_Position.w; }`;
 const RING_F = /* glsl */ `
-${GLSL}
+${GLSL_TEX}
 varying vec3 vP, vN, vO; varying float vOn; uniform vec3 uSunCol; uniform float uTime;
 void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vP); if (dot(N, V) < 0.0) N = -N; vec3 R = reflect(-V, N); R.x = min(R.x, 0.62);
   vec3 col = env(R, 0.7) * BRASS * (0.80 + 0.30 * min(vOn, 1.0)); col *= mix(0.45, 1.0, smoothstep(0.98, 1.06, length(vO.xy)));
@@ -186,7 +185,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   const scene = new Scene(), cam = new WindowCamera(), bin = newBin(), { keep } = bin;
 
   type U = Record<string, IUniform>;
-  const G = {
+  const G = { uNz: { value: noiseTex() },
     uTime: { value: 0 }, uL: { value: new Vector3() }, uFlare: { value: 0 }, uOpen: { value: 0 }, uSunCol: { value: new Vector3(1, 0.85, 0.55) }, uGlow: { value: new Vector3() }, uDone: { value: 0 }, uDir: { value: 1 },
     uC0: { value: new Vector3() }, uC1: { value: new Vector3() }, uC2: { value: new Vector3() }, uC3: { value: new Vector3() }, uAt: { value: new Vector3() }, uDoor: { value: new Vector2(1, 1) }, uSun: { value: new Vector2() }, uNight: { value: 0 },
     uArch: { value: null as unknown }, uCity: { value: null as unknown }, uShade: { value: null as unknown }, uSwing: { value: 0 }, uPt: { value: 1 }, uQuad: { value: new Vector2(1, 1) },
@@ -252,8 +251,8 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   };
 
   /* ---- 9yassat ---- */
-  const native = window.devicePixelRatio || 1, dprMax = fullDpr(mount.clientWidth, mount.clientHeight, coarse ? 4.2e6 : lite ? 3.6e6 : 5.2e6, lite || coarse ? 0 : 2);
-  let dpr = dprMax;
+  const native = window.devicePixelRatio || 1, sharp = () => fullDpr(mount.clientWidth, mount.clientHeight, coarse ? 4.2e6 : lite ? 3.6e6 : 5.2e6, lite || coarse ? 0 : 2);
+  let dpr = sharp();
   const bakeLine = (l: Line, node: HTMLElement, samples: number) => {
     const base = mount.getBoundingClientRect(), r = node.getBoundingClientRect(), words = wordsOf(node, r); l.relief?.tex.dispose(); l.relief = null; l.mesh.visible = false;
     if (!words.length || r.width < 4) return;
@@ -284,6 +283,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     if (!mount.clientWidth || !slots.door.offsetWidth) return; // l-page mkhebbya (navigation): l-9yasat 0 -> n-khelliw l-bab kima houwa
     at = spot();
     W = Math.max(1, mount.clientWidth); H = Math.max(1, mount.clientHeight);
+    const k = sharp(); if (Math.abs(k - dpr) > 1e-3) { dpr = k; dust.uPt.value = G.uPt.value = k; pace.size(k); } renderer.setPixelRatio(dpr);
     if (!surface.slept()) renderer.setSize(W, H, false); cam.size(W, H, Math.max(1500, H * 1.9)); must = true; // canvas khawi: rasm f nefs l-frame, 7ta f west s-scroll
     const o = mount.getBoundingClientRect(), r = slots.door.getBoundingClientRect(), nw = Math.round(r.width), nh = Math.round(r.height);
     door.position.set(r.left - o.left + r.width / 2 - W / 2, H / 2 - (r.top - o.top + r.height / 2), 0); G.uAt.value.copy(door.position); bab?.unit(dw / BAB_W, door.position);
@@ -336,11 +336,8 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     renderer.render(scene, cam);
   };
 
-  const gov = createFrameGovernor({
-    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, 0.75), start: Math.min(dprMax, coarse ? 1.5 : native), memoKey: "ltd.gov.hero",
-    setDpr: (x) => { must = true; dpr = x; dust.uPt.value = G.uPt.value = x; renderer.setPixelRatio(x); }, onSlow: () => reportSlowFrames(),
-  });
-  renderer.setPixelRatio(dprMax); dust.uPt.value = G.uPt.value = dprMax;
+  const pace = createPace({ name: "bab", rank: 2, gl: renderer.getContext() });
+  renderer.setPixelRatio(dpr); pace.size(dpr); dust.uPt.value = G.uPt.value = dpr;
   const onScroll = () => { scrolled = performance.now(); };
   window.addEventListener("scroll", onScroll, { passive: true });
   // L-bab t-7errek f la page bla ma kobro y-tbeddel (ktaba fo9o twalet...): ResizeObserver ma kay-choufhach -> kan-9arnou l-blassa (offset*: bla transform)
@@ -355,15 +352,13 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const slow = now - was; was = now; // jihaz t9il: "scroll daba" = f had l-frame wla li 9bel
-    if (gone) { gov.reset(now); return; }
+    if (gone) { pace.reset(); return; }
     follow(now);
-    const g = gov.tick(now); if (!g) return;
+    const g = pace.tick(now); if (!g) return;
     acc += g; awake -= g;
-    const rolling = now - scrolled < 160 + slow, wait = hushed || (rolling && !trip && !gov.able); // s-sora n-na9iya kat-b9a, l-GPU kaml l l-page
-    gov.rest(awake <= 0 || wait, now, hushed || rolling);
-    if (!must && (wait || (awake <= 0 && (acc < gov.pause * 0.9 || rolling)))) return; // kolchi hani: 30 fps kafyin
+    if (!must && (hushed || (now - scrolled < 160 + slow && !trip && !pace.able))) return; // jihaz li ma l7e9ch: s-sora n-na9iya kat-b9a, l-GPU kaml l l-page
     must = false;
-    const dt = Math.min(acc, 0.12); acc = 0; frame(dt);
+    const dt = Math.min(acc, 0.12); acc = 0; pace.draw(() => frame(dt));
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const sync = () => {
@@ -371,7 +366,7 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     if (document.hidden || isNourHeld() || !seen || !textReady) return;
     if (!shown) { shown = true; onReady(); }
     if (reduced) { frame(4); return; }
-    gov.reset(); acc = 0; raf = requestAnimationFrame(tick);
+    pace.reset(); acc = 0; raf = requestAnimationFrame(tick);
   };
   const io = new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; sync(); } }, { rootMargin: "40px" });
   io.observe(mount);
@@ -404,12 +399,12 @@ export const mountHero = (mount: HTMLElement, { lite, reduced, coarse, slots, on
     hush: (on, off = false) => { hushed = on; if (gone !== off) { gone = off; place(); } },
     walk: (w) => {
       if (!w) { solid = null; if (trip) { trip = null; wake(0.2); } return true; }
-      solid ??= shown && gov.able; // l-9arar f l-bdya d d-dekhla: ma kan-bedlouch tari9a f l-west
+      solid ??= shown && pace.able; // l-9arar f l-bdya d d-dekhla: ma kan-bedlouch tari9a f l-west
       if (solid) { trip = w; wake(0.2); }
       return solid;
     },
     dispose: () => {
-      still = true; stop(); clearTimeout(pend); surface.end(); offHold(); io.disconnect(); near.disconnect(); ro.disconnect();
+      still = true; stop(); pace.end(); clearTimeout(pend); surface.end(); offHold(); io.disconnect(); near.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove); window.removeEventListener("touchstart", onTouch); window.removeEventListener("touchmove", onTouch); window.removeEventListener("touchend", onEnd);
       document.documentElement.removeEventListener("pointerleave", onEnd); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);

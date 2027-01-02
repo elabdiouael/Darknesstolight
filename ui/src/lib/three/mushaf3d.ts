@@ -5,9 +5,9 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { applyStudioEnvironment, createGlowTexture, disposeScene } from "./nour3d";
-import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { createPace, fullDpr } from "./pace";
 import { dense, nap } from "./nap";
-import { NORMAL } from "./dow";
+import { anisoOf, NORMAL } from "./dow";
 import { makeRehal, rehalNet } from "./rehal";
 
 const W = 1, H = 1.42, T = 0.17, C = 0.02, A = 0.36; // sef7a, tekhana, ghlaf, l-mil dyal kol jiha (rehal)
@@ -93,7 +93,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   const scene = new THREE.Scene(), env = applyStudioEnvironment(renderer, scene);
   scene.environmentIntensity = 0.34;
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const aniso = anisoOf(renderer);
 
   const sun = new THREE.DirectionalLight(0xffe3b4, 2.35);
   sun.position.set(-1.5, 3.4, 0.5); sun.castShadow = true;
@@ -299,12 +299,12 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
     shot(); renderer.render(scene, cam);
   };
 
-  const touch = window.matchMedia("(pointer: coarse)").matches, dprMax = fullDpr(w, h, touch ? 3.4e6 : 4.8e6, opt.high && !touch ? 2 : 0);
+  const touch = window.matchMedia("(pointer: coarse)").matches;
   let must = false;
-  const size = (dpr: number) => { renderer.setPixelRatio(dpr); if (!surface.slept()) renderer.setSize(w, h, false); };
+  const size = () => { const dpr = fullDpr(w, h, touch ? 3.4e6 : 4.8e6, opt.high && !touch ? 2 : 0); renderer.setPixelRatio(dpr); pace.size(dpr); if (!surface.slept()) renderer.setSize(w, h, false); };
   // Mkhebbi (mor ma tban): l-canvas kay-rejje3 l-mémoire dyalo, w kay-rje3 m-rsoum 9bel ma y-ban
   const surface = nap(() => renderer.setSize(1, 1, false), () => { renderer.setSize(w, h, false); if (!gone) frame(0); }, 900);
-  const gov = createFrameGovernor({ maxFps: 60, dprMax, dprMin: Math.min(1, dprMax), setDpr: (x) => { must = true; size(x); }, start: Math.min(dprMax, touch ? 1.75 : window.devicePixelRatio || 1), memoKey: "ltd.dpr.mushaf" });
+  const pace = createPace({ name: "mushaf", rank: 2, gl: renderer.getContext() });
   // F west s-scroll d la page, mushaf hani = 0 rsem (l-GPU l s-scroll). L-7alla mrbouta b s-scroll kat-koun `busy`.
   let scrolled = -1e9, was = 0;
   const onScroll = () => { scrolled = performance.now(); };
@@ -312,17 +312,14 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     const slow = now - was; was = now;
-    idle += gov.tick(now);
+    idle += pace.tick(now);
     if (idle <= 0) return;
-    const busy = dirty || !!turn || Math.abs(goal - o) > 0.0004 || Math.abs(gx - tx) + Math.abs(gy - ty) > 0.01;
-    // Scroll f jihaz d3if: s-sora n-na9iya kat-b9a kima hiya, l-7araka kat-kemmel mor s-scroll
-    const rolling = now - scrolled < 140 + slow, wait = rolling && !gov.able && Math.abs(goal - o) < 0.01;
-    gov.rest(!busy || wait, now, rolling);
-    if (!must && (wait || (!busy && (idle < gov.pause * 0.9 || rolling)))) return; // hani: 30 fps kafyin
+    // Scroll f jihaz li ma l7e9ch: s-sora n-na9iya kat-b9a kima hiya, l-7araka kat-kemmel mor s-scroll
+    if (!must && now - scrolled < 140 + slow && !pace.able && Math.abs(goal - o) < 0.01) return;
     must = false;
-    const dt = Math.min(0.05, idle); idle = 0; frame(dt);
+    const dt = Math.min(0.05, idle); idle = 0; pace.draw(() => frame(dt));
   };
-  const sync = () => { cancelAnimationFrame(raf); raf = 0; if (on && !document.hidden && !gone) { gov.reset(); raf = requestAnimationFrame(loop); } };
+  const sync = () => { cancelAnimationFrame(raf); raf = 0; if (on && !document.hidden && !gone) { pace.reset(); raf = requestAnimationFrame(loop); } };
   document.addEventListener("visibilitychange", sync);
   // Context rje3 (iOS): s-sfa7i khass-hom y-t-rasmo men jdid
   const again = () => { void rehal?.revive().then((done) => { if (gone) return; frame(0); done(); }, () => undefined); pages.forEach((x) => x.dispose()); pages.clear(); asked.clear(); renderer.shadowMap.needsUpdate = true; dress(); void around(); };
@@ -346,7 +343,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
   };
 
   return {
-    resize: (nw: number, nh: number) => { if (!nw || !nh) return; w = nw; h = nh; cam.aspect = w / h; cam.updateProjectionMatrix(); size(gov.dpr); must = true; if (warm && !raf) frame(0); },
+    resize: (nw: number, nh: number) => { if (!nw || !nh) return; w = nw; h = nh; cam.aspect = w / h; cam.updateProjectionMatrix(); size(); must = true; if (warm && !raf) frame(0); },
     /** Shaders + textures wajdin (canvas mazal mkhebbi) */
     warm: async () => { await stand; warm = true; await heat(); if (!gone && !raf) frame(0); rehal?.settled(); },
     run: (v: boolean) => { if (on !== v) { on = v; if (v) surface.show(); else surface.hide(); sync(); } },
@@ -373,7 +370,7 @@ export const createMushafScene = (canvas: HTMLCanvasElement, opt: MushafOptions)
       turn = { dir, f: dir > 0 ? 0 : 1, v: dir * 1.2, held: false, goal: dir > 0 ? 1 : 0 }; dress();
     },
     dispose: () => {
-      gone = true; surface.end(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll); canvas.removeEventListener("webglcontextrestored", again);
+      gone = true; pace.end(); surface.end(); cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll); canvas.removeEventListener("webglcontextrestored", again);
       pages.forEach((p) => p.dispose()); [coverMap, coverMetal, edgeTex, blank, glowTex, ...bin].forEach((x) => x.dispose());
       env.dispose(); disposeScene(scene); renderer.dispose(); renderer.forceContextLoss();
     },

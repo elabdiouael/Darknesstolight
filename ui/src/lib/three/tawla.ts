@@ -1,12 +1,11 @@
 // "Tawla": kan-7etto 3liha 7aja we7da 3D li l-user kay-dewwerha b yeddo (khizana d l-khatma, l-lou7 d l-7ifd, 7erf l-mushaf).
 //  - Wa9fa = 0 rsem: l-canvas kat-t-rsem ghir mli chi 7aja kat-t7errek -> s-scroll w l-batterie rta7o.
-//  - Jawda: f r-ra7a DIMA b di99a l-kamla d l-écran (7ta 3x). F l-7araka: nefs d-di99a, w ghir ila l-jihaz ma tab3-ch kat-hbet chwiya,
-//    w mli kolchi y-wqef kat-rje3 kamla. Mli l-page kat-t-scrolla 3emmerha ma kat-hbet: kamla dima, w ila l-jihaz 3yan l-7araka kat-tsenna. Ya3ni l-blassa li kat-chouf fiha mzyan 3emmerha ma kat-dbab.
+//  - Jawda: DIMA b di99a l-kamla d l-écran, f r-ra7a, f l-7araka w f s-scroll. Ila l-jihaz ma l7e9ch, l-frames homa li kay-n9so (pace.ts).
 import { ACESFilmicToneMapping, Camera, PCFShadowMap, Scene, SRGBColorSpace, WebGLRenderer } from "three";
-import { thrift } from "@/lib/lifeline";
 import { tilt } from "@/lib/motion/tilt";
-import { clamp, damp } from "./kit";
+import { damp } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
+import { createPace, fullDpr } from "./pace";
 
 export interface TableHand { /** px jdad f had l-frame */ dx: number; down: boolean; /** px mn l-bdya d l-jerra */ pull: number; /** -1 .. 1: l-curseur wla mil d t-tilifoun */ lookX: number; lookY: number; /** t7t l-curseur (-1 .. 1), null = barra */ at: [number, number] | null }
 export interface TableEnv { renderer: WebGLRenderer; lite: boolean; coarse: boolean; wake: (s?: number) => void; emit: (name: string, v: number) => void }
@@ -31,13 +30,11 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   // Tilifoun b 3x: pixel sgher mn t-tahriss, w l-MSAA t-taklouf 32 octet l kol pixel (iPhone kay-3awed y-loadi s-sef7a)
   let renderer: WebGLRenderer; try { renderer = tableRenderer({ antialias: !(coarse && native >= 2.75) }); } catch { return null; }
   const el = renderer.domElement; el.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none"; el.setAttribute("aria-hidden", "true"); host.append(el);
-  let piece: TablePiece<D> | null = null, latest = data, gone = false, lost = false, seen = true, w = 0, h = 0, raf = 0, last = 0, t = 0, awake = 0, ready = false;
-  // ---- Di99a. `k`: ch7al mn l-kamla f l-7araka (1 = kolchi)
-  let k = 1, dpr = 0, slow = 0, fast = 0, scrolled = -1e9; try { k = clamp(Number(localStorage.getItem(o.memoKey)) || 1, 0.4, 1); } catch { /* bla stockage */ }
-  const full = () => Math.min(native, 3, Math.sqrt(((coarse ? 4.4e6 : 8.4e6) * thrift()) / Math.max(1, w * h)));
-  const sharp = (q: number) => { const v = Math.max(Math.min(1, native) * 0.75, full() * q); if (Math.abs(v - dpr) < 0.01) return false; dpr = v; renderer.setPixelRatio(v); return true; };
+  let piece: TablePiece<D> | null = null, latest = data, gone = false, lost = false, seen = true, w = 0, h = 0, raf = 0, t = 0, awake = 0, ready = false;
+  let scrolled = -1e9; const pace = createPace({ name: o.memoKey.replace(/^ltd\.tawla\./, ""), rank: 2, gl: renderer.getContext() as WebGL2RenderingContext });
+  const sharpen = () => { const v = fullDpr(w, h, coarse ? 4.4e6 : 8.4e6); renderer.setPixelRatio(v); pace.size(v); };
   const hand: TableHand = { dx: 0, down: false, pull: 0, lookX: 0, lookY: 0, at: null }; let lx = 0, ly = 0;
-  const run = () => { if (!raf && piece && w && !gone && !lost && seen && !document.hidden && !isNourHeld()) { last = 0; raf = requestAnimationFrame(tick); } };
+  const run = () => { if (!raf && piece && w && !gone && !lost && seen && !document.hidden && !isNourHeld()) { pace.reset(); raf = requestAnimationFrame(tick); } };
   const wake = (s = 0.3) => { awake = Math.max(awake, s); run(); };
   const draw = (dt: number) => {
     t += dt; const gx = coarse ? tilt.x : lx, gy = coarse ? tilt.y : ly; hand.lookX = damp(hand.lookX, gx, 5, dt); hand.lookY = damp(hand.lookY, gy, 5, dt);
@@ -45,25 +42,16 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
     if (!ready) { ready = true; o.onReady(); window.setTimeout(() => { if (!gone) piece?.settled?.(); }, 1500); }
     return busy || Math.abs(gx - hand.lookX) + Math.abs(gy - hand.lookY) > 0.012;
   };
-  const learn = (ms: number) => { // nos tanya d l-7araka b lag -> 9ell chwiya; bezzaf d l-frames mzyanin -> zid
-    if (ms > 200) return; if (ms > 24) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - 0.34); }
-    const was = k; if (slow > 9) { k = Math.max(0.4, k * 0.8); slow = 0; } else if (fast > 240 && k < 1) { k = Math.min(1, k * 1.15); fast = 0; }
-    if (was !== k) try { localStorage.setItem(o.memoKey, k.toFixed(3)); } catch { /* bla stockage */ }
-  };
   const tick = (now: number) => {
-    raf = 0; const gap = last ? now - last : 16; last = now; const dt = clamp(gap / 1000, 0.001, 0.05);
-    if (k < 1 && ready && !hand.down && now - scrolled < 150) { // s-scroll f jihaz m9ellel: t-tsewira b9at b di99a l-kamla, ghir l-7araka li kat-tsenna
-      if (sharp(1)) renderer.render(piece!.scene, piece!.cam); last = 0; raf = requestAnimationFrame(tick); return;
-    }
-    awake -= dt; if (gap !== 16) learn(gap);
-    sharp(k); const busy = draw(dt);
-    if (busy || awake > 0 || hand.down) { raf = requestAnimationFrame(tick); return; }
-    if (sharp(1)) renderer.render(piece!.scene, piece!.cam); // r-ra7a: d-di99a l-kamla, w n-wa9fo
+    raf = requestAnimationFrame(tick); const dt = pace.tick(now); if (!dt) return;
+    if (ready && !hand.down && now - scrolled < 150 && !pace.able) return; // s-scroll f jihaz li ma l7e9ch: s-sora kat-b9a, l-7araka kat-tsenna
+    awake -= dt; let busy = false; pace.draw(() => { busy = draw(Math.min(dt, 0.05)); });
+    if (!busy && awake <= 0 && !hand.down) { cancelAnimationFrame(raf); raf = 0; } // sakna: 0 khdma
   };
   // Barra l-écran: s-sat7 d r-rsem (kter mn ga3 t-textures) kay-t-sgher l walo, w kay-rje3 9bel ma y-ban
   let empty = false, leave = 0; const release = () => { leave = 0; if (seen || !piece || gone) return; empty = true; renderer.setPixelRatio(1); renderer.setSize(1, 1, false); };
   const sync = () => { cancelAnimationFrame(raf); raf = 0; run(); };
-  const fit = () => { if (empty) return; const nw = host.clientWidth, nh = host.clientHeight; if (!piece || !nw || !nh || (nw === w && nh === h)) return; w = nw; h = nh; dpr = 0; renderer.setSize(w, h, false); sharp(k); piece.size(w, h); if (ready) draw(0.001); wake(); };
+  const fit = () => { if (empty) return; const nw = host.clientWidth, nh = host.clientHeight; if (!piece || !nw || !nh || (nw === w && nh === h)) return; w = nw; h = nh; sharpen(); renderer.setSize(w, h, false); piece.size(w, h); if (ready) draw(0.001); wake(); };
 
   let box: DOMRect | null = null, from = { x: 0, y: 0, t: 0, id: -1 }, lastX = 0, hovered = 0;
   const at = (e: PointerEvent): [number, number] => { box ??= host.getBoundingClientRect(); return [((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2]; };
@@ -100,7 +88,7 @@ export const mountTable = <D,>(host: HTMLElement, make: TableMake<D>, data: D, o
   return {
     set: (d) => { latest = d; piece?.set(d); wake(); },
     dispose: () => {
-      gone = true; clearTimeout(leave); cancelAnimationFrame(raf); clearInterval(lean); off(); io.disconnect(); ro.disconnect(); on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("pointermove", onLook); window.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", sync);
+      gone = true; pace.end(); clearTimeout(leave); cancelAnimationFrame(raf); clearInterval(lean); off(); io.disconnect(); ro.disconnect(); on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("pointermove", onLook); window.removeEventListener("scroll", onScroll); document.removeEventListener("visibilitychange", sync);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack); piece?.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.width = el.height = 0; el.remove();
     },
   };

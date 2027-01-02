@@ -7,8 +7,9 @@ import type { Film } from "./film";
 export interface View { w: number; h: number; top: number; bottom: number; left: number; right: number; scroll: number; /** px mn t7t li l-page mghettyahom */ low: number }
 /** x, y: fin bdat l-lamsa (-1 .. 1) */
 export interface Hand { dx: number; pull: number; down: boolean; lookX: number; lookY: number; x: number; y: number }
-/** [niveau d l-film, di99a]: 2 = di99a l-kamla d l-écran (4K), 1 = l-3adiya, ta7t 1 = nisba mn l-3adiya */
-export const LADDER: readonly (readonly [number, number])[] = [[3, 2], [3, 1.5], [3, 1], [2, 0.86], [2, 0.74], [2, 0.62], [2, 0.52], [1, 0.42]];
+/** [niveau d l-film, di99a (2 = kol pixel d l-écran, 1 = 2x), te9l]. Di99a ma kat-t9as-ch: jihaz t9il kay-rsem frame mn jouj (mount.ts). 1: nefs l-pixels, n3ikas w 7afat d d-dell khfaf (ma kay-banou-ch f l-7araka). 2: bla n9ch
+ *  d9i9 w nos l-chjer. 3, 4: akhir 7al, ghir jihaz li 7ta b hadchi ma kay-wsel-ch l 20 fps */
+export const LADDER: readonly (readonly [number, number, number])[] = [[3, 2, 1], [2, 2, 0.86], [2, 2, 0.72], [2, 1, 0.72], [1, 0.6, 0.66]];
 
 /** 3alam li mount.ts 9ader y-we9fo f chrjem: denya.ts (Nawafil), salat/dounya.ts (Salat) */
 export interface Stage<D> {
@@ -22,11 +23,11 @@ export const makeLens = (film: Film) => {
   /** Rejje3 true ila l-canvas t-beddel (= khawi, khass y-t-rsem daba) */
   const apply = () => { const lv = still ? Math.max(2, LADDER[step][0]) : LADDER[step][0], id = `${lv} ${view.w} ${view.h} ${res()} ${cap}`; if (id === drawn) return false; drawn = id; film.setLevel(lv); film.size(view.w, view.h, res(), cap); return true; };
   return {
-    get view() { return view; }, get step() { return step; }, /** Jihaz d3if f l-7araka: bla tfassel d9i9a */ get eco() { return !still && step > 4; }, res, look: (x: View) => { view = x; },
+    get view() { return view; }, get step() { return step; }, /** uEco: ch7al mn tfassel kan-khelliw f l-7araka (glsl.ts) */ get eco() { return still || !step ? 0 : step > 1 ? 1 : 0.3; }, res, look: (x: View) => { view = x; },
     /** usual / most: di99a l-3adiya w l-kamla; native: pixels d l-écran */
     size: (x: View, usual: number, most: number, native: number) => { view = x; base = usual; full = most; cap = native; return apply(); },
     rest: (on: boolean) => { still = on; return apply(); }, doze: () => { drawn = ""; film.doze(); }, quality: (n: number) => { step = clamp(Math.round(n), 0, LADDER.length - 1); return apply(); },
-    /** Megapixels d daraja n (-1: l-kamla) */
-    mega: (n: number) => { const k = n < 0 ? full : resOf(n); return (view.w * view.h * k * k) / 1e6; },
+    /** Megapixels d daraja n (-1: l-kamla), b te9lhom */
+    mega: (n: number) => { const k = n < 0 ? full : resOf(n); return (view.w * view.h * k * k * (n < 0 ? 1 : LADDER[n][2])) / 1e6; },
   };
 };

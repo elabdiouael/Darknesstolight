@@ -44,7 +44,7 @@ const TABS = [
   { id: "tests", icon: Sparkles, t: { fr: "Tests", en: "Tests", ar: "اختبر نفسك" } },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
-const loadRff = () => import("@/lib/three/nawafil/rff").then((m) => m.makeRff);
+const loadRff = async () => { const [m, { cooked }] = await Promise.all([import("@/lib/three/nawafil/rff"), import("@/lib/three/denya/mjessem")]); return m.makeRff(await cooked("/nawafil/tohaf")); };
 
 /** L-panneau li kharej: la focus la lamsa fih ma7ed-ou kay-zle9 */
 const Leaf = ({ children }: { children: React.ReactNode }) => <div inert={!useIsPresent()}>{children}</div>;

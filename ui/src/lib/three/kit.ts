@@ -3,10 +3,7 @@
 //    li morah w li 9eddamo homa li kay-t7errko m3a l-3in (b7al chrjem 7a9i9i).
 //  - sweep: chkel (profil) kay-tmecha 3la khett -> itar, 7afa, jidar dakhlani
 //  - bakeRelief: ay ktaba (l-navigateur houwa li kay-chekkelha, b l-font s7i7) -> "SDF" -> 7rof 3D m-n9ouchin b shader
-import {
-  BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, RedFormat, Shape, ShapeGeometry, Vector2,
-  WebGLCoordinateSystem, WebGLRenderer, LinearSRGBColorSpace,
-} from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, PerspectiveCamera, RGFormat, RedFormat, RepeatWrapping, Shape, ShapeGeometry, Vector2, WebGLCoordinateSystem, WebGLRenderer } from "three";
 import { dense } from "./nap";
 
 export const damp = (c: number, t: number, l: number, dt: number) => c + (t - c) * (1 - Math.exp(-l * dt));
@@ -226,6 +223,25 @@ export const newRenderer = (o: { alpha: boolean; antialias: boolean; stencil?: b
   r.setClearColor(0x000000, 0);
   r.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // getShaderInfoLog kay-w9ef l-page 7ta y-sali l-GPU
   return r;
+};
+
+/** Nefs `vnoise` (w `n1`: noise b bo3d wa7ed), walakin m-9ri mn texture 256 x 256 f blasst ~75 7sab l kol pixel. Nefs l-9iyam d hash21 mn -128 7ta 127, w mn b3d kat-t3awd. */
+const noiseFn = /float vnoise\(vec2 x\)[\s\S]*?f\.y\); \}\n/;
+export const GLSL_TEX = GLSL.replace(noiseFn, `uniform sampler2D uNz;
+float vnoise(vec2 x) { vec2 i = floor(x), f = fract(x); return texture2D(uNz, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; }
+float n1(float x) { float i = floor(x), f = fract(x); return texture2D(uNz, vec2(i + f * f * (3.0 - 2.0 * f) + 0.5, 0.5) / 256.0).g; }
+`);
+const fr = (v: number) => v - Math.floor(v);
+/** Nefs hash21 dyal GLSL, f JS */
+export const hash21 = (x: number, y: number) => { const a = fr(x * 123.34), b = fr(y * 456.21), k = a * (a + 45.32) + b * (b + 45.32); return fr((a + k) * (b + k)); };
+let noise: DataTexture | null = null;
+/** Texture d `GLSL_TEX` (uNz): wa7da l l-app kamla, 128 Ko f kol canvas */
+export const noiseTex = () => {
+  if (noise) return noise;
+  const d = new Uint8Array(256 * 256 * 2), h = hash21, sign = (i: number) => (i < 128 ? i : i - 256);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const o = (y * 256 + x) * 2; d[o] = h(sign(x), sign(y)) * 255; d[o + 1] = h(sign(x), 4.7) * 255; }
+  noise = new DataTexture(d, 256, 256, RGFormat); noise.wrapS = noise.wrapT = RepeatWrapping; noise.minFilter = noise.magFilter = LinearFilter; noise.needsUpdate = true;
+  return noise;
 };
 
 /** Sac dyal l-7wayej li khasshom y-t-mes7ou */

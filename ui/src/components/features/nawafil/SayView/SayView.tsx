@@ -36,7 +36,7 @@ const LOOK: Record<string, [React.ElementType, ArchKind]> = {
   siyam: [GlassWater, "horseshoe"], dhikr: [Orbit, "pointed"], istikhara: [Split, "gate"], sahw: [CircleQuestionMark, "ogee"], sajda: [BookOpen, "lobed"],
 };
 
-const loadBiban = () => import("@/lib/three/nawafil/biban").then((m) => m.makeBiban);
+const loadBiban = async () => { const [m, { cooked }] = await Promise.all([import("@/lib/three/nawafil/biban"), import("@/lib/three/denya/mjessem")]); return m.makeBiban(await cooked("/nawafil/bab")); };
 
 /* ---- L-mouja dyal s-salat ---- */
 const W = 340, H = 84, yOf = (h: number) => 10 + (1 - h) * (H - 22);

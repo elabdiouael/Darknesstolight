@@ -3,7 +3,7 @@
 //  - Hna ghir l-materials: hero.ts kay-7ell l-bab, kay-7erek l-kamira w kay-3ti lon s-sma.
 import { BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, EqualStencilFunc, Group, IUniform, Mesh, MeshStandardMaterial, Points, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { type Bake, type Keep, type LitExtra, TILE, album, geoOf, litKit, model, photo, room, settle, woodOf } from "./dow";
+import { anisoOf, type Bake, type Keep, type LitExtra, TILE, album, geoOf, litKit, model, photo, room, settle, woodOf } from "./dow";
 
 export const BAB_W = 3.04, BAB_H = BAB_W / 0.72;
 /** Nafoura: blassa f 3om9 l-bab; l-ard kat-wsel 7ta l BACK */
@@ -48,7 +48,7 @@ const GLOW_F = /* glsl */ `varying vec2 vUv; uniform float uNight, uTime; void m
 
 export interface Bab { group: Group; leaves: [Group, Group]; lamp: Group; /** L-mdina (R): 6 lou7at we7da t7t we7da */ city: Texture; /** Dell n-nafoura 3la l-ard */ shade: Texture; settled: () => void; revive: () => Promise<() => void>; unit: (k: number, at: Vector3) => void }
 export const makeBab = (renderer: WebGLRenderer, scene: Scene, { pics, glb }: BabNet, G: BabUniforms, vert: string, keep: Keep, drops: number): Bab => {
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), { tex, grey, settled, revive } = album(NAMES, pics, keep, aniso), own = { uUnit: { value: 100 }, uLampAt: { value: new Vector3() } };
+  const aniso = anisoOf(renderer), { tex, grey, settled, revive } = album(NAMES, pics, keep, aniso), own = { uUnit: { value: 100 }, uLampAt: { value: new Vector3() } };
   room(renderer, scene, pics[6], keep); scene.environmentIntensity = 0.62; scene.environmentRotation.y = 1.55; const key = new DirectionalLight(0xffe2b8, 1.7); key.position.set(-3.4, 4.4, 3.2); scene.add(key);
   const inside = { stencilWrite: true, stencilRef: 1, stencilFunc: EqualStencilFunc };
   const kit = (baked: Texture, leaf: boolean) => {

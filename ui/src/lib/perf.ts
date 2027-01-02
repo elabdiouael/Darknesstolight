@@ -22,7 +22,7 @@ let cache: Perf | null = null;
 const detect = (): number => {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   const cores = nav.hardwareConcurrency ?? 4;
-  const mem = nav.deviceMemory ?? 4;
+  const mem = nav.deviceMemory ?? 8; // Safari w Firefox ma kay-goulouha-ch
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   if (cores <= 2 || mem <= 2 || nav.connection?.saveData) return 2;
   if (cores <= 4 || mem <= 4 || coarse) return 1;
@@ -48,6 +48,8 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 export const getPerfTier = (): PerfTier => read().tier;
 export const isLean = () => read().lean;
+/** L-user khtar "Équilibré" b yeddo: 30 fps, nefs r-résolution */
+export const isSaver = () => read().mode === "medium";
 export const setPerfMode = (mode: PerfMode) => {
   try { localStorage.setItem(MODE_KEY, mode); sessionStorage.removeItem(DROP_KEY); } catch { /* ignore */ }
   emit();

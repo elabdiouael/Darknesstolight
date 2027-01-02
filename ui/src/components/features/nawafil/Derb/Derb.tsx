@@ -10,12 +10,12 @@ import { ARCH } from "@/lib/arches";
 import type { Nafila } from "@/lib/nawafil";
 import styles from "./Derb.module.css";
 
-/** Nefs l-3adad li f derb.ts (PLANS), hna bach s-SSR w l-version bla 3D ma y-jibou-ch three.js: [chrajem f kol tabe9 mn t-ta7t, ch7al chawi] */
+/** Nefs l-3adad li f tools/denya/derb.py (PLANS), hna bach s-SSR w l-version bla 3D ma y-jibou-ch three.js: [chrajem f kol tabe9 mn t-ta7t, ch7al chawi] */
 export const FLOORS: Record<string, [number[], number]> = {
   rawatib: [[4, 4, 4], 12], fajr: [[2], 2], asr: [[2, 2], 2], duha: [[4, 4], 2], witr: [[2, 1], 3], qiyam: [[2, 2, 2], 2], wudu: [[2], 2], masjid: [[2], 2], jumua: [[2, 2], 4],
   istikhara: [[2], 2], tawba: [[2], 2], safar: [[2], 2], kusuf: [[2], 2], istisqa: [[2], 2], tarawih: [[2, 2, 2], 2], eid: [[2], 2],
 };
-const loadDerb = () => import("@/lib/three/nawafil/derb").then((m) => m.makeDerb);
+const loadDerb = async () => { const [m, { cooked }] = await Promise.all([import("@/lib/three/nawafil/derb"), import("@/lib/three/denya/mjessem")]); return m.makeDerb(await cooked("/nawafil/derb")); };
 
 const Flat = ({ id }: { id: string }) => {
   const [floors, lit] = FLOORS[id] ?? [[2], 2], W = Math.max(...floors) * 22 + 20, H = 40 + floors.length * 30; let n = 0;

@@ -11,7 +11,7 @@ import { haptic } from "@/lib/motion/haptics";
 import styles from "./Qibla.module.css";
 
 type CompassEvent = DeviceOrientationEvent & { webkitCompassHeading?: number };
-const loadBoussole = () => import("@/lib/three/salat/boussole").then((m) => m.makeBoussole);
+const loadBoussole = async () => { const [m, { cooked }] = await Promise.all([import("@/lib/three/salat/boussole"), import("@/lib/three/denya/mjessem")]); return m.makeBoussole(await cooked("/salat/boussole")); };
 
 export const Qibla = ({ lat, lng }: { lat: number; lng: number }) => {
   const { t, lang } = useI18n();

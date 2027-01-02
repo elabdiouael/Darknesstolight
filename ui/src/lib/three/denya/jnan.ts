@@ -1,10 +1,10 @@
-// "L-jnan": r-rsif, riwaq, menzeh, som3a (bni.ts) + ch-chjer + fnanes tayfin 3la l-bouhayra
+// "L-jnan": r-rsif, borkat, riwaq, menzeh, som3a (Blender: tools/denya/jnan.py) + ch-chjer + fnanes tayfin 3la l-bouhayra
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, Object3D, PlaneGeometry } from "three";
 import { Mason, MAT } from "../mason";
-import { jnanGeometry, jnanWeight } from "./bni";
 import { makeChjer } from "./chjer";
 import { YH } from "./dar";
-import { bodyMaterial, bread, shineMaterial } from "./khebz";
+import { shineMaterial } from "./khebz";
+import { Cooked, castMaterial, skin, unpack } from "./mjessem";
 import type { World } from "./world";
 
 /** Fnanes 3la l-ma: x, z, kobr */
@@ -13,9 +13,9 @@ const lampGeometry = () => { const m = new Mason(), { brass, glow, wood } = MAT;
 const HALO_V = "attribute vec4 aH; varying vec2 vUv; varying float vK; uniform float uTime; void main() { vUv = uv; vK = aH.w * (0.88 + 0.12 * sin(uTime * 5.0 + aH.x * 9.0) * sin(uTime * 3.1 + aH.z * 7.0)); vec4 c = viewMatrix * modelMatrix * vec4(aH.xyz, 1.0); c.xy += position.xy; c.z += 0.12; gl_Position = projectionMatrix * c; }";
 const HALO_F = "varying vec2 vUv; varying float vK; uniform float uLampK; void main() { float d = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.52, 0.17) * (exp(-d * d * 7.0) * 0.32 + exp(-d * 9.0) * 0.5) * smoothstep(1.0, 0.6, d) * vK * uLampK, 0.0); }";
 
-export const makeJnan = (W: World) => {
-  const root = W.group(0, YH, 0), b = W.keep(bread(W.renderer, jnanGeometry(), { size: W.far, fine: W.far, weight: jnanWeight, dow: "/nawafil/dow-jnan.webp", half: W.far < W.px })), U = { ...W.u, uBuild: { value: 9 } };
-  const stone = W.add(new Mesh(b.geo, W.keep(bodyMaterial({ ...U, ...b.u }))), root, 4); W.add(new Mesh(b.live, W.keep(shineMaterial({ ...U, ...b.u }))), root, 5); W.dell.add(stone, undefined, b.full);
+export const makeJnan = (W: World, src: Cooked) => {
+  const root = W.group(0, YH, 0), b = W.keep(skin(W.renderer, src, { size: W.mid, fine: W.far })), U = { ...W.u, uBuild: { value: 9 } };
+  const stone = W.add(new Mesh(W.keep(unpack(src.glb, "stone")!), W.keep(castMaterial({ ...U, ...b.u }))), root, 4); W.add(new Mesh(W.keep(unpack(src.glb, "live")!), W.keep(shineMaterial(U))), root, 5); W.dell.add(stone);
   const chjer = makeChjer(W), lampG = W.keep(lampGeometry()); (["aT", "aB"] as const).forEach((k) => lampG.setAttribute(k, new BufferAttribute(new Float32Array(lampG.attributes.position.count * (k === "aT" ? 4 : 2)), k === "aT" ? 4 : 2)));
   const lampM = W.keep(shineMaterial(U)); lampM.vertexShader = lampM.vertexShader.replace("vec4 w = modelMatrix * vec4(p, 1.0);", "vec4 w = instanceMatrix * vec4(p, 1.0);"); const lamps = W.add(W.keep(new InstancedMesh(lampG, lampM, FLOAT.length)), W.scene, 9), o = new Object3D(), m4 = new Matrix4();
   // Halat: fnanes tayfin + fnanes d r-rsif

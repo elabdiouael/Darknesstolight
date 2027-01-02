@@ -38,7 +38,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { MISBAHA_PHRASES } from "@/lib/adhkar";
 import { PhraseFilter, PhraseGroups, phrasesOf, useCenterActive } from "@/components/features/adhkar/PhraseGroups/PhraseGroups";
 import { useCelebrate } from "@/components/common/Celebration/Celebration";
-import { createFrameGovernor, fullDpr } from "@/lib/three/frameGovernor";
+import { createPace, fullDpr } from "@/lib/three/pace";
+import { dense } from "@/lib/three/nap";
 import styles from "./FocusSanctuary3D.module.css";
 
 
@@ -391,12 +392,11 @@ export const FocusSanctuary3D = ({
       // MSAA f Max (high): GPU dyal iPhone / Android (tile-based) kay-dirouh f l-puce bla bezzaf d l-kolfa -> 7rouf
       // l-7abbat w d-dayra mlsin (9bel: bla MSAA f tilifoun + résolution 1.25x = "graphique na9es").
       // Medium: MSAA ghir f écran DPR sghir (kima kan).
-      renderer = new THREE.WebGLRenderer({ antialias: tier === "high" || (!low && window.devicePixelRatio < 1.5), alpha: true, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ antialias: (tier === "high" || (!low && window.devicePixelRatio < 1.5)) && !dense(), alpha: true, powerPreference: "high-performance" });
     } catch { mount.parentElement?.classList.add(styles.noGl); return; }
     // Résolution adaptative (governor): 7ta l r-résolution l-kamla dyal l-écran (nefs l-9a3ida d ga3 l-mechahid: fullDpr); kat-hbet ghir ila l-fps ta7
     const phone = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
     const dprMax = fullDpr(mount.clientWidth, mount.clientHeight, phone ? 3.4e6 : 4.8e6);
-    const dprMin = Math.min(dprMax, lite ? 1 : phone ? 1.25 : 1.5);
     renderer.setPixelRatio(dprMax);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -531,15 +531,14 @@ export const FocusSanctuary3D = ({
 
     // ---- Boucle ----
     // FPS dyal l-écran (60 / 90 / 120 Hz; f 144 Hz+ frame mn jouj) — 9bel plafond 90 = ghir 60 fps f écran 120 Hz
-    const gov = createFrameGovernor({ maxFps: 120, dprMax, dprMin, start: phone ? (lite ? 1.25 : 2) : lite ? 1.5 : 2.25, memoKey: lite ? undefined : "ltd.gov.misbaha.v2", setDpr: (v) => { renderer.setPixelRatio(v); particles.material.uniforms.uPixelRatio.value = v; } });
-    gov.reset();
+    const pace = createPace({ name: "misbaha", rank: 2, gl: renderer.getContext() }); pace.size(dprMax);
     let raf = 0, t = 0, mt = 0;
     const tiltOf = (v: CamView) => (v === "front" ? -0.05 : v === "top" ? -0.76 : styleRef.current.pose === "hang" ? -0.14 : -0.36);
     let baseX = tiltOf(live.current.view);
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (document.hidden) { gov.reset(now); return; }
-      const dt = Math.min(gov.tick(now), 0.1);
+      if (document.hidden) { pace.reset(); return; }
+      const dt = Math.min(pace.tick(now), 0.1);
       if (!dt) return;
       t += dt;
       const L = live.current, d = drag.current;
@@ -598,12 +597,12 @@ export const FocusSanctuary3D = ({
       if (floor) { floor.material.uniforms.uTime.value = mt; floor.material.uniforms.uPulseT.value = Math.min(1, 1 - L.pulse / 2.2); }
       particles.material.uniforms.uTime.value = mt;
       particles.material.uniforms.uRise.value += dt * (mk + L.pulse * 4);
-      renderer.render(scene, camera);
+      pace.draw(() => renderer.render(scene, camera));
     };
     raf = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); pace.end();
       ro.disconnect();
       misbahaApi.current = null;
       rig.remove(mis.group);

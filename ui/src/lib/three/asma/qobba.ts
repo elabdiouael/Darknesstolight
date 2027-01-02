@@ -23,6 +23,8 @@ float litAt(float n) { return n < -0.5 || n > 98.5 ? 0.0 : texture2D(uLitT, vec2
 vec2 dX, dY; // farq d l-blassa (b l-khlya) bin jouj pixelat: bach l-mipmap ykoun s7i7 7ta f l-khett fin kat-sali d-dawra
 vec3 base(vec3 c) { return -log(1.0 - min(c, 0.985)) / 1.5; }
 vec3 glowAt(vec2 q) { vec2 a = abs(q); return max(a.x, a.y) > 0.99 ? vec3(0.0) : base(textureGrad(uGlow, q * 0.5 + 0.5, dX * 0.5, dY * 0.5).rgb); }
+/** Dow d l-jara: mtfia = 0 9raya */
+vec3 lend(vec2 q, float n) { float k = litAt(n); return k > 0.001 ? glowAt(q) * k : vec3(0.0); }
 vec3 paneAt(vec2 q, float side) { vec2 p = clamp(q + 0.5, 0.012, 0.988); return base(textureGrad(uGlass, vec2((p.x + side) * 0.5, p.y), dX * vec2(0.5, 1.0), dY * vec2(0.5, 1.0)).rgb); }
 float named(float n) { return step(-0.5, n) * step(n, 98.5); }
 float sdf(vec2 q, float n, float w) {                         // 7rof: + dakhel (nisbatan l l-khlya)
@@ -47,8 +49,8 @@ void wallAt(vec2 g, vec3 rd, float detail, out vec3 col, out vec3 e, out vec3 nr
   float s0 = star8(q, 0.330), px = aa / CELL;
   vec3 cross_ = base(wall_) * 1.12;
   // Dow dyal n-njoum l-m7foudin kay-wsel l jiranhom (m-rsom f dow.webp)
-  vec2 sg = vec2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0); float nx = n + sg.x * uDir, ny = n + sg.y * TURN; vec3 glow_ = glowAt(q) * on;
-  if (detail > 0.5) glow_ += glowAt(q - vec2(sg.x, 0.0)) * litAt(nx) + glowAt(q - vec2(0.0, sg.y)) * litAt(ny) + glowAt(q - sg) * litAt(ny + sg.x * uDir);
+  vec2 sg = vec2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0); float nx = n + sg.x * uDir, ny = n + sg.y * TURN; vec3 glow_ = on > 0.001 ? glowAt(q) * on : vec3(0.0);
+  if (detail > 0.5) glow_ += lend(q - vec2(sg.x, 0.0), nx) + lend(q - vec2(0.0, sg.y), ny) + lend(q - sg, ny + sg.x * uDir);
   e += glow_ * 1.15;
   col = cross_;
   if (s0 < 0.0) { e = vec3(0.0);

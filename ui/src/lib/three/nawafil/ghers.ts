@@ -193,4 +193,4 @@ void main() {
   gl_FragColor = vec4(ton(col), alpha);
 }`;
 export const ghersMaterial = (uniforms: Record<string, IUniform>, o: { cover: boolean }) =>
-  new ShaderMaterial({ vertexShader: V_, fragmentShader: F_, uniforms, side: DoubleSide, defines: o.cover ? { COVER: "" } : {}, alphaToCoverage: o.cover, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
+  new ShaderMaterial({ vertexShader: V_, fragmentShader: F_, uniforms, side: DoubleSide, defines: o.cover ? { COVER: "" } : {}, alphaToCoverage: o.cover, ...(o.cover ? { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor } : {}) });

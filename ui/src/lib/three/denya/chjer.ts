@@ -38,7 +38,7 @@ const TREE_V = V_.replace("attribute vec3 aC;", "attribute vec3 aC; attribute fl
 }`);
 
 export const makeChjer = (W: World, places: Partial<Record<Kind, readonly Spot[]>> = PLACES) => {
-  const base = ghersMaterial(W.u, { cover: true }); base.vertexShader = TREE_V; const mat = W.keep(W.film(base)), cast = W.shadowOf(mat), m4 = new Matrix4(), o = new Object3D(), kinds = (Object.keys(KINDS) as Kind[]).filter((k) => places[k]?.length), list = kinds.map((k) => {
+  const base = ghersMaterial(W.u, { cover: !W.dense }); base.vertexShader = TREE_V; const mat = W.keep(W.film(base)), cast = W.shadowOf(mat), m4 = new Matrix4(), o = new Object3D(), kinds = (Object.keys(KINDS) as Kind[]).filter((k) => places[k]?.length), list = kinds.map((k) => {
     const h = new Herb(); KINDS[k](h, k === "ltchin" ? 1.1 : 1); const g = W.keep(new BufferGeometry()), set = (n: string, a: number[], s: number) => g.setAttribute(n, new BufferAttribute(new Float32Array(a), s)); set("position", h.p, 3); set("normal", h.n, 3); set("uv", h.uv, 2); set("aC", h.c, 3); set("aQ", h.q, 4); g.setIndex(h.ix);
     const at = places[k]!, mesh = W.add(W.keep(new InstancedMesh(g, mat, at.length)), W.scene, k === "nilofar" ? 8 : 7), id = new Float32Array(at.length); at.forEach(([x, y, z, s, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.scale.setScalar(s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); id[i] = (k === "nilofar" ? 100 : 0) + i * 1.37 + r; }); mesh.instanceMatrix.needsUpdate = true; void m4;
     // Ta kol instance 3endha nemratha (bach r-ri7 ma y-kounch b7al b7al)

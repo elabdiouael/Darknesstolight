@@ -1,13 +1,13 @@
 // "Mesre7": canvas WebGL bo7do l l-9et3a l-kbira d l-page (l-falak d s-salat, l-9sar d n-nawafil...). Nefs l-contrat d l-atelier (Piece), walakin
 // kat-t-rsem nichan f l-canvas dyalha (bla kopia) w kat-tbe3 s-scroll.
-//  - Résolution + frame b frame: governor (kay-n9es r-résolution f tilifoun d3if, w 3emmro ma kay-w9ef l-7araka)
-//  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma. Kolchi hani: 30 fps (tilifoun d3if: 20)
+//  - R-résolution d l-écran mn awwel frame, w kol frame li kay-3ti l-écran (pace.ts). `still`: sakna = 0 khdma
+//  - Barra l-écran / onglet m-khebbi / overlay: 0 khdma
 //  - "calm" (réduire les animations): l-7araka l-hadya kat-b9a, ghir d-dawrat l-kbar d l-camera kay-t-7eyydou
 import type { Camera, WebGLRenderer } from "three";
 import { isCalm } from "@/lib/motionPref";
 import { tilt } from "@/lib/motion/tilt";
 import type { Env, Hand, Make, Piece } from "./atelier";
-import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { createPace, fullDpr } from "./pace";
 import { clamp, damp, newRenderer } from "./kit";
 import { nap } from "./nap";
 import { isNourHeld, onNourStill } from "./nourMood";
@@ -31,12 +31,10 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   piece.set(data);
 
   const hand: StageHand = { x: 0, y: 0, on: 0, over: false, down: false, dx: 0, dy: 0, scroll: 0, lookX: 0, lookY: 0, pull: 0 };
-  // R-résolution dyal l-écran kamla (7ta 3x); l-governor kay-n9es ghir mli kat-t7errek w l-jihaz ma l7e9ch
-  const native = window.devicePixelRatio || 1, dprMax = fullDpr(host.clientWidth, host.clientHeight, coarse ? 3.4e6 : 4.8e6, o.lite || coarse ? 0 : 2), low = Math.min(dprMax, 1);
-  const first = Math.min(dprMax, coarse ? 1.75 : native);
   let must = false;
-  const gov = createFrameGovernor({ maxFps: o.lite ? 60 : 120, dprMax, dprMin: low, start: first, memoKey: o.memoKey, setDpr: (x) => { must = true; renderer.setPixelRatio(x); } });
-  renderer.setPixelRatio(gov.dpr);
+  const pace = createPace({ name: o.memoKey.replace(/^ltd\.gov\./, ""), rank: 2, gl: renderer.getContext() });
+  /** R-résolution dyal l-écran: kat-t7seb mli l-kobr kay-tbeddel, w l-7araka w s-scroll ma kay-mess-ouha-ch */
+  const sharpen = () => { const v = fullDpr(w, h, coarse ? 3.4e6 : 4.8e6, o.lite || coarse ? 0 : 2); renderer.setPixelRatio(v); pace.size(v); };
 
   let t = 0, raf = 0, acc = 0, seen = true, lost = false, top = 0, scrolled = -1e9, looks = 0, lx = 0, ly = 0;
   const place = () => { const r = host.getBoundingClientRect(); top = r.top + window.scrollY; };
@@ -50,29 +48,29 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
     renderer.render(piece.scene, piece.cam);
     if (!ready) { ready = true; o.onReady(); }
   };
+  /** 7aja sakna (`still`): t-tilifoun tmayel -> n-tebb3o-h */
+  const leaning = () => coarse && tilt.on && Math.abs(tilt.x - hand.lookX) + Math.abs(tilt.y - hand.lookY) > 0.03;
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    const g = gov.tick(now); if (!g) return;
+    const g = pace.tick(now); if (!g) return;
     acc += g; awake -= g;
-    const rolling = now - scrolled < 140 + g;
-    // Hani: r-résolution l-kamla, b iqa3 li y-9der 3lih l-jihaz. Scroll f jihaz d3if: s-sora n-na9iya kat-b9a, l-7araka kat-tsenna
-    const wait = rolling && !gov.able && ready;
-    gov.rest(wait || (awake <= 0 && !rolling), now, rolling);
-    if (!must && (wait || (awake <= 0 && !rolling && acc < gov.pause * 0.9))) return;
+    // S-scroll f jihaz li ma l7e9ch: s-sora n-na9iya kat-b9a, l-7araka kat-tsenna
+    const rolling = now - scrolled < 140 + g * 1000;
+    if (!must && ready && ((rolling && !pace.able) || (piece.still && awake <= 0 && !rolling && !leaning()))) return;
     must = false;
-    const dt = Math.min(acc, 0.1); acc = 0; draw(dt);
+    const dt = Math.min(acc, 0.1); acc = 0; pace.draw(() => draw(dt));
   };
   const sync = () => {
     cancelAnimationFrame(raf); raf = 0;
     if (gone || lost || document.hidden || !seen || isNourHeld()) return;
-    gov.reset(); acc = 0; raf = requestAnimationFrame(tick);
+    pace.reset(); acc = 0; raf = requestAnimationFrame(tick);
   };
   // B3ida mn l-écran: l-canvas kay-rejje3 l-mémoire dyalo (texture w geometrie kay-b9aw), w kat-t-rsem 9bel ma t-dkhol
   const surface = nap(() => renderer.setSize(1, 1, false), () => { renderer.setSize(w, h, false); if (!gone && !lost && ready) draw(0.001); must = true; });
   const fit = () => {
     const nw = host.clientWidth, nh = host.clientHeight; place();
     if (!nw || !nh || (nw === w && nh === h)) return;
-    w = nw; h = nh; if (!surface.slept()) renderer.setSize(w, h, false); piece.size(w, h); must = true; wake(0.5); // canvas khawi: rasm daba, 7ta f west s-scroll (l-bar d Safari)
+    w = nw; h = nh; sharpen(); if (!surface.slept()) renderer.setSize(w, h, false); piece.size(w, h); must = true; wake(0.5); // canvas khawi: rasm daba, 7ta f west s-scroll (l-bar d Safari)
   };
   let box: DOMRect | null = null;
   const at = (e: PointerEvent) => {
@@ -109,7 +107,7 @@ export const mountStage = <D,>(host: HTMLElement, make: StageMake<D> | Make<D>, 
   return {
     set: (d) => { piece.set(d); wake(0.8); },
     dispose: () => {
-      gone = true; cancelAnimationFrame(raf); off(); surface.end(); io.disconnect(); near.disconnect(); ro.disconnect(); on.forEach(([k, f]) => touch.removeEventListener(k, f as EventListener));
+      gone = true; cancelAnimationFrame(raf); pace.end(); off(); surface.end(); io.disconnect(); near.disconnect(); ro.disconnect(); on.forEach(([k, f]) => touch.removeEventListener(k, f as EventListener));
       window.removeEventListener("scroll", onScroll); window.removeEventListener("pointermove", onLook); document.removeEventListener("visibilitychange", sync);
       el.removeEventListener("webglcontextlost", onLost); el.removeEventListener("webglcontextrestored", onBack);
       piece.dispose(); renderer.dispose(); renderer.forceContextLoss(); el.remove();

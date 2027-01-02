@@ -18,8 +18,7 @@
   gap: 18px;
   text-align: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 45%, rgba(212, 175, 55, 0.22), rgba(2, 8, 5, 0.88) 60%);
-  backdrop-filter: blur(6px);
+  background: radial-gradient(circle at 50% 45%, rgba(212, 175, 55, 0.22), rgba(2, 8, 5, 0.92) 60%);
   cursor: pointer;
 }
 

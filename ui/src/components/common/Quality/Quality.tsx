@@ -13,6 +13,7 @@ import { haptic } from "@/lib/motion/haptics";
 import { canTilt, enableTilt } from "@/lib/motion/tilt";
 import { PERF_MODES, PerfMode, setPerfMode, usePerf } from "@/lib/perf";
 import { copyNourWall } from "@/lib/three/nourMood";
+import { paceReport, type PaceReport } from "@/lib/three/pace";
 import { useHydrated } from "@/lib/useHydrated";
 import styles from "./Quality.module.css";
 
@@ -29,6 +30,27 @@ const Fanous = () => (
     <path className={styles.metal} d="M10 39.500h28l-2 4H12zM13 74.500h22l-4.500 5h-13zM24 79.500l3.200 5L24 91l-3.200-6.500z" />
   </svg>
 );
+
+/** L-7a9i9a d had l-jihaz, mn lib/three/pace.ts: l-fps d l-page 9bel ma y-t-7ell l-menu (l-3D kay-we9ef t7to), l-écran, w pixels li mrsomin b sa7 */
+const Truth = ({ open, onRead }: { open: boolean; onRead: (r: PaceReport) => void }) => {
+  const { t } = useI18n(), [r, setR] = useState<PaceReport | null>(null), told = useRef(onRead);
+  useEffect(() => { told.current = onRead; });
+  useEffect(() => {
+    let was = "";
+    const read = () => { const x = paceReport(), key = JSON.stringify(x); if (key !== was) { was = key; setR(x); told.current(x); } };
+    const first = window.setTimeout(read, 60), id = window.setInterval(read, 1000);
+    return () => { clearTimeout(first); clearInterval(id); };
+  }, []);
+  if (!r?.scenes.length) return null;
+  const x = (v: number) => String(+v.toFixed(2));
+  return (
+    <div className={styles.truth}>
+      <p>{t("perf.true", { page: r.page, hz: r.hz, dpr: x(Math.min(...r.scenes.map((s) => s.dpr))), native: x(r.native) })}</p>
+      {r.low ? <p>{t("perf.true.low")}</p> : r.eased && <p>{t("perf.true.eased")}</p>}
+      {open && <ul dir="ltr">{r.scenes.map((s) => <li key={s.name}>{s.name}: {s.fps} fps, {x(s.dpr)}x{s.ms ? `, ${s.ms} ms` : ""}</li>)}</ul>}
+    </div>
+  );
+};
 
 /** L-fps li kayn b s-se7 (kol tanya). Component bo7do: ghir had r-re9m kay-t-re-rendra */
 const Fps = ({ onTap }: { onTap: () => void }) => {
@@ -68,7 +90,7 @@ export const Quality = ({ className = "", live = false }: { className?: string; 
   const fx = useFx();
   const hydrated = useHydrated();
   const [swing, setSwing] = useState<{ m: PerfMode; n: number }>({ m: "auto", n: 0 });
-  const [denied, setDenied] = useState(false), [log, setLog] = useState<Birth[] | null>(null);
+  const [denied, setDenied] = useState(false), [log, setLog] = useState<Birth[] | null>(null), [eased, setEased] = useState(false);
 
   const choose = (m: PerfMode) => { haptic("open"); setPerfMode(m); setSwing((s) => ({ m, n: s.n + 1 })); };
   const toggle = async (k: keyof FxPrefs) => {
@@ -82,7 +104,7 @@ export const Quality = ({ className = "", live = false }: { className?: string; 
     haptic("tap");
   };
 
-  const low = tier === "low";
+  const low = tier === "low", now: PerfMode = low ? "low" : eased ? "medium" : "high"; // auto: chno kay-3ti had l-jihaz daba
   const switches: { id: keyof FxPrefs; icon: React.ElementType; off?: boolean }[] = [
     { id: "bg", icon: Waves, off: low },
     { id: "motion", icon: Layers, off: low },
@@ -93,16 +115,17 @@ export const Quality = ({ className = "", live = false }: { className?: string; 
   return (
     <section className={`${styles.wrap} ${className}`} aria-label={t("perf.title")} data-bare>
       <div className={styles.top}><h3>{t("perf.title")}</h3><Fps onTap={() => setLog((l) => (l ? null : births()))} /></div>
+      {!low && fx.bg && <Truth open={!!log} onRead={(r) => setEased(r.eased)} />}
       {log && <ol className={styles.log} aria-label={t("perf.log")}>{log.map((b) => <li key={b.at}><time>{new Date(b.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time> {t(`perf.log.${b.why}` as DictKey)} <span dir="ltr">{b.path}</span></li>)}</ol>}
 
       <div className={styles.window} data-live={live || undefined} role="radiogroup" aria-label={t("perf.title")}>
         {live && !low && fx.bg && <Wall key={tier} />}
         <span className={styles.rod} aria-hidden />
         {PERF_MODES.map((m) => {
-          const on = mode === m, ember = mode === "auto" && m === tier;
+          const on = mode === m, ember = mode === "auto" && m === now;
           return (
             <button key={m} type="button" role="radio" aria-checked={on} className={styles.lamp} data-on={on || undefined} onClick={() => choose(m)}
-              style={{ "--lit": on ? (m === "auto" ? POWER[tier] : POWER[m]) : ember ? 0.3 : 0.05 } as React.CSSProperties}>
+              style={{ "--lit": on ? (m === "auto" ? POWER[now] : POWER[m]) : ember ? 0.3 : 0.05 } as React.CSSProperties}>
               <span key={swing.m === m ? swing.n : 0} className={styles.hang} data-swing={(swing.n > 0 && swing.m === m) || undefined}>
                 <i aria-hidden />
                 <Fanous />
@@ -114,7 +137,7 @@ export const Quality = ({ className = "", live = false }: { className?: string; 
       </div>
 
       <p className={styles.note}>
-        {mode === "auto" ? t("perf.d.auto", { tier: t(`perf.${tier}` as DictKey) }) : t(`perf.d.${mode}` as DictKey)}
+        {t(`perf.d.${mode}` as DictKey)}
       </p>
 
       <div className={styles.switches}>

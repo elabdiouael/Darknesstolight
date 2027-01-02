@@ -1,6 +1,6 @@
 // Li mechtarek bin l-9eta3 d "L-yawm": l-mi7rab (l-khlwa f l-7it: jidar, ard, najmat d-dow), w l-modadat (n7as, lacquer).
 import { DoubleSide, IUniform, Matrix3, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
-import { GLSL, GOLD, VERT, newBin } from "../kit";
+import { GLSL_TEX, GOLD, VERT, newBin, noiseTex } from "../kit";
 import { Env } from "../atelier";
 import { pic } from "./assets";
 
@@ -9,7 +9,7 @@ export const toolbox = (env: Env) => {
   const bin = newBin(), time = { value: 0 };
   const mat = (fragmentShader: string, uniforms: U = {}, o: { vert?: string; defines?: Record<string, string>; [k: string]: unknown } = {}) => {
     const { vert, defines, ...extra } = o;
-    return bin.keep(new ShaderMaterial({ vertexShader: vert ?? VERT, fragmentShader: GLSL + fragmentShader, uniforms: { uTime: time, ...uniforms }, defines: { ...defines }, ...extra }));
+    return bin.keep(new ShaderMaterial({ vertexShader: vert ?? VERT, fragmentShader: GLSL_TEX + fragmentShader, uniforms: { uTime: time, uNz: { value: noiseTex() }, ...uniforms }, defines: { ...defines }, ...extra }));
   };
   /** Zellij d l-7it (GLSL: MOSAIC) */
   const wall = () => ({ uZn: { value: pic(env.renderer, "jidar") }, uZm: { value: pic(env.renderer, "jidar-m") } });

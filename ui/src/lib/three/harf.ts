@@ -3,7 +3,7 @@
 //  - 30 lsan d l-ajza2 (jeld w n7as), w chrit 7rir f l-3lama dyalek. S-sef7a 1 3la l-imin (b7al l-mushaf). L-lon d dheb = dakchi li fat.
 import { BoxGeometry, DirectionalLight, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3 } from "three";
 import { sheet, star8 } from "./khcheb";
-import { TILE, brassOf, forget, geoOf, litKit, model, photo, room, settle, texOf, woodOf } from "./dow";
+import { anisoOf, TILE, brassOf, forget, geoOf, litKit, model, photo, room, settle, texOf, woodOf } from "./dow";
 import { Spring, clamp, damp, fontsReady, spring } from "./kit";
 import type { TableHand, TableMake, TablePiece } from "./tawla";
 
@@ -26,7 +26,7 @@ const TOOL = 512, tooling = (c: CanvasRenderingContext2D) => {
 export const makeHarf: TableMake<HarfData> = async ({ renderer, wake, emit }) => {
   const [pics, glb] = await Promise.all([Promise.all(["khcheb.webp", "khcheb-n.webp", "bit.webp"].map(photo)), model("kersi.glb"), fontsReady([['700 40px "Amiri"', "٠١٢٣٤٥٦٧٨٩"]])]);
   const scene = new Scene(), cam = new PerspectiveCamera(13, 1, 1, 60), bin: { dispose: () => void }[] = [], keep = <T extends { dispose: () => void }>(x: T) => { bin.push(x); return x; }, root = new Group(); scene.add(root); renderer.toneMappingExposure = 0.80; renderer.shadowMap.enabled = false;
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), tex = texOf(keep, aniso); room(renderer, scene, pics[2], keep); const key = new DirectionalLight(0xffdcae, 1.5); key.position.set(-3.0, 4.2, 5.6); scene.add(key);
+  const aniso = anisoOf(renderer), tex = texOf(keep, aniso); room(renderer, scene, pics[2], keep); const key = new DirectionalLight(0xffdcae, 1.5); key.position.set(-3.0, 4.2, 5.6); scene.add(key);
   const u = { uL: { value: 8 }, uFocus: { value: 0 }, uOpen: { value: 0 }, uFlut: { value: 0 }, uT: { value: 0 }, uN: { value: MAX }, uThin: { value: 0.02 }, uCur: { value: 0 } }, eye = new Matrix4();
   const none = keep(sheet(4, 4, () => undefined)), lit = litKit({ uniforms: {}, light: LIGHT, baked: none, keep, direct: "*= o * 0.85" }), geo = geoOf(glb, keep), part = (n: string) => { const { g, m } = geo(n); settle(g, m); return g; };
 

@@ -2,12 +2,10 @@
 // Kol 9et3a kat-t-rsem f l-atelier w kat-t-kopia (drawImage, GPU -> GPU) l canvas 2D sghir dyalha f la page:
 //  - context WebGL wa7ed machi 6 (tilifoun: mémoire w 7add dyal contexts), shaders kay-t-compilaw merra wa7da
 //  - l-canvas dyal kol carte houwa 3onsor 3adi: kay-scrolli m3a l-ktaba bla ta2khir
-//  - 9et3a barra l-écran: 0 khdma. Li ma kat-t7errek-ch: ma kat-t-rsem-ch. Li kat-tnefess ghir: ~24 fps, jouj f kol frame b tertib.
+//  - 9et3a barra l-écran: 0 khdma. Li sakna (`still`): ma kat-t-rsem-ch. Li 7eyya: kol frame dyal l-écran, b r-résolution dyalo (pace.ts).
 import { Scene, WebGLRenderer } from "three";
 import { isStill } from "@/lib/motionPref";
-import { thrift } from "@/lib/lifeline";
-import { isLean, reportSlowFrames } from "@/lib/perf";
-import { createFrameGovernor, fullDpr } from "./frameGovernor";
+import { createPace, fullDpr } from "./pace";
 import { WindowCamera, damp, newRenderer } from "./kit";
 import { isNourHeld, onNourStill } from "./nourMood";
 
@@ -31,18 +29,16 @@ export interface Handle<D> { /** Shaders m-compilyin w awwel rasm dar */ warm: P
 
 interface View { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; piece: Piece<unknown>; hand: Hand; w: number; h: number; pw: number; ph: number; dpr: number; seen: boolean; ready: boolean; dirty: boolean; awake: number; acc: number; t: number; shown: () => void; off: () => void }
 
-interface Shop { renderer: WebGLRenderer; views: Set<View>; opts: { lite: boolean; reduced: boolean; coarse: boolean }; /** R-résolution d l-bdya */ first: number; sync: () => void; fit: (v: View) => void; paint: (v: View) => void; close: () => void }
+interface Shop { renderer: WebGLRenderer; views: Set<View>; opts: { lite: boolean; reduced: boolean; coarse: boolean }; sync: () => void; fit: (v: View) => void; paint: (v: View) => void; close: () => void }
 let shop: Shop | null = null, closing = 0;
-const REST = 1 / 24;
 
 const openShop = (lite: boolean): Shop | null => {
   const coarse = window.matchMedia("(pointer: coarse)").matches, reduced = isStill();
   let renderer: WebGLRenderer;
   try { renderer = newRenderer({ alpha: true, antialias: true }); } catch { return null; }
   renderer.autoClear = false; renderer.setPixelRatio(1);
-  const views = new Set<View>(), native = window.devicePixelRatio || 1, dprMax = fullDpr(1, 1, 1e9, lite || coarse ? 0 : 2);
-  const first = Math.min(dprMax, coarse ? 1.75 : native);
-  let raf = 0, lost = false, turn = 0, scrolled = -1e9, was = 0;
+  const views = new Set<View>(), pace = createPace({ name: "cartes", rank: 1, gl: renderer.getContext() });
+  let raf = 0, lost = false, scrolled = -1e9;
 
   // L-atelier kay-kber ghir (bla realloc f kol frame)
   const grow = (w: number, h: number) => { const el = renderer.domElement; if (w > el.width || h > el.height) renderer.setSize(Math.max(el.width, w), Math.max(el.height, h), false); };
@@ -55,17 +51,14 @@ const openShop = (lite: boolean): Shop | null => {
       if (el.width * el.height > w * h * 1.5) renderer.setSize(w, h, false);
     }, 1500);
   };
-  // Kol carte b r-résolution dyalha: hanya = l-écran kaml (w kat-b9a na9iya f s-scroll, bla rasm), mli kat-t7errek = dyal l-governor
-  /** 7add d l-pixels l kol carte (mémoire d iPhone), nefs l-7add d stage.ts */
-  const most = (v: View, k: number) => Math.min(k, Math.max(Math.min(1, native), Math.sqrt((coarse ? 3.4e6 : 4.8e6) * thrift() / Math.max(1, v.w * v.h))));
+  // Kol carte b r-résolution d l-écran, f r-ra7a w f l-7araka (7add d l-mémoire: nefs dyal stage.ts)
   const fit = (v: View) => {
-    v.dpr = most(v, v.dpr);
+    v.dpr = fullDpr(v.w, v.h, coarse ? 3.4e6 : 4.8e6, lite || coarse ? 0 : 2); pace.size(v.dpr);
     const w = Math.max(1, Math.round(v.w * v.dpr)), h = Math.max(1, Math.round(v.h * v.dpr));
     if (w !== v.pw || h !== v.ph) { v.pw = v.canvas.width = w; v.ph = v.canvas.height = h; v.dirty = true; }
   };
-  const draw = (v: View, dt: number, rolling = false) => {
+  const draw = (v: View, dt: number) => {
     v.t += opts.reduced ? 0 : dt;
-    const k = most(v, v.awake > 0 && !opts.reduced && !rolling ? gov.quick : gov.fine); if (Math.abs(k - v.dpr) > 1e-3) { v.dpr = k; fit(v); }
     const h = v.hand; h.on = damp(h.on, h.over ? 1 : 0, 7, dt);
     const moving = v.piece.frame(dt, v.t, h); h.dx = h.dy = 0;
     if (moving || (h.on > 0.01 && h.on < 0.99)) v.awake = Math.max(v.awake, 0.25);
@@ -76,33 +69,24 @@ const openShop = (lite: boolean): Shop | null => {
     v.dirty = false;
     if (!v.ready) { v.ready = true; v.shown(); }
   };
-  const gov = createFrameGovernor({
-    maxFps: lite ? 60 : 120, dprMax, dprMin: Math.min(dprMax, coarse ? 1.25 : 1), start: first, memoKey: "ltd.gov.atelier",
-    setDpr: () => { views.forEach((v) => { if (v.seen && !(v.awake > 0)) v.dirty = true; }); }, onSlow: () => reportSlowFrames(),
-  });
   const live = () => [...views].filter((v) => v.seen && v.w > 1);
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    const dt = gov.tick(now); if (!dt) return;
-    // F west s-scroll l-GPU dyal l-page: t-tsawer li f l-canvas kay-b9aw kima homa, ghir li mazal ma t-rsemt-ch kat-t-rsem (wa7da f kol frame).
-    const list = live(), rolling = now - scrolled < 120 + (now - was); was = now;
-    gov.rest(list.every((v) => v.awake <= 0), now, rolling);
-    let quota = rolling || isLean() ? 0 : 2, heavy = rolling ? 1 : 9;
-    for (let i = 0; i < list.length; i++) {
-      const v = list[(i + turn) % list.length]; v.acc += dt; if (rolling && !v.dirty) continue;
-      v.awake -= dt;
-      if (v.awake <= 0 && !rolling && v.dpr < most(v, gov.fine) - 1e-3) v.dirty = true; // hdat: rasma wa7da na9iya
-      if (v.awake > 0 || v.dirty) { if (heavy-- <= 0) { v.awake += dt; continue; } draw(v, Math.min(v.acc, 0.1), rolling); v.acc = 0; }
-      else if (!v.piece.still && v.acc >= Math.max(REST, gov.pause) && quota > 0) { quota--; draw(v, Math.min(v.acc, 0.1)); v.acc = 0; }
+    const dt = pace.tick(now); if (!dt) return;
+    // S-scroll f jihaz li ma l7e9ch: t-tsawer kay-b9aw kima homa, ghir li mazal ma t-rsemt-ch kat-t-rsem (wa7da f kol frame)
+    const hold = now - scrolled < 120 + dt * 1000 && !pace.able, due: View[] = [];
+    for (const v of live()) {
+      v.acc += dt; if (hold && !v.dirty) continue;
+      v.awake -= dt; if (v.awake > 0 || v.dirty || !v.piece.still) due.push(v);
     }
-    turn++;
+    if (due.length) pace.draw(() => { for (const v of hold ? due.slice(0, 1) : due) { draw(v, Math.min(v.acc, 0.1)); v.acc = 0; } });
   };
   const sync = () => {
     cancelAnimationFrame(raf); raf = 0;
     trim(); if (lost || document.hidden || isNourHeld()) return;
     const list = live(); if (!list.length) return;
     if (opts.reduced) { list.forEach((v) => { if (v.dirty) draw(v, 4); }); return; }
-    gov.reset(); raf = requestAnimationFrame(tick);
+    pace.reset(); raf = requestAnimationFrame(tick);
   };
   const opts = { lite, reduced, coarse };
   const onLost = (e: Event) => { e.preventDefault(); lost = true; sync(); }, onBack = () => { lost = false; views.forEach((v) => { v.piece.restore?.(); v.dirty = true; }); sync(); };
@@ -112,9 +96,9 @@ const openShop = (lite: boolean): Shop | null => {
   window.addEventListener("scroll", onScroll, { passive: true });
   const offHold = onNourStill(sync);
   return {
-    renderer, views, opts, first, sync, fit, paint: (v) => { if (!lost && v.w > 1) { draw(v, 0.001, true); trim(); } },
+    renderer, views, opts, sync, fit, paint: (v) => { if (!lost && v.w > 1) { draw(v, 0.001); trim(); } },
     close: () => {
-      cancelAnimationFrame(raf); clearTimeout(trimT); offHold(); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf); clearTimeout(trimT); pace.end(); offHold(); document.removeEventListener("visibilitychange", sync); window.removeEventListener("scroll", onScroll);
       renderer.domElement.removeEventListener("webglcontextlost", onLost); renderer.domElement.removeEventListener("webglcontextrestored", onBack);
       renderer.dispose(); renderer.forceContextLoss();
     },
@@ -155,7 +139,7 @@ export const hang = <D,>(canvas: HTMLCanvasElement, make: Make<D>, data: D, lite
   window.addEventListener("scroll", forget, { passive: true });
 
   const v: View = {
-    canvas, ctx, piece: piece as Piece<unknown>, hand, w: 0, h: 0, pw: 0, ph: 0, dpr: s.first, seen: false, ready: false, dirty: true, awake: 2.5, acc: 0, t: Math.random() * 20, shown: onReady,
+    canvas, ctx, piece: piece as Piece<unknown>, hand, w: 0, h: 0, pw: 0, ph: 0, dpr: 1, seen: false, ready: false, dirty: true, awake: 2.5, acc: 0, t: Math.random() * 20, shown: onReady,
     off: () => { on.forEach(([n, f]) => host.removeEventListener(n, f as EventListener)); window.removeEventListener("scroll", forget); io.disconnect(); ro.disconnect(); },
   };
   const io = new IntersectionObserver(([e]) => { if (v.seen === e.isIntersecting) return; v.seen = e.isIntersecting; if (v.seen && !v.ready) v.dirty = true; s.sync(); }, { rootMargin: "60px" });

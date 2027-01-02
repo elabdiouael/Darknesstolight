@@ -52,19 +52,17 @@
 .iqama small { font-size: 0.8rem; color: var(--text-muted); }
 .iqama span { display: flex; align-items: center; gap: 3px; }
 .iqama b { min-width: 22px; text-align: center; font-size: 0.98rem; color: var(--gold-100); font-variant-numeric: tabular-nums; }
-.iqama button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border-glass); background: none; color: var(--gold-300); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.iqama button { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border-glass); background: none; color: var(--gold-300); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.iqama button::after { content: ""; position: absolute; inset: -7px -2px; }
 .iqama button:hover { background: rgba(227, 194, 122, 0.14); border-color: var(--border-gold); }
-/* Tilifoun: 5 khanat dyal iqama ma kay-sse3ouch [−] 20 [+] f ster -> r-ra9m l-fo9, l-boutons t7tou (bla tadakhol) */
-@media (max-width: 480px) {
-  .iqama { gap: 5px; }
-  .iqama span { flex-wrap: wrap; justify-content: center; gap: 4px 2px; }
-  .iqama b { order: -1; flex-basis: 100%; font-size: 0.95rem; }
-  .iqama button { width: 25px; height: 25px; }
-}
-@media (max-width: 340px) {
-  .iqama > div { padding-inline: 0; }
-  .iqama span { gap: 4px 1px; }
-  .iqama button { width: 20px; height: 20px; }
+/* Tilifoun: kol sala f ster bo7dha, b boutons kbar l sba3 */
+@media (max-width: 640px) {
+  .iqama { grid-template-columns: 1fr; gap: 5px; }
+  .iqama > div { flex-direction: row; justify-content: space-between; padding: 4px; padding-inline-start: 14px; }
+  .iqama small { font-size: 0.95rem; color: var(--gold-100); }
+  .iqama span { gap: 4px; }
+  .iqama b { min-width: 40px; font-size: 1.05rem; }
+  .iqama button { width: 42px; height: 42px; border-radius: 10px; }
 }
 .toggles { display: flex; flex-direction: column; gap: 6px; }
 .toggle {
@@ -80,7 +78,7 @@
 .note { font-size: 0.9rem; line-height: 1.6; color: var(--text-dim); }
 
 /* ---- L-écran dyal t-tanbih ---- */
-.ringScrim { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: rgba(1, 5, 3, 0.78); backdrop-filter: blur(8px); }
+.ringScrim { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: rgba(1, 5, 3, 0.88); }
 .ring {
   position: relative; overflow: hidden; width: min(520px, 100%); max-height: 92vh; max-height: 92dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
   padding: 40px 28px 28px; border-radius: 28px; text-align: center; border: 1px solid var(--border-gold);

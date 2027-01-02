@@ -6,7 +6,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { DELL, HEAVEN, HGLSL } from "./glsl";
 import { WARM } from "./khebz";
 
-const image = (src: string, tries = 3): Promise<HTMLImageElement> => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.decoding = "async"; im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = src; }).catch((e) => { if (tries < 2) throw e; return new Promise<void>((go) => setTimeout(go, 700)).then(() => image(src, tries - 1)); });
+export const image = (src: string, tries = 3): Promise<HTMLImageElement> => new Promise<HTMLImageElement>((ok, no) => { const im = new Image(); im.decoding = "async"; im.onload = () => ok(im); im.onerror = () => no(new Error(src)); im.src = src; }).catch((e) => { if (tries < 2) throw e; return new Promise<void>((go) => setTimeout(go, 700)).then(() => image(src, tries - 1)); });
 const pics = async (path: string) => { const [c, n, l] = await Promise.all(["c", "n", "l"].map((k) => image(`${path}-${k}.webp`))); return { c, n, l }; };
 const retry = <T,>(f: () => Promise<T>, n = 3): Promise<T> => f().catch((e) => { if (n < 2) throw e; return new Promise<void>((go) => setTimeout(go, 700)).then(() => retry(f, n - 1)); });
 export interface Cooked { path: string; glb: GLTF; c: HTMLImageElement; n: HTMLImageElement; l: HTMLImageElement }
@@ -53,7 +53,7 @@ void main() { vB = aQ.xy; vL = aQ.zw; vec3 p = position; ${o.vert ?? ""} vO = p;
 ${HGLSL}
 ${DELL}
 ${HEAVEN}
-varying vec3 vP, vN, vO, vT, vS; varying vec2 vB, vL; uniform sampler2D uBake, uBump, uDow; uniform float uLampK, uEco; ${o.head ?? ""}
+varying vec3 vP, vN, vO, vT, vS; varying vec2 vB, vL; uniform sampler2D uBake, uBump, uDow; uniform float uLampK; ${o.head ?? ""}
 void main() {
   vec4 t = texture2D(uBake, vB); vec2 b = uEco > 0.5 ? vec2(0.5) : texture2D(uBump, vB).rg; vec3 l = texture2D(uDow, vL).rgb, col = t.rgb * t.rgb, e = vec3(0.0), V = normalize(cameraPosition - vP), G = normalize(vN), N; float gloss = t.a, side = dot(G, V) < 0.0 ? -1.0 : 1.0; l *= l;
   vec2 s = (b - 0.5) / 0.3; N = normalize(G + normalize(vT) * s.x + normalize(vS) * s.y) * side; G *= side; ${o.glow ?? ""}
