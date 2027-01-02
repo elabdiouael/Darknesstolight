@@ -1,11 +1,11 @@
 # Project: Darknesstolight
-_llm_extractor v3.0 · 2027-01-02 13:24 · 48 files · ~13,753 tokens_
+_llm_extractor v3.0 · 2027-01-02 13:25 · 48 files · ~13,753 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** Next.js 16, React 19, Three.js, TypeScript, Framer Motion, Axios
-**Files:** ts 183, tsx 146, css 105, py 50, java 41, md 11, js 6, yaml 4, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
+**Files:** ts 182, tsx 146, css 105, py 50, java 41, md 11, js 6, yaml 4, dockerfile 2, json 2, text 1, powershell 1, xml 1, properties 1, html 1
 **Manifests:**
 - `ui/package.json` — scripts: dev=`next dev` | build=`next build` | start=`next start` | lint=`eslint` · deps: @fontsource/amiri@5.3.0, @fontsource/amiri-quran@5.3.0, @fontsource/aref-ruqaa@5.3.1, @fontsource/cormorant-garamond@5.3.0, @fontsource/manrope@5.3.0, @fontsource/noto-kufi-arabic@5.3.0, @fontsource/rajdhani@5.3.0, @neondatabase/serverless@1.2.2, axios@1.21.0, bcryptjs@3.0.3, framer-motion@14.10.1, jose@6.2.18, lucide-react@1.70.0, next@16.4.5, react@19.3.0, react-dom@19.3.0, three@0.187.0 · devDeps: @types/bcryptjs, @types/node, @types/react, @types/react-dom, @types/three, eslint, eslint-config-next, typescript
 
@@ -100,7 +100,7 @@ Darknesstolight/
         providers.tsx [omitted]
       components/ (241 files omitted)
       i18n/ (1 files omitted)
-      lib/ (158 files omitted)
+      lib/ (157 files omitted)
       services/
         api/
           authService.ts [sig]
@@ -1447,5 +1447,5 @@ Pictures rendered with Blender (Cycles), used as sprites by `src/lib/three/adhka
 4. `python pack.py ../../public/sebha/` writes `dhab.webp` (caps at 0 to 105 degrees, spacers at 0 to 90, two pearls), `zjaj.webp` (glass) and `charraba.webp` (tassel). About 0.3 MB in all, 11 MB on the GPU.
 ```
 ## Not included
-- omitted (budget): 507 files — see `[omitted]` in Structure
+- omitted (budget): 506 files — see `[omitted]` in Structure
 - too large: ui/src/i18n/dictionaries.ts (150 KB)
